@@ -83,7 +83,7 @@ const TK=['shield','hshield','heavy','lancer','elephant','giant'];
 const rk=a=>TK.includes(a.type)?0:isR(CFG.U[a.type])?2:1;
 const WX={sun:['☀️','晴れ','効果なし'],rain:['🌧️','雨','弓兵・長弓兵・銃兵の攻撃力-15%'],fog:['🌫️','霧','遠距離の射程-15%'],wind:['🌪️','強風','遠距離は命中率低下・攻撃間隔が長くなる'],storm:['⛈️','雷雨','全員の移動-10%・与えるダメージ-10%']};
 const FM={shield:[['line','横陣',3,'足止め'],['circle','円陣',4,'被ダメ-20%']],archer:[['crane','鶴翼陣',3,'射程+10% 攻+15%'],['norm','通常陣',1,'移動+20%']],cav:[['arrow','矢陣',3,'移動+20% 初撃+30%']],hammer:[['line','横陣',3,''],['arrow','矢陣',3,'攻+25%']]};
-FM.gun=FM.archer;FM.cannon=FM.archer;FM.heavy=FM.shield;FM.hshield=FM.shield;FM.slinger=FM.archer;FM.longbow=FM.archer;FM.medic=[['circle','円陣',3,'回復量+30%']];FM.flame=[['line','横陣',3,'炎上時間+50%']];FM.lancer=[['arrow','矢陣',3,'移動+20% 攻+15%']];
+FM.gun=FM.archer;FM.cannon=FM.archer;FM.heavy=FM.shield;FM.hshield=FM.shield;FM.slinger=FM.archer;FM.longbow=FM.archer;FM.flame=[['line','横陣',3,'炎上時間+50%']];FM.lancer=[['arrow','矢陣',3,'移動+20% 攻+15%']];
 FM.sword=[['arrow','矢陣',3,'攻+20%'],['line','横陣',3,'被ダメ-10%']];
 FM.spear=[['line','横陣',3,'被ダメ-10%'],['circle','円陣',4,'被ダメ-20%']];
 FM.bomb=[['arrow','矢陣',3,'移動+20%'],['line','横陣',3,'爆発範囲+25%']];
@@ -131,7 +131,7 @@ else if(k==='archer:crane'||k==='gun:crane'||k==='cannon:crane'||k==='slinger:cr
 else if(k==='archer:norm'||k==='gun:norm'||k==='cannon:norm'||k==='slinger:norm'||k==='longbow:norm'||k==='bomb:arrow')r.mv=1.2;
 else if(k==='cav:arrow'){r.mv=1.2;r.ch=1.3}
 else if(k==='lancer:arrow'){r.mv=1.2;r.atk=1.15}
-else if(k==='medic:circle')r.heal=1.3;
+
 else if(k==='flame:line')r.bn=1.5;
 else if(k==='hammer:arrow')r.atk=1.25;
 else if(k==='sword:arrow')r.atk=1.2;

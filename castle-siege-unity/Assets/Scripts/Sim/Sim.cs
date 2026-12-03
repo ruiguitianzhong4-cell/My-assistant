@@ -105,7 +105,6 @@ namespace CastleSiege
                 case "archer:norm": case "gun:norm": case "cannon:norm": case "slinger:norm": case "longbow:norm": case "bomb:arrow": r.mv = 1.2; break;
                 case "cav:arrow": r.mv = 1.2; r.ch = 1.3; break;
                 case "lancer:arrow": r.mv = 1.2; r.atk = 1.15; break;
-                case "medic:circle": r.heal = 1.3; break;
                 case "flame:line": r.bn = 1.5; break;
                 case "hammer:arrow": r.atk = 1.25; break;
                 case "sword:arrow": r.atk = 1.2; break;

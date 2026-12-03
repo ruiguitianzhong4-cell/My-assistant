@@ -150,7 +150,6 @@ namespace CastleSiege
             FM["cav"] = new[] { new FormDef("arrow", "矢陣", 3, "移動+20% 初撃+30%") };
             FM["hammer"] = new[] { new FormDef("line", "横陣", 3, ""), new FormDef("arrow", "矢陣", 3, "攻+25%") };
             FM["gun"] = archer; FM["cannon"] = archer; FM["heavy"] = shield; FM["hshield"] = shield; FM["slinger"] = archer; FM["longbow"] = archer;
-            FM["medic"] = new[] { new FormDef("circle", "円陣", 3, "回復量+30%") };
             FM["flame"] = new[] { new FormDef("line", "横陣", 3, "炎上時間+50%") };
             FM["lancer"] = new[] { new FormDef("arrow", "矢陣", 3, "移動+20% 攻+15%") };
             FM["sword"] = new[] { new FormDef("arrow", "矢陣", 3, "攻+20%"), new FormDef("line", "横陣", 3, "被ダメ-10%") };
