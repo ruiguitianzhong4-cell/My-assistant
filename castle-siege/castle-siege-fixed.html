@@ -75,7 +75,7 @@ elephant:{n:'象兵',e:'🐘',cost:5,hp:600,atk:18,as:1.6,range:30,mv:.45,sp:260
 ninja:{n:'忍者',e:'🥷',cost:3,hp:170,atk:30,as:.9,range:26,mv:1.6,sp:240},
 slinger:{n:'投石兵',e:'🪨',cost:3,hp:130,atk:14,as:1,range:100,mv:.95,sp:240},
 longbow:{n:'長弓兵',e:'🎯',cost:5,hp:160,atk:20,as:.8,range:230,mv:.9,sp:260},
-giant:{n:'巨人兵',e:'👹',cost:8,hp:1800,atk:70,as:1.6,range:40,mv:.5,sp:300},
+giant:{n:'巨人兵',e:'👹',cost:8,hp:1650,atk:70,as:1.6,range:40,mv:.5,sp:300},
 general:{n:'大将',e:'👑',cost:0,hp:1000,atk:0,as:1,range:26,mv:0,sp:1e9,fixed:1}}};
 const KEYS=Object.keys(CFG.U).filter(k=>!CFG.U[k].fixed);
 const RP=['archer','gun','cannon','longbow','slinger'];
@@ -123,7 +123,7 @@ function tutStart(){tipOn=guided;guided=false;Object.keys(tips).forEach(k=>delet
 function tip(k,t){if(!tipOn||tips[k])return;tips[k]=1;const e=$('tp');e.textContent=t;e.hidden=false;clearTimeout(tip.h);tip.h=setTimeout(()=>{e.hidden=true},6000)}
 function fit(){const b=$('cvw').getBoundingClientRect(),w=Math.max(100,Math.min(b.width,b.height*W/H));cv.style.width=w+'px';cv.style.height=(w*H/W)+'px'}
 const isR=D=>D.range>60;
-const LIM={elephant:1,sword:8},atLim=(s,k)=>!!LIM[k]&&S.u.filter(u=>u.side===s&&u.type===k).length>=LIM[k];
+const LIM={elephant:1,sword:8,medic:2},atLim=(s,k)=>!!LIM[k]&&S.u.filter(u=>u.side===s&&u.type===k).length>=LIM[k];
 function shuf(a){return a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])}
 function fx(u){const r={...FX1};if(u.fm==='circle')r.atk*=1.1;if(u.fm==='line'&&u.nb)r.atk*=1.2;if(!u.fa)return r;const k=u.type+':'+u.fm;
 if(k==='shield:circle'||k==='heavy:circle'||k==='spear:circle'||k==='hshield:circle')r.red=.8;
@@ -178,7 +178,7 @@ heavy:['超高HPで足が遅い','地響き: 周囲80の敵が8秒間、移動0.
 lancer:['遠距離ユニットの攻撃を受けない。やや高速','突き飛ばし: 周囲60の敵を弾き、25ダメージ'],
 hshield:['受けるダメージ半減(銃兵・大砲からは1.5倍)','不動: 3秒間、無敵'],
 cheer:['攻撃せず、5秒ごとに周囲75の味方を3秒強化(攻撃・移動1.3倍)','大声援: 10秒間、1秒ごとに強化(効果中は再使用できず、ゲージも溜まらない)'],
-medic:['攻撃せず、一番近い近接ユニットのそばについていき、2秒ごとに周囲90の近接の味方全員を25回復(緑の輪と+数字が出る)','大回復: 周囲100の近接の味方を100回復'],
+medic:['フィールドに2体まで。攻撃せず、一番近い近接ユニットのそばについていき、2秒ごとに周囲90の近接の味方全員を25回復(緑の輪と+数字が出る)','大回復: 周囲100の近接の味方を100回復'],
 flame:['敵を炎上させる(毎秒4ダメージ、攻撃力0.85倍)。火力は低い','業火: 周囲80の敵を8秒間炎上、4秒間鈍足'],
 elephant:['1体のみ。攻撃で敵を弾き飛ばす。低速','地鳴り: 周囲90の敵を弾き飛ばし、20ダメージ'],
 ninja:['潜って敵の最後方の遠距離ユニットの背後に回る。潜行中は無敵','疾風: 8秒間、移動1.4倍・攻撃力1.1倍・被ダメージ0.9倍'],

@@ -94,7 +94,7 @@ namespace CastleSiege
         public static readonly Dictionary<string, string> Counter = new Dictionary<string, string> {
             {"sword","archer"},{"archer","shield"},{"shield","hammer"},{"cav","shield"},{"gun","cav"},{"hammer","cav"},{"cannon","cav"},{"bomb","archer"},{"spear","archer"},{"heavy","gun"},{"lancer","spear"},{"hshield","gun"},{"cheer","cav"},{"medic","cav"},{"flame","archer"},{"elephant","gun"},{"ninja","sword"},{"slinger","cav"},{"longbow","ninja"},{"giant","gun"} };
 
-        public static readonly Dictionary<string, int> Limit = new Dictionary<string, int> { { "elephant", 1 }, { "sword", 8 } };
+        public static readonly Dictionary<string, int> Limit = new Dictionary<string, int> { { "elephant", 1 }, { "sword", 8 }, { "medic", 2 } };
 
         // ルール画面の説明 [特徴, スキル]
         public static readonly Dictionary<string, string[]> UD = new Dictionary<string, string[]> {
@@ -111,7 +111,7 @@ namespace CastleSiege
             {"lancer", new[]{"遠距離ユニットの攻撃を受けない。やや高速","突き飛ばし: 周囲60の敵を弾き、25ダメージ"}},
             {"hshield", new[]{"受けるダメージ半減(銃兵・大砲からは1.5倍)","不動: 3秒間、無敵"}},
             {"cheer", new[]{"攻撃せず、5秒ごとに周囲75の味方を3秒強化(攻撃・移動1.3倍)","大声援: 10秒間、1秒ごとに強化(効果中は再使用できず、ゲージも溜まらない)"}},
-            {"medic", new[]{"攻撃せず、一番近い近接ユニットのそばについていき、2秒ごとに周囲90の近接の味方全員を25回復(緑の輪と+数字が出る)","大回復: 周囲100の近接の味方を100回復"}},
+            {"medic", new[]{"フィールドに2体まで。攻撃せず、一番近い近接ユニットのそばについていき、2秒ごとに周囲90の近接の味方全員を25回復(緑の輪と+数字が出る)","大回復: 周囲100の近接の味方を100回復"}},
             {"flame", new[]{"敵を炎上させる(毎秒4ダメージ、攻撃力0.85倍)。火力は低い","業火: 周囲80の敵を8秒間炎上、4秒間鈍足"}},
             {"elephant", new[]{"1体のみ。攻撃で敵を弾き飛ばす。低速","地鳴り: 周囲90の敵を弾き飛ばし、20ダメージ"}},
             {"ninja", new[]{"潜って敵の最後方の遠距離ユニットの背後に回る。潜行中は無敵","疾風: 8秒間、移動1.4倍・攻撃力1.1倍・被ダメージ0.9倍"}},
@@ -141,7 +141,7 @@ namespace CastleSiege
             Add("ninja", "忍者", "🥷", 3, 170, 30, 0.9, 26, 1.6, 240);
             Add("slinger", "投石兵", "🪨", 3, 130, 14, 1, 100, 0.95, 240);
             Add("longbow", "長弓兵", "🎯", 5, 160, 20, 0.8, 230, 0.9, 260);
-            Add("giant", "巨人兵", "👹", 8, 1800, 70, 1.6, 40, 0.5, 300);
+            Add("giant", "巨人兵", "👹", 8, 1650, 70, 1.6, 40, 0.5, 300);
             Add("general", "大将", "👑", 0, 1000, 0, 1, 26, 0, 1e9, 0, true);
 
             var shield = new[] { new FormDef("line", "横陣", 3, "足止め"), new FormDef("circle", "円陣", 4, "被ダメ-20%") };
