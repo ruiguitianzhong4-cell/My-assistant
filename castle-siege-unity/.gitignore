@@ -1,0 +1,15 @@
+# Unity
+/Library/
+/Temp/
+/Obj/
+/Build/
+/Builds/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+*.csproj
+*.sln
+!Tests/SimParity/SimParity.csproj
+# テスト用のビルド結果
+Tests/SimParity/bin/
+Tests/SimParity/obj/
