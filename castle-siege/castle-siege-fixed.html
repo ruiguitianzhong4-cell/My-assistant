@@ -65,9 +65,9 @@ hammer:{n:'ハンマー',e:'🔨',cost:3,hp:260,atk:30,as:1.3,range:26,mv:.9,sp:
 cannon:{n:'大砲',e:'💣',cost:6,hp:120,atk:50,as:3.5,range:140,mv:.5,aoe:35,sp:400},
 bomb:{n:'自爆兵',e:'💥',cost:2,hp:100,atk:0,as:1,range:26,mv:1.6,sp:250},
 spear:{n:'槍兵',e:'🔱',cost:3,hp:260,atk:35,as:1,range:45,mv:1,sp:300},
-heavy:{n:'重装歩兵',e:'🪖',cost:5,hp:900,atk:25,as:1.5,range:26,mv:.5,sp:220},
+heavy:{n:'重装歩兵',e:'🪖',cost:5,hp:900,atk:30,as:1.5,range:26,mv:.5,sp:220},
 lancer:{n:'重装槍騎兵',e:'🏇',cost:6,hp:520,atk:40,as:1.1,range:40,mv:1.8,sp:300},
-hshield:{n:'重装盾兵',e:'🔰',cost:4,hp:800,atk:15,as:1.4,range:26,mv:.55,sp:220},
+hshield:{n:'重装盾兵',e:'🔰',cost:4,hp:800,atk:18,as:1.4,range:26,mv:.55,sp:220},
 cheer:{n:'応援団',e:'📣',cost:4,hp:150,atk:0,as:5,range:26,mv:1,sp:200},
 medic:{n:'衛生兵',e:'💉',cost:4,hp:140,atk:0,as:2,range:26,mv:.9,sp:200},
 flame:{n:'火炎兵',e:'🔥',cost:4,hp:200,atk:6,as:.5,range:60,mv:.9,sp:240},
@@ -75,13 +75,14 @@ elephant:{n:'象兵',e:'🐘',cost:5,hp:600,atk:18,as:1.6,range:30,mv:.45,sp:260
 ninja:{n:'忍者',e:'🥷',cost:3,hp:170,atk:30,as:.9,range:26,mv:1.6,sp:240},
 slinger:{n:'投石兵',e:'🪨',cost:3,hp:130,atk:14,as:1,range:100,mv:.95,sp:240},
 longbow:{n:'長弓兵',e:'🎯',cost:5,hp:160,atk:20,as:.8,range:230,mv:.9,sp:260},
-giant:{n:'巨人兵',e:'👹',cost:8,hp:1800,atk:70,as:1.6,range:40,mv:.5,sp:300}}};
-const KEYS=Object.keys(CFG.U);
+giant:{n:'巨人兵',e:'👹',cost:8,hp:1800,atk:70,as:1.6,range:40,mv:.5,sp:300},
+general:{n:'大将',e:'👑',cost:0,hp:1000,atk:0,as:1,range:26,mv:0,sp:1e9,fixed:1}}};
+const KEYS=Object.keys(CFG.U).filter(k=>!CFG.U[k].fixed);
 const RP=['archer','gun','cannon','longbow','slinger'];
 const TK=['shield','hshield','heavy','lancer','elephant','giant'];
 const rk=a=>TK.includes(a.type)?0:isR(CFG.U[a.type])?2:1;
-const WX={sun:['☀️','晴れ','効果なし'],rain:['🌧️','雨','弓兵・長弓兵・銃兵の攻撃力-15%'],fog:['🌫️','霧','遠距離の射程-15%'],wind:['🌪️','強風','遠距離は命中率低下・攻撃間隔が長くなる'],storm:['⛈️','雷雨','全員の移動-10%・スキルゲージ+10%']};
-const FM={shield:[['line','横陣',3,'足止め'],['circle','円陣',4,'被ダメ-20%']],archer:[['crane','鶴翼陣',3,'射程+10% 攻+15%'],['norm','通常陣',1,'移動+20%']],cav:[['arrow','矢陣',3,'移動+20% 初撃+30%']],hammer:[['line','横陣',3,'毒沼の影響半減'],['arrow','矢陣',3,'攻+25%']]};
+const WX={sun:['☀️','晴れ','効果なし'],rain:['🌧️','雨','弓兵・長弓兵・銃兵の攻撃力-15%'],fog:['🌫️','霧','遠距離の射程-15%'],wind:['🌪️','強風','遠距離は命中率低下・攻撃間隔が長くなる'],storm:['⛈️','雷雨','全員の移動-10%・与えるダメージ-10%']};
+const FM={shield:[['line','横陣',3,'足止め'],['circle','円陣',4,'被ダメ-20%']],archer:[['crane','鶴翼陣',3,'射程+10% 攻+15%'],['norm','通常陣',1,'移動+20%']],cav:[['arrow','矢陣',3,'移動+20% 初撃+30%']],hammer:[['line','横陣',3,''],['arrow','矢陣',3,'攻+25%']]};
 FM.gun=FM.archer;FM.cannon=FM.archer;FM.heavy=FM.shield;FM.hshield=FM.shield;FM.slinger=FM.archer;FM.longbow=FM.archer;FM.medic=[['circle','円陣',3,'回復量+30%']];FM.flame=[['line','横陣',3,'炎上時間+50%']];FM.lancer=[['arrow','矢陣',3,'移動+20% 攻+15%']];
 FM.sword=[['arrow','矢陣',3,'攻+20%'],['line','横陣',3,'被ダメ-10%']];
 FM.spear=[['line','横陣',3,'被ダメ-10%'],['circle','円陣',4,'被ダメ-20%']];
@@ -103,7 +104,7 @@ function snd(k){if(mute||!AC)return;const n=AC.currentTime;if(lastS[k]&&n-lastS[
 document.addEventListener('pointerdown',()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()});
 let tipOn=false,tutSess=false,tpz=false,guided=false,preset=null;const tips={},tut={on:false,i:0};
 const TS=[
-{t:'目的: 画面上のお城のHPを0にすれば勝ちです。制限時間内に壊しましょう。',hl:null,next:'btn'},
+{t:'目的: 画面上のお城のHPを0にすれば勝ちです。制限時間内に壊しましょう。自陣の後ろの大将(👑)が倒されると負けです。',hl:null,next:'btn'},
 {t:'コスト: 上のバーと数字です。時間で回復し、ユニットを出すたびに減ります。',hl:'.top',next:'btn'},
 {t:'1) 手札から、出したいユニットをタップして選びます。まずはコストの安いユニットがおすすめです。',hl:'#us',next:'sel'},
 {t:'2) 陣形を選びます。同じ種類で同じ陣形の味方を近くに出すと、陣形が成立して強くなります。今はそのままで大丈夫です。',hl:'#fm',next:'btn'},
@@ -122,6 +123,7 @@ function tutStart(){tipOn=guided;guided=false;Object.keys(tips).forEach(k=>delet
 function tip(k,t){if(!tipOn||tips[k])return;tips[k]=1;const e=$('tp');e.textContent=t;e.hidden=false;clearTimeout(tip.h);tip.h=setTimeout(()=>{e.hidden=true},6000)}
 function fit(){const b=$('cvw').getBoundingClientRect(),w=Math.max(100,Math.min(b.width,b.height*W/H));cv.style.width=w+'px';cv.style.height=(w*H/W)+'px'}
 const isR=D=>D.range>60;
+const LIM={elephant:1,sword:8},atLim=(s,k)=>!!LIM[k]&&S.u.filter(u=>u.side===s&&u.type===k).length>=LIM[k];
 function shuf(a){return a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])}
 function fx(u){const r={...FX1};if(u.fm==='circle')r.atk*=1.1;if(u.fm==='line'&&u.nb)r.atk*=1.2;if(!u.fa)return r;const k=u.type+':'+u.fm;
 if(k==='shield:circle'||k==='heavy:circle'||k==='spear:circle'||k==='hshield:circle')r.red=.8;
@@ -142,9 +144,7 @@ function chg(u){if(u.type==='cav'&&!u.used){u.used=1;return CFG.cavCharge*u.e.ch
 function mult(a,b){const t=a.type,o=b.type;
 if(t==='sword'&&o==='shield')return CFG.swordVsShield;
 if((t==='archer'||t==='longbow')&&o==='shield')return CFG.shieldVsArcher;
-if((t==='archer'||t==='longbow')&&o!=='hshield')return 1.2;
 if(t==='gun'&&o==='shield')return 1.35;
-if(t==='shield'&&(o==='cav'||o==='lancer'))return CFG.shieldVsCav;
 if(t==='hammer'&&o==='shield')return CFG.hammerVsShield;
 if((t==='cav'||t==='lancer')&&(o==='archer'||o==='gun'))return CFG.cavVsRanged;
 if(t==='spear'&&(o==='cav'||o==='lancer'))return CFG.spearVsCav;
@@ -152,32 +152,33 @@ if(t==='spear'&&o==='sword')return CFG.spearVsSword;
 return 1}
 function rg(u){const D=CFG.U[u.type];let r=D.range*u.e.rng;if(isR(D)&&S.wx==='fog')r*=.85;return r}
 function rt(tg,src){const t=tg.type;if(t==='lancer'&&src&&isR(CFG.U[src.type]))return 0;if(t==='hshield')return src&&(src.type==='gun'||src.type==='cannon')?1.5:.5;return tg.nj>0?.9:1}
-function dmgOf(u,tg){return CFG.U[u.type].atk*mult(u,tg)*chg(u)*u.e.atk*(u.bf>0?1.3:1)*(u.hb>0?1.5:1)*(u.db>0?.7:1)*(u.bn>0?.85:1)*(u.nj>0?1.1:1)*(S.wx==='rain'&&(u.type==='archer'||u.type==='gun'||u.type==='longbow')?.85:1)}
-function sdmg(u,c){let d;if(u.type==='bomb'){d=CFG.bombDmg;u.hp=0}else{d=CFG.U[u.type].atk*u.e.atk*(u.bf>0?1.3:1)*(u.hb>0?1.5:1)*(u.db>0?.7:1)*chg(u);if(c==='bar')d*=u.e.bar;if(c==='cas'&&u.type==='sword')d*=CFG.swordVsCastle}u.sg+=d;return d}
+function dmgOf(u,tg){return CFG.U[u.type].atk*mult(u,tg)*chg(u)*u.e.atk*(u.bf>0?1.3:1)*(u.hb>0?1.5:1)*(u.db>0?.7:1)*(u.bn>0?.85:1)*(u.nj>0?1.1:1)*(S.wx==='rain'&&(u.type==='archer'||u.type==='gun'||u.type==='longbow')?.85:1)*(S.wx==='storm'?.9:1)}
+function sdmg(u,c){let d;if(u.type==='bomb'){d=CFG.bombDmg;u.hp=0}else{d=CFG.U[u.type].atk*u.e.atk*(u.bf>0?1.3:1)*(u.hb>0?1.5:1)*(u.db>0?.7:1)*chg(u);if(c==='bar')d*=u.e.bar;if(S.wx==='storm')d*=.9}u.sg+=d;return d}
 function blast(){S.bu=1;snd('boom');tip('blast','⚡ 城の反撃です。全員が吹き飛ばされ、重装盾兵が5体出てきました');S.fx.push({a:{x:180,y:CY},x:180,y:CY+40,l:.6,r:220});
-for(const u of S.u)if(u.side==='p'){const dx=u.x-180,dy=Math.max(20,u.y-CY),d=Math.hypot(dx,dy)||1;u.kx=dx/d*800;u.ky=dy/d*800;u.st=1.2;puff(u.x,u.y,5,'#ffffff',80)}
+for(const u of S.u)if(u.side==='p'&&!u.fix){const dx=u.x-180,dy=Math.max(20,u.y-CY),d=Math.hypot(dx,dy)||1;u.kx=dx/d*800;u.ky=dy/d*800;u.st=1.2;puff(u.x,u.y,5,'#ffffff',80)}
 [92,136,180,224,268].forEach(x=>spawn('c','hshield',x,150,'line'))}
 function puff(x,y,n,c,v){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=Math.random()*v;S.pt.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:.3+Math.random()*.4,m:.7,c,r:1.5+Math.random()*2.5})}}
 function boom(u){snd('boom');puff(u.x,u.y,26,'#ff9a3d',130);puff(u.x,u.y,12,'#555555',60);let tot=0;for(const e of S.u)if(e.side!==u.side&&!e.hid&&!(e.iv>0)&&Math.hypot(e.x-u.x,e.y-u.y)<=CFG.bombR*u.e.rad){const d=CFG.bombDmg*(e.gd>0?.6:1)*e.e.red*rt(e,u);e.hp-=d;tot+=d}u.sg+=tot;u.hp=0;S.fx.push({a:u,x:u.x,y:u.y,l:.3,r:CFG.bombR*u.e.rad})}
 function spawn(side,type,x,y,fm){S.u.push({side,type,fm:fm||null,x:cl(x+(Math.random()-.5)*6),y:(y||(side==='p'?520:120))+(Math.random()-.5)*6,hp:CFG.U[type].hp,cd:0,sg:0,gd:0,bf:0,db:0,fs:0,hb:0,sl:0,en:0,fa:0,e:FX1})}
 function init(deck){if(!guided)sv('csg_deck',deck);S={iv:CFG.diff[dif].iv,ccm:CFG.diff[dif].cm,t:0,pc:CFG.costStart,cc:CFG.costStart,cpuT:0,u:[],fx:[],tc:[0,0,0],th:[CFG.turretHP,CFG.turretHP,CFG.turretHP],bar:[],sw:[],bu:0,fc:45,fcd:[50,40,32][dif],fr:[],ft:[],bl:2,bt:CFG.barFirst,g:{p:{},c:{}},gr:[],pt:[],deck,cd:shuf(KEYS.filter(k=>k!=='giant')).slice(0,CFG.deck),wx:shuf(Object.keys(WX))[0],hp:CFG.castleHP,over:false};
+[['general',180,532],['heavy',136,515],['heavy',180,498],['heavy',224,515]].forEach(([k,x,y])=>{spawn('p',k,x,y,null);const u=S.u[S.u.length-1];u.x=x;u.y=y;u.fix=1});
 sel=deck[0];fi=lastFi[sel]||0;$('ov').hidden=true;$('dk').hidden=true;
 $('wx').textContent=WX[S.wx][0]+WX[S.wx][1];$('wh').textContent=CFG.diff[dif].n+' / 天気: '+WX[S.wx][0]+WX[S.wx][1]+'(' +WX[S.wx][2]+')';
 buildHand();buildFm();buildSk();fit();tutStart()}
 const UD={
-sword:['低コストの前衛。城に1.25倍のダメージ','旋風: 周囲55の敵に100ダメージ'],
-shield:['前線を支える壁。弓兵・長弓兵の攻撃を半減し、騎兵・重装槍騎兵に1.5倍','鉄壁: 周囲80の味方が8秒間、被ダメージ-40%'],
-archer:['遠距離。盾兵・重装盾兵以外に1.2倍(盾兵には0.5倍)。近づかれると距離を取る','速射: 8秒間、攻撃間隔が0.6倍'],
+sword:['低コストの前衛。フィールドに8体まで','旋風: 周囲55の敵に100ダメージ'],
+shield:['前線を支える壁。弓兵・長弓兵の攻撃を半減','鉄壁: 周囲80の味方が8秒間、被ダメージ-40%'],
+archer:['遠距離。盾兵には0.5倍。近づかれると距離を取る','速射: 8秒間、攻撃間隔が0.6倍'],
 gun:['高威力の遠距離。盾兵に1.35倍','狙撃: 射程内の敵1体に170ダメージ'],
 cav:['高速。初撃が3倍、弓兵と銃兵に1.5倍','撹乱: 周囲70の敵が8秒間、移動0.6倍・攻撃力0.7倍'],
-hammer:['盾兵に1.8倍。横陣で毒沼の影響を半減','鉄槌: 8秒間、攻撃力1.5倍'],
+hammer:['盾兵に1.8倍','鉄槌: 8秒間、攻撃力1.5倍'],
 cannon:['範囲攻撃の遠距離。低HP・低速','砲撃: 射程内の敵の周囲50に70ダメージ'],
 bomb:['敵に触れて爆発(周囲60に160)。低コスト','起爆: 近くに敵がいる自爆兵が即爆発'],
 spear:['リーチが長い。騎兵・重装槍騎兵に2倍、剣士に1.3倍','槍衾: 8秒間、攻撃力と移動が1.3倍'],
 heavy:['超高HPで足が遅い','地響き: 周囲80の敵が8秒間、移動0.6倍・攻撃力0.7倍'],
 lancer:['遠距離ユニットの攻撃を受けない。やや高速','突き飛ばし: 周囲60の敵を弾き、25ダメージ'],
 hshield:['受けるダメージ半減(銃兵・大砲からは1.5倍)','不動: 3秒間、無敵'],
-cheer:['攻撃せず、5秒ごとに周囲75の味方を3秒強化(攻撃・移動1.3倍)','大声援: 10秒間、1秒ごとに強化'],
+cheer:['攻撃せず、5秒ごとに周囲75の味方を3秒強化(攻撃・移動1.3倍)','大声援: 10秒間、1秒ごとに強化(効果中は再使用できず、ゲージも溜まらない)'],
 medic:['攻撃せず、一番近い近接ユニットのそばについていき、2秒ごとに周囲90の近接の味方全員を25回復(緑の輪と+数字が出る)','大回復: 周囲100の近接の味方を100回復'],
 flame:['敵を炎上させる(毎秒4ダメージ、攻撃力0.85倍)。火力は低い','業火: 周囲80の敵を8秒間炎上、4秒間鈍足'],
 elephant:['1体のみ。攻撃で敵を弾き飛ばす。低速','地鳴り: 周囲90の敵を弾き飛ばし、20ダメージ'],
@@ -188,12 +189,12 @@ giant:['まっすぐ城へ歩き、城だけを攻撃。吹き飛ばない。CPU
 function showRules(){const b=$('rl');b.hidden=false;paused=true;
 const sec=(t,a)=>'<div style="font-weight:bold;font-size:14px;margin:12px 0 4px;color:#ffd34d">'+t+'</div>'+a.map(x=>'<div style="margin:3px 0">・'+x+'</div>').join('');
 let h='<button id="rc" style="position:sticky;top:0">閉じる</button>';
-h+=sec('基本ルール',['あなたは攻撃側です。制限時間('+CFG.time+'秒)以内に城のHP('+CFG.castleHP+')を0にすれば勝ち、時間切れは負けです','コスト: 画面上のバーと数字。毎秒'+CFG.costRate+'ずつ回復し、上限は'+CFG.costMax+'です','召喚: 手札からユニットを選び、陣形を選び、青いエリア(点線より下)をタップします。召喚したユニットは自動で進み、戦います','デッキ: 試合前に全ユニットから'+CFG.deck+'体を選びます。選んだ体は試合中いつでも使えます','難易度: CPUのコスト回復の速さと、召喚の間隔が変わります(かんたん0.7倍・3.4秒、ふつう0.85倍・2.8秒、むずかしい1.0倍・2.2秒)','ボタン: 📖ルール(開いている間は一時停止)、📋おすすめ編成、🔊音、×1/×1.5/×2で速さを切り替えます']);
+h+=sec('基本ルール',['あなたは攻撃側です。制限時間('+CFG.time+'秒)以内に城のHP('+CFG.castleHP+')を0にすれば勝ち、時間切れは負けです','自陣の後ろに、動かない大将(👑 HP'+CFG.U.general.hp+')と、大将を守る動かない重装歩兵3体がいます。守り側は、あなたのユニットを全滅させると、重装歩兵、次に大将を狙います。大将が倒されると負けです','コスト: 画面上のバーと数字。毎秒'+CFG.costRate+'ずつ回復し、上限は'+CFG.costMax+'です','召喚: 手札からユニットを選び、陣形を選び、青いエリア(点線より下)をタップします。召喚したユニットは自動で進み、戦います','デッキ: 試合前に全ユニットから'+CFG.deck+'体を選びます。選んだ体は試合中いつでも使えます','難易度: CPUのコスト回復の速さと、召喚の間隔が変わります(かんたん0.7倍・3.4秒、ふつう0.85倍・2.8秒、むずかしい1.0倍・2.2秒)','ボタン: 📖ルール(開いている間は一時停止)、📋おすすめ編成、🔊音、×1/×1.5/×2で速さを切り替えます']);
 h+=sec('陣形',['同じ種類・同じ陣形の味方を近く(約64以内)に必要な体数そろえると成立し、線・陣形名・色つきの輪郭が出ます','形: 矢陣=矢印、横陣=長方形、鶴翼陣=V字、円陣=円、通常陣=円(1体で成立)','円陣は常に攻撃力+10%、横陣はすぐ近く(約45以内)に同じユニットがいると攻撃力+20%(「▲」が出ます)','人数が足りなくなると、陣形の効果は消えます。陣形ごとの効果は、下のユニット一覧を見てください']);
 h+=sec('スキル',['ユニットの種類ごとに1つ。その種類のユニットが、敵や城や砲台に与えたダメージで、ボタンの下から青く溜まります(衛生兵は回復した量、応援団は強化した味方の人数で溜まります)','満タンになると枠が光ります。場にその種類がいるときにボタンを押すと、いる全員に発動します']);
 h+=sec('天気(試合ごとにランダム)',Object.values(WX).map(w=>w[0]+w[1]+': '+w[2]));
 h+=sec('守り側(CPU)の手段',['砲台3つ: 近づくユニットを撃ちます。HP'+CFG.turretHP+'で壊せます','毒沼: 進路に置かれます(最大2回、20秒)。中にいると移動0.6倍、毎秒5ダメージ','火矢の雨: 赤い円の予告の1.2秒後、半径55に60ダメージと炎上。間隔は難易度で変わります','城の反撃: 城のHPが半分以下で、城の近くに3体以上来ると、1回だけ全員を吹き飛ばし、重装盾兵を5体召喚します']);
-h+=sec('主な相性',['剣士→城(1.25倍)','盾兵→騎兵・重装槍騎兵(1.5倍)。弓兵の攻撃は盾兵に0.5倍','弓兵・長弓兵→盾兵・重装盾兵以外(1.2倍)','銃兵→盾兵(1.35倍)。重装盾兵は銃兵・大砲に弱い','騎兵→弓兵・銃兵(1.5倍)、初撃は3倍','ハンマー→盾兵(1.8倍)','槍兵→騎兵・重装槍騎兵(2倍)、剣士(1.3倍)','重装槍騎兵は、敵の遠距離ユニットの攻撃を受けない']);
+h+=sec('主な相性',['弓兵・長弓兵の攻撃は盾兵に0.5倍','銃兵→盾兵(1.35倍)。重装盾兵は銃兵・大砲に弱い','騎兵→弓兵・銃兵(1.5倍)、初撃は3倍','ハンマー→盾兵(1.8倍)','槍兵→騎兵・重装槍騎兵(2倍)、剣士(1.3倍)','重装槍騎兵は、敵の遠距離ユニットの攻撃を受けない']);
 h+=sec('ユニット一覧',['表示: コスト・HP・攻撃力・攻撃間隔・射程・移動速度']);
 KEYS.forEach(k=>{const D=CFG.U[k],f=fmOf(k).map(a=>a[1]+(a[2]>1?'('+a[2]+'体〜)':'')+(a[3]?' '+a[3]:'')+(a[0]==='line'?' 隣接で攻+20%':a[0]==='circle'?' 攻+10%':'')).join(' / ');
 h+='<div style="border:1px solid #777;border-radius:8px;padding:6px;margin:6px 0"><b>'+D.e+' '+D.n+'</b> コスト'+D.cost+' / HP'+D.hp+' / 攻'+D.atk+' / 間隔'+D.as+'秒 / 射程'+D.range+' / 速'+D.mv+'<br>'+UD[k][0]+'<br>陣形: '+f+'<br>スキル: '+UD[k][1]+'('+(k==='medic'?'回復した量':k==='cheer'?'強化した味方の人数×25':k==='flame'?'与えたダメージ+炎上させた回数×10':'与えたダメージ')+'が'+D.sp+'で使える)</div>'});
@@ -234,22 +235,22 @@ else if(k==='medic'){ok=false;al.forEach(u=>S.u.forEach(a=>{if(a.side===s&&a!==u
 else if(k==='flame'){ok=false;al.forEach(u=>{const t=near(u,80);if(t.length){ok=true;t.forEach(e=>{e.bn=8;e.db=4});S.fx.push({a:u,x:u.x,y:u.y,l:.3,r:80})}})}
 else if(k==='lancer'){ok=false;al.forEach(u=>{const t=near(u,60);if(t.length){ok=true;t.forEach(e=>{const dx=e.x-u.x,dy=e.y-u.y,d=Math.hypot(dx,dy)||1;e.kx=dx/d*250;e.ky=dy/d*250;e.st=.5;e.hp-=25});S.fx.push({a:u,x:u.x,y:u.y,l:.3,r:60})}})}
 else if(k==='hshield')al.forEach(u=>u.iv=3);
-else if(k==='cheer')al.forEach(u=>u.cs=10);
+else if(k==='cheer'){if(al.some(u=>u.cs>0))return false;al.forEach(u=>u.cs=10)}
 else if(k==='bomb'){ok=false;al.forEach(u=>{if(near(u,CFG.bombR).length){ok=true;boom(u)}})}
 if(ok){G[k]=0;snd('skill')}return ok}
 function cpuSkill(){for(const k of S.cd)if(S.u.some(u=>u.side==='c'&&u.type===k&&u.en))castU('c',k)}
 function cpu(){cpuSkill();
-const P=S.u.filter(u=>u.side==='p');let type='archer',px=30+Math.random()*300;
+const P=S.u.filter(u=>u.side==='p'&&!u.fix);let type='archer',px=30+Math.random()*300;
 const em=P.filter(u=>(u.type==='sword'||u.type==='cav'||u.type==='lancer')&&u.y<200).sort((a,b)=>a.y-b.y)[0];
 if(em){px=em.x;type=em.type==='cav'?'shield':em.type==='lancer'?'spear':'archer'}
 else if(P.length){const c={};KEYS.forEach(k=>c[k]=0);P.forEach(u=>c[u.type]++);let top='sword';for(const k of KEYS)if(c[k]>c[top])top=k;type=COUNTER[top];px=P.filter(u=>u.type===top).sort((a,b)=>a.y-b.y)[0].x}
 if(!S.cd.includes(type)){if(S.cc<7)return;const o=S.cd.filter(k=>CFG.U[k].cost<=S.cc);if(!o.length)return;type=o[Math.floor(Math.random()*o.length)]}
-if(type==='elephant'&&S.u.some(u=>u.side==='c'&&u.type==='elephant'))return;
+if(atLim('c',type))return;
 const cost=CFG.U[type].cost;
 if(S.cc>=cost){S.cc-=cost;const f=fmOf(type),fm=(f.find(a=>a[2]>1)||f[0])[0],mate=S.u.find(u=>u.side==='c'&&u.type===type&&u.y<230);
 const x=(mate&&fm!=='none'&&fm!=='norm')?mate.x+(Math.random()<.5?-38:38):px+Math.random()*30-15;
 spawn('c',type,x,0,fm==='none'?null:fm);S.cpuT=0}}
-function end(win){S.over=true;snd(win?'win':'lose');$('ot').innerHTML=(win?'城を破壊！勝利':'時間切れ…敗北')+'<br><small>'+Math.floor(S.t)+'秒 / 城HP '+Math.max(0,Math.ceil(S.hp))+'</small>';$('ov').hidden=false}
+function end(win,why){S.over=true;snd(win?'win':'lose');$('ot').innerHTML=(win?'城を破壊！勝利':why||'時間切れ…敗北')+'<br><small>'+Math.floor(S.t)+'秒 / 城HP '+Math.max(0,Math.ceil(S.hp))+'</small>';$('ov').hidden=false}
 function form(dt){S.gr=[];const seen=new Set();
 for(const u of S.u){u.fp=u.fa;u.fa=0}
 for(const u of S.u){if(!u.fm||seen.has(u))continue;
@@ -282,15 +283,16 @@ for(const w of S.fr){w.l-=dt;if(w.l<=0){snd('boom');for(const e of S.u)if(e.side
 S.fr=S.fr.filter(w=>w.l>0);S.ft.forEach(f=>{f.y-=20*dt;f.l-=dt});S.ft=S.ft.filter(f=>f.l>0);
 for(let i=0;i<3;i++){S.tc[i]-=dt;if(S.tc[i]>0||S.th[i]<=0)continue;let tg=null,bd=CFG.turretRange;for(const e of S.u){if(e.side!=='p'||e.hid)continue;const d=Math.hypot(e.x-TX[i],e.y-TY);if(d<bd){bd=d;tg=e}}if(tg){tg.hp-=CFG.turretAtk*(tg.gd>0?.6:1)*tg.e.red*rt(tg,null);S.tc[i]=CFG.turretAS;S.fx.push({a:{x:TX[i],y:TY},x:tg.x,y:tg.y,l:.15})}}
 for(const u of S.u){const D=CFG.U[u.type],R=rg(u),det=Math.max(R,110),rw=isR(D)&&S.wx==='wind';
-u.cd-=dt*CFG.tempo*(u.fs>0?1.67:1);u.en=0;if(u.bf>0)u.bf-=dt;if(u.db>0)u.db-=dt;if(u.fs>0)u.fs-=dt;if(u.hb>0)u.hb-=dt;if(u.gd>0)u.gd-=dt;if(u.sl>0)u.sl-=dt;if(u.iv>0)u.iv-=dt;if(u.cs>0)u.cs-=dt;if(u.nj>0)u.nj-=dt;if(u.vis>0)u.vis-=dt;if(u.bn>0){u.bn-=dt;u.hp-=4*dt;if(Math.random()<dt*8)puff(u.x,u.y-8,1,'#ff8a3d',25)}if(u.type==='giant'){u.kx=u.ky=0;u.st=0}if(u.kx||u.ky){u.x+=u.kx*dt;u.y+=u.ky*dt;const q=Math.exp(-5*dt);u.kx*=q;u.ky*=q;if(Math.abs(u.kx)+Math.abs(u.ky)<4)u.kx=u.ky=0}if(u.st>0){u.st-=dt;continue}
+u.cd-=dt*CFG.tempo*(u.fs>0?1.67:1);u.en=0;if(u.bf>0)u.bf-=dt;if(u.db>0)u.db-=dt;if(u.fs>0)u.fs-=dt;if(u.hb>0)u.hb-=dt;if(u.gd>0)u.gd-=dt;if(u.sl>0)u.sl-=dt;if(u.iv>0)u.iv-=dt;if(u.cs>0)u.cs-=dt;if(u.nj>0)u.nj-=dt;if(u.vis>0)u.vis-=dt;if(u.bn>0){u.bn-=dt;u.hp-=4*dt;if(Math.random()<dt*8)puff(u.x,u.y-8,1,'#ff8a3d',25)}if(u.type==='giant'||u.fix){u.kx=u.ky=0;u.st=0}if(u.kx||u.ky){u.x+=u.kx*dt;u.y+=u.ky*dt;const q=Math.exp(-5*dt);u.kx*=q;u.ky*=q;if(Math.abs(u.kx)+Math.abs(u.ky)<4)u.kx=u.ky=0}if(u.st>0){u.st-=dt;continue}
 let swm=1;if(u.side==='p')for(const w of S.sw)if(Math.hypot(u.x-w.x,u.y-w.y)<=w.r){swm=1-.4*u.e.sw;u.hp-=5*dt*u.e.sw;break}
-const sp=D.mv*u.e.mv*CFG.px*dt*swm*(u.nj>0?1.4:1)*(u.bf>0?1.3:1)*(u.db>0?.6:1)*(u.sl>0?.6:1)*(S.wx==='storm'?.9:1);
-if(u.type==='cheer'){const al=S.u.filter(a=>a.side===u.side&&a.type!=='cheer');let na=null,nd=1e9;for(const a of al){const d=Math.hypot(a.x-u.x,a.y-u.y);if(d<nd){nd=d;na=a}}
+const sp=u.fix?0:D.mv*u.e.mv*CFG.px*dt*swm*(u.nj>0?1.4:1)*(u.bf>0?1.3:1)*(u.db>0?.6:1)*(u.sl>0?.6:1)*(S.wx==='storm'?.9:1);
+if(u.type==='general')continue;
+if(u.type==='cheer'){const al=S.u.filter(a=>a.side===u.side&&a.type!=='cheer'&&!a.fix);let na=null,nd=1e9;for(const a of al){const d=Math.hypot(a.x-u.x,a.y-u.y);if(d<nd){nd=d;na=a}}
 if(na&&nd>48){u.x+=(na.x-u.x)/nd*sp;u.y+=(na.y-u.y)/nd*sp}
 if(u.cd<=0){let n=0;for(const a of S.u)if(a.side===u.side&&a!==u&&Math.hypot(a.x-u.x,a.y-u.y)<=75){a.bf=Math.max(a.bf,3);n++}
-if(n){u.sg+=n*25;u.cd=u.cs>0?1:D.as;u.en=1;S.fx.push({a:u,x:u.x,y:u.y,l:.4,r:75});snd('form')}}
+if(n){if(!(u.cs>0))u.sg+=n*25;u.cd=u.cs>0?1:D.as;u.en=1;S.fx.push({a:u,x:u.x,y:u.y,l:.4,r:75});snd('form')}}
 continue}
-if(u.type==='medic'){const al=S.u.filter(a=>a.side===u.side&&a!==u&&a.type!=='cheer'&&a.type!=='medic'&&!a.hid&&!isR(CFG.U[a.type]));let na=null,nd=1e9;for(const a of al){const d=Math.hypot(a.x-u.x,a.y-u.y);if(d<nd){nd=d;na=a}}
+if(u.type==='medic'){const al=S.u.filter(a=>a.side===u.side&&a!==u&&a.type!=='cheer'&&a.type!=='medic'&&!a.hid&&!a.fix&&!isR(CFG.U[a.type]));let na=null,nd=1e9;for(const a of al){const d=Math.hypot(a.x-u.x,a.y-u.y);if(d<nd){nd=d;na=a}}
 if(na&&nd>38){u.x+=(na.x-u.x)/nd*sp;u.y+=(na.y-u.y)/nd*sp}
 if(u.cd<=0){const hs=S.u.filter(a=>a.side===u.side&&a!==u&&Math.hypot(a.x-u.x,a.y-u.y)<=90&&a.hp<CFG.U[a.type].hp&&!isR(CFG.U[a.type]));
 if(hs.length){let tot=0;hs.forEach(a=>{const h=Math.min(CFG.U[a.type].hp-a.hp,25*u.e.heal);a.hp+=h;tot+=h;puff(a.x,a.y,4,'#7dff9a',45);S.ft.push({x:a.x,y:a.y-14,t:'+'+Math.round(h),l:.9});S.fx.push({a:u,x:a.x,y:a.y,l:.2,c:'#7dff9a'})});S.fx.push({a:u,x:u.x,y:u.y,l:.5,r:90,c:'#7dff9a'});u.sg+=tot*.7;u.cd=D.as;u.en=1}}
@@ -305,8 +307,10 @@ if(dT<=R){u.en=1;if(u.cd<=0){const dm=dmgOf(u,T);T.hp-=dm*(T.gd>0?.6:1)*T.e.red*
 else{u.x+=(T.x-u.x)/dT*sp;u.y+=(T.y-u.y)/dT*sp}
 continue}
 u.hid=false}
-let tg=null,bd=1e9;for(const e of S.u){if(e.side===u.side||e.hid)continue;const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;tg=e}}
-if(tg&&bd<=det){
+let pool=S.u.filter(e=>e.side!==u.side&&!e.hid),force=false;
+if(u.side==='c'){if(S.u.some(e=>e.side!==u.side&&!e.fix))pool=pool.filter(e=>!e.fix);else{const gd=pool.filter(e=>e.type!=='general');if(gd.length)pool=gd;force=pool.length>0}}
+let tg=null,bd=1e9;for(const e of pool){const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;tg=e}}
+if(tg&&(bd<=det||force)){
 if(bd<=R){u.en=1;if(isR(D)&&bd>0&&bd<R*.55){u.x-=(tg.x-u.x)/bd*sp*.5;u.y-=(tg.y-u.y)/bd*sp*.5;u.kite=1}else u.kite=0;if(u.cd<=0){
 if(u.type==='bomb')boom(u);
 else{if(!(rw&&Math.random()<.2)){const dm=dmgOf(u,tg);tg.hp-=dm*(tg.gd>0?.6:1)*tg.e.red*rt(tg,u);u.sg+=dm;puff(tg.x,tg.y,3,'#ffd9a0',60);if(u.type==='elephant'){const dx=tg.x-u.x,dy=tg.y-u.y,d=Math.hypot(dx,dy)||1;tg.kx=dx/d*320;tg.ky=dy/d*320;tg.st=.4;u.sg+=15}if(u.type==='flame'){const bt=(S.wx==='rain'||S.wx==='storm'?2:4)*u.e.bn;S.u.forEach(e=>{if(e.side!==u.side&&Math.hypot(e.x-tg.x,e.y-tg.y)<=30)e.bn=Math.max(e.bn||0,bt)});u.sg+=10}
@@ -322,13 +326,13 @@ else if(u.y-CY<=Math.min(R,170)+30){u.en=1;if(u.cd<=0){S.hp-=sdmg(u,'cas');u.cd=
 else u.y-=sp;
 }else if(u.y<480)u.y+=sp;
 }
-for(const a of S.u){{const G=S.g[a.side];G[a.type]=Math.min(CFG.U[a.type].sp,(G[a.type]||0)+a.sg*(S.wx==='storm'?1.1:1))}a.sg=0;
-for(const b of S.u){if(a===b||a.hid||b.hid)continue;const dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy),m=a.side===b.side?28:24;if(d>0&&d<m){const p=(m-d)*(a.side===b.side?.25:.15)*(a.en?.4:1);a.x+=dx/d*p;a.y+=dy/d*p}}
+for(const a of S.u){{const G=S.g[a.side];G[a.type]=Math.min(CFG.U[a.type].sp,(G[a.type]||0)+a.sg)}a.sg=0;
+for(const b of S.u){if(a===b||a.hid||b.hid||a.fix)continue;const dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy),m=a.side===b.side?28:24;if(d>0&&d<m){const p=(m-d)*(a.side===b.side?.25:.15)*(a.en?.4:1);a.x+=dx/d*p;a.y+=dy/d*p}}
 a.x=cl(a.x);a.y=Math.max(90,Math.min(548,a.y))}
 for(const u of S.u)if((u.iv>0||u.hid)&&u.hp<u.hp0)u.hp=u.hp0;
 {const nb=S.u.length;S.u.filter(u=>u.hp<=0).forEach(u=>puff(u.x,u.y,7,'#cdb894',45));S.u=S.u.filter(u=>u.hp>0);if(S.u.length<nb)snd('die')}S.bar=S.bar.filter(b=>b.hp>0);
 S.fx.forEach(f=>f.l-=dt);S.fx=S.fx.filter(f=>f.l>0);S.pt.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.95;p.vy*=.95;p.l-=dt});S.pt=S.pt.filter(p=>p.l>0);S.sw.forEach(w=>w.l-=dt);S.sw=S.sw.filter(w=>w.l>0);
-if(S.hp<=0)end(true);else if(S.t>=CFG.time)end(false)}
+if(S.hp<=0)end(true);else if(!S.u.some(u=>u.side==='p'&&u.type==='general'))end(false,'大将が倒された…敗北');else if(S.t>=CFG.time)end(false)}
 function wxBack(){const w=S.wx;
 if(w==='sun'){const r=g.createRadialGradient(320,20,5,320,20,260);r.addColorStop(0,'rgba(255,235,150,.35)');r.addColorStop(1,'rgba(255,235,150,0)');g.fillStyle=r;g.fillRect(0,0,W,H)}
 else if(w==='rain'){g.fillStyle='rgba(30,50,90,.2)';g.fillRect(0,0,W,H)}
@@ -412,7 +416,7 @@ g.fillStyle='#222222';g.beginPath();g.arc(17,-5,1,0,7);g.fill();
 g.fillStyle=tc;g.fillRect(-7,-7,12,4);g.fillStyle='#caa13a';g.fillRect(-4,-12,6,5);
 g.strokeStyle='#6f747b';g.lineWidth=2;g.beginPath();g.moveTo(-14,0);g.quadraticCurveTo(-18,4,-16,9);g.stroke()}
 function fig(u){const f=u.side==='p'?-1:1,tc=u.side==='p'?'#2f6fdb':'#d23a3a',t=u.type;
-g.save();g.translate(u.x,u.y);if(t==='heavy')g.scale(1.3,1.3);else if(t==='hshield')g.scale(1.15,1.15);else if(t==='elephant')g.scale(1.5,1.5);else if(t==='giant')g.scale(2,2);
+g.save();g.translate(u.x,u.y);if(t==='heavy')g.scale(1.3,1.3);else if(t==='hshield')g.scale(1.15,1.15);else if(t==='elephant')g.scale(1.5,1.5);else if(t==='giant')g.scale(2,2);else if(t==='general')g.scale(1.35,1.35);
 g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(0,9,(t==='cav'||t==='lancer'||t==='elephant')?16:10,4,0,0,7);g.fill();
 if(t==='elephant'){eleph(u,tc);g.restore();return}
 if(t==='cav'||t==='lancer'){horse(u,t,tc);g.restore();return}
@@ -441,6 +445,7 @@ else if(t==='cheer'){g.strokeStyle='#6b4a2b';g.lineWidth=1.6;g.beginPath();g.mov
 else if(t==='spear'){g.strokeStyle='#6b4a2b';g.lineWidth=1.6;g.beginPath();g.moveTo(8,9);g.lineTo(8,-20);g.stroke();g.fillStyle='#d9dde2';g.beginPath();g.moveTo(8,-26);g.lineTo(5.5,-19);g.lineTo(10.5,-19);g.fill()}
 else if(t==='bomb'){g.fillStyle='#222222';g.beginPath();g.arc(0,-1,7,0,7);g.fill();g.fillStyle='rgba(255,255,255,.35)';g.beginPath();g.arc(-2,-3,2,0,7);g.fill();g.strokeStyle='#aa9988';g.lineWidth=1.2;g.beginPath();g.moveTo(3,-7);g.lineTo(7,-12);g.stroke();g.fillStyle='#ff9a2a';g.beginPath();g.arc(7,-12.5,1.8,0,7);g.fill()}
 else if(t==='cav'){g.strokeStyle='#d9dde2';g.lineWidth=1.5;g.beginPath();g.moveTo(8,0);g.lineTo(8,-17);g.stroke()}
+else if(t==='general'){g.fillStyle='#e0b43a';g.beginPath();g.moveTo(-5,by-7);g.lineTo(-5,by-13);g.lineTo(-2.5,by-10);g.lineTo(0,by-14);g.lineTo(2.5,by-10);g.lineTo(5,by-13);g.lineTo(5,by-7);g.closePath();g.fill();g.strokeStyle='#6b4a2b';g.lineWidth=1.6;g.beginPath();g.moveTo(9,9);g.lineTo(9,-24);g.stroke();g.fillStyle=tc;g.fillRect(9,-24,10,7)}
 g.restore()}
 function draw(){
 g.drawImage(BG,0,0,W,H);wxBack();
@@ -482,14 +487,14 @@ wxFront()}
 function ui(){
 $('t').textContent=Math.max(0,Math.ceil(CFG.time-S.t));
 $('cb').style.width=S.pc/CFG.costMax*100+'%';$('cn').textContent=Math.floor(S.pc);
-document.querySelectorAll('#us button').forEach(b=>{const k=b.dataset.k;b.classList.toggle('sel',k===sel);b.classList.toggle('no',S.pc<CFG.U[k].cost||(k==='elephant'&&S.u.some(u=>u.side==='p'&&u.type==='elephant')))});
+document.querySelectorAll('#us button').forEach(b=>{const k=b.dataset.k;b.classList.toggle('sel',k===sel);b.classList.toggle('no',S.pc<CFG.U[k].cost||atLim('p',k))});
 document.querySelectorAll('#sk button').forEach(b=>{const k=b.dataset.k,v=Math.min(1,(S.g.p[k]||0)/CFG.U[k].sp),on=v>=1&&S.u.some(u=>u.side==='p'&&u.type===k);if(on)tip('skill','⚡ スキルの枠が光りました。ボタンを押すと、場にいるその種類全員に発動します');b.style.background='linear-gradient(to top,rgba(59,130,246,.55) '+v*100+'%,var(--card) '+v*100+'%)';b.classList.toggle('sel',on)})}
 function loop(ts){const dt=Math.min(.1,(ts-last)/1000||0);last=ts;
 if(S){if(!S.over&&!paused&&!tpz){const n=Math.ceil(dt*spd/.03)||1;for(let i=0;i<n&&!S.over;i++)step(dt*spd/n)}draw();ui()}
 requestAnimationFrame(loop)}
 cv.addEventListener('pointerdown',e=>{
 if(!S||S.over)return;const r=cv.getBoundingClientRect(),D=CFG.U[sel];
-if(S.pc<D.cost||(sel==='elephant'&&S.u.some(u=>u.side==='p'&&u.type==='elephant')))return;
+if(S.pc<D.cost||atLim('p',sel))return;
 const f=fmOf(sel)[fi][0];
 snd('sum');S.pc-=D.cost;setTimeout(()=>tutEv('sum'),0);spawn('p',sel,(e.clientX-r.left)/r.width*W,Math.max(420,Math.min(540,(e.clientY-r.top)/r.height*H)),f==='none'?null:f)});
 $('rb').onclick=showRules;$('rm').onclick=showRec;
