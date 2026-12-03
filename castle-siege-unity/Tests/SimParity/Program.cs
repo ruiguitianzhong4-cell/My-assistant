@@ -16,6 +16,17 @@ class Program {
       if(i%50==0||sim.Over) sb.Append(Line(sim,i)+"\n");
     }
     sb.Append("end="+(sim.EndText??"-")+"\n"); Console.Write(sb.ToString());
+    if(args.Length>4) Dump(sim,args[4]);
+  }
+  static void Dump(Sim sim,string path){
+    var bg=new CastleSiege.Render.Canvas2D(); CastleSiege.Render.Painter.Background(bg);
+    var fg=new CastleSiege.Render.Canvas2D(); CastleSiege.Render.Painter.Draw(fg,sim);
+    var sb=new StringBuilder(); sb.Append("{\"tris\":[");
+    bool first=true;
+    foreach(var c in new[]{bg,fg}) foreach(var v in c.Tris){ if(!first)sb.Append(','); first=false; sb.Append(F(Math.Round(v.x,2))).Append(',').Append(F(Math.Round(v.y,2))).Append(',').Append(F(Math.Round(v.c.r,3))).Append(',').Append(F(Math.Round(v.c.g,3))).Append(',').Append(F(Math.Round(v.c.b,3))).Append(',').Append(F(Math.Round(v.c.a,3))); }
+    sb.Append("],\"texts\":[");
+    first=true; foreach(var t in fg.Texts){ if(!first)sb.Append(','); first=false; sb.Append("{\"t\":\""+t.text.Replace("\"","")+"\",\"x\":"+F(t.x)+",\"y\":"+F(t.y)+",\"s\":"+F(t.size)+",\"b\":"+(t.bold?"true":"false")+",\"c\":["+F(t.color.r)+","+F(t.color.g)+","+F(t.color.b)+","+F(t.color.a)+"],\"o\":"+(t.outline?"true":"false")+",\"oc\":["+F(t.outlineColor.r)+","+F(t.outlineColor.g)+","+F(t.outlineColor.b)+","+F(t.outlineColor.a)+"],\"ow\":"+F(t.outlineWidth)+"}"); }
+    sb.Append("]}"); System.IO.File.WriteAllText(path,sb.ToString());
   }
   static string F(double v)=>v.ToString("R",CultureInfo.InvariantCulture);
   static string Line(Sim s,int i){ double sh=0,sx=0,sy=0; foreach(var u in s.Units){sh+=u.hp;sx+=u.x;sy+=u.y;}

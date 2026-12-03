@@ -13,3 +13,6 @@
 # テスト用のビルド結果
 Tests/SimParity/bin/
 Tests/SimParity/obj/
+Tests/UnityCompile/bin/
+Tests/UnityCompile/obj/
+!Tests/UnityCompile/UnityCompile.csproj
