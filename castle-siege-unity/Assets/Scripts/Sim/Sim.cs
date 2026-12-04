@@ -223,7 +223,7 @@ namespace CastleSiege
                 case "archer": foreach (var u in al) u.fs = 8; break;
                 case "hammer": foreach (var u in al) u.hb = 8; break;
                 case "spear": foreach (var u in al) u.bf = 8; break;
-                case "gun": ok = false; foreach (var u in al) { var t = near(u, D.Range + 30).FirstOrDefault(); if (t != null) { ok = true; t.hp -= 170; AddFx(u, t.x, t.y, 0.3, 10); } } break;
+                case "gun": ok = false; foreach (var u in al) { var t = near(u, D.Range + 30).FirstOrDefault(); if (t != null) { ok = true; t.hp -= 140; AddFx(u, t.x, t.y, 0.3, 10); } } break;
                 case "cav": ok = false; foreach (var u in al) { var t = near(u, 70); if (t.Count > 0) { ok = true; foreach (var e in t) e.db = 8; AddFx(u, u.x, u.y, 0.3, 70); } } break;
                 case "heavy": ok = false; foreach (var u in al) { var t = near(u, 80); if (t.Count > 0) { ok = true; foreach (var e in t) e.db = 8; AddFx(u, u.x, u.y, 0.3, 80); } } break;
                 case "cannon": ok = false; foreach (var u in al) { var t = near(u, D.Range + 30).FirstOrDefault(); if (t != null) { ok = true; foreach (var e in fo.Where(e => ds(e, t) <= 50).ToList()) e.hp -= 70; AddFx(u, t.x, t.y, 0.3, 50); } } break;

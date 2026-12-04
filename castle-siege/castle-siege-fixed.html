@@ -168,7 +168,7 @@ const UD={
 sword:['低コストの前衛。フィールドに8体まで','旋風: 周囲55の敵に100ダメージ'],
 shield:['前線を支える壁。弓兵・長弓兵の攻撃を半減','鉄壁: 周囲80の味方が8秒間、被ダメージ-40%'],
 archer:['遠距離。盾兵には0.5倍。近づかれると距離を取る','速射: 8秒間、攻撃間隔が0.6倍'],
-gun:['高威力の遠距離。盾兵に1.35倍','狙撃: 射程内の敵1体に170ダメージ'],
+gun:['高威力の遠距離。盾兵に1.35倍','狙撃: 射程内の敵1体に140ダメージ'],
 cav:['高速。初撃が3倍、弓兵と銃兵に1.5倍','撹乱: 周囲70の敵が8秒間、移動0.6倍・攻撃力0.7倍'],
 hammer:['盾兵に1.8倍','鉄槌: 8秒間、攻撃力1.5倍'],
 cannon:['範囲攻撃の遠距離。低HP・低速','砲撃: 射程内の敵の周囲50に70ダメージ'],
@@ -221,7 +221,7 @@ else if(k==='shield')al.forEach(u=>S.u.forEach(a=>{if(a.side===s&&ds(a,u)<=80)a.
 else if(k==='archer')al.forEach(u=>u.fs=8);
 else if(k==='hammer')al.forEach(u=>u.hb=8);
 else if(k==='spear')al.forEach(u=>u.bf=8);
-else if(k==='gun'){ok=false;al.forEach(u=>{const t=near(u,D.range+30)[0];if(t){ok=true;t.hp-=170;S.fx.push({a:u,x:t.x,y:t.y,l:.3,r:10})}})}
+else if(k==='gun'){ok=false;al.forEach(u=>{const t=near(u,D.range+30)[0];if(t){ok=true;t.hp-=140;S.fx.push({a:u,x:t.x,y:t.y,l:.3,r:10})}})}
 else if(k==='cav'){ok=false;al.forEach(u=>{const t=near(u,70);if(t.length){ok=true;t.forEach(e=>e.db=8);S.fx.push({a:u,x:u.x,y:u.y,l:.3,r:70})}})}
 else if(k==='heavy'){ok=false;al.forEach(u=>{const t=near(u,80);if(t.length){ok=true;t.forEach(e=>e.db=8);S.fx.push({a:u,x:u.x,y:u.y,l:.3,r:80})}})}
 else if(k==='cannon'){ok=false;al.forEach(u=>{const t=near(u,D.range+30)[0];if(t){ok=true;fo.filter(e=>ds(e,t)<=50).forEach(e=>e.hp-=70);S.fx.push({a:u,x:t.x,y:t.y,l:.3,r:50})}})}
