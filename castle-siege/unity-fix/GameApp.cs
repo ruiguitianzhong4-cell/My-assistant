@@ -81,7 +81,7 @@ namespace CastleSiege.Game
         {
             var cgo = new GameObject("Canvas", typeof(RectTransform)); DontDestroyOnLoad(cgo);
             canvas = cgo.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.pixelPerfect = true; // 文字をくっきり表示する
-            scaler = cgo.AddComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(420, 860);
+            scaler = cgo.AddComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(420, 800); // unityroom の 450×800 でちょうど等倍になり、文字がにじまない
             cgo.AddComponent<GraphicRaycaster>();
             var bg = UiKit.Panel(cgo.transform, "bg", Pal.Bg, false); UiKit.Stretch(bg.rectTransform); bg.raycastTarget = false;
 
@@ -96,7 +96,7 @@ namespace CastleSiege.Game
             wxText = UiKit.Label(top, "", 13, Pal.Fg); UiKit.Layout(wxText, -1, -1, -1, 40, 40);
             var bar = UiKit.Panel(top, "bar", Pal.Line); UiKit.Layout(bar, 14, 14, -1, 40, 60, 1);
             costFill = UiKit.Panel(bar.transform, "fill", Pal.Acc); var cf = costFill.rectTransform; cf.anchorMin = Vector2.zero; cf.anchorMax = new Vector2(.5f, 1); cf.offsetMin = cf.offsetMax = Vector2.zero;
-            costText = UiKit.Label(top, "5", 14, Pal.Fg, TextAnchor.MiddleCenter); UiKit.Layout(costText, -1, -1, -1, 18, 18);
+            costText = UiKit.Label(top, "5", 14, Pal.Fg, TextAnchor.MiddleCenter, true); costText.horizontalOverflow = HorizontalWrapMode.Overflow; UiKit.Layout(costText, -1, -1, -1, 24, 24); // 「10」が縦に折り返さないように
             var rb = UiKit.Button(top, "ルール", 11, ShowRules); UiKit.Layout(rb.rt, 30, 30, -1, 44, 44);
             var rm = UiKit.Button(top, "編成", 11, ShowRec); UiKit.Layout(rm.rt, 30, 30, -1, 38, 38);
             muteBtn = UiKit.Button(top, synth.Mute ? "消音" : "音", 11, () => { synth.Mute = !synth.Mute; PlayerPrefs.SetInt("csg_mute", synth.Mute ? 1 : 0); PlayerPrefs.Save(); muteBtn.label.text = synth.Mute ? "消音" : "音"; });
@@ -168,7 +168,7 @@ namespace CastleSiege.Game
 
         void Update()
         {
-            scaler.matchWidthOrHeight = (float)Screen.width / Mathf.Max(1, Screen.height) < 420f / 860f ? 0 : 1;
+            scaler.matchWidthOrHeight = (float)Screen.width / Mathf.Max(1, Screen.height) < 420f / 800f ? 0 : 1;
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
             if (S != null)
             {
