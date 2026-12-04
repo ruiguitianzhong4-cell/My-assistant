@@ -49,10 +49,10 @@ namespace CastleSiege
             new Difficulty("むずかしい", 2.2, 1, 32),
         };
 
-        public static readonly string[] Beginner = { "sword", "shield", "archer", "cav", "hammer", "medic", "cheer" };
+        public static readonly string[] Beginner = { "sword", "shield", "archer", "cav", "hammer", "gun", "cheer" };
 
         public static readonly Recommend[] Rec = {
-            new Recommend("はじめての人向け", new[]{"sword","shield","archer","cav","hammer","medic","cheer"}, "前衛・遠距離・回復・強化がそろった、基本の編成です"),
+            new Recommend("はじめての人向け", new[]{"sword","shield","archer","cav","hammer","gun","cheer"}, "前衛・遠距離・強化がそろった、基本の編成です"),
             new Recommend("王道デッキ", new[]{"shield","archer","gun","cav","medic","hshield","lancer"}, "前線・遠距離・回復をバランスよくそろえた、安定した編成です"),
             new Recommend("数は正義デッキ", new[]{"sword","shield","archer","cav","bomb","medic","slinger"}, "低コストのユニットを大量に出して、数で押す編成です"),
             new Recommend("火力で押せ押せデッキ", new[]{"shield","gun","heavy","lancer","cannon","elephant","flame"}, "高い火力と強い前線で、一気に押し切る編成です"),
@@ -142,7 +142,7 @@ namespace CastleSiege
             Add("slinger", "投石兵", "🪨", 3, 130, 14, 1, 100, 0.95, 240);
             Add("longbow", "長弓兵", "🎯", 5, 160, 20, 0.8, 230, 0.9, 260);
             Add("giant", "巨人兵", "👹", 8, 1650, 70, 1.6, 40, 0.5, 300);
-            Add("general", "大将", "👑", 0, 1000, 0, 1, 26, 0, 1e9, 0, true);
+            Add("general", "大将", "👑", 0, 1500, 0, 1, 26, 0, 1e9, 0, true);
 
             var shield = new[] { new FormDef("line", "横陣", 3, "足止め"), new FormDef("circle", "円陣", 4, "被ダメ-20%") };
             var archer = new[] { new FormDef("crane", "鶴翼陣", 3, "射程+10% 攻+15%"), new FormDef("norm", "通常陣", 1, "移動+20%") };

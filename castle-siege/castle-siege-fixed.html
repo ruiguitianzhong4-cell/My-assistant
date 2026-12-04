@@ -49,7 +49,7 @@ canvas{display:block;border-radius:10px;touch-action:manipulation}
 const VER='v1.0';
 function ld(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
 function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
-const CFG={castleHP:3000,time:240,costStart:5,costMax:10,costRate:.8,cpuInterval:2.8,diff:[{n:'かんたん',iv:3.4,cm:.7},{n:'ふつう',iv:2.8,cm:.85},{n:'むずかしい',iv:2.2,cm:1}],px:18,tempo:.85,deck:7,beginner:['sword','shield','archer','cav','hammer','medic','cheer'],rec:[{n:'はじめての人向け',u:['sword','shield','archer','cav','hammer','medic','cheer'],d:'前衛・遠距離・回復・強化がそろった、基本の編成です'},
+const CFG={castleHP:3000,time:240,costStart:5,costMax:10,costRate:.8,cpuInterval:2.8,diff:[{n:'かんたん',iv:3.4,cm:.7},{n:'ふつう',iv:2.8,cm:.85},{n:'むずかしい',iv:2.2,cm:1}],px:18,tempo:.85,deck:7,beginner:['sword','shield','archer','cav','hammer','gun','cheer'],rec:[{n:'はじめての人向け',u:['sword','shield','archer','cav','hammer','gun','cheer'],d:'前衛・遠距離・強化がそろった、基本の編成です'},
 {n:'王道デッキ',u:['shield','archer','gun','cav','medic','hshield','lancer'],d:'前線・遠距離・回復をバランスよくそろえた、安定した編成です'},
 {n:'数は正義デッキ',u:['sword','shield','archer','cav','bomb','medic','slinger'],d:'低コストのユニットを大量に出して、数で押す編成です'},
 {n:'火力で押せ押せデッキ',u:['shield','gun','heavy','lancer','cannon','elephant','flame'],d:'高い火力と強い前線で、一気に押し切る編成です'}],
@@ -76,7 +76,7 @@ ninja:{n:'忍者',e:'🥷',cost:3,hp:170,atk:30,as:.9,range:26,mv:1.6,sp:240},
 slinger:{n:'投石兵',e:'🪨',cost:3,hp:130,atk:14,as:1,range:100,mv:.95,sp:240},
 longbow:{n:'長弓兵',e:'🎯',cost:5,hp:160,atk:20,as:.8,range:230,mv:.9,sp:260},
 giant:{n:'巨人兵',e:'👹',cost:8,hp:1650,atk:70,as:1.6,range:40,mv:.5,sp:300},
-general:{n:'大将',e:'👑',cost:0,hp:1000,atk:0,as:1,range:26,mv:0,sp:1e9,fixed:1}}};
+general:{n:'大将',e:'👑',cost:0,hp:1500,atk:0,as:1,range:26,mv:0,sp:1e9,fixed:1}}};
 const KEYS=Object.keys(CFG.U).filter(k=>!CFG.U[k].fixed);
 const RP=['archer','gun','cannon','longbow','slinger'];
 const TK=['shield','hshield','heavy','lancer','elephant','giant'];
