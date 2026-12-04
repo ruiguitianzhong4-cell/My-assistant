@@ -73,7 +73,7 @@ namespace UnityEngine.UI
     using UnityEngine.Events;
     public class CanvasScaler : MonoBehaviour { public enum ScaleMode { ScaleWithScreenSize } public ScaleMode uiScaleMode; public Vector2 referenceResolution; public float matchWidthOrHeight; }
     public class GraphicRaycaster : MonoBehaviour { }
-    public class Graphic : MonoBehaviour { public Color color; public bool raycastTarget; public RectTransform rectTransform; public void SetVerticesDirty() { } protected virtual void OnPopulateMesh(VertexHelper vh) { } }
+    public class Graphic : MonoBehaviour { protected virtual void OnEnable() { } public Color color; public bool raycastTarget; public RectTransform rectTransform; public void SetVerticesDirty() { } protected virtual void OnPopulateMesh(VertexHelper vh) { } }
     public class MaskableGraphic : Graphic { }
     public class VertexHelper { public void Clear() { } public void AddUIVertexTriangleStream(List<UIVertex> v) { } }
     public class Image : MaskableGraphic { public enum Type { Simple, Sliced } public Sprite sprite; public Type type; }

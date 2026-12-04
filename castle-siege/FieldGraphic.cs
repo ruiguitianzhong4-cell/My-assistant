@@ -24,6 +24,13 @@ namespace CastleSiege.Game
             var g = go.AddComponent<FieldGraphic>(); g.raycastTarget = false; return g;
         }
 
+        // 念のため: CanvasRenderer が無ければここで付ける(無いと画面全体の描画が止まる)
+        protected override void OnEnable()
+        {
+            if (GetComponent<CanvasRenderer>() == null) gameObject.AddComponent<CanvasRenderer>();
+            base.OnEnable();
+        }
+
         /// Source の内容を表示し直す
         public void Refresh()
         {
