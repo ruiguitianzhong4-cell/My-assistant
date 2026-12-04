@@ -26,14 +26,14 @@ const {chromium}=require('playwright');
      const gr=g.createLinearGradient(0,h*.55,0,h); gr.addColorStop(0,'rgba(10,12,30,0)'); gr.addColorStop(1,'rgba(10,12,30,.88)'); g.fillStyle=gr; g.fillRect(0,0,w,h);
      g.textAlign='center'; g.textBaseline='alphabetic';
      const fs=Math.round(w*title); g.font='900 '+fs+'px "Noto Sans CJK JP","Noto Sans JP",sans-serif';
-     g.lineJoin='round'; g.lineWidth=fs*.16; g.strokeStyle='#1a1430'; g.strokeText('陣形戦記',w/2,h*.88);
-     const tg=g.createLinearGradient(0,h*.88-fs,0,h*.88); tg.addColorStop(0,'#fff3b0'); tg.addColorStop(1,'#ffc21a'); g.fillStyle=tg; g.fillText('陣形戦記',w/2,h*.88);
-     if(sub){ const s=Math.round(w*sub); g.font='bold '+s+'px "Noto Sans CJK JP","Noto Sans JP",sans-serif'; g.lineWidth=s*.25; g.strokeText('〜城攻めRTS〜',w/2,h*.88+s*1.3); g.fillStyle='#ffffff'; g.fillText('〜城攻めRTS〜',w/2,h*.88+s*1.3); }
+     g.lineJoin='round'; g.lineWidth=fs*.16; g.strokeStyle='#1a1430'; g.strokeText('陣形攻城戦',w/2,(sub?h*.82:h*.88));
+     const tg=g.createLinearGradient(0,(sub?h*.82:h*.88)-fs,0,(sub?h*.82:h*.88)); tg.addColorStop(0,'#fff3b0'); tg.addColorStop(1,'#ffc21a'); g.fillStyle=tg; g.fillText('陣形攻城戦',w/2,(sub?h*.82:h*.88));
+     if(sub){ const s=Math.round(w*sub); g.font='bold '+s+'px "Noto Sans CJK JP","Noto Sans JP",sans-serif'; g.lineWidth=s*.25; g.strokeText('〜リアルタイム戦略〜',w/2,(sub?h*.82:h*.88)+s*1.3); g.fillStyle='#ffffff'; g.fillText('〜リアルタイム戦略〜',w/2,(sub?h*.82:h*.88)+s*1.3); }
      return c.toDataURL('image/png');
    };
    return {
-     icon512: mk(512,512,20,118,320,320,.24,0),
-     icon1024: mk(1024,1024,20,118,320,320,.24,0),
+     icon512: mk(512,512,20,118,320,320,.185,0),
+     icon1024: mk(1024,1024,20,118,320,320,.185,0),
      thumb: mk(1200,630,0,118,360,189,.13,.045),
    };
  });

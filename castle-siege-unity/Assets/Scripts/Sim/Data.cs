@@ -1,4 +1,4 @@
-// 陣形戦記 〜城攻めRTS〜 : 設定データ(ブラウザ版 castle-siege-fixed.html の CFG / FM / UD などを移植)
+// 陣形攻城戦 : 設定データ(ブラウザ版 castle-siege-fixed.html の CFG / FM / UD などを移植)
 // Unity に依存しない純粋な C#。
 using System.Collections.Generic;
 

@@ -1,4 +1,4 @@
-// 陣形戦記 〜城攻めRTS〜 : 試合の進行(ブラウザ版の step / castU / cpu / form などを移植)
+// 陣形攻城戦 : 試合の進行(ブラウザ版の step / castU / cpu / form などを移植)
 // Unity に依存しない純粋な C#。描画・UI・音は、イベント(OnSound / OnTip / OnEnd)で外へ知らせる。
 using System;
 using System.Collections.Generic;

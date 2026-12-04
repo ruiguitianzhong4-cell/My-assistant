@@ -1,4 +1,4 @@
-# 陣形戦記 〜城攻めRTS〜 Unity版(unityroom 投稿用)
+# 陣形攻城戦 Unity版(unityroom 投稿用)
 
 ブラウザ版(`castle-siege/castle-siege-fixed.html`)を Unity に移植したものです。
 シーンに何も置かなくても、起動するとスクリプトが画面をすべて作ります。画像・音声ファイルは使っていません(絵も音もコードで作っています)。
@@ -47,7 +47,7 @@
 
 1. メニュー「File → Build Profiles」(古い版は「Build Settings」)→ **Web(WebGL)** を選んで「Switch Platform」
 2. 「Player Settings」を開いて:
-   - **Company Name / Product Name**: 好きな名前(Product Name がゲーム名になります。例: 陣形戦記)
+   - **Company Name / Product Name**: 好きな名前(Product Name がゲーム名になります。例: 陣形攻城戦)
    - **Resolution and Presentation → Default Canvas Width / Height**: **450 / 800**
    - **Publishing Settings → Compression Format**: **Gzip**(unityroom の投稿画面の案内に合わせてください)
    - **Publishing Settings → Decompression Fallback**: オフのまま
