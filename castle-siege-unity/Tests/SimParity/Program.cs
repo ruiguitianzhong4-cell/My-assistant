@@ -8,9 +8,10 @@ class Program {
     double s=seed; Func<double> rnd=()=>{ s=(s*16807)%2147483647; return s/2147483647; };
     Sim.Exp=Exp; var sim=new Sim(rnd); sim.Init(deck,dif);
     var sb=new StringBuilder(); sb.Append("wx="+sim.Wx+" cd="+string.Join(",",sim.CpuDeck)+"\n");
-    int n=0;
+    int n=0; bool rr=Environment.GetEnvironmentVariable("BOT")=="rr"; // rr: デッキを順番に出す(バランス確認用)
     for(int i=0;i<steps&&!sim.Over;i++){
-      foreach(var k in deck){ var D=Cfg.U[k]; if(sim.Pc>=D.Cost&&!sim.AtLimit("p",k)){ sim.PlayerSummon(k,0,60+(n*47)%240,470); n++; break; } }
+      if(rr){ var k=deck[n%deck.Count]; if(sim.AtLimit("p",k)) n++; else if(sim.Pc>=Cfg.U[k].Cost){ sim.PlayerSummon(k,0,60+(n*47)%240,470); n++; } }
+      else foreach(var k in deck){ var D=Cfg.U[k]; if(sim.Pc>=D.Cost&&!sim.AtLimit("p",k)){ sim.PlayerSummon(k,0,60+(n*47)%240,470); n++; break; } }
       foreach(var k in deck) sim.CastU("p",k);
       sim.Step(0.03);
       if(i%50==0||sim.Over) sb.Append(Line(sim,i)+"\n");
