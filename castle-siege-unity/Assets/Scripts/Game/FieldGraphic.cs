@@ -17,7 +17,8 @@ namespace CastleSiege.Game
 
         public static FieldGraphic Create(Transform parent, string name)
         {
-            var go = new GameObject(name, typeof(RectTransform));
+            // CanvasRenderer を先に付けておく(自動で付かない場合があり、無いと画面全体の描画が止まる)
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer));
             go.transform.SetParent(parent, false);
             var rt = (RectTransform)go.transform; rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
             var g = go.AddComponent<FieldGraphic>(); g.raycastTarget = false; return g;
@@ -85,7 +86,7 @@ namespace CastleSiege.Game
 
         Text NewText()
         {
-            var go = new GameObject("t", typeof(RectTransform));
+            var go = new GameObject("t", typeof(RectTransform), typeof(CanvasRenderer));
             go.transform.SetParent(transform, false);
             var rt = (RectTransform)go.transform; rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f); rt.pivot = new Vector2(0.5f, 0.5f); rt.sizeDelta = new Vector2(300, 40);
             var t = go.AddComponent<Text>(); t.alignment = TextAnchor.MiddleCenter; t.horizontalOverflow = HorizontalWrapMode.Overflow; t.verticalOverflow = VerticalWrapMode.Overflow; t.raycastTarget = false;

@@ -52,6 +52,7 @@ namespace UnityEngine
     public class AudioClip : Object { public static AudioClip Create(string n, int len, int ch, int f, bool s) => null; public bool SetData(float[] d, int o) => true; }
     public class AudioSource : Behaviour { public bool playOnAwake; public void PlayOneShot(AudioClip c) { } }
     public enum RenderMode { ScreenSpaceOverlay }
+    public class CanvasRenderer : Component { }
     public class Canvas : Behaviour { public RenderMode renderMode; public float scaleFactor; }
     public enum TextAnchor { UpperLeft, UpperCenter, MiddleLeft, MiddleCenter }
     public class CanvasGroup : Behaviour { public float alpha; }
