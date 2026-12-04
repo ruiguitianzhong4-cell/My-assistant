@@ -80,7 +80,7 @@ namespace CastleSiege.Game
         void Build()
         {
             var cgo = new GameObject("Canvas", typeof(RectTransform)); DontDestroyOnLoad(cgo);
-            canvas = cgo.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas = cgo.AddComponent<Canvas>(); canvas.renderMode = RenderMode.ScreenSpaceOverlay; canvas.pixelPerfect = true; // 文字をくっきり表示する
             scaler = cgo.AddComponent<CanvasScaler>(); scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution = new Vector2(420, 860);
             cgo.AddComponent<GraphicRaycaster>();
             var bg = UiKit.Panel(cgo.transform, "bg", Pal.Bg, false); UiKit.Stretch(bg.rectTransform); bg.raycastTarget = false;
@@ -90,7 +90,7 @@ namespace CastleSiege.Game
             var v = UiKit.VCol(column, 4, 6);
 
             // 上の帯: 残り時間・天気・コスト・ボタン
-            top = UiKit.Rect("top", column); UiKit.Layout(top, 34, 34);
+            top = UiKit.Rect("top", column); UiKit.Layout(top, 34, 34, 0);
             var h = UiKit.HRow(top, 6); h.childForceExpandWidth = false; h.childForceExpandHeight = false;
             timeText = UiKit.Label(top, "残り 240秒", 14, Pal.Fg); UiKit.Layout(timeText, -1, -1, -1, 84, 84);
             wxText = UiKit.Label(top, "", 13, Pal.Fg); UiKit.Layout(wxText, -1, -1, -1, 40, 40);
@@ -117,10 +117,10 @@ namespace CastleSiege.Game
             tgo.pivot = new Vector2(.5f, .5f);
 
             // 手札・陣形・スキル
-            handRow = UiKit.Rect("hand", column); UiKit.Layout(handRow, 44, 44); UiKit.HRow(handRow, 4);
-            fmRow = UiKit.Rect("forms", column); UiKit.Layout(fmRow, 40, 40); UiKit.HRow(fmRow, 4);
-            skRow = UiKit.Rect("skills", column); UiKit.Layout(skRow, 40, 40); UiKit.HRow(skRow, 4);
-            hintText = UiKit.Label(column, "", 11, Pal.Mut); UiKit.Layout(hintText, 16, 16);
+            handRow = UiKit.Rect("hand", column); UiKit.Layout(handRow, 46, 46, 0); UiKit.HRow(handRow, 4);
+            fmRow = UiKit.Rect("forms", column); UiKit.Layout(fmRow, 42, 42, 0); UiKit.HRow(fmRow, 4);
+            skRow = UiKit.Rect("skills", column); UiKit.Layout(skRow, 42, 42, 0); UiKit.HRow(skRow, 4);
+            hintText = UiKit.Label(column, "", 11, Pal.Mut); UiKit.Layout(hintText, 16, 16, 0);
 
             // 戦場の上に重ねるもの: 案内・ひとこと・結果
             tipBox = UiKit.Panel(fieldBox, "tip", Pal.TipBg).rectTransform; Anchor(tipBox, 8, 8, 8, 40); tipBox.GetComponent<Image>().raycastTarget = false;
@@ -220,7 +220,7 @@ namespace CastleSiege.Game
             foreach (var k in S.Deck)
             {
                 var D = Cfg.U[k]; var key = k;
-                var b = UiKit.Button(handRow, D.Name + "\n<size=9>コスト" + D.Cost + "</size>", 11, () => { sel = key; fi = lastFi.TryGetValue(key, out var f) ? f : 0; BuildFm(); TutEv("sel"); });
+                var b = UiKit.Button(handRow, D.Name + "\n<size=10>コスト" + D.Cost + "</size>", 12, () => { sel = key; fi = lastFi.TryGetValue(key, out var f) ? f : 0; BuildFm(); TutEv("sel"); });
                 hand.Add(b);
             }
         }
@@ -232,7 +232,7 @@ namespace CastleSiege.Game
             {
                 var f = forms[i]; int idx = i;
                 var extra = f.Id == "line" ? " 隣接で攻+20%" : f.Id == "circle" ? " 攻+10%" : "";
-                var b = UiKit.Button(fmRow, f.Name + "\n<size=9>" + (f.Min > 1 ? f.Min + "体〜 " : "") + f.Desc + extra + "</size>", 11, () => { fi = idx; lastFi[sel] = idx; BuildFm(); });
+                var b = UiKit.Button(fmRow, f.Name + "\n<size=11>" + (f.Min > 1 ? f.Min + "体〜 " : "") + f.Desc + extra + "</size>", 13, () => { fi = idx; lastFi[sel] = idx; BuildFm(); });
                 b.SetSelected(i == fi);
             }
         }
@@ -243,7 +243,7 @@ namespace CastleSiege.Game
             foreach (var k in S.Deck)
             {
                 var key = k;
-                var b = UiKit.Button(skRow, Cfg.U[k].Name + "\n<size=10><b>" + Cfg.SkillName[k] + "</b></size>", 9, () => { if (S != null && !S.Over) S.CastU("p", key); }, true);
+                var b = UiKit.Button(skRow, Cfg.U[k].Name + "\n<size=12>" + Cfg.SkillName[k] + "</size>", 10, () => { if (S != null && !S.Over) S.CastU("p", key); }, true);
                 skills.Add(b);
             }
         }

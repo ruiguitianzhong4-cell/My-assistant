@@ -102,7 +102,7 @@ namespace CastleSiege.Game
                 var f = b.fill.rectTransform; f.anchorMin = Vector2.zero; f.anchorMax = new Vector2(1, 0); f.offsetMin = f.offsetMax = Vector2.zero; b.fill.raycastTarget = false;
             }
             b.border = Panel(b.rt, "border", Pal.Line); b.border.sprite = Border1; Stretch(b.border.rectTransform); b.border.raycastTarget = false;
-            b.label = Label(b.rt, text, size, Pal.Fg, TextAnchor.MiddleCenter); Stretch(b.label.rectTransform, 2, 1, 2, 1);
+            b.label = Label(b.rt, text, size, Pal.Fg, TextAnchor.MiddleCenter, true); Stretch(b.label.rectTransform, 2, 1, 2, 1); // ボタンの文字は太字で読みやすく
             b.label.horizontalOverflow = HorizontalWrapMode.Wrap;
             b.button = b.rt.gameObject.AddComponent<Button>(); b.button.targetGraphic = b.bg;
             var cb = b.button.colors; cb.pressedColor = new Color(.85f, .85f, .85f); b.button.colors = cb;

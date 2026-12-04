@@ -53,7 +53,7 @@ namespace UnityEngine
     public class AudioSource : Behaviour { public bool playOnAwake; public void PlayOneShot(AudioClip c) { } }
     public enum RenderMode { ScreenSpaceOverlay }
     public class CanvasRenderer : Component { }
-    public class Canvas : Behaviour { public RenderMode renderMode; public float scaleFactor; }
+    public class Canvas : Behaviour { public bool pixelPerfect; public RenderMode renderMode; public float scaleFactor; }
     public enum TextAnchor { UpperLeft, UpperCenter, MiddleLeft, MiddleCenter }
     public class CanvasGroup : Behaviour { public float alpha; }
     public class RectOffset { public RectOffset(int l, int r, int t, int b) { } }
