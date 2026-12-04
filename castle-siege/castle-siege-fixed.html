@@ -99,7 +99,7 @@ let S=null,sel='sword',fi=0,spd=1,last=0;const lastFi={};let dif=Math.max(0,Math
 const cl=x=>Math.max(16,Math.min(344,x));
 let AC=null,mute=ld('csg_mute',false)===true;const lastS={};
 function tone(f,d,ty,v,f2){const n=AC.currentTime,o=AC.createOscillator(),gn=AC.createGain();o.type=ty;o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);gn.gain.setValueAtTime(v,n);gn.gain.exponentialRampToValueAtTime(.001,n+d);o.connect(gn);gn.connect(AC.destination);o.start();o.stop(n+d)}
-const SND={hit:()=>tone(200,.06,'square',.05,120),shot:()=>tone(700,.1,'triangle',.05,300),boom:()=>{tone(120,.35,'sawtooth',.12,40);tone(60,.35,'square',.08,30)},sum:()=>tone(420,.12,'sine',.1,640),skill:()=>tone(300,.4,'sawtooth',.07,900),form:()=>{tone(660,.15,'sine',.08);setTimeout(()=>AC&&tone(880,.2,'sine',.08),90)},die:()=>tone(160,.15,'triangle',.06,60),win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>AC&&tone(f,.25,'sine',.1),i*140)),lose:()=>[392,330,262].forEach((f,i)=>setTimeout(()=>AC&&tone(f,.3,'triangle',.1),i*180))};
+const SND={hit:()=>tone(200,.06,'square',.05,120),shot:()=>tone(700,.1,'triangle',.05,300),boom:()=>{tone(120,.35,'sawtooth',.12,40);tone(60,.35,'square',.08,30)},sum:()=>tone(420,.12,'sine',.1,640),skill:()=>tone(300,.4,'sawtooth',.07,900),form:()=>{tone(660,.15,'sine',.08);setTimeout(()=>AC&&tone(880,.2,'sine',.08),90)},cheer:()=>{tone(660,.15,'sine',.02);setTimeout(()=>AC&&tone(880,.2,'sine',.02),90)},die:()=>tone(160,.15,'triangle',.06,60),win:()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>AC&&tone(f,.25,'sine',.1),i*140)),lose:()=>[392,330,262].forEach((f,i)=>setTimeout(()=>AC&&tone(f,.3,'triangle',.1),i*180))};
 function snd(k){if(mute||!AC)return;const n=AC.currentTime;if(lastS[k]&&n-lastS[k]<.06)return;lastS[k]=n;SND[k]()}
 document.addEventListener('pointerdown',()=>{if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume()});
 let tipOn=false,tutSess=false,tpz=false,guided=false,preset=null;const tips={},tut={on:false,i:0};
@@ -289,7 +289,7 @@ if(u.type==='general')continue;
 if(u.type==='cheer'){const al=S.u.filter(a=>a.side===u.side&&a.type!=='cheer'&&!a.fix);let na=null,nd=1e9;for(const a of al){const d=Math.hypot(a.x-u.x,a.y-u.y);if(d<nd){nd=d;na=a}}
 if(na&&nd>48){u.x+=(na.x-u.x)/nd*sp;u.y+=(na.y-u.y)/nd*sp}
 if(u.cd<=0){let n=0;for(const a of S.u)if(a.side===u.side&&a!==u&&Math.hypot(a.x-u.x,a.y-u.y)<=75){a.bf=Math.max(a.bf,3);n++}
-if(n){if(!(u.cs>0))u.sg+=n*25;u.cd=u.cs>0?1:D.as;u.en=1;S.fx.push({a:u,x:u.x,y:u.y,l:.4,r:75});snd('form')}}
+if(n){if(!(u.cs>0))u.sg+=n*25;u.cd=u.cs>0?1:D.as;u.en=1;S.fx.push({a:u,x:u.x,y:u.y,l:.4,r:75});snd(u.cs>0?'cheer':'form')}}
 continue}
 if(u.type==='medic'){const al=S.u.filter(a=>a.side===u.side&&a!==u&&a.type!=='cheer'&&a.type!=='medic'&&!a.hid&&!a.fix&&!isR(CFG.U[a.type]));let na=null,nd=1e9;for(const a of al){const d=Math.hypot(a.x-u.x,a.y-u.y);if(d<nd){nd=d;na=a}}
 if(na&&nd>38){u.x+=(na.x-u.x)/nd*sp;u.y+=(na.y-u.y)/nd*sp}

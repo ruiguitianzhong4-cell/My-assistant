@@ -25,6 +25,7 @@ namespace CastleSiege.Game
             Make("sum", T(420, .12, "sine", .1, 640));
             Make("skill", T(300, .4, "sawtooth", .07, 900));
             Make("form", T(660, .15, "sine", .08), T(880, .2, "sine", .08, 0, .09));
+            Make("cheer", T(660, .15, "sine", .02), T(880, .2, "sine", .02, 0, .09)); // 応援団のスキル発動中(1秒ごと)は小さく
             Make("die", T(160, .15, "triangle", .06, 60));
             Make("win", T(523, .25, "sine", .1, 0, 0), T(659, .25, "sine", .1, 0, .14), T(784, .25, "sine", .1, 0, .28), T(1047, .25, "sine", .1, 0, .42));
             Make("lose", T(392, .3, "triangle", .1, 0, 0), T(330, .3, "triangle", .1, 0, .18), T(262, .3, "triangle", .1, 0, .36));

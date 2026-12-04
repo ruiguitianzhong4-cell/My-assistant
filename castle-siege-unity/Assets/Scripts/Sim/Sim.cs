@@ -459,7 +459,7 @@ namespace CastleSiege
                 {
                     int n = 0;
                     foreach (var a in Units) if (a.side == u.side && a != u && Hypot(a.x - u.x, a.y - u.y) <= 75) { a.bf = Math.Max(a.bf, 3); n++; }
-                    if (n > 0) { if (!(u.cs > 0)) u.sg += n * 25; u.cd = u.cs > 0 ? 1 : D.As; u.en = true; AddFx(u, u.x, u.y, 0.4, 75); Snd("form"); }
+                    if (n > 0) { if (!(u.cs > 0)) u.sg += n * 25; u.cd = u.cs > 0 ? 1 : D.As; u.en = true; AddFx(u, u.x, u.y, 0.4, 75); Snd(u.cs > 0 ? "cheer" : "form"); }
                 }
                 return;
             }
