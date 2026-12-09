@@ -89,7 +89,7 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   <div class="lbl">ステージ</div>
   <div class="row" id="stRow"><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="snow">雪の山寺</button></div>
   <div class="lbl">BGM（押すと試聴）</div>
-  <div class="row" id="bgmRow"><button class="m" data-bgm="auto">ステージに合わせる</button><button class="m" data-bgm="aishu">哀愁</button><button class="m" data-bgm="shisso">疾走</button><button class="m" data-bgm="gekito">激闘</button><button class="m" data-bgm="wafu">和風</button><button class="m" data-bgm="off">なし</button></div>
+  <div class="row" id="bgmRow"><button class="m" data-bgm="auto">ステージに合わせる</button><button class="m" data-bgm="aishu">哀愁</button><button class="m" data-bgm="shisso">疾走</button><button class="m" data-bgm="gekito">激闘</button><button class="m" data-bgm="wafu">和風</button><button class="m" data-bgm="shukumei">宿命</button><button class="m" data-bgm="neon">ネオン</button><button class="m" data-bgm="nekketsu">熱血</button><button class="m" data-bgm="off">なし</button></div>
   <div class="lbl">オンライン対戦（友達と別々のスマホで）</div>
   <div class="row"><button class="m pri" id="goOnline">オンライン対戦</button></div>
   <div class="lbl">VS CPU</div>
@@ -399,6 +399,11 @@ const INST={
   sub:(t,f,d,v)=>mOsc(t,'triangle',f,d,v*0.8,{a:0.01,r:0.1}),
   pad:(t,f,d,v)=>mOsc(t,'sawtooth',f,d,v*0.16,{det:12,lp:1100,a:0.35,r:0.5}),
   power:(t,f,d,v)=>mOsc(t,'sawtooth',f,Math.min(d,0.16),v*0.4,{det:9,dist:1,lp:2200,a:0.003,r:0.06}),
+  violin:(t,f,d,v)=>{mOsc(t,'sawtooth',f,d,v*0.42,{det:6,lp:2800,a:0.07,r:0.28,vib:1.5});mOsc(t,'triangle',f*2,d,v*0.08,{a:0.1,r:0.2,vib:1.5})},
+  stac:(t,f,d,v)=>mOsc(t,'sawtooth',f,Math.min(d,0.1),v*0.3,{det:8,lp:1800,a:0.005,dec:0.09,r:0.04}),
+  choir:(t,f,d,v)=>{mOsc(t,'triangle',f,d,v*0.3,{det:9,lp:1300,a:0.4,r:0.6,vib:0.4});mOsc(t,'sine',f*2,d,v*0.1,{a:0.5,r:0.6,vib:0.4})},
+  clav:(t,f,d,v)=>mOsc(t,'square',f,0.12,v*0.2,{a:0.002,dec:0.1,lp:2500,lpEnv:0.05,q:3}),
+  slap:(t,f,d,v)=>mOsc(t,'sawtooth',f,Math.min(d,0.2),v*0.6,{lp:900,lpEnv:0.06,q:5,a:0.002,dec:0.18,sus:0.2,r:0.05}),
   bell:(t,f,d,v)=>{mOsc(t,'sine',f,d,v*0.3,{a:0.002,dec:1.5,sus:0.01,r:0.4});mOsc(t,'sine',f*2.76,d,v*0.08,{a:0.002,dec:0.6,r:0.2})},
 };
 const DRUM={
@@ -413,11 +418,12 @@ const DRUM={
 };
 // --- 曲 ---
 const TRACKS={
- aishu:{name:'哀愁「夕暮れの約束」',bpm:84,chords:['Am','F','G','Em','Dm','Em','F','Am'],
+ aishu:{name:'哀愁「残響の誓い」',bpm:104,g:1.25,chords:['F','G','Em','Am','F','G','Am','Am','Dm','G','C','Am','Dm','E','Am','E'],
   parts:[
-   {i:'piano',div:8,v:0.9,seq:['E5 - - D5 C5 - B4 C5','A4 - - - C5 - D5 E5','D5 - - C5 B4 - G4 B4','B4 - - - - - . .','F5 - - E5 D5 - C5 D5','E5 - - D5 B4 - G4 A4','C5 - B4 - A4 - G#4 -','A4 - - - - - . .']},
-   {i:'pluck',gen:'arp8',oct:3,v:0.7},{i:'pad',gen:'pad',oct:3,v:0.8},{i:'sub',gen:'root2',oct:2,v:0.8}],
-  drum:{k:'x.......x.......',r:'........x.......',h:'..x...x...x...x.'}},
+   {i:'violin',div:8,v:0.95,seq:['A4 - C5 - E5 - D5 C5','D5 - - - B4 - C5 D5','E5 - - - G5 - E5 D5','C5 - - B4 A4 - - -','A4 - C5 - F5 - E5 F5','G5 - - F5 E5 - D5 -','E5 - - - C5 - B4 C5','A4 - - - - - . .',
+     'F5 - - E5 D5 - A4 -','B4 - D5 - G5 - F5 E5','E5 - - D5 C5 - G4 C5','E5 - - - - - D5 E5','F5 - - - A5 - G5 F5','E5 - - - G#5 - B5 -','A5 - - - G5 - E5 C5','B4 - - - G#4 - - -']},
+   {i:'piano',gen:'arp8',oct:3,v:0.55},{i:'pad',gen:'pad',oct:3,v:0.7},{i:'bass',gen:'root8',oct:2,v:0.75}],
+  drum:{k:'x.......x.x.....',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},fill:{s:'....x.......x.xx',k:'x.......x.x.....'},crash:true},
  shisso:{name:'疾走「風を切れ」',bpm:168,chords:['Em','C','G','D','Em','C','D','B'],
   parts:[
    {i:'lead',div:8,v:0.85,seq:['E5 F#5 G5 - B5 - A5 G5','E5 - - - G5 F#5 E5 D5','D5 - B4 - D5 E5 G5 -','F#5 - - - A5 - F#5 -','E5 F#5 G5 - B5 - D6 -','C6 - B5 A5 G5 - E5 -','F#5 - G5 A5 B5 - A5 -','D#5 - - - F#5 - B5 -']},
@@ -434,12 +440,29 @@ const TRACKS={
    {i:'koto',div:16,v:0.6,seq:['D4 . A4 . D5 . A4 . D#5 . A4 . D5 . A4 .']},
    {i:'sham',div:8,v:0.7,seq:['D3 . D3 . A3 . D3 .']},{i:'pad',gen:'pad',oct:2,v:0.6}],
   drum:{t:'x..x..x...x..x..',w:'..x...x...x...xx'},fill:{t:'x..x..x.x.x.xxxx',w:'..x...x.........'}},
+ shukumei:{name:'宿命「宿命の刻」',bpm:150,chords:['Cm','G#','F','G','Cm','G#','A#','G','F','G','Cm','G#','F','G','Cm','G'],
+  parts:[
+   {i:'brass',div:8,v:0.95,seq:['C5 - - - D#5 - G5 -','G#5 - - G5 F5 - D#5 -','F5 - - - G#5 - C6 -','B5 - - - - - D6 -','C6 - - G5 D#5 - C5 -','D#5 - F5 - G5 - G#5 -','A#5 - - G#5 G5 - F5 -','G5 - - - B4 - D5 -',
+     'C5 - - - F5 - G#5 -','G5 - - - F5 - D5 -','D#5 - - D5 C5 - G4 -','G#4 - C5 - D#5 - G#5 -','G#5 - - G5 F5 - C5 -','D5 - - - B4 - D5 -','C5 - - - G5 - - -','B4 - - - - - . .']},
+   {i:'stac',gen:'ost16',oct:3,v:0.8},{i:'choir',gen:'pad',oct:3,v:0.8},{i:'bass',gen:'oct8',oct:1,v:0.9}],
+  drum:{k:'x.....x.x.......',s:'....x.......x...',t:'x.......x.......',h:'..x...x...x...x.'},fill:{t:'x...x...x.x.xxxx',s:'....x.......x...'},crash:true},
+ neon:{name:'ネオン「ネオン・ストリート」',bpm:116,g:1.6,chords:['Em','A','Em','A','C','D','Em','B'],
+  parts:[
+   {i:'lead',div:8,v:0.8,seq:['. . E5 G5 A5 - B5 .','D6 - B5 - A5 . G5 -','E5 - . . G5 A5 . B5','C#6 - - - B5 . A5 .','G5 - E5 - G5 - C6 -','B5 - A5 - F#5 - D5 -','E5 . G5 . B5 . D6 .','D#6 - - - B5 - . .']},
+   {i:'slap',pat:'r..r.o.rr..o.f.o',oct:2,v:0.9},{i:'clav',pat:'..x...x...x..x..',oct:4,v:0.8},{i:'pad',gen:'pad',oct:3,v:0.45}],
+  drum:{k:'x.....x...x..x..',s:'....x.......x..x',h:'x.xxx.xxx.xxx.x.',o:'..............x.'},fill:{s:'....x.......xxxx',k:'x.....x...x.....'}},
+ nekketsu:{name:'熱血「勝利への咆哮」',bpm:160,chords:['D','A','Bm','F#m','G','D','G','A','Bm','G','D','A','G','A','D','D'],
+  parts:[
+   {i:'lead',div:8,v:0.9,seq:['F#5 - - - A5 - D6 -','C#6 - - - A5 - E5 -','D5 - - - F#5 - B5 -','A5 - - - F#5 - C#5 -','B4 - D5 - G5 - B5 -','A5 - - - F#5 - D5 -','G5 - F#5 - E5 - D5 -','E5 - - - - - . .',
+     'F#5 - - - D5 - F#5 -','G5 - - - B5 - G5 -','A5 - - - F#5 - A5 -','E6 - - - C#6 - A5 -','B5 - A5 - G5 - B5 -','C#6 - - - E6 - - -','D6 - - - - - - -','. . A5 - B5 - C#6 -']},
+   {i:'power',pat:'x.x.x.x.x.x.x.x.',oct:3,v:0.7},{i:'bass',gen:'oct8',oct:2,v:0.85},{i:'pad',gen:'pad',oct:4,v:0.5}],
+  drum:{k:'x.......x.x.....',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},fill:{s:'....x...x.x.xxxx',k:'x.......x.......'},crash:true},
 };
-const STAGE_BGM={dojo:'wafu',bamboo:'aishu',town:'aishu',arena:'gekito',snow:'shisso'};
+const STAGE_BGM={dojo:'wafu',bamboo:'shukumei',town:'aishu',arena:'gekito',snow:'shisso'};
 // 小節ごとの音符の文字列 → [{st:開始ステップ(16分), n:音名, len:長さ(16分)}]
 function parseSeq(str,div){const tk=str.trim().split(/\s+/),k=16/div,ev=[];tk.forEach((x,i)=>{if(x==='-'){if(ev.length&&ev[ev.length-1].open)ev[ev.length-1].len+=k}else{if(ev.length)ev[ev.length-1].open=false;if(x!=='.')ev.push({st:i*k,n:x,len:k,open:true});else if(ev.length)ev[ev.length-1].open=false}});return ev}
 for(const id in TRACKS){const T=TRACKS[id];for(const p of T.parts)if(p.seq)p.ev=p.seq.map(x=>parseSeq(x,p.div))}
-function musStep(T,bar,st,t){const sp=60/T.bpm/4,last=bar%T.chords.length===T.chords.length-1,ch=T.chords[bar%T.chords.length];
+function musStep(T,bar,st,t){const sp=60/T.bpm/4,last=bar%8===7,ch=T.chords[bar%T.chords.length];
   for(const p of T.parts){const ins=INST[p.i],v=p.v;
     if(p.ev){for(const e of p.ev[bar%p.ev.length])if(e.st===st)ins(t,nf(e.n),e.len*sp,v);continue}
     const ns=chordNotes(ch,p.oct);
@@ -448,11 +471,15 @@ function musStep(T,bar,st,t){const sp=60/T.bpm/4,last=bar%T.chords.length===T.ch
     else if(p.gen==='pad'&&st===0)for(const f of ns)ins(t,f,sp*15,v);
     else if(p.gen==='root2'&&st%8===0)ins(t,ns[0],sp*7.5,v);
     else if(p.gen==='oct8'&&st%2===0)ins(t,ns[0]*(st%4?2:1),sp*1.6,v);
+    else if(p.pat){const c=p.pat[st];if(c==='x'){if(p.i==='power')[ns[0],ns[0]*1.4983,ns[0]*2].forEach(f=>ins(t,f,sp*0.9,v));else ns.forEach(f=>ins(t,f,sp*0.9,v))}
+      else if(c==='r'||c==='o'||c==='f')ins(t,c==='o'?ns[0]*2:c==='f'?ns[0]*1.4983:ns[0],sp*0.9,v)}
+    else if(p.gen==='root8'&&st%2===0)ins(t,ns[0],sp*1.8,v);
+    else if(p.gen==='ost16')ins(t,[ns[0],ns[0]*2,ns[1]*2,ns[0]*2][st%4],sp,v);
     else if(p.gen==='chug'&&'x.x.x.xxx.x.x.xx'[st]==='x')(p.i==='power'?ns.forEach(f=>ins(t,f,sp*0.9,v)):ins(t,ns[0],sp*0.9,v));
   }
   const dr=last&&T.fill?{...T.drum,...T.fill}:T.drum;
   for(const k in dr)if(dr[k][st]==='x')DRUM[k](t);
-  if(T.crash&&bar%T.chords.length===0&&st===0)DRUM.c(t)}
+  if(T.crash&&bar%8===0&&st===0)DRUM.c(t)}
 function musPump(){const ac=SND.ac,T=TRACKS[MUS.cur];if(!ac||!T)return;const sp=60/T.bpm/4;
   while(MUS.t0<ac.currentTime+0.18){const bar=Math.floor(MUS.step/16),st=MUS.step%16;if(MUS.t0>ac.currentTime-0.05)musStep(T,bar,st,MUS.t0);MUS.t0+=sp;MUS.step++}}
 function musPlay(id){const ac=SND.ac;if(!ac)return;
@@ -460,13 +487,13 @@ function musPlay(id){const ac=SND.ac;if(!ac)return;
   if(MUS.cur===id)return;const g=MUS.gain.gain,now=ac.currentTime;
   g.cancelScheduledValues(now);g.setValueAtTime(Math.max(0.0001,g.value),now);
   if(!id){g.exponentialRampToValueAtTime(0.0001,now+0.4);MUS.cur=null;return}
-  MUS.cur=id;MUS.step=0;MUS.t0=now+0.06;g.exponentialRampToValueAtTime(MUS.vol,now+0.3);
+  MUS.cur=id;MUS.step=0;MUS.t0=now+0.06;g.exponentialRampToValueAtTime(MUS.vol*(TRACKS[id].g||1),now+0.3);
   if(!MUS.timer)MUS.timer=setInterval(musPump,25)}
 function musWant(){if(!MUS.on||!SND.ac)return null;
   if(G.mode==='menu')return MUS.preview;
   const sel=MUS.sel==='auto'?STAGE_BGM[G.stage]||'wafu':MUS.sel;return sel}
 function musWatch(){const w=musWant();if(w!==MUS.cur)musPlay(w);
-  if(MUS.gain&&MUS.cur&&SND.ac){const tv=(G.phase==='match'||G.paused||G.netMenu?0.45:1)*MUS.vol;if(Math.abs(MUS.gain.gain.value-tv)>0.01&&!MUS.fading){MUS.gain.gain.setTargetAtTime(tv,SND.ac.currentTime,0.3)}}}
+  if(MUS.gain&&MUS.cur&&SND.ac){const tv=(G.phase==='match'||G.paused||G.netMenu?0.45:1)*MUS.vol*(TRACKS[MUS.cur].g||1);if(Math.abs(MUS.gain.gain.value-tv)>0.01&&!MUS.fading){MUS.gain.gain.setTargetAtTime(tv,SND.ac.currentTime,0.3)}}}
 
 function sfx(n){if(!SND.on||!SND.ac||G.mute)return;try{SFX[n]()}catch(e){}}
 function sfxC(f,n){if(!SND.on||!SND.ac||G.mute)return;const c=f&&CSFX[f.char];try{(c&&c[n]||SFX[n])()}catch(e){}}
