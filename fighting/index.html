@@ -92,6 +92,9 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   <div class="row" id="bgmRow"><button class="m" data-bgm="auto">ステージに合わせる</button><button class="m" data-bgm="nekketsu">熱血</button><button class="m" data-bgm="kage">影</button><button class="m" data-bgm="kishi">騎士</button><button class="m" data-bgm="gekito">激闘</button><button class="m" data-bgm="wafu">和風</button><button class="m" data-bgm="ring">リング</button><button class="m" data-bgm="sogen">草原</button><button class="m" data-bgm="shukumei">宿命</button><button class="m" data-bgm="neon">ネオン</button><button class="m" data-bgm="aishu">哀愁</button><button class="m" data-bgm="sakura">桜</button><button class="m" data-bgm="beat">ビート</button><button class="m" data-bgm="shisso">疾走</button><button class="m" data-bgm="off">なし</button></div>
   <div class="lbl">オンライン対戦（友達と別々のスマホで）</div>
   <div class="row"><button class="m pri" id="goOnline">オンライン対戦</button></div>
+  <div class="lbl">ランクマッチ</div>
+  <div class="row"><button class="m pri" id="goRank">CPU段位戦</button></div>
+  <div class="help" id="rankInfo" style="text-align:center"></div>
   <div class="lbl">VS CPU</div>
   <div class="row"><button class="m" data-cpu="0">よわい</button><button class="m pri" data-cpu="1">ふつう</button><button class="m" data-cpu="2">つよい</button></div>
   <div class="lbl">練習</div>
@@ -1164,7 +1167,7 @@ const TRIALS=[
  {name:'足払い→弱長押し',lv:2,dist:80,steps:['dL','dH','L','LL'],tip:'足払いのあと弱を押しっぱなし。弱が当たったら弱長押しでダウンを奪う。',demo:[[0,'down',8],[0,'L',1],[4,'H',1],[36,'L',36]]},
  {name:'スライディング',lv:1,dist:80,steps:['dL','dLL'],tip:'▼を押したまま弱を押しっぱなし。下弱が当たると、そのままスライディングでダウン。',demo:[[0,'down',40],[0,'L',36]]},
  {name:'大足払いコンボ',lv:3,dist:80,steps:['dL','dH','dHL','L','H'],tip:'▼を押したまま弱→強、強は押しっぱなし。足払いから大足払いで打ち上げ、落ちてきたら弱→強。',demo:[[0,'down',32],[0,'L',1],[4,'H',30],[64,'right',6],[70,'L',1],[82,'H',1]]},
- {name:'下段で差し返し',no:{knight:'下強が短くて空振りに届かない',grappler:'下強が短くて空振りに届かない',onmyoji:'下強が短くて空振りに届かない',boxer:'下強が短くて空振りに届かない'},lv:3,dist:160,punish:true,steps:['dH*','H','L','H'],tip:'ダミーの強の空振りに▼＋強。足元への差し返しでも「くずれ」る。強で浮かせて弱→強。',demo:[[32,'down',3],[32,'H',1],[84,'H',1],[120,'right',15],[135,'L',1],[149,'H',1]]},
+ {name:'下段で差し返し',no:{knight:'下強が短くて空振りに届かない',grappler:'下強が短くて空振りに届かない',onmyoji:'下強が短くて空振りに届かない',boxer:'下強が短くて空振りに届かない',twin:'下強が短くて空振りに届かない'},lv:3,dist:160,punish:true,steps:['dH*','H','L','H'],tip:'ダミーの強の空振りに▼＋強。足元への差し返しでも「くずれ」る。強で浮かせて弱→強。',demo:[[32,'down',3],[32,'H',1],[84,'H',1],[120,'right',15],[135,'L',1],[149,'H',1]]},
  {cat:'壁際（壁を背負った相手に）',name:'壁やられ',lv:2,dist:90,wall:true,steps:['H','HL','L','H'],tip:'壁際で強長押しを当てると「壁やられ」。張り付いた相手に弱→強で浮かせる。',demo:[[0,'H',40],[39,'L',1],[49,'H',1]]},
  {name:'壁際フルコンボ',lv:3,dist:90,wall:true,steps:['H','HL','L','H','L','LL'],tip:'壁やられ→弱→強で浮かせたら、落ちてくるところに弱を押しっぱなしで弱長押し。',demo:[[0,'H',40],[54,'L',1],[69,'H',1],[119,'L',36]]},
  {cat:'投げ（しゃがみガードを崩す）',name:'投げ',lv:1,dist:70,dguard:true,steps:['T'],tip:'しゃがみガードしている相手の近くで投げボタン。つかまれた側は直後にボタンを押すと投げ抜けできる。',demo:[[12,'T',1]]},
@@ -1272,6 +1275,36 @@ function dust(x,n){for(let i=0;i<n;i++){const a=Math.PI+Math.random()*Math.PI,s=
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*7;G.fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:14+Math.random()*10,col})}}
 function popText(t,x,y,col,size){G.texts.push({t,x,y,col,size,l:55})}
 
+// ===== ランクマッチ =====
+// CPU段位戦：勝つとポイント、100で昇級・昇段。段位（初段〜）は負けが込むと降段。CPUは段位が上がるほど強くなる
+// オンラインのレート：対戦相手とレートを交換し、各自の端末でイロレーティングを計算（サーバーなしなので自己申告）
+const RANKS=['10級','9級','8級','7級','6級','5級','4級','3級','2級','1級','初段','二段','三段','四段','五段','六段','七段','八段','九段','十段'];
+const RK={r:0,pts:0,win:0,lose:0,streak:0,best:0,rate:1500,nwin:0,nlose:0};
+try{Object.assign(RK,JSON.parse(localStorage.getItem('sashikaeshi.rank')||'{}'))}catch(e){}
+function saveRK(){try{localStorage.setItem('sashikaeshi.rank',JSON.stringify(RK))}catch(e){}showRank()}
+function showRank(){const el=document.getElementById('rankInfo');if(!el)return;
+  el.innerHTML='段位 <b>'+RANKS[RK.r]+'</b>（'+RK.pts+'/100pt）　'+RK.win+'勝'+RK.lose+'敗'+(RK.streak>1?'　'+RK.streak+'連勝中':'')+'<br>オンラインのレート <b>'+Math.round(RK.rate)+'</b>（'+RK.nwin+'勝'+RK.nlose+'敗）';
+  const b=document.getElementById('goRank');if(b)b.textContent='CPU段位戦（'+RANKS[RK.r]+'）'}
+function rankAI(r){const t=r/(RANKS.length-1),L0=LEVELS[0],L2=LEVELS[2],o={};   // 10級≒よわい、5級前後≒ふつう、初段≒つよい、十段はさらに上
+  for(const k in L2){const a=L0[k],b=L2[k];o[k]=t<0.5?a+(b-a)*t*2:b+(b-a)*(t-0.5)*0.6}
+  o.delay=Math.max(5,Math.round(o.delay));for(const k of['guard','punish','confirm','aa','lowRead','tech'])o[k]=Math.min(0.97,Math.max(0.05,o[k]));
+  return{...o,holdL:0,holdH:0,plan:null,planT:0,seen:-1,guardOn:false,guardT:0,punSeen:-1,confirmed:-1,lowG:false,whiffT:60}}
+function endRanked(){if(G.ranked){G.ranked=false;if(G.rankSaved)G.chars[1]=G.rankSaved;applyChars()}}
+function startRanked(){const all=Object.keys(CH);G.rankSaved=G.chars[1];G.chars[1]=all[Math.random()*all.length|0];applyChars();G.ranked=true;startMatch('vs');G.ai=rankAI(RK.r)}
+function rankResult(){   // 試合終了時に1回だけ
+  const me=G.p[0],win=G.wins[0]>=2,rw=G.wins[win?1:0];let d,msg='';
+  if(win){d=30+Math.round(15*me.hp/st(me).hp)+(rw===0?5:0)+Math.min(10,RK.streak*2);if(RK.r>=10)d=Math.round(d*0.65);RK.win++;RK.streak++}
+  else{d=-(rw>0?12:22);RK.lose++;RK.streak=0}
+  RK.pts+=d;
+  if(RK.pts>=100&&RK.r<RANKS.length-1){RK.r++;RK.pts=20;msg=RK.r>=10?'昇段！':'昇級！';sfx('ok')}
+  else if(RK.pts>=100)RK.pts=100;
+  else if(RK.pts<0){if(RK.r>=10){RK.r--;RK.pts=70;msg='降段…'}else RK.pts=0}
+  RK.best=Math.max(RK.best,RK.r);
+  G.rankMsg=['段位戦　'+RANKS[RK.r]+'　'+(d>0?'+':'')+d+'pt（'+RK.pts+'/100）',msg];saveRK()}
+function rateResult(){const s=NET.side,mine=NET.rates?NET.rates[s]:RK.rate,opp=NET.rates?NET.rates[1-s]:1500,win=G.wins[s]>=2;
+  const e=1/(1+Math.pow(10,(opp-mine)/400)),d=Math.round(32*((win?1:0)-e));RK.rate=Math.max(100,RK.rate+d);if(win)RK.nwin++;else RK.nlose++;
+  if(NET.rates){NET.rates[s]+=d;NET.rates[1-s]-=d}   // 再戦に備えて両方を更新（相手側でも同じ計算になる）
+  G.rankMsg=['レート　'+Math.round(RK.rate-d)+' → '+Math.round(RK.rate)+'（'+(d>=0?'+':'')+d+'）　相手 '+Math.round(opp),''];saveRK()}
 // ===== 試合進行 =====
 function startMatch(mode){
   MUS.preview=null;
@@ -1296,7 +1329,7 @@ function roundOver(){
   G.phase='result';G.phaseT=0;
   const me=G.mode==='net'?NET.side:0;
   G.resultText=w<0?'引き分け':w===me?'あなたの勝ち':G.mode==='net'?'あいての勝ち':'CPUの勝ち';
-  if(G.wins[0]>=2||G.wins[1]>=2){G.phase='match';G.resultText=G.wins[me]>=2?'勝利！':'敗北…';G.p[0].ctrl.press={L:-99,H:-99}}
+  if(G.wins[0]>=2||G.wins[1]>=2){G.phase='match';G.resultText=G.wins[me]>=2?'勝利！':'敗北…';G.p[0].ctrl.press={L:-99,H:-99};G.rankMsg=null;if(G.ranked&&G.mode==='vs')rankResult();else if(G.mode==='net')rateResult()}
 }
 
 function update(){
@@ -1310,7 +1343,7 @@ function update(){
   if(G.phase==='ko'||G.phase==='result'||G.phase==='match')for(const f of G.p){const o=G.p[1-f.idx];   // 勝った側は勝利ポーズ
     if(f.state!=='win'&&f.hp>o.hp&&!f.ko&&FREE.includes(f.state)&&f.y===0&&(G.phase!=='ko'||G.phaseT>30)){f.state='win';f.winT=frame;f.move=null;f.crouching=false;if(G.phase!=='ko'||!G.koFx)sfxC(f,'kiai')}}
   if(G.phase==='result'){if(++G.phaseT>=150){G.round++;startRound()}}
-  if(G.phase==='match'){if(++G.phaseT>60){if(G.mode==='net'){if(takePress(a.ctrl)||takePress(b.ctrl))netRematch()}else if(takePress(a.ctrl)){G.mode='menu';show('menu')}}return}
+  if(G.phase==='match'){if(++G.phaseT>60){if(G.mode==='net'){if(takePress(a.ctrl)||takePress(b.ctrl))netRematch()}else if(takePress(a.ctrl)){G.mode='menu';endRanked();show('menu')}}return}
   if(G.hitstop>0){G.hitstop--;if(G.phase==='fight')readPlayer(a);tickCharges();return}   // ヒットストップ中もためは進む
   if(G.slow>0){G.slow--;if(G.slow%3)return}
   sim++;
@@ -1395,7 +1428,7 @@ for(const ev of['gesturestart','gesturechange','gestureend','selectstart','dblcl
 // 両方の端末が同じ入力列で同じ計算をする。入力は D フレーム遅らせて使い、その間に相手へ届ける。
 // 相手の入力が届いていないフレームは進めずに待つ（止まる）。30フレームごとに状態のチェック値を比べて「同期ずれ」を検出。
 const netErr=e=>({network:'通信サーバーにつながりません。電波のいい所でもう一度ためしてね','server-error':'通信サーバーが混んでいます。少し待ってためしてね','browser-incompatible':'このブラウザはオンライン対戦に対応していません','webrtc':'相手と直接つながれませんでした。両方 Wi-Fi にしてためしてね'}[e&&e.type]||'エラー：'+((e&&e.type)||'接続できませんでした')+'。もう一度ためしてね');
-const NET={ver:'sashikaeshi-1',pfx:'sashikaeshi-fighter-',peer:null,conn:null,tx:null,role:null,side:0,D:4,my:[],rem:[],simT:0,sendT:0,pend:0,stall:0,rtt:0,sum:{},rsum:{},desync:false,started:false,pings:[]};
+const NET={ver:'sashikaeshi-2',pfx:'sashikaeshi-fighter-',peer:null,conn:null,tx:null,role:null,side:0,D:4,my:[],rem:[],simT:0,sendT:0,pend:0,stall:0,rtt:0,sum:{},rsum:{},desync:false,started:false,pings:[]};
 const PB={L:128,H:256,S:512,T:1024};
 function localPress(k){if(G.mode==='net')NET.pend|=PB[k];else pressK(G.p[0].ctrl,k)}
 function sampleLocal(){let b=0;
@@ -1426,16 +1459,16 @@ function netRecv(o){
   if(o.t==='c'){NET.rsum[o.n]=o.v;netCheck(o.n);return}
   if(o.t==='p'){netSend({t:'q',s:o.s});return}
   if(o.t==='q'){const r=performance.now()-o.s;NET.pings.push(r);NET.rtt=NET.rtt?NET.rtt*0.8+r*0.2:r;if(NET.role==='host'&&!NET.started&&NET.pings.length>=5)netHostStart();return}
-  if(o.t==='hello'){if(o.ver!==NET.ver){netSend({t:'bad'});netStatus('バージョンが違います。両方ともページを再読み込みしてね');return}NET.guestChar=o.char;
+  if(o.t==='hello'){if(o.ver!==NET.ver){netSend({t:'bad'});netStatus('バージョンが違います。両方ともページを再読み込みしてね');return}NET.guestChar=o.char;NET.guestRate=o.rate||1500;
     for(let i=0;i<5;i++)setTimeout(()=>netSend({t:'p',s:performance.now()}),i*120);return}
   if(o.t==='bad'){netStatus('バージョンが違います。両方ともページを再読み込みしてね');return}
-  if(o.t==='start'){netBegin(o.D,o.stage,o.chars,1);return}
+  if(o.t==='start'){NET.rates=o.rates||[1500,1500];netBegin(o.D,o.stage,o.chars,1);return}
   if(o.t==='bye'){netLeave('相手が対戦をやめました');return}
 }
 function netHostStart(){const p=NET.pings.slice().sort((a,b)=>a-b),r=p[Math.floor(p.length/2)];NET.rtt=r;
   const D=Math.max(3,Math.min(9,Math.round(r/2/16.7)+2));   // 片道の時間＋余裕
   const chars=[G.chars[0],NET.guestChar],stage=pickStage(chars);
-  netSend({t:'start',D,stage,chars});netBegin(D,stage,chars,0)}
+  NET.rates=[RK.rate,NET.guestRate||1500];netSend({t:'start',D,stage,chars,rates:NET.rates});netBegin(D,stage,chars,0)}
 function netBegin(D,stage,chars,side){
   Object.assign(NET,{D,side,my:[],rem:[],simT:0,sendT:D,pend:0,stall:0,sum:{},rsum:{},desync:false,started:true});
   for(let i=0;i<D;i++){NET.my[i]=0;NET.rem[i]=0}
@@ -1466,7 +1499,7 @@ function netJoin(code){if(!/^[0-9]{4}$/.test(code)){netStatus('部屋番号は4�
   loadPeer().then(()=>{const peer=new Peer(undefined,{debug:0});NET.peer=peer;
     peer.on('open',()=>{const conn=peer.connect(NET.pfx+code,{reliable:true,serialization:'json'});
       setTimeout(()=>{if(NET.peer===peer&&!NET.conn)netStatus('つながりませんでした。番号を確かめるか、両方 Wi-Fi にしてもう一度ためしてね')},15000);
-      conn.on('open',()=>{netStatus('つながりました！準備中…');netUse(conn);netSend({t:'hello',ver:NET.ver,char:G.chars[0]})})});
+      conn.on('open',()=>{netStatus('つながりました！準備中…');netUse(conn);netSend({t:'hello',ver:NET.ver,char:G.chars[0],rate:RK.rate})})});
     peer.on('error',e=>netStatus(e.type==='peer-unavailable'?'その番号の部屋が見つかりません。番号を確かめてね':netErr(e)));
   }).catch(()=>netStatus('通信の部品を読み込めませんでした。ネットにつながっているか確認してね'))}
 function showOnline(){hide('menu');show('online');document.getElementById('onHome').style.display='';document.getElementById('onWait').style.display='none';
@@ -1478,7 +1511,8 @@ document.getElementById('onBack').onclick=()=>{netClose();hide('online');show('m
 
 // ===== メニュー =====
 const show=id=>document.getElementById(id).classList.add('show'),hide=id=>document.getElementById(id).classList.remove('show');
-for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{G.cpuLevel=+b.dataset.cpu;startMatch('vs')};
+document.getElementById('goRank').onclick=()=>startRanked();showRank();
+for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{G.cpuLevel=+b.dataset.cpu;endRanked();startMatch('vs')};
 document.getElementById('goTut').onclick=startTutorial;
 document.getElementById('tutSkip').onclick=()=>{if(G.tut&&!G.tut.done){tutStep(G.tut.i+1)}togglePause()};
 document.getElementById('goTrain').onclick=()=>{G.tut=null;G.trial=null;G.demo=null;if(G.dummy==='trial')G.dummy='whiff';startMatch('train')};
@@ -1504,7 +1538,7 @@ function syncOpts(){document.getElementById('sndBtn').textContent='効果音：'
   document.getElementById('boxBtn').classList.toggle('sel',G.boxes);document.getElementById('boxBtn2').classList.toggle('sel',G.boxes)}
 document.getElementById('pause').onclick=togglePause;
 document.getElementById('resume').onclick=togglePause;
-document.getElementById('toMenu').onclick=()=>{if(G.mode==='net'){netLeave('対戦をやめました');return}G.paused=false;G.mode='menu';if(G.trial)G.trial.r.okCount=(G.trial.r.okCount||0)+G.trial.success;G.trial=null;G.demo=null;G.tut=null;hide('pmenu');show('menu')};
+document.getElementById('toMenu').onclick=()=>{if(G.mode==='net'){netLeave('対戦をやめました');return}G.paused=false;G.mode='menu';if(G.trial)G.trial.r.okCount=(G.trial.r.okCount||0)+G.trial.success;G.trial=null;G.demo=null;G.tut=null;endRanked();hide('pmenu');show('menu')};
 for(const b of document.querySelectorAll('[data-w]'))b.onclick=()=>{G.wake=b.dataset.w;syncOpts()};
 for(const b of document.querySelectorAll('[data-d]'))b.onclick=()=>{G.dummy=b.dataset.d;G.ai=mkAI(1);syncOpts()};
 document.getElementById('boxBtn').onclick=()=>{G.boxes=!G.boxes;syncOpts()};
@@ -2225,7 +2259,8 @@ function drawHUD(){
     if(NET.stall>20){rect(W/2-150,250,300,46,'#000c');ctx.fillStyle='#fff';ctx.font='800 20px system-ui';ctx.fillText('相手を待っています…',W/2,281)}}
   if(G.phase==='ko')big('K.O.','#ff4a3d',96);
   if(G.phase==='result')big(G.resultText,'#fff',60);
-  if(G.phase==='match'){big(G.resultText,'#ffd23f',80);const wf=G.p[G.wins[0]>=2?0:1];ctx.font='800 24px system-ui';ctx.lineWidth=5;ctx.strokeStyle='#000';const q=CH[wf.char].name+'「'+WINQ[wf.char]+'」';ctx.strokeText(q,W/2,150);ctx.fillStyle='#fff';ctx.fillText(q,W/2,150);ctx.fillStyle='#fff';ctx.font='700 20px system-ui';ctx.fillText(G.mode==='net'?'弱 か 強 でもう一戦（どちらが押してもOK）':'弱 か 強 でメニューへ',W/2,280)}
+  if(G.phase==='match'){big(G.resultText,'#ffd23f',80);const wf=G.p[G.wins[0]>=2?0:1];ctx.font='800 24px system-ui';ctx.lineWidth=5;ctx.strokeStyle='#000';const q=CH[wf.char].name+'「'+WINQ[wf.char]+'」';ctx.strokeText(q,W/2,150);ctx.fillStyle='#fff';ctx.fillText(q,W/2,150);ctx.fillStyle='#fff';ctx.font='700 20px system-ui';ctx.fillText(G.mode==='net'?'弱 か 強 でもう一戦（どちらが押してもOK）':'弱 か 強 でメニューへ',W/2,280);
+    if(G.rankMsg){ctx.font='800 22px system-ui';ctx.lineWidth=5;ctx.strokeStyle='#000';ctx.strokeText(G.rankMsg[0],W/2,330);ctx.fillStyle='#7dffa0';ctx.fillText(G.rankMsg[0],W/2,330);if(G.rankMsg[1]){const sz=40+Math.sin(frame*0.15)*3;ctx.font=`900 ${sz}px system-ui`;ctx.lineWidth=7;ctx.strokeText(G.rankMsg[1],W/2,380);ctx.fillStyle=G.rankMsg[1].includes('昇')?'#ffd23f':'#8fa8c8';ctx.fillText(G.rankMsg[1],W/2,380)}}}
 }
 function drawKoFx(){const k=G.koFx;if(!k)return;const t=frame-k.t;if(t>110)return;const u=t/110,x=k.x,y=k.y;ctx.save();
   switch(k.c){
