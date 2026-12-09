@@ -25,7 +25,8 @@ html,body{margin:0;height:100%;background:var(--sumi);color:var(--ink);overflow:
   font-style:normal;font-size:20px;color:#fff9;transition:background .05s}
 #pad i.on{background:#ffffff66;color:#000}
 #pad .u{left:58px;top:4px}#pad .d{left:58px;bottom:4px}#pad .l{left:4px;top:58px}#pad .r{right:4px;top:58px}
-#btns{right:calc(14px + env(safe-area-inset-right));display:grid;grid-template-columns:76px 76px;grid-template-rows:76px 76px;gap:12px}
+#btns{right:calc(14px + env(safe-area-inset-right));display:grid;grid-template-columns:64px 76px 76px;grid-template-rows:76px 76px;gap:10px;align-items:end}
+#btns [data-k=T]{width:64px;height:64px;align-self:center;background:#ffd23f33;font-size:15px}
 #btns b{border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:800;color:#fff;border:2px solid #ffffff40;
   background:#ffffff18;box-shadow:inset 0 -5px 0 #0004}
 #btns b.on{transform:scale(.93);filter:brightness(1.6)}
@@ -58,7 +59,7 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
 #rot{display:none}
 @media (max-height:460px){h1{font-size:30px}.sub{margin-bottom:6px;font-size:13px}.lbl{margin-top:6px}.row{margin:6px 0}.help{font-size:12px;line-height:1.55;margin-top:8px}button.m{min-height:44px}
   #pad{width:150px;height:150px}#pad i{width:46px;height:46px}#pad .u,#pad .d{left:52px}#pad .l,#pad .r{top:52px}
-  #btns{grid-template-columns:68px 68px;grid-template-rows:68px 68px;gap:10px}}
+  #btns{grid-template-columns:56px 68px 68px;grid-template-rows:68px 68px;gap:8px}#btns [data-k=T]{width:56px;height:56px}}
 @media (orientation:portrait) and (max-width:700px){#rot{display:block;position:fixed;top:40%;left:0;right:0;text-align:center;z-index:4;font-weight:800;opacity:.8;pointer-events:none}}
 </style>
 </head>
@@ -66,7 +67,7 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
 <canvas id="cv"></canvas>
 <div id="rot">横向きにするとプレイしやすいよ</div>
 <div id="pad" class="ui"><i class="u">▲</i><i class="l">◀</i><i class="r">▶</i><i class="d">▼</i></div>
-<div id="btns" class="ui"><b data-k="H">強</b><b data-k="S">スキル</b><b data-k="L">弱</b><b data-k="G">ガード</b></div>
+<div id="btns" class="ui"><i></i><b data-k="H">強</b><b data-k="S">スキル</b><b data-k="T">投げ</b><b data-k="L">弱</b><b data-k="G">ガード</b></div>
 <button id="pause" aria-label="ポーズ">II</button>
 
 <div id="menu" class="ov show"><div class="card">
@@ -85,10 +86,11 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
     <b>長押し</b>：技が当たった後もボタンを押しっぱなし → 弱長押し（ダウン・起き攻め）／強長押し（打ち上げ・追撃）。<br>
     相手の<b>強の空振り・攻撃中</b>に強を当てると「くずれ」→ 強長押しで打ち上げ → 弱 → 強 → 弱長押しで締め。<br>
     ▼＋弱／▼＋強 は下段（しゃがみガードで防ぐ）。ジャンプ攻撃は立ちガード。<br>
-    <b>投げ</b>：相手の近くで ▶＋弱。ガードしている相手をつかめる（しゃがみガードを崩す）。つかまれた直後に弱か強で投げ抜け。<br>
+    <b>投げ</b>：相手の近くで投げボタン。ガードしている相手をつかめる（しゃがみガードを崩す）。つかまれた直後にボタンを押すと投げ抜け。<br>
     <b>ゲージ</b>：攻撃を当てる・ガードすると溜まり、<b>差し返しで大きく溜まる</b>。区切り1つでスキル1回。<br>
+    <b>ダウンしたら</b>：▼で遅らせ起き、◀で後ろ受け身、▶で前転（相手の裏へ）。何も押さなければその場で起きる。<br>
     ▼＋強が当たると<b>足払い</b>で相手が浮き、追撃できる。▼を押したまま長押しで <b>スライディング</b>（下弱長押し）／<b>大足払い</b>（下強長押し）。<br>
-    PC：←→↑↓ / WASD、J＝弱、K＝強、I・C＝スキル、L・Space＝ガード
+    PC：←→↑↓ / WASD、J＝弱、K＝強、I・C＝スキル、U・V＝投げ、L・Space＝ガード
   </div>
 </div></div>
 
@@ -110,6 +112,8 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
       <button class="m" data-d="stand">棒立ち</button><button class="m" data-d="guard">全ガード</button>
       <button class="m" data-d="whiff">強を空振り</button><button class="m" data-d="jumpin">飛び込み</button><button class="m" data-d="cpu">CPU</button>
     </div>
+    <div class="lbl">ダウンしたときのダミー</div>
+    <div class="row"><button class="m" data-w="normal">その場</button><button class="m" data-w="delay">遅らせ</button><button class="m" data-w="back">後ろ受け身</button><button class="m" data-w="fwd">前転</button><button class="m" data-w="random">ランダム</button></div>
     <div class="row"><button class="m" id="boxBtn">判定表示</button><button class="m" id="resetPos">位置リセット</button></div>
   </div>
   <div class="row"><button class="m pri" id="resume">再開</button><button class="m" id="toMenu">メニューへ</button></div>
@@ -143,6 +147,7 @@ const STATS={
 const st=f=>STATS[f.char||'fighter'],ph=f=>STATS[f.stc||f.char||'fighter'];   // ph=動きの性能（練習のダミーはファイター固定）
 const GMAX=100;
 const THROW={s:5,a:2,r:22,range:92,tech:10,anim:26,dmg:110,lvx:3.5},GRAB={len:12,dist:130,range:72,r:30,dmg:170},IAI={len:42,rec:16,dmg:110,slash:18};   // 投げ／つかみかかり／居合
+const WAKE={delay:24,roll:22,back:120,fwd:150,end:8};   // 起き上がりの選択：遅らせ起き／後ろ受け身／前転（相手をくぐる）
 const SHIELD={time:300,stagger:32},RAGE={time:480,dmg:1.3,armor:0.5,cd:30},CHIP=0.1;   // シールドチャージ／狂戦士化／削り
 const BREAK={s:12,time:240,dmg:1.2,guard:14};    // ブレイクチャージ：s=溜め時間 time=効果時間
 const DASH={len:18,dist:200,inv:13,act:11};      // 影走り：len=全体 dist=距離 inv=無敵 act=ここから攻撃で止められる
@@ -172,7 +177,7 @@ const AA={vy:13,vx:0.4,rec:8};   // 上＋強の空中ヒット
 const LAUNCH={vy:15,vx:0.8,rec:10,crumpleKb:-8,hlVy:14,hlVx:0.3,hlRec:8};   // 浮かせ・くずれの調整値
 
 // ===== 入力 =====
-const mkCtrl=()=>({h:{left:false,right:false,up:false,down:false,guard:false,Lb:false,Hb:false},press:{L:-99,H:-99,S:-99},
+const mkCtrl=()=>({h:{left:false,right:false,up:false,down:false,guard:false,Lb:false,Hb:false},press:{L:-99,H:-99,S:-99,T:-99},
   ch:{L:{t:0,src:'free'},H:{t:0,src:'free'}}});   // ch: 長押しカウンタ。src=free(ため中) / move(通常技に使用) / used(長押し技に使用)
 const key={},touch={L:0,H:0,G:0,S:0},padDir={left:false,right:false,up:false,down:false};
 let frame=0,sim=0;   // sim はヒットストップ中は進まない（先行入力が消えない）
@@ -190,6 +195,11 @@ function trySkill(f){
   else{f.state='skill';burst(f.x,GROUND-60,'#ffb347',14)}
   if(G.trial&&G.mode==='train'&&f===G.p[0])trialSkill();
   return true}
+// 起き上がりの選択：▼＝遅らせ起き、◀（後ろ）＝後ろ受け身、▶（前）＝前転。何も押さなければその場で起きる
+function wakeChoice(f){const o=G.p[1-f.idx],face=o.x>=f.x?1:-1;
+  if(f.idx===0&&!G.demo){const h=f.ctrl.h;return h.down?'delay':(face>0?h.left:h.right)?'back':(face>0?h.right:h.left)?'fwd':'normal'}
+  if(f.idx===1&&G.mode==='train'&&G.dummy!=='cpu'&&G.wake!=='random')return G.wake;
+  const r=Math.random();return f.delayed?'normal':r<0.4?'normal':r<0.6?'delay':r<0.8?'back':'fwd'}
 // ===== 投げ =====
 const THROWABLE=['idle','walk','crouch','guard','landing','prejump','skill','iai','parried','dash'];
 function canThrow(f,o,range){return Math.abs(o.x-f.x)<=range&&o.y===0&&!(o.invuln>0)&&
@@ -222,7 +232,7 @@ function tryCharge(f){
   return false}
 
 // ===== ゲーム状態 =====
-const G={mode:'menu',cpuLevel:1,dummy:'whiff',boxes:false,p:[],hitstop:0,shake:0,fx:[],texts:[],hist:[],
+const G={wake:'normal',mode:'menu',cpuLevel:1,dummy:'whiff',boxes:false,p:[],hitstop:0,shake:0,fx:[],texts:[],hist:[],
   phase:'intro',phaseT:0,round:1,wins:[0,0],timer:ROUND_TIME,adv:null,advText:null,paused:false,serial:0,refillT:0,slow:0};
 
 function mkFighter(idx,color){return{idx,color,ctrl:mkCtrl(),x:0,y:0,vx:0,vy:0,kb:0,face:1,state:'idle',t:0,stun:0,move:null,mt:0,
@@ -246,9 +256,9 @@ function startMove(f,id,cancel){
 function neutral(f){
   const c=f.ctrl,h=c.h,fwd=f.face>0?h.right:h.left,back=f.face>0?h.left:h.right;
   if(trySkill(f))return;
+  if(sim-c.press.T<=BUFFER){c.press.T=-99;startThrow(f);return}   // 投げボタン（届かなければ空振り）
   if(tryCharge(f))return;
   const m=takePress(c);
-  if(m==='L'&&fwd&&!h.down&&!h.up&&canThrow(f,G.p[1-f.idx],THROW.range+(f.char==='grappler'?16:0))){startThrow(f);return}   // 近くで ▶＋弱 ＝ 投げ
   if(m){startMove(f,h.down?'d'+m:h.up?'u'+m:m);return}
   if(h.guard){f.state='guard';f.crouching=h.down;return}        // ガード優先：移動より先に判定
   if(h.up){f.state='prejump';f.t=0;f.crouching=false;f.jdir=h.right?1:h.left?-1:0;return}
@@ -293,7 +303,7 @@ function stepFighter(f){
       const u=Math.min(1,f.t/THROW.anim);o.x=Math.max(WALL_L+FW/2,Math.min(WALL_R-FW/2,f.x+f.face*(50+u*24)));o.y=Math.sin(u*Math.PI)*30;
       if(f.t>=THROW.anim)finishThrow(f,o);break}
     case 'grabbed':{f.t++;const o=G.p[1-f.idx];
-      if(o.gk==='throw'&&f.t<=THROW.tech&&takePress(c)){   // 投げ抜け：つかまれた直後に弱か強
+      if(o.gk==='throw'&&f.t<=THROW.tech&&(takePress(c)||sim-c.press.T<=BUFFER)){c.press.T=-99;   // 投げ抜け：つかまれた直後に弱か強
         toNeutral(f);toNeutral(o);f.y=0;f.kb=-f.face*8;o.kb=-o.face*8;G.hitstop=Math.max(G.hitstop,6);
         popText('投げ抜け',(f.x+o.x)/2,GROUND-170,'#8fd3ff',28);burst((f.x+o.x)/2,GROUND-80,'#8fd3ff',10)}
       break}
@@ -305,7 +315,14 @@ function stepFighter(f){
     case 'hitstun':case 'blockstun':case 'landing':case 'getup':if(--f.stun<=0)toNeutral(f);break;
     case 'wall':if(--f.stun<=0){f.state='airhit';f.juggle=JUGGLE_MAX;f.vy=0;f.y=Math.max(f.y,0.01)}break;
     case 'crumple':if(--f.stun<=0){f.state='knockdown';f.stun=34;f.invuln=48}break;
-    case 'knockdown':if(--f.stun<=0){if(f.ko){f.stun=1;break}f.state='getup';f.stun=14}break;
+    case 'knockdown':if(--f.stun<=0){if(f.ko){f.stun=1;break}
+      const w=wakeChoice(f),o=G.p[1-f.idx];f.face=o.x>=f.x?1:-1;
+      if(w==='delay'&&!f.delayed){f.delayed=true;f.stun=WAKE.delay;f.invuln=Math.max(f.invuln,WAKE.delay+16);popText('遅らせ起き',f.x,GROUND-60,'#ffffffcc',20);break}
+      f.delayed=false;
+      if(w==='back'||w==='fwd'){f.state='roll';f.t=0;f.rdir=w==='fwd'?1:-1;f.invuln=WAKE.roll;popText(w==='fwd'?'前転':'後ろ受け身',f.x,GROUND-60,'#ffffffcc',20);break}
+      f.state='getup';f.stun=14}break;
+    case 'roll':{f.t++;f.x+=f.face*f.rdir*(f.rdir>0?WAKE.fwd:WAKE.back)/WAKE.roll;   // 転がり中は無敵、終わりに少しスキ
+      if(f.t>=WAKE.roll){f.state='landing';f.stun=WAKE.end}break}
   }
 }
 function physics(f){
@@ -322,7 +339,7 @@ function physics(f){
   f.x=Math.max(WALL_L+FW/2,Math.min(WALL_R-FW/2,f.x));
 }
 function separate(a,b){
-  if(a.state==='dash'||b.state==='dash'||a.state==='grabbed'||b.state==='grabbed')return;   // 影走りはすり抜ける
+  if(a.state==='dash'||b.state==='dash'||a.state==='roll'||b.state==='roll'||a.state==='grabbed'||b.state==='grabbed')return;   // 影走りはすり抜ける
   const ha=a.crouching?FCH:FH,hb=b.crouching?FCH:FH;
   if(!(a.y<b.y+hb&&b.y<a.y+ha))return;
   const dx=b.x-a.x,ov=FW-Math.abs(dx);if(ov<=0)return;
@@ -467,7 +484,7 @@ function aiStep(ai,me,op){
   if(me.state==='grabbed'){if(me.t===2&&Math.random()<ai.tech)pressK(c,'L');return}
   // 投げ：近くでガードを固めている相手に
   if(FREE.includes(me.state)&&dist<85&&canThrow(me,op,THROW.range)&&['guard','crouch','idle'].includes(op.state)&&ai.thSeen!==op.serial&&Math.random()<ai.aggr*0.08){ai.thSeen=op.serial;
-    if(me.char==='grappler'&&me.gauge>=st(me).cost&&Math.random()<0.5)pressK(c,'S');else{h[toward]=true;pressK(c,'L')}return}
+    if(me.char==='grappler'&&me.gauge>=st(me).cost&&Math.random()<0.5)pressK(c,'S');else pressK(c,'T');return}
   // 居合：相手が強を振りそうな間合いで構える
   if(me.char==='samurai'&&FREE.includes(me.state)&&me.gauge>=st(me).cost&&p.state==='attack'&&p.phase==='startup'&&dist<180&&Math.random()<ai.punish*0.3){pressK(c,'S');return}
   if(FREE.includes(me.state)&&me.buff>0&&op.state==='hitstun'&&dist<150){pressK(c,'H');return}
@@ -559,7 +576,7 @@ const TRIALS=[
  {name:'下段で差し返し',lv:3,dist:160,punish:true,steps:['dH*','H','L','H'],tip:'ダミーの強の空振りに▼＋強。足元への差し返しでも「くずれ」る。強で浮かせて弱→強。',demo:[[32,'down',3],[32,'H',1],[84,'H',1],[120,'right',15],[135,'L',1],[149,'H',1]]},
  {cat:'壁際（壁を背負った相手に）',name:'壁やられ',lv:2,dist:90,wall:true,steps:['H','HL','L','H'],tip:'壁際で強長押しを当てると「壁やられ」。張り付いた相手に弱→強で浮かせる。',demo:[[0,'H',40],[39,'L',1],[49,'H',1]]},
  {name:'壁際フルコンボ',lv:3,dist:90,wall:true,steps:['H','HL','L','H','L','LL'],tip:'壁やられ→弱→強で浮かせたら、落ちてくるところに弱を押しっぱなしで弱長押し。',demo:[[0,'H',40],[54,'L',1],[69,'H',1],[119,'L',36]]},
- {cat:'投げ（しゃがみガードを崩す）',name:'投げ',lv:1,dist:70,dguard:true,steps:['T'],tip:'しゃがみガードしている相手の近くで、▶（前）を押しながら弱。つかまれた側は直後に弱か強で投げ抜けできる。',demo:[[10,'right',4],[12,'L',1]]},
+ {cat:'投げ（しゃがみガードを崩す）',name:'投げ',lv:1,dist:70,dguard:true,steps:['T'],tip:'しゃがみガードしている相手の近くで投げボタン。つかまれた側は直後にボタンを押すと投げ抜けできる。',demo:[[12,'T',1]]},
  {cat:'ジャンプ',name:'飛び込みから',lv:2,dist:170,steps:['jH','L','H'],tip:'前ジャンプ（▲＋▶）で近づき、降りる途中でジャンプ強。着地したら弱→強。',demo:DEMO_JLH},
  {name:'飛び込み→強長押し',lv:4,dist:170,steps:['jH','H','HL'],tip:'ジャンプ強を深めに当てて、着地したら強を押しっぱなし。',demo:DEMO_JHHL,demoN:[[0,'up',2],[0,'right',4],[22,'H',1],[38,'H',40]]},
  {name:'空中追撃',lv:3,dist:90,steps:['H','HL','jH'],tip:'強を押しっぱなしで打ち上げたら、すぐ前ジャンプしてジャンプ強。',demo:DEMO_AIR},
@@ -655,7 +672,7 @@ function update(){
   if(G.hitstop>0){G.hitstop--;if(G.phase==='fight')readPlayer(a);tickCharges();return}   // ヒットストップ中もためは進む
   if(G.slow>0){G.slow--;if(G.slow%3)return}
   sim++;
-  if(G.demo)for(const[s0,k]of G.demo.ev)if(s0===G.demo.t&&(k==='L'||k==='H'||k==='S'))pressK(a.ctrl,k);
+  if(G.demo)for(const[s0,k]of G.demo.ev)if(s0===G.demo.t&&(k==='L'||k==='H'||k==='S'||k==='T'))pressK(a.ctrl,k);
   readPlayer(a);
   if(G.phase==='fight'){if(G.mode==='vs')aiStep(G.ai,b,a);else dummyStep(b,a)}
   else for(const k in b.ctrl.h)b.ctrl.h[k]=false;
@@ -685,14 +702,14 @@ function update(){
 function readPlayer(f){
   const h=f.ctrl.h;
   if(G.demo){const t=G.demo.t;for(const k in h)h[k]=false;
-    for(const[s0,k,d]of G.demo.ev)if(t>=s0&&t<s0+d){if(k==='L')h.Lb=true;else if(k==='H')h.Hb=true;else if(k!=='S')h[k]=true}
+    for(const[s0,k,d]of G.demo.ev)if(t>=s0&&t<s0+d){if(k==='L')h.Lb=true;else if(k==='H')h.Hb=true;else if(k!=='S'&&k!=='T')h[k]=true}
     return}
   h.left=!!(key.ArrowLeft||key.KeyA||padDir.left);h.right=!!(key.ArrowRight||key.KeyD||padDir.right);
   h.up=!!(key.ArrowUp||key.KeyW||padDir.up);h.down=!!(key.ArrowDown||key.KeyS||padDir.down);
   h.guard=!!(key.KeyL||key.Space||touch.G);
   h.Lb=!!(key.KeyJ||key.KeyZ||touch.L);h.Hb=!!(key.KeyK||key.KeyX||touch.H);
 }
-const KMAP={KeyJ:'L',KeyZ:'L',KeyK:'H',KeyX:'H',KeyI:'S',KeyC:'S'};
+const KMAP={KeyJ:'L',KeyZ:'L',KeyK:'H',KeyX:'H',KeyI:'S',KeyC:'S',KeyU:'T',KeyV:'T'};
 addEventListener('keydown',e=>{if(e.repeat)return;key[e.code]=true;if(KMAP[e.code]){if(G.demo&&!G.paused){stopDemo('スキップ');return}pressK(G.p[0].ctrl,KMAP[e.code])}
   if(e.code==='Escape'&&G.mode!=='menu')togglePause();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
 addEventListener('keyup',e=>{key[e.code]=false});
@@ -716,7 +733,7 @@ for(const b of document.querySelectorAll('#btns b')){
   const k=b.dataset.k,ids=new Set();
   const up=e=>{if(ids.delete(e.pointerId)){touch[k]=ids.size;b.classList.toggle('on',ids.size>0)}};
   b.addEventListener('pointerdown',e=>{e.preventDefault();ids.add(e.pointerId);b.setPointerCapture(e.pointerId);touch[k]=ids.size;b.classList.add('on');
-    if(k==='L'||k==='H'||k==='S'){if(G.demo){stopDemo('スキップ');return}pressK(G.p[0].ctrl,k)}});
+    if(k==='L'||k==='H'||k==='S'||k==='T'){if(G.demo){stopDemo('スキップ');return}pressK(G.p[0].ctrl,k)}});
   for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,up);
 }
 addEventListener('contextmenu',e=>e.preventDefault());
@@ -738,10 +755,12 @@ document.getElementById('listBtn').onclick=()=>{G.paused=false;hide('pmenu');G.m
 document.getElementById('boxBtn2').onclick=()=>{G.boxes=!G.boxes;syncOpts()};
 function togglePause(){if(G.mode==='menu')return;G.paused=!G.paused;G.paused?show('pmenu'):hide('pmenu');syncOpts()}
 function syncOpts(){for(const b of document.querySelectorAll('[data-d]'))b.classList.toggle('sel',b.dataset.d===G.dummy);
+  for(const b of document.querySelectorAll('[data-w]'))b.classList.toggle('sel',b.dataset.w===G.wake);
   document.getElementById('boxBtn').classList.toggle('sel',G.boxes);document.getElementById('boxBtn2').classList.toggle('sel',G.boxes)}
 document.getElementById('pause').onclick=togglePause;
 document.getElementById('resume').onclick=togglePause;
 document.getElementById('toMenu').onclick=()=>{G.paused=false;G.mode='menu';if(G.trial)G.trial.r.okCount=(G.trial.r.okCount||0)+G.trial.success;G.trial=null;G.demo=null;hide('pmenu');show('menu')};
+for(const b of document.querySelectorAll('[data-w]'))b.onclick=()=>{G.wake=b.dataset.w;syncOpts()};
 for(const b of document.querySelectorAll('[data-d]'))b.onclick=()=>{G.dummy=b.dataset.d;G.ai=mkAI(1);syncOpts()};
 document.getElementById('boxBtn').onclick=()=>{G.boxes=!G.boxes;syncOpts()};
 document.getElementById('resetPos').onclick=()=>{startRound();togglePause()};
@@ -917,6 +936,7 @@ function poseOf(f){
     case 'grab':return lerpP(Z.crouch,Z.grabP,ease(f.t/6));
     case 'throwing':return lerpP(Z.grabP,Z.throwP,ease(f.t/THROW.anim));
     case 'grabbed':return lerpP(Z.hit,Z.air,0.4);
+    case 'roll':{const p=lerpP(Z.crouch,Z.crumple,0.5);return rotP(p,-f.rdir*Math.PI*2*f.t/WAKE.roll).map((v,i)=>i%2?v+14:v)}
     case 'iai':return lerpP(Z.stance,Z.iai,ease(f.t/6));
     case 'iaiSlash':return f.t<10?Z.slash:lerpP(Z.slash,Z.stance,ease((f.t-10)/8));
     case 'parried':return lerpP(Z.stance,Z.hit,ease(Math.min(1,f.stun/8)));
@@ -1097,7 +1117,7 @@ function drawHUD(){
       const g=f.char==='fighter'&&f.hp<S.hp*0.95?'　闘志+'+Math.round(25*(1-f.hp/S.hp))+'%':'';
       if(G.mode==='vs')ctx.fillText(S.skill+(f.buff>0||f.shield>0||f.rage>0?'　発動中':'')+g,i?gx-8:gx+gw+8,87);ctx.font='800 15px system-ui'}
     if(G.mode==='vs')for(let k=0;k<2;k++){ctx.fillStyle=G.wins[i]>k?'#ffd23f':'#ffffff30';
-      ctx.beginPath();ctx.arc(i?x+bw-90-k*20:x+90+k*20,63,6,0,7);ctx.fill()}
+      ctx.beginPath();ctx.arc(i?W/2+50+k*18:W/2-50-k*18,36,6,0,7);ctx.fill()}   // 取ったラウンド：時計の横
     const o=f.idx?a:b; // コンボ表示は攻撃側に
     if(f.comboShow>0&&f.lastCombo&&f.lastCombo.n>=2){
       const cx=o.idx?W-40:40;ctx.textAlign=o.idx?'right':'left';
