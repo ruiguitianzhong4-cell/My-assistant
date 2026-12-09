@@ -51,8 +51,8 @@ h1 span{color:var(--flash)}
 button.m{min-height:48px;padding:0 20px;border-radius:12px;border:2px solid #fff3;background:#ffffff12;color:#fff;font:800 16px inherit;font-family:inherit}
 button.m.pri{background:var(--p1);border-color:var(--p1);color:#04121f}
 button.m.sel{background:var(--flash);color:#1a1400;border-color:var(--flash)}
-button.m[data-ch],button.m[data-st]{padding:0 10px;font-size:14px;min-height:38px}
-.row:has(>[data-ch]),.row:has(>[data-st]){gap:6px;margin:6px 0}
+button.m[data-ch],button.m[data-st],button.m[data-bgm]{padding:0 10px;font-size:14px;min-height:38px}
+.row:has(>[data-ch]),.row:has(>[data-st]),.row:has(>[data-bgm]){gap:6px;margin:6px 0}
 @media (max-width:900px){button.m[data-ch]{padding:0 6px;font-size:12px;min-height:34px}.row:has(>[data-ch]){gap:4px;flex-wrap:nowrap}.cl{font-size:13px}}
 #menu .card{width:min(820px,100%)}
 #onCode::placeholder{color:#ffffff40}
@@ -88,6 +88,8 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   <div class="help" id="chInfo" style="text-align:left;margin-top:4px"></div>
   <div class="lbl">ステージ</div>
   <div class="row" id="stRow"><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="snow">雪の山寺</button></div>
+  <div class="lbl">BGM（押すと試聴）</div>
+  <div class="row" id="bgmRow"><button class="m" data-bgm="auto">ステージに合わせる</button><button class="m" data-bgm="aishu">哀愁</button><button class="m" data-bgm="shisso">疾走</button><button class="m" data-bgm="gekito">激闘</button><button class="m" data-bgm="wafu">和風</button><button class="m" data-bgm="off">なし</button></div>
   <div class="lbl">オンライン対戦（友達と別々のスマホで）</div>
   <div class="row"><button class="m pri" id="goOnline">オンライン対戦</button></div>
   <div class="lbl">VS CPU</div>
@@ -143,7 +145,7 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
     <div class="row"><button class="m" data-w="normal">その場</button><button class="m" data-w="delay">遅らせ</button><button class="m" data-w="back">後ろ受け身</button><button class="m" data-w="fwd">前転</button><button class="m" data-w="random">ランダム</button></div>
     <div class="row"><button class="m" id="boxBtn">判定表示</button><button class="m" id="resetPos">位置リセット</button></div>
   </div>
-  <div class="row"><button class="m" id="sndBtn">効果音</button></div>
+  <div class="row"><button class="m" id="sndBtn">効果音</button><button class="m" id="bgmBtn">BGM</button></div>
   <div class="row"><button class="m pri" id="resume">再開</button><button class="m" id="toMenu">メニューへ</button></div>
   <div class="help">「強を空振り」：ダミーが間合いの外で強を振る。伸びた腕（暗い色）に強を合わせて差し返す練習。<br>長押しは、技が当たった後もボタンを離さなければ出る。立ち状態からは出ない（硬直中・ガード中にためれば出せる）。</div>
 </div></div>
@@ -363,6 +365,109 @@ const CSFX={
     ko:()=>{SFX.ko();voice(150,60,0.9,'o',0.6,0.05,4)},
   },
 };
+
+// ===== BGM（WebAudio で合成するオリジナル曲。ファイル不要） =====
+// 曲データ：bpm、小節ごとのコード、パート（音符の文字列）、ドラム。
+// 音符の文字列：1小節を空白区切りで div 個（8なら8分音符、16なら16分音符）。音名=鳴らす、-=のばす、.=休み
+const MUS={on:true,sel:'auto',cur:null,preview:null,gain:null,timer:null,t0:0,step:0,curve:null,vol:0.26};
+try{const v=JSON.parse(localStorage.getItem('sashikaeshi.bgm')||'{}');if(v.on===false)MUS.on=false;if(v.sel)MUS.sel=v.sel}catch(e){}
+const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function nf(n){const m=/^([A-G])(#?)(-?\d)$/.exec(n);if(!m)return 0;return 440*Math.pow(2,((+m[3]+1)*12+NOTE[m[1]]+(m[2]?1:0)-69)/12)}
+function chordNotes(c,oct){const m=/^([A-G]#?)(m|5)?$/.exec(c),r=nf(m[1]+oct),q=m[2];return q==='5'?[r,r*1.4983,r*2]:[r,r*Math.pow(2,(q==='m'?3:4)/12),r*1.4983]}
+// --- 楽器 ---
+function mOsc(t,type,f,dur,vol,o={}){const ac=SND.ac,g=ac.createGain(),a=o.a||0.005,rl=o.r||0.08;let node=g;
+  const oscs=(o.det?[-o.det,o.det]:[0]).map(d=>{const x=ac.createOscillator();x.type=type;x.frequency.setValueAtTime(f*(o.bend||1),t);if(o.bend)x.frequency.exponentialRampToValueAtTime(f,t+0.06);x.detune.value=d;return x});
+  if(o.vib){const l=ac.createOscillator(),lg=ac.createGain();l.frequency.value=5.5;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*0.012*o.vib,t+Math.min(dur,0.35));l.connect(lg);for(const x of oscs)lg.connect(x.frequency);l.start(t);l.stop(t+dur+rl+0.05)}
+  let first=g;if(o.lp){const fl=ac.createBiquadFilter();fl.type='lowpass';fl.Q.value=o.q||0.8;fl.frequency.setValueAtTime(o.lpEnv?o.lp*3:o.lp,t);if(o.lpEnv)fl.frequency.exponentialRampToValueAtTime(o.lp,t+o.lpEnv);fl.connect(g);first=fl}
+  if(o.dist){const ws=ac.createWaveShaper();ws.curve=MUS.curve;ws.connect(first);first=ws}
+  for(const x of oscs){x.connect(first);x.start(t);x.stop(t+dur+rl+0.05)}
+  const pk=vol/oscs.length;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(pk,t+a);
+  if(o.dec){g.gain.exponentialRampToValueAtTime(Math.max(0.0001,pk*(o.sus||0.001)),t+a+o.dec)}else g.gain.setValueAtTime(pk,t+Math.max(a,dur));
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur+rl);g.connect(MUS.gain)}
+function mNoise(t,dur,ft,f0,f1,vol,q=1){const ac=SND.ac,n=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();n.buffer=SND.noise;fl.type=ft;fl.Q.value=q;
+  fl.frequency.setValueAtTime(f0,t);fl.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);n.connect(fl);fl.connect(g);g.connect(MUS.gain);n.start(t);n.stop(t+dur+0.02)}
+const INST={
+  lead:(t,f,d,v)=>mOsc(t,'sawtooth',f,d,v*0.5,{det:7,lp:2600,a:0.01,r:0.12,vib:1}),
+  brass:(t,f,d,v)=>mOsc(t,'sawtooth',f,d,v*0.55,{det:10,lp:1400,lpEnv:0.12,a:0.02,r:0.1,vib:0.6}),
+  flute:(t,f,d,v)=>{mOsc(t,'sine',f,d,v*0.6,{a:0.06,r:0.18,vib:1.6,bend:0.97});mNoise(t,Math.min(d,0.25),'bandpass',f*2,f*2,v*0.05,2)},
+  piano:(t,f,d,v)=>{mOsc(t,'triangle',f,d,v*0.55,{a:0.004,dec:1.2,sus:0.05,r:0.3});mOsc(t,'sine',f*2,d,v*0.18,{a:0.004,dec:0.4,r:0.2})},
+  pluck:(t,f,d,v)=>mOsc(t,'triangle',f,Math.min(d,0.3),v*0.45,{a:0.003,dec:0.28,r:0.05,lp:2400}),
+  koto:(t,f,d,v)=>{mOsc(t,'triangle',f,0.5,v*0.5,{a:0.002,dec:0.45,r:0.05,bend:1.02});mOsc(t,'square',f*2,0.15,v*0.08,{a:0.002,dec:0.12,lp:3000})},
+  sham:(t,f,d,v)=>mOsc(t,'square',f,0.25,v*0.32,{a:0.002,dec:0.2,r:0.03,lp:1800,q:4,bend:1.03}),
+  arp:(t,f,d,v)=>mOsc(t,'square',f,Math.min(d,0.12),v*0.18,{a:0.002,dec:0.1,r:0.03,lp:3200}),
+  bass:(t,f,d,v)=>mOsc(t,'sawtooth',f,d,v*0.55,{lp:500,lpEnv:0.08,a:0.005,r:0.06}),
+  sub:(t,f,d,v)=>mOsc(t,'triangle',f,d,v*0.8,{a:0.01,r:0.1}),
+  pad:(t,f,d,v)=>mOsc(t,'sawtooth',f,d,v*0.16,{det:12,lp:1100,a:0.35,r:0.5}),
+  power:(t,f,d,v)=>mOsc(t,'sawtooth',f,Math.min(d,0.16),v*0.4,{det:9,dist:1,lp:2200,a:0.003,r:0.06}),
+  bell:(t,f,d,v)=>{mOsc(t,'sine',f,d,v*0.3,{a:0.002,dec:1.5,sus:0.01,r:0.4});mOsc(t,'sine',f*2.76,d,v*0.08,{a:0.002,dec:0.6,r:0.2})},
+};
+const DRUM={
+  k:t=>{mOsc(t,'sine',55,0.18,0.9,{a:0.002,dec:0.16,bend:2.6})},
+  s:t=>{mNoise(t,0.16,'highpass',1800,900,0.42);mOsc(t,'triangle',190,0.08,0.3,{a:0.002,dec:0.07})},
+  h:t=>mNoise(t,0.04,'highpass',8000,7000,0.12),
+  o:t=>mNoise(t,0.2,'highpass',7000,6000,0.12),
+  c:t=>mNoise(t,1.2,'highpass',5000,3000,0.22),
+  r:t=>mNoise(t,0.05,'bandpass',2500,2000,0.3,4),
+  t:t=>{mOsc(t,'sine',70,0.5,1,{a:0.003,dec:0.45,bend:1.6});mNoise(t,0.12,'lowpass',900,200,0.35)},     // 太鼓
+  w:t=>{mOsc(t,'square',820,0.05,0.12,{a:0.001,dec:0.04,lp:2500});mNoise(t,0.03,'bandpass',3000,3000,0.15,6)},   // 締太鼓・拍子木
+};
+// --- 曲 ---
+const TRACKS={
+ aishu:{name:'哀愁「夕暮れの約束」',bpm:84,chords:['Am','F','G','Em','Dm','Em','F','Am'],
+  parts:[
+   {i:'piano',div:8,v:0.9,seq:['E5 - - D5 C5 - B4 C5','A4 - - - C5 - D5 E5','D5 - - C5 B4 - G4 B4','B4 - - - - - . .','F5 - - E5 D5 - C5 D5','E5 - - D5 B4 - G4 A4','C5 - B4 - A4 - G#4 -','A4 - - - - - . .']},
+   {i:'pluck',gen:'arp8',oct:3,v:0.7},{i:'pad',gen:'pad',oct:3,v:0.8},{i:'sub',gen:'root2',oct:2,v:0.8}],
+  drum:{k:'x.......x.......',r:'........x.......',h:'..x...x...x...x.'}},
+ shisso:{name:'疾走「風を切れ」',bpm:168,chords:['Em','C','G','D','Em','C','D','B'],
+  parts:[
+   {i:'lead',div:8,v:0.85,seq:['E5 F#5 G5 - B5 - A5 G5','E5 - - - G5 F#5 E5 D5','D5 - B4 - D5 E5 G5 -','F#5 - - - A5 - F#5 -','E5 F#5 G5 - B5 - D6 -','C6 - B5 A5 G5 - E5 -','F#5 - G5 A5 B5 - A5 -','D#5 - - - F#5 - B5 -']},
+   {i:'arp',gen:'arp16',oct:4,v:0.8},{i:'bass',gen:'oct8',oct:2,v:0.9}],
+  drum:{k:'x.....x.x.......',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},fill:{s:'....x...x.xxxxxx',k:'x.....x.x.......'},crash:true},
+ gekito:{name:'激闘「黒鉄の拳」',bpm:140,chords:['D5','D5','A#5','C5','D5','D5','A#5','A5'],
+  parts:[
+   {i:'brass',div:8,v:0.9,seq:['D5 - - A4 D5 - F5 -','E5 - D5 - C5 - A4 -','A#4 - D5 - F5 - - -','E5 - - - G5 - E5 C5','D5 - - A4 D5 - F5 G5','A5 - - G5 F5 - E5 -','F5 - - - D5 - F5 -','E5 - - - C#5 - A4 -']},
+   {i:'power',gen:'chug',oct:3,v:0.8},{i:'bass',gen:'chug',oct:2,v:0.8}],
+  drum:{k:'x.x...x.x.x...x.',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},fill:{s:'....x.x.xxxxxxxx',k:'x.x...x.x.x.....'},crash:true},
+ wafu:{name:'和風「月下の果し合い」',bpm:116,chords:['D5','D5','G5','D5','D5','A#5','G5','D5'],
+  parts:[
+   {i:'flute',div:8,v:0.9,seq:['D5 - - - - - D#5 D5','A4 - - - - - . .','G4 - A4 - A#4 - A4 G4','A4 - - - - - . .','D5 - - D#5 G5 - - -','A5 - G5 - D#5 - D5 -','A#4 - A4 - G4 - D#4 -','D4 - - - - - . .']},
+   {i:'koto',div:16,v:0.6,seq:['D4 . A4 . D5 . A4 . D#5 . A4 . D5 . A4 .']},
+   {i:'sham',div:8,v:0.7,seq:['D3 . D3 . A3 . D3 .']},{i:'pad',gen:'pad',oct:2,v:0.6}],
+  drum:{t:'x..x..x...x..x..',w:'..x...x...x...xx'},fill:{t:'x..x..x.x.x.xxxx',w:'..x...x.........'}},
+};
+const STAGE_BGM={dojo:'wafu',bamboo:'aishu',town:'aishu',arena:'gekito',snow:'shisso'};
+// 小節ごとの音符の文字列 → [{st:開始ステップ(16分), n:音名, len:長さ(16分)}]
+function parseSeq(str,div){const tk=str.trim().split(/\s+/),k=16/div,ev=[];tk.forEach((x,i)=>{if(x==='-'){if(ev.length&&ev[ev.length-1].open)ev[ev.length-1].len+=k}else{if(ev.length)ev[ev.length-1].open=false;if(x!=='.')ev.push({st:i*k,n:x,len:k,open:true});else if(ev.length)ev[ev.length-1].open=false}});return ev}
+for(const id in TRACKS){const T=TRACKS[id];for(const p of T.parts)if(p.seq)p.ev=p.seq.map(x=>parseSeq(x,p.div))}
+function musStep(T,bar,st,t){const sp=60/T.bpm/4,last=bar%T.chords.length===T.chords.length-1,ch=T.chords[bar%T.chords.length];
+  for(const p of T.parts){const ins=INST[p.i],v=p.v;
+    if(p.ev){for(const e of p.ev[bar%p.ev.length])if(e.st===st)ins(t,nf(e.n),e.len*sp,v);continue}
+    const ns=chordNotes(ch,p.oct);
+    if(p.gen==='arp8'&&st%2===0)ins(t,[ns[0],ns[1],ns[2],ns[0]*2][(st/2)%4],sp*2,v);
+    else if(p.gen==='arp16')ins(t,[ns[0],ns[1],ns[2],ns[1]][st%4]*(st>=8?2:1),sp,v);
+    else if(p.gen==='pad'&&st===0)for(const f of ns)ins(t,f,sp*15,v);
+    else if(p.gen==='root2'&&st%8===0)ins(t,ns[0],sp*7.5,v);
+    else if(p.gen==='oct8'&&st%2===0)ins(t,ns[0]*(st%4?2:1),sp*1.6,v);
+    else if(p.gen==='chug'&&'x.x.x.xxx.x.x.xx'[st]==='x')(p.i==='power'?ns.forEach(f=>ins(t,f,sp*0.9,v)):ins(t,ns[0],sp*0.9,v));
+  }
+  const dr=last&&T.fill?{...T.drum,...T.fill}:T.drum;
+  for(const k in dr)if(dr[k][st]==='x')DRUM[k](t);
+  if(T.crash&&bar%T.chords.length===0&&st===0)DRUM.c(t)}
+function musPump(){const ac=SND.ac,T=TRACKS[MUS.cur];if(!ac||!T)return;const sp=60/T.bpm/4;
+  while(MUS.t0<ac.currentTime+0.18){const bar=Math.floor(MUS.step/16),st=MUS.step%16;if(MUS.t0>ac.currentTime-0.05)musStep(T,bar,st,MUS.t0);MUS.t0+=sp;MUS.step++}}
+function musPlay(id){const ac=SND.ac;if(!ac)return;
+  if(!MUS.gain){MUS.gain=ac.createGain();MUS.gain.gain.value=0.0001;MUS.gain.connect(SND.out);const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/n*2-1;c[i]=Math.tanh(x*3)}MUS.curve=c}
+  if(MUS.cur===id)return;const g=MUS.gain.gain,now=ac.currentTime;
+  g.cancelScheduledValues(now);g.setValueAtTime(Math.max(0.0001,g.value),now);
+  if(!id){g.exponentialRampToValueAtTime(0.0001,now+0.4);MUS.cur=null;return}
+  MUS.cur=id;MUS.step=0;MUS.t0=now+0.06;g.exponentialRampToValueAtTime(MUS.vol,now+0.3);
+  if(!MUS.timer)MUS.timer=setInterval(musPump,25)}
+function musWant(){if(!MUS.on||!SND.ac)return null;
+  if(G.mode==='menu')return MUS.preview;
+  const sel=MUS.sel==='auto'?STAGE_BGM[G.stage]||'wafu':MUS.sel;return sel}
+function musWatch(){const w=musWant();if(w!==MUS.cur)musPlay(w);
+  if(MUS.gain&&MUS.cur&&SND.ac){const tv=(G.phase==='match'||G.paused||G.netMenu?0.45:1)*MUS.vol;if(Math.abs(MUS.gain.gain.value-tv)>0.01&&!MUS.fading){MUS.gain.gain.setTargetAtTime(tv,SND.ac.currentTime,0.3)}}}
+
 function sfx(n){if(!SND.on||!SND.ac||G.mute)return;try{SFX[n]()}catch(e){}}
 function sfxC(f,n){if(!SND.on||!SND.ac||G.mute)return;const c=f&&CSFX[f.char];try{(c&&c[n]||SFX[n])()}catch(e){}}
 for(const ev of['pointerdown','keydown'])addEventListener(ev,()=>{sndInit();if(SND.ac&&SND.ac.state==='suspended')SND.ac.resume()},{capture:true});
@@ -969,6 +1074,7 @@ function popText(t,x,y,col,size){G.texts.push({t,x,y,col,size,l:55})}
 
 // ===== 試合進行 =====
 function startMatch(mode){
+  MUS.preview=null;
   G.stage=G.stageSel==='random'?STAGES[Math.random()*STAGES.length|0].id:G.stageSel;
   if(mode!=='train')G.tut=null;
   const[a,b]=G.p;const tr=mode==='train'&&G.trial;a.char=(tr&&tr.r.char)||G.chars[0];b.char=G.chars[1];b.stc=tr?'fighter':null;
@@ -1191,6 +1297,7 @@ document.getElementById('boxBtn2').onclick=()=>{G.boxes=!G.boxes;syncOpts()};
 function togglePause(){if(G.mode==='menu')return;
   if(G.mode==='net'){G.netMenu=!G.netMenu;G.netMenu?show('pmenu'):hide('pmenu');syncOpts();return}   // オンラインでは止めない（相手が待つことになるため）
   G.paused=!G.paused;G.paused?show('pmenu'):hide('pmenu');syncOpts()}
+document.getElementById('bgmBtn').onclick=()=>{MUS.on=!MUS.on;applyBgm()};
 document.getElementById('sndBtn').onclick=()=>{SND.on=!SND.on;try{localStorage.setItem('sashikaeshi.sound',SND.on?'on':'off')}catch(e){}syncOpts();sfx('ok')};
 function syncOpts(){document.getElementById('sndBtn').textContent='効果音：'+(SND.on?'ON':'OFF');document.getElementById('sndBtn').classList.toggle('sel',SND.on);for(const b of document.querySelectorAll('[data-d]'))b.classList.toggle('sel',b.dataset.d===G.dummy);
   for(const b of document.querySelectorAll('[data-w]'))b.classList.toggle('sel',b.dataset.w===G.wake);
@@ -1784,6 +1891,12 @@ function applyStage(){if(G.stageSel!=='random')G.stage=G.stageSel;for(const b of
 try{const v=localStorage.getItem('sashikaeshi.stage');if(v)G.stageSel=v}catch(e){}
 for(const b of document.querySelectorAll('[data-st]'))b.onclick=()=>{G.stageSel=b.dataset.st;applyStage();try{localStorage.setItem('sashikaeshi.stage',G.stageSel)}catch(e){}};
 applyStage();
+function applyBgm(){const v=MUS.on?MUS.sel:'off';for(const b of document.querySelectorAll('[data-bgm]'))b.classList.toggle('sel',b.dataset.bgm===v);
+  const bb=document.getElementById('bgmBtn');if(bb){bb.textContent='BGM：'+(MUS.on?'ON':'OFF');bb.classList.toggle('sel',MUS.on)}
+  try{localStorage.setItem('sashikaeshi.bgm',JSON.stringify({on:MUS.on,sel:MUS.sel}))}catch(e){}}
+for(const b of document.querySelectorAll('[data-bgm]'))b.onclick=()=>{const v=b.dataset.bgm;sndInit();if(SND.ac&&SND.ac.state==='suspended')SND.ac.resume();
+  if(v==='off'){MUS.on=false;MUS.preview=null}else{MUS.on=true;MUS.sel=v;MUS.preview=v==='auto'?STAGE_BGM[G.stageSel]||'wafu':v}applyBgm()};
+applyBgm();
 for(const b of document.querySelectorAll('[data-ch]'))b.onclick=()=>{const[i,c]=b.dataset.ch.split(':');G.chars[+i]=c;applyChars();try{localStorage.setItem('sashikaeshi.chars',JSON.stringify(G.chars))}catch(e){}
   setTimeout(()=>{const f={char:c};sfxC(f,'kiai');setTimeout(()=>sfxC(f,'hitH'),160)},30)};   // 選んだキャラの声と打撃音を試聴
 applyChars();
@@ -1791,10 +1904,10 @@ let last=performance.now(),acc=0;
 function loop(now){
   acc+=Math.min(100,now-last);last=now;
   while(acc>=1000/60){acc-=1000/60;if(G.mode==='net')netTick();else if(G.mode!=='menu'&&!G.paused)update()}
-  draw();requestAnimationFrame(loop);
+  draw();musWatch();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__G=G;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
+window.__G=G;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__MUS=MUS;window.__TRACKS=TRACKS;window.__musStep=musStep;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
 }
 </script>
 </body>
