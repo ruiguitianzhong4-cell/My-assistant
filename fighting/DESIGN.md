@@ -435,3 +435,10 @@ WebAudio で合成（ファイル不要）。ヒット・ガード・カウン�
 
 ### この先
 - 遠い相手でも快適にするなら「ロールバック」（相手の入力を予測して先に進め、外れたら巻き戻す）。ゲームの状態を丸ごと保存・復元できるようにする必要がある。
+
+## スマホのブラウザでの拡大・長押し対策
+
+iPhone の Safari では、ボタンを長押しすると拡大鏡・文字選択が出たり、連打でダブルタップ拡大が起きたりする（viewport の user-scalable=no は無視される）。
+- ゲーム画面・十字キー・ボタン：touchstart / touchmove の既定動作を止める、350ms 以内の連続タップの touchend を止める、gesture*（ピンチ）・selectstart・dblclick を止める。
+- CSS：全要素に -webkit-touch-callout:none と user-select:none。操作部分は touch-action:none、メニューのボタンは manipulation、メニューは縦スクロールだけ許可。
+- メニューのボタン・部屋番号の入力欄・メニューのスクロールは止めない。

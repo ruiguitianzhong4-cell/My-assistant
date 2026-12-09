@@ -13,7 +13,10 @@
    COLOUR and TYPE: 墨 #14161b、板 #2a2420、青 #3aa0ff、赤 #ff4a3d、閃光 #ffd23f / M PLUS 1p 800 + system。
    LAYOUT: 全画面キャンバス、左下に十字、右下に4ボタン、上にHPと時計。 */
 :root{color-scheme:dark;--ink:#f3efe6;--sumi:#14161b;--p1:#3aa0ff;--p2:#ff4a3d;--flash:#ffd23f}
-*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#cv,#pad,#pad *,#btns,#btns *{touch-action:none}   /* 操作部分：拡大・スクロール・長押しメニューをすべて止める */
+button,input{touch-action:manipulation}.ov,.card{touch-action:pan-y}   /* ボタンはダブルタップ拡大なし、メニューは縦スクロールだけ */
+input{-webkit-user-select:text;user-select:text}
 html,body{margin:0;height:100%;background:var(--sumi);color:var(--ink);overflow:hidden;
   font:16px/1.4 "M PLUS 1p",system-ui,-apple-system,"Hiragino Sans",sans-serif;
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -1074,6 +1077,13 @@ for(const b of document.querySelectorAll('#btns b')){
   for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,up);
 }
 addEventListener('contextmenu',e=>e.preventDefault());
+// iPhone の Safari 対策：長押しの拡大鏡・文字選択・ダブルタップ拡大・ピンチ拡大を止める
+// （ゲーム画面と操作ボタンの上だけ。メニューのボタン・入力欄・スクロールはそのまま）
+const freeTouch=t=>t&&t.closest&&t.closest('button,input,.ov');
+document.addEventListener('touchstart',e=>{if(!freeTouch(e.target))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(!freeTouch(e.target)||e.touches.length>1)e.preventDefault()},{passive:false});
+let lastTouchEnd=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTouchEnd<350&&!freeTouch(e.target))e.preventDefault();lastTouchEnd=n},{passive:false});   // 連続タップでの拡大を防ぐ（メニューのボタンは除く）
+for(const ev of['gesturestart','gesturechange','gestureend','selectstart','dblclick'])document.addEventListener(ev,e=>{if(!(e.target.closest&&e.target.closest('input')))e.preventDefault()},{passive:false});
 
 // ===== オンライン対戦（入力を送り合う「ロックステップ」方式） =====
 // 両方の端末が同じ入力列で同じ計算をする。入力は D フレーム遅らせて使い、その間に相手へ届ける。
