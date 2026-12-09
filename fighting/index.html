@@ -25,7 +25,8 @@ html,body{margin:0;height:100%;background:var(--sumi);color:var(--ink);overflow:
   font-style:normal;font-size:20px;color:#fff9;transition:background .05s}
 #pad i.on{background:#ffffff66;color:#000}
 #pad .u{left:58px;top:4px}#pad .d{left:58px;bottom:4px}#pad .l{left:4px;top:58px}#pad .r{right:4px;top:58px}
-#btns{right:calc(14px + env(safe-area-inset-right));display:grid;grid-template-columns:64px 76px 76px;grid-template-rows:76px 76px;gap:10px;align-items:end}
+#btns{right:calc(14px + env(safe-area-inset-right));display:grid;grid-template-columns:64px 76px 76px;grid-template-rows:76px 76px;gap:10px}
+#btns b{width:76px;height:76px}
 #btns [data-k=T]{width:64px;height:64px;align-self:center;background:#ffd23f33;font-size:15px}
 #btns b{border-radius:50%;display:grid;place-items:center;font-size:17px;font-weight:800;color:#fff;border:2px solid #ffffff40;
   background:#ffffff18;box-shadow:inset 0 -5px 0 #0004}
@@ -59,7 +60,7 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
 #rot{display:none}
 @media (max-height:460px){h1{font-size:30px}.sub{margin-bottom:6px;font-size:13px}.lbl{margin-top:6px}.row{margin:6px 0}.help{font-size:12px;line-height:1.55;margin-top:8px}button.m{min-height:44px}
   #pad{width:150px;height:150px}#pad i{width:46px;height:46px}#pad .u,#pad .d{left:52px}#pad .l,#pad .r{top:52px}
-  #btns{grid-template-columns:56px 68px 68px;grid-template-rows:68px 68px;gap:8px}#btns [data-k=T]{width:56px;height:56px}}
+  #btns{grid-template-columns:56px 68px 68px;grid-template-rows:68px 68px;gap:8px}#btns b{width:68px;height:68px}#btns [data-k=T]{width:56px;height:56px}}
 @media (orientation:portrait) and (max-width:700px){#rot{display:block;position:fixed;top:40%;left:0;right:0;text-align:center;z-index:4;font-weight:800;opacity:.8;pointer-events:none}}
 </style>
 </head>
@@ -828,7 +829,12 @@ document.getElementById('resetPos').onclick=()=>{startRound();togglePause()};
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
 let view={s:1,ox:0,oy:0,dpr:1};
 function resize(){const dpr=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;
-  const s=Math.min(w/W,h/H);view={s,ox:(w-W*s)/2,oy:Math.max(0,(h-H*s)/2*0.6),dpr}}
+  const s=Math.min(w/W,h/H),oy=Math.max(0,(h-H*s)/2*0.6);
+  // ステージは地面がボタン・十字キーより上に来るよう持ち上げる（キャラがボタンに隠れない）。HUD は元の位置のまま
+  const ui=[document.getElementById('pad'),document.getElementById('btns')].map(e=>e.getBoundingClientRect()).filter(r=>r.height>0);
+  const top=ui.length?Math.min(...ui.map(r=>r.top)):h;
+  const wy=Math.max(-100*s,Math.min(oy,top-8-GROUND*s));
+  view={s,ox:(w-W*s)/2,oy,wy,dpr}}
 addEventListener('resize',resize);resize();
 
 function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
@@ -1195,16 +1201,17 @@ function drawHUD(){
   if(G.phase==='match'){big(G.resultText,'#ffd23f',80);ctx.fillStyle='#fff';ctx.font='700 20px system-ui';ctx.fillText('弱 か 強 でメニューへ',W/2,280)}
 }
 function draw(){
-  const{s,ox,oy,dpr}=view;
+  const{s,ox,oy,wy,dpr}=view;
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#14161b';ctx.fillRect(0,0,cv.width,cv.height);
   const sx=G.shake?(Math.random()-.5)*G.shake:0,sy=G.shake?(Math.random()-.5)*G.shake:0;
-  ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+sx*s),dpr*(oy+sy*s));
+  ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+sx*s),dpr*(wy+sy*s));
   drawStage();
   if(G.mode!=='menu'){
     const[a,b]=G.p;const order=a.state==='attack'?[b,a]:[a,b];for(const f of order)drawFighter(f);
     for(const p of G.fx){ctx.globalAlpha=Math.min(1,p.l/10);rect(p.x-4,p.y-4,8,8,p.col)}ctx.globalAlpha=1;
     ctx.textAlign='center';for(const t of G.texts){ctx.globalAlpha=Math.min(1,t.l/15);ctx.font=`900 ${t.size}px system-ui`;
       ctx.lineWidth=6;ctx.strokeStyle='#000';ctx.strokeText(t.t,t.x,t.y);ctx.fillStyle=t.col;ctx.fillText(t.t,t.x,t.y)}ctx.globalAlpha=1;
+    ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+sx*s),dpr*(oy+sy*s));   // HUD は画面に固定
     drawHUD();
     const pc=G.p[0];for(const k of['L','H'])btnEl[k].classList.toggle('chg',charged(pc,k));
     btnEl.S.classList.toggle('rdy',pc.gauge>=st(pc).cost);btnEl.S.textContent=st(pc).skill;
