@@ -32,6 +32,7 @@ html,body{margin:0;height:100%;background:var(--sumi);color:var(--ink);overflow:
 #btns [data-k=H]{background:#ff4a3d55}#btns [data-k=L]{background:#3aa0ff55}
 #btns [data-k=G]{background:#ffffff30}
 #btns [data-k=S]{opacity:.35;font-size:13px}
+#btns b.chg{box-shadow:0 0 18px 4px #ffb347,inset 0 -5px 0 #0004;border-color:#ffd23f}
 #pause{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:3;width:52px;height:36px;
   border-radius:8px;border:1px solid #fff4;background:#0006;color:#fff;font:700 14px system-ui}
 .ov{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:#0b0c10e6;padding:16px}
@@ -70,7 +71,8 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   <div class="row"><button class="m" id="goTrain">トレーニング</button></div>
   <div class="help">
     弱→弱→強 は誰でも繋がる基本コンボ。<br>
-    相手の<b>強の空振り・攻撃中</b>に強を当てると「くずれ」→ もう一度 強 で浮かせ → 弱 → 強 で大ダメージ。<br>
+    <b>長押し</b>：技が当たった後もボタンを押しっぱなし → 弱長押し（ダウン・起き攻め）／強長押し（打ち上げ・追撃）。<br>
+    相手の<b>強の空振り・攻撃中</b>に強を当てると「くずれ」→ 強長押しで打ち上げ → 弱 → 強 → 弱長押しで締め。<br>
     ▼＋弱／▼＋強 は下段（しゃがみガードで防ぐ）。ジャンプ攻撃は立ちガード。<br>
     PC：←→↑↓ / WASD、J＝弱、K＝強、L・Space＝ガード
   </div>
@@ -87,7 +89,7 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
     <div class="row"><button class="m" id="boxBtn">判定表示</button><button class="m" id="resetPos">位置リセット</button></div>
   </div>
   <div class="row"><button class="m pri" id="resume">再開</button><button class="m" id="toMenu">メニューへ</button></div>
-  <div class="help">「強を空振り」：ダミーが間合いの外で強を振る。伸びた腕（暗い色）に強を合わせて差し返す練習。</div>
+  <div class="help">「強を空振り」：ダミーが間合いの外で強を振る。伸びた腕（暗い色）に強を合わせて差し返す練習。<br>長押しは、技が当たった後もボタンを離さなければ出る。立ち状態からは出ない（硬直中・ガード中にためれば出せる）。</div>
 </div></div>
 
 <script>
@@ -104,17 +106,33 @@ const MOVES={
   dH:{id:'dH',s:14,a:4, r:28,dmg:90, reach:112,y0:0, y1:26, hs:36,bs:14,push:12,stop:9,lvl:'low', heavy:true},
   jL:{id:'jL',s:5, a:10,r:6, dmg:45, reach:44, y0:-34,y1:30,hs:18,bs:12,push:4, stop:6,lvl:'high',heavy:false,air:true},
   jH:{id:'jH',s:8, a:6, r:12,dmg:85, reach:60, y0:-44,y1:34,hs:22,bs:14,push:6, stop:8,lvl:'high',heavy:true, air:true},
+  // 長押し技：通常状態では出しにくい。ヒット後の硬直や自分の硬直中にためて出す
+  LL:{id:'LL',s:9, a:4, r:15,dmg:70, reach:66, y0:55,y1:96, hs:0, bs:19,push:8, stop:10,lvl:'mid', heavy:false,long:true,eff:'down'},   // 弱長押し：ダウン＋有利（締め）
+  HL:{id:'HL',s:13,a:5, r:22,dmg:120,reach:92, y0:50,y1:100,hs:0, bs:16,push:10,stop:12,lvl:'mid', heavy:true, long:true,eff:'launch'}, // 強長押し：打ち上げ（延長）
 };
+const HOLD=16;   // 長押し成立フレーム
 const FREE=['idle','walk','crouch','guard'];
-const LAUNCH={vy:15,vx:0.8,rec:10,crumpleKb:0};   // 浮かせ・くずれの調整値
+const LAUNCH={vy:15,vx:0.8,rec:10,crumpleKb:0,hlVy:14,hlVx:0.3,hlRec:8};   // 浮かせ・くずれの調整値
 
 // ===== 入力 =====
-const mkCtrl=()=>({h:{left:false,right:false,up:false,down:false,guard:false},press:{L:-99,H:-99}});
+const mkCtrl=()=>({h:{left:false,right:false,up:false,down:false,guard:false,Lb:false,Hb:false},press:{L:-99,H:-99},
+  ch:{L:{t:0,src:'free'},H:{t:0,src:'free'}}});   // ch: 長押しカウンタ。src=free(ため中) / move(通常技に使用) / used(長押し技に使用)
 const key={},touch={L:0,H:0,G:0,S:0},padDir={left:false,right:false,up:false,down:false};
 let frame=0,sim=0;   // sim はヒットストップ中は進まない（先行入力が消えない）
 function pressK(c,k){c.press[k]=sim}
 function peekPress(c){const l=sim-c.press.L<=BUFFER,h=sim-c.press.H<=BUFFER;if(!l&&!h)return null;if(l&&h)return c.press.H>=c.press.L?'H':'L';return l?'L':'H'}
-function takePress(c){const p=peekPress(c);if(p)c.press[p]=-99;return p}
+function takePress(c){const p=peekPress(c);if(p){c.press[p]=-99;if(c.ch[p].t>0)c.ch[p].src='move'}return p}
+function tickCharges(){for(const f of G.p){const c=f.ctrl;for(const k of['L','H']){const ch=c.ch[k];if(c.h[k+'b'])ch.t++;else{ch.t=0;ch.src='free'}}}}
+function charged(f,k){const ch=f.ctrl.ch[k];return ch.t>=HOLD&&ch.src!=='used'}
+function tryCharge(f){
+  const c=f.ctrl;
+  for(const k of['H','L']){const ch=c.ch[k];if(!charged(f,k))continue;
+    // 自由な状態：硬直中などに押し始めた『ため』だけが出せる（立ち状態で押すと通常技になる）
+    if(FREE.includes(f.state)&&f.y===0&&ch.src==='free'){ch.src='used';startMove(f,k+'L');return true}
+    // 地上技がヒットした後：押しっぱなしならキャンセルして出る
+    if(f.state==='attack'&&!f.move.air&&!f.move.long&&f.contact==='hit'&&f.mt>=f.move.s+f.move.a){ch.src='used';startMove(f,k+'L',true);return true}
+  }
+  return false}
 
 // ===== ゲーム状態 =====
 const G={mode:'menu',cpuLevel:1,dummy:'whiff',boxes:false,p:[],hitstop:0,shake:0,fx:[],texts:[],hist:[],
@@ -139,6 +157,7 @@ function startMove(f,id,cancel){
 // ===== 1フレーム更新 =====
 function neutral(f){
   const c=f.ctrl,h=c.h,fwd=f.face>0?h.right:h.left,back=f.face>0?h.left:h.right;
+  if(tryCharge(f))return;
   const m=takePress(c);
   if(m){startMove(f,h.down?'d'+m:m);return}
   if(h.guard){f.state='guard';f.crouching=h.down;return}        // ガード優先：移動より先に判定
@@ -159,6 +178,7 @@ function stepFighter(f){
     case 'jump':if(!f.airUsed){const m=takePress(c);if(m){startMove(f,'j'+m);f.airUsed=true}}break;
     case 'attack':{
       f.mt++;const m=f.move;
+      if(tryCharge(f))break;
       if(m.cancel&&f.contact&&f.mt>m.s){const p=peekPress(c);
         if(p&&(p==='H'||f.chain<3)){takePress(c);startMove(f,c.h.down?'d'+p:p,true);break}}
       if(f.mt>=m.s+m.a+m.r){if(m.air){f.state='jump';f.move=null}else toNeutral(f)}
@@ -228,7 +248,13 @@ function resolve(att,def,m,pre){
   def.hp=Math.max(0,def.hp-dmg);def.comboHits++;def.comboDmg+=dmg;def.comboShow=90;def.flash=6;
   att.contact='hit';def.move=null;
   let label=null,stop=m.stop+(ct?4:0);
-  if(def.y>0||pre.state==='airhit'){
+  if(m.eff==='down'){                                    // 弱長押し：叩き落としてダウン（追撃不可、起き攻めへ）
+    def.state='airhit';def.juggle=JUGGLE_MAX;def.vy=def.y>0?2:6;def.vx=att.face*1.5;def.y=Math.max(def.y,0.01);label='ダウン!';
+  }else if(m.eff==='launch'){                            // 強長押し：打ち上げ（追撃可能）
+    def.juggle=(pre.state==='airhit'?def.juggle:0)+1;def.state='airhit';
+    def.vy=def.y>0?Math.min(LAUNCH.hlVy,12):LAUNCH.hlVy;def.vx=att.face*LAUNCH.hlVx;def.y=Math.max(def.y,0.01);label='打ち上げ!';
+    att.mt=Math.max(att.mt,m.s+m.a+m.r-LAUNCH.hlRec);
+  }else if(def.y>0||pre.state==='airhit'){
     def.juggle=(pre.state==='airhit'?def.juggle:0)+1;def.state='airhit';
     def.vy=m.heavy?11:7;def.vx=att.face*(m.heavy?2.4:1.2);def.y=Math.max(def.y,0.01);
   }else if(m.heavy&&pre.state==='crumple'){
@@ -244,7 +270,7 @@ function resolve(att,def,m,pre){
     if(ct&&!label)label=ct==='PUNISH'?'差し返し':'カウンター';
     G.adv={att,def,a:null,d:null};
   }
-  if(def.state!=='hitstun')G.adv=null;
+  if(m.eff==='down')G.adv={att,def,a:null,d:null};else if(def.state!=='hitstun')G.adv=null;
   G.hitstop=Math.max(G.hitstop,stop);G.shake=Math.max(G.shake,m.heavy?(ct?10:6):2);
   burst(hx,hy,ct?'#ffd23f':m.heavy?'#ffffff':'#ffe9a8',m.heavy?16:9);
   if(label)popText(label,hx,hy-50,ct?'#ffd23f':'#fff',30);
@@ -265,10 +291,11 @@ function detectHits(){
 
 // ===== AI =====
 const LEVELS=[{delay:20,guard:.3,punish:.2,confirm:.35,aggr:.35},{delay:14,guard:.55,punish:.5,confirm:.7,aggr:.45},{delay:9,guard:.85,punish:.85,confirm:.95,aggr:.55}];
-function mkAI(level){return{...LEVELS[level],plan:null,planT:0,seen:-1,guardOn:false,guardT:0,punSeen:-1,confirmed:-1,lowG:false,whiffT:60}}
+function mkAI(level){return{...LEVELS[level],holdL:0,holdH:0,plan:null,planT:0,seen:-1,guardOn:false,guardT:0,punSeen:-1,confirmed:-1,lowG:false,whiffT:60}}
 function snap(f){return{state:f.state,phase:phaseOf(f),lvl:f.move?f.move.lvl:null,serial:f.serial,x:f.x,y:f.y}}
 function aiStep(ai,me,op){
   const c=me.ctrl,h=c.h;for(const k in h)h[k]=false;
+  if(ai.holdL>0){ai.holdL--;h.Lb=true}if(ai.holdH>0){ai.holdH--;h.Hb=true}
   const toward=op.x>me.x?'right':'left',away=toward==='right'?'left':'right';
   const dist=Math.abs(op.x-me.x),p=G.hist[Math.max(0,G.hist.length-1-ai.delay)]?.[op.idx]||snap(op);
   if(me.state==='attack'){
@@ -276,8 +303,8 @@ function aiStep(ai,me,op){
     return}
   // 自分のコンボの続き（ヒット確認）
   if(FREE.includes(me.state)){
-    if(op.state==='crumple'){if(dist<FW/2+96+FW/2-6)pressK(c,'H');else h[toward]=true;return}
-    if(op.state==='airhit'&&op.juggle<JUGGLE_MAX&&!op.ko){if(dist<110&&op.y<100)pressK(c,op.juggle>=2?'H':'L');else h[toward]=true;return}
+    if(op.state==='crumple'){if(dist<FW/2+96+FW/2-6){pressK(c,'H');if(Math.random()<ai.confirm)ai.holdH=30}else h[toward]=true;return}
+    if(op.state==='airhit'&&op.juggle<JUGGLE_MAX&&!op.ko){if(dist<110&&op.y<100){if(op.juggle>=3){pressK(c,'L');ai.holdL=24}else pressK(c,op.juggle>=2?'H':'L')}else h[toward]=true;return}
   }
   // 相手の攻撃が見えたらガード（反応遅れあり）
   if(p.state==='attack'&&p.phase!=='recovery'&&dist<260&&p.serial!==ai.seen){ai.seen=p.serial;
@@ -288,7 +315,7 @@ function aiStep(ai,me,op){
   if(!FREE.includes(me.state))return;
   // 差し返し：相手の硬直を見たら強
   if(p.state==='attack'&&p.phase==='recovery'&&p.serial!==ai.punSeen){ai.punSeen=p.serial;
-    if(Math.random()<ai.punish&&dist<230){if(dist<175)pressK(c,'H');else ai.plan={k:'walk',d:toward},ai.planT=8;return}}
+    if(Math.random()<ai.punish&&dist<230){if(dist<175){pressK(c,'H');if(Math.random()<ai.confirm)ai.holdH=34}else ai.plan={k:'walk',d:toward},ai.planT=8;return}}
   if(--ai.planT<=0){
     const r=Math.random();
     if(dist>210)ai.plan=r<ai.aggr*0.15?{k:'jump',d:toward}:{k:'walk',d:toward};
@@ -345,13 +372,14 @@ function update(){
   if(G.phase==='intro'){if(++G.phaseT>=100)G.phase='fight';readPlayer(a);for(const k in a.ctrl.h)a.ctrl.h[k]=false;return}
   if(G.phase==='result'){if(++G.phaseT>=150){G.round++;startRound()}}
   if(G.phase==='match'){if(++G.phaseT>60&&takePress(a.ctrl)){G.mode='menu';show('menu')}return}
-  if(G.hitstop>0){G.hitstop--;return}
+  if(G.hitstop>0){G.hitstop--;if(G.phase==='fight')readPlayer(a);tickCharges();return}   // ヒットストップ中もためは進む
   if(G.slow>0){G.slow--;if(G.slow%3)return}
   sim++;
   readPlayer(a);
   if(G.phase==='fight'){if(G.mode==='vs')aiStep(G.ai,b,a);else dummyStep(b,a)}
   else for(const k in b.ctrl.h)b.ctrl.h[k]=false;
   if(G.phase!=='fight')for(const k in a.ctrl.h)a.ctrl.h[k]=false;
+  tickCharges();
   for(const f of G.p)stepFighter(f);
   for(const f of G.p)physics(f);
   separate(a,b);
@@ -376,6 +404,7 @@ function readPlayer(f){
   h.left=!!(key.ArrowLeft||key.KeyA||padDir.left);h.right=!!(key.ArrowRight||key.KeyD||padDir.right);
   h.up=!!(key.ArrowUp||key.KeyW||padDir.up);h.down=!!(key.ArrowDown||key.KeyS||padDir.down);
   h.guard=!!(key.KeyL||key.Space||touch.G);
+  h.Lb=!!(key.KeyJ||key.KeyZ||touch.L);h.Hb=!!(key.KeyK||key.KeyX||touch.H);
 }
 const KMAP={KeyJ:'L',KeyZ:'L',KeyK:'H',KeyX:'H'};
 addEventListener('keydown',e=>{if(e.repeat)return;key[e.code]=true;if(KMAP[e.code])pressK(G.p[0].ctrl,KMAP[e.code]);
@@ -396,6 +425,7 @@ pad.addEventListener('pointerdown',e=>{e.preventDefault();padId=e.pointerId;pad.
 pad.addEventListener('pointermove',e=>{if(e.pointerId===padId)setPad(e)});
 for(const ev of['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,e=>{if(e.pointerId===padId)clearPad()});
 
+const btnEl={L:document.querySelector('#btns [data-k=L]'),H:document.querySelector('#btns [data-k=H]')};
 for(const b of document.querySelectorAll('#btns b')){
   const k=b.dataset.k,ids=new Set();
   const up=e=>{if(ids.delete(e.pointerId)){touch[k]=ids.size;b.classList.toggle('on',ids.size>0)}};
@@ -455,6 +485,11 @@ function drawFighter(f){
     else rect(ax,GROUND-f.y-m.y1+(m.y1-m.y0)*0.2,len+4,(m.y1-m.y0)*0.6,col);
   }
   const body=f.flash>0?'#ffffff':f.state==='crumple'?f.color+'aa':f.color;
+  // 長押し：ため中はゲージ、成立したら光る
+  const cH=charged(f,'H'),cL=charged(f,'L');
+  if(cH||cL){ctx.save();ctx.shadowColor=cH?'#ff9a3d':'#7fd8ff';ctx.shadowBlur=18+Math.sin(frame/3)*8;rect(x-3,y-3,ww+6,hh+6,cH?'#ff9a3d':'#7fd8ff');ctx.restore()}
+  else if(f.state!=='knockdown'){const t=Math.max(f.ctrl.ch.L.src!=='used'?f.ctrl.ch.L.t:0,f.ctrl.ch.H.src!=='used'?f.ctrl.ch.H.t:0);
+    if(t>3){rect(f.x-24,y-14,48,5,'#0008');rect(f.x-24,y-14,48*t/HOLD,5,'#ffffffcc')}}
   rect(x,y,ww,hh,body);
   rect(x,y,ww,6,'#ffffff40');rect(x,y+hh-8,ww,8,'#00000035');
   if(f.state!=='knockdown'){const ex=f.face>0?x+ww-20:x+8;rect(ex,y+16,12,8,'#101218');rect(ex+(f.face>0?6:0),y+17,5,5,'#fff')}
@@ -506,6 +541,7 @@ function draw(){
     ctx.textAlign='center';for(const t of G.texts){ctx.globalAlpha=Math.min(1,t.l/15);ctx.font=`900 ${t.size}px system-ui`;
       ctx.lineWidth=6;ctx.strokeStyle='#000';ctx.strokeText(t.t,t.x,t.y);ctx.fillStyle=t.col;ctx.fillText(t.t,t.x,t.y)}ctx.globalAlpha=1;
     drawHUD();
+    const pc=G.p[0];for(const k of['L','H'])btnEl[k].classList.toggle('chg',charged(pc,k));
   }else{
     const[a,b]=G.p;resetFighter(a,380,1);resetFighter(b,620,-1);drawFighter(a);drawFighter(b);
   }
