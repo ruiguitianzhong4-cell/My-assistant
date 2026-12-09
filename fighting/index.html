@@ -46,6 +46,7 @@ h1 span{color:var(--flash)}
 button.m{min-height:48px;padding:0 20px;border-radius:12px;border:2px solid #fff3;background:#ffffff12;color:#fff;font:800 16px inherit;font-family:inherit}
 button.m.pri{background:var(--p1);border-color:var(--p1);color:#04121f}
 button.m.sel{background:var(--flash);color:#1a1400;border-color:var(--flash)}
+button.m[data-ch]{padding:0 12px;font-size:15px}
 button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
 .help{font-size:13px;opacity:.7;margin-top:14px;line-height:1.7}
 .lbl{font-size:13px;opacity:.7;margin-top:14px}
@@ -70,8 +71,8 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   <h1>差し返し<span>ファイター</span></h1>
   <p class="sub">プロトタイプ：差し返し・長押し・足払い・キャラ別スキル</p>
   <div class="lbl">キャラ（通常技は共通。スキル・パッシブ・動きが違う）</div>
-  <div class="row"><span class="cl">あなた</span><button class="m" data-ch="0:fighter">ファイター</button><button class="m" data-ch="0:ninja">ニンジャ</button></div>
-  <div class="row"><span class="cl">あいて</span><button class="m" data-ch="1:fighter">ファイター</button><button class="m" data-ch="1:ninja">ニンジャ</button></div>
+  <div class="row"><span class="cl">あなた</span><button class="m" data-ch="0:fighter">ファイター</button><button class="m" data-ch="0:ninja">ニンジャ</button><button class="m" data-ch="0:knight">ナイト</button><button class="m" data-ch="0:berserker">バーサーカー</button></div>
+  <div class="row"><span class="cl">あいて</span><button class="m" data-ch="1:fighter">ファイター</button><button class="m" data-ch="1:ninja">ニンジャ</button><button class="m" data-ch="1:knight">ナイト</button><button class="m" data-ch="1:berserker">バーサーカー</button></div>
   <div class="help" id="chInfo" style="text-align:left;margin-top:4px"></div>
   <div class="lbl">VS CPU</div>
   <div class="row"><button class="m" data-cpu="0">よわい</button><button class="m pri" data-cpu="1">ふつう</button><button class="m" data-cpu="2">つよい</button></div>
@@ -127,9 +128,14 @@ const STATS={
     info:'体力1000・王道バランス型。<b>スキル ブレイクチャージ</b>（ゲージ½）：次の強攻撃が当たれば必ず「くずれ」、ガードされても大きく有利。強のヒット後にキャンセルして出せる。<b>パッシブ 闘志</b>：体力が減るほど攻撃力アップ（最大+25%）。'},
   ninja:{hp:900,walkF:4.6,walkB:3.7,jvx:6.4,jvy:17,grav:1.08,cost:25,col:'#7df0ff',skill:'影走り',passive:'軽業',
     info:'体力900・機動力型。<b>スキル 影走り</b>（ゲージ¼）：無敵の高速移動で相手をすり抜ける（◀を押しながらで後ろへ）。技が当たった後・ガードされた後にも出せる。<b>パッシブ 軽業</b>：歩きとジャンプが速い。'},
+  knight:{hp:1100,walkF:3.2,walkB:2.6,jvx:4.4,jvy:16.5,grav:0.92,cost:50,col:'#c9d6e3',skill:'シールドチャージ',passive:'鉄壁',
+    info:'体力1100・防御型。歩きとジャンプは遅い。<b>スキル シールドチャージ</b>（ゲージ½）：5秒間、立ちガードで下段も防げ、ガードした攻撃を<b>弾く</b>（相手がよろけて差し返しのチャンス）。<b>パッシブ 鉄壁</b>：強攻撃をガードしたときの削りダメージを受けない。ガードでゲージがよく溜まる。'},
+  berserker:{hp:1050,walkF:3.4,walkB:2.7,jvx:4.8,jvy:16.5,grav:0.95,cost:100,col:'#ff6a3d',skill:'狂戦士化',passive:'豪腕',
+    info:'体力1050・高火力型。<b>スキル 狂戦士化</b>（ゲージ全部）：8秒間、攻撃力+30%、強攻撃の出始めに<b>アーマー</b>（攻撃を1回耐えて振り切る）。<b>パッシブ 豪腕</b>：強始動コンボのダメージ補正がゆるい。食らうとゲージがよく溜まる。'},
 };
 const st=f=>STATS[f.char||'fighter'],ph=f=>STATS[f.stc||f.char||'fighter'];   // ph=動きの性能（練習のダミーはファイター固定）
 const GMAX=100;
+const SHIELD={time:300,stagger:32},RAGE={time:480,dmg:1.3,armor:0.5},CHIP=0.1;   // シールドチャージ／狂戦士化／削り
 const BREAK={s:12,time:240,dmg:1.2,guard:14};    // ブレイクチャージ：s=溜め時間 time=効果時間
 const DASH={len:18,dist:200,inv:13,act:11};      // 影走り：len=全体 dist=距離 inv=無敵 act=ここから攻撃で止められる
 const WALL={dmg:40,zone:100,y:58,slide:0.9,stun:56,light:26};   // 壁やられ：壁際(zone px以内)で強長押し → 壁に張り付く（1コンボ1回）
@@ -189,9 +195,9 @@ const G={mode:'menu',cpuLevel:1,dummy:'whiff',boxes:false,p:[],hitstop:0,shake:0
 
 function mkFighter(idx,color){return{idx,color,ctrl:mkCtrl(),x:0,y:0,vx:0,vy:0,kb:0,face:1,state:'idle',t:0,stun:0,move:null,mt:0,
   contact:null,hitDone:false,chain:0,crouching:false,juggle:0,invuln:0,airUsed:false,jdir:0,hp:MAXHP,shownHp:MAXHP,
-  comboHits:0,comboDmg:0,comboHeavy:false,comboShow:0,lastCombo:null,flash:0,ko:false,serial:0,gauge:0,buff:0,pow:false,ddir:1}}
+  comboHits:0,comboDmg:0,comboHeavy:false,comboShow:0,lastCombo:null,flash:0,ko:false,serial:0,gauge:0,buff:0,pow:false,ddir:1,shield:0,rage:0}}
 function resetFighter(f,x,face){Object.assign(f,{x,y:0,vx:0,vy:0,kb:0,face,state:'idle',t:0,stun:0,move:null,mt:0,contact:null,
-  hitDone:false,chain:0,crouching:false,juggle:0,invuln:0,hp:MAXHP,shownHp:MAXHP,comboHits:0,comboDmg:0,comboShow:0,lastCombo:null,flash:0,ko:false,buff:0,pow:false});
+  hitDone:false,chain:0,crouching:false,juggle:0,invuln:0,hp:MAXHP,shownHp:MAXHP,comboHits:0,comboDmg:0,comboShow:0,lastCombo:null,flash:0,ko:false,buff:0,pow:false,shield:0,rage:0});
   f.hp=f.shownHp=st(f).hp;f.ctrl=mkCtrl()}
 
 const phaseOf=f=>{const m=f.move;if(!m)return null;return f.mt<=m.s?'startup':f.mt<=m.s+m.a?'active':'recovery'};
@@ -224,6 +230,8 @@ function stepFighter(f){
   if(f.invuln>0)f.invuln--;
   if(f.flash>0)f.flash--;
   if(f.buff>0)f.buff--;
+  if(f.shield>0)f.shield--;
+  if(f.rage>0)f.rage--;
   switch(f.state){
     case 'idle':case 'walk':case 'crouch':case 'guard':neutral(f);break;
     case 'prejump':{const m=takePress(c);if(m){startMove(f,'u'+m);break}   // ジャンプの出始めに押したら対空技
@@ -237,7 +245,9 @@ function stepFighter(f){
         if(p&&(p==='H'||f.chain<3)){takePress(c);startMove(f,c.h.down?'d'+p:c.h.up?'u'+p:p,true);break}}
       if(f.mt>=m.s+m.a+m.r){if(m.air){f.state='jump';f.move=null}else toNeutral(f)}
       break}
-    case 'skill':if(++f.t>=BREAK.s){f.buff=BREAK.time;toNeutral(f);popText('ブレイクチャージ',f.x,GROUND-170,'#ffb347',22)}break;
+    case 'skill':if(++f.t>=BREAK.s){if(f.char==='knight')f.shield=SHIELD.time;else if(f.char==='berserker')f.rage=RAGE.time;else f.buff=BREAK.time;
+      toNeutral(f);popText(st(f).skill,f.x,GROUND-170,st(f).col,22)}break;
+    case 'parried':if(--f.stun<=0)toNeutral(f);break;
     case 'dash':{f.t++;const v=DASH.dist*2/(DASH.len+1)*(1-(f.t-1)/DASH.len);f.x+=f.face*f.ddir*v;
       if(f.t>=DASH.act){const m=takePress(c);if(m){const o=G.p[1-f.idx];f.face=o.x>=f.x?1:-1;startMove(f,c.h.down?'d'+m:m);break}}
       if(f.t>=DASH.len)toNeutral(f);break}
@@ -292,28 +302,35 @@ function resolve(att,def,m,pre){
   att.hitDone=true;
   const dh=def.ctrl.h,crouchG=dh.down;
   const canGuard=dh.guard&&pre.y===0&&['idle','walk','crouch','guard','blockstun'].includes(pre.state);
-  const blocked=canGuard&&(m.lvl==='mid'||(m.lvl==='low'&&crouchG)||(m.lvl==='high'&&!crouchG));
+  const blocked=canGuard&&(m.lvl==='mid'||def.shield>0||(m.lvl==='low'&&crouchG)||(m.lvl==='high'&&!crouchG));   // シールド中は上下どちらも防げる
   const hx=(att.x+def.x)/2+att.face*10,hy=GROUND-(att.y+(m.y0+m.y1)/2);
   if(blocked){
     def.state='blockstun';def.stun=m.bs;def.crouching=crouchG;def.kb=att.face*m.push;def.move=null;
     if(def.x<=WALL_L+FW/2+4||def.x>=WALL_R-FW/2-4)att.kb=-att.face*m.push*0.8;
     if(att.pow){def.stun+=BREAK.guard;popText('ガードブレイク',hx,hy-50,'#ffb347',26);G.shake=Math.max(G.shake,6)}
-    att.gauge=Math.min(GMAX,att.gauge+2);def.gauge=Math.min(GMAX,def.gauge+4);
+    att.gauge=Math.min(GMAX,att.gauge+2);def.gauge=Math.min(GMAX,def.gauge+(def.char==='knight'?10:4));
+    if(m.heavy&&def.char!=='knight'){const ch=Math.round(m.dmg*CHIP*(att.rage>0?RAGE.dmg:1));def.hp=Math.max(1,def.hp-ch)}   // 削り（鉄壁は無効）
+    if(def.shield>0&&!m.air){att.state='parried';att.stun=SHIELD.stagger;att.move=null;def.stun=Math.ceil(def.stun/2);def.kb*=0.3;   // 弾き
+      popText('弾き!',hx,hy-50,'#c9d6e3',28);G.shake=Math.max(G.shake,5);burst(hx,hy,'#ffffff',14)}
     att.contact='block';G.hitstop=Math.max(G.hitstop,6);burst(hx,hy,'#8fd3ff',8);
     G.adv={att,def,a:null,d:null};return;
   }
   let ct=null;
   if(pre.state==='attack')ct=pre.phase==='recovery'?'PUNISH':'COUNTER';
-  else if(pre.state==='landing')ct='PUNISH';
+  else if(pre.state==='landing'||pre.state==='parried')ct='PUNISH';
+  if(def.rage>0&&pre.state==='attack'&&pre.phase!=='recovery'&&def.move&&def.move.heavy&&def.armorS!==def.serial){   // 狂戦士化中の強攻撃：アーマーで1回耐える
+    def.armorS=def.serial;const ad=Math.round(m.dmg*RAGE.armor);def.hp=Math.max(1,def.hp-ad);def.flash=4;att.contact='hit';
+    G.hitstop=Math.max(G.hitstop,8);G.shake=Math.max(G.shake,4);burst(hx,hy,'#ff6a3d',10);popText('アーマー',hx,hy-50,'#ff6a3d',24);return}
   const inCombo=['hitstun','crumple','airhit','wall'].includes(pre.state);
   if(!inCombo){def.comboHits=0;def.comboDmg=0;def.comboHeavy=m.heavy;def.lastCombo=null;def.wallUsed=false}
-  const base=def.comboHeavy?1.0:0.8,min=def.comboHeavy?0.4:0.3;
+  const gw=att.char==='berserker'&&def.comboHeavy;   // 豪腕：強始動の補正がゆるい
+  const base=def.comboHeavy?1.0:0.8,min=gw?0.55:def.comboHeavy?0.4:0.3,dec=gw?0.06:0.1;
   const guts=att.char==='fighter'?1+0.25*Math.max(0,1-att.hp/st(att).hp):1;   // 闘志：体力が減るほど攻撃力アップ
-  const scale=Math.max(min,base-0.1*def.comboHits)*(ct?1.2:1)*(att.pow?BREAK.dmg:1)*guts;
+  const scale=Math.max(min,base-dec*def.comboHits)*(ct?1.2:1)*(att.pow?BREAK.dmg:1)*(att.rage>0?RAGE.dmg:1)*guts;
   const dmg=Math.round(m.dmg*scale);
   def.hp=Math.max(0,def.hp-dmg);def.comboHits++;def.comboDmg+=dmg;def.comboShow=90;def.flash=6;
   att.contact='hit';def.move=null;
-  att.gauge=Math.min(GMAX,att.gauge+dmg*0.1+(ct?12:0));def.gauge=Math.min(GMAX,def.gauge+dmg*0.05);   // 差し返しでゲージが大きく溜まる
+  att.gauge=Math.min(GMAX,att.gauge+dmg*0.1+(ct?12:0));def.gauge=Math.min(GMAX,def.gauge+dmg*(def.char==='berserker'?0.12:0.05));   // 差し返しでゲージが大きく溜まる
   if(G.trial&&G.mode==='train'&&att===G.p[0])trialHit(m,ct,inCombo,pre.y>0);
   let label=null,stop=m.stop+(ct?4:0);
   if(m.eff==='down'){                                    // 弱長押し：叩き落としてダウン（追撃不可、起き攻めへ）
@@ -403,17 +420,19 @@ function aiStep(ai,me,op){
   }
   // 相手の攻撃が見えたらガード（反応遅れあり）
   if(p.state==='attack'&&p.phase!=='recovery'&&dist<260&&p.serial!==ai.seen){ai.seen=p.serial;
-    if(Math.random()<ai.guard){ai.guardOn=true;ai.guardT=18;ai.lowG=p.lvl==='low'}}
+    if(Math.random()<ai.guard+(me.shield>0?0.35:0)){ai.guardOn=true;ai.guardT=18;ai.lowG=p.lvl==='low'}}
   if(p.y>20&&dist<200&&p.serial!==ai.seen&&op.state==='jump'){ai.seen=op.serial;if(Math.random()<ai.guard){ai.guardOn=true;ai.guardT=24;ai.lowG=false}}
   if(me.state==='blockstun'){h.guard=true;h.down=ai.lowG;ai.guardT=Math.max(ai.guardT,8);return}
   if(ai.guardOn){if(--ai.guardT<=0)ai.guardOn=false;h.guard=true;h.down=ai.lowG;return}
   if(!FREE.includes(me.state))return;
   // 差し返し：相手の硬直を見たら強
+  if(op.state==='parried'&&ai.parSeen!==op.serial){ai.parSeen=op.serial;if(dist<175){pressK(c,'H');if(Math.random()<ai.confirm)ai.holdH=34}return}   // 弾いたら差し返し
   if(p.state==='attack'&&p.phase==='recovery'&&p.serial!==ai.punSeen){ai.punSeen=p.serial;
     if(Math.random()<ai.punish&&dist<230){if(dist<175){pressK(c,'H');if(Math.random()<ai.confirm)ai.holdH=34}else ai.plan={k:'walk',d:toward},ai.planT=8;return}}
   if(--ai.planT<=0){
     const r=Math.random();
-    if(me.gauge>=st(me).cost&&me.char==='ninja'&&r<0.12&&dist>140&&dist<320)ai.plan={k:'skill'};
+    if(me.gauge>=st(me).cost&&(me.char==='knight'||me.char==='berserker')&&r<0.1&&!me.shield&&!me.rage)ai.plan={k:'skill'};
+    else if(me.gauge>=st(me).cost&&me.char==='ninja'&&r<0.12&&dist>140&&dist<320)ai.plan={k:'skill'};
     else if(me.gauge>=st(me).cost&&me.char==='fighter'&&r<0.08&&dist>200)ai.plan={k:'skill'};
     else if(dist>210)ai.plan=r<ai.aggr*0.15?{k:'jump',d:toward}:{k:'walk',d:toward};
     else if(dist>110)ai.plan=r<0.28&&dist<160?{k:'atk',b:'H'}:r<0.45?{k:'walk',d:away}:r<0.75?{k:'walk',d:toward}:{k:'wait'};
@@ -430,7 +449,7 @@ function dummyStep(me,op){
   const c=me.ctrl,h=c.h;for(const k in h)h[k]=false;
   const d=G.dummy;
   if(d==='cpu'){aiStep(G.ai,me,op);return}
-  if(d==='trial'){const t=G.trial;if(!t)return;if(t.r.jumpin){jumpIn(me,op,t);return}if(t.whiffT>0&&--t.whiffT===0)pressK(c,'H');return}
+  if(d==='trial'){const t=G.trial;if(!t)return;if(t.r.jumpin){jumpIn(me,op,t);return}if(t.whiffT>0&&--t.whiffT===0)pressK(c,t.r.dkey||'H');return}
   if(d==='jumpin'){const dist=Math.abs(op.x-me.x),toward=op.x>me.x?'right':'left',away=toward==='right'?'left':'right',o=G.ai;
     if(FREE.includes(me.state)&&!o.hold){if(dist>235)h[toward]=true;else if(dist<195)h[away]=true;else if(!(o.jt>0))o.jt=40+Math.random()*50|0}
     jumpIn(me,op,o);return}
@@ -480,6 +499,8 @@ const TRIALS=[
  {cat:'スキル（キャラ専用）',name:'ブレイクチャージ',char:'fighter',lv:3,dist:80,steps:['H','S','H','HL','L','H'],tip:'強が当たったらスキル。強化された強は必ず「くずれ」るので、強長押しで打ち上げて弱→強。',demo:[[0,'H',1],[14,'S',1],[28,'H',36],[82,'right',10],[92,'L',1],[106,'H',1]]},
  {name:'影走りで裏回り',char:'ninja',lv:3,dist:80,steps:['H','S','L','H'],tip:'強が当たったらスキル（影走り）。相手をすり抜けて、後ろから弱→強。',demo:[[0,'H',1],[12,'S',1],[22,'L',1],[28,'H',1]]},
  {name:'足払い→影走り',char:'ninja',lv:3,dist:80,steps:['dL','dH','S','L','H'],tip:'足払いが当たったらスキル。浮いた相手の下をくぐって、反対側から弱→強。',demo:[[0,'down',8],[0,'L',1],[4,'H',1],[22,'S',1],[34,'L',1],[44,'H',1]]},
+ {name:'弾いて差し返し',char:'knight',lv:3,dist:120,punish:true,steps:['S','H*','HL','L','H'],tip:'スキルのあとガードを押しっぱなし。ダミーの強を弾いたら（よろけたら）すぐ強を押しっぱなし→弱→強。',demo:[[0,'S',1],[10,'guard',32],[40,'H',34],[96,'right',8],[104,'L',1],[116,'H',1]]},
+ {name:'アーマーで割り込み',char:'berserker',lv:3,dist:80,punish:true,dkey:'L',steps:['S','H*','HL','L','H'],tip:'スキルで狂戦士化。ダミーの弱に強を合わせると、アーマーで耐えて打ち勝つ。強を押しっぱなし→弱→強。',demo:[[0,'S',1],[12,'H',34],[68,'right',8],[76,'L',1],[88,'H',1]]},
 ];
 const STEP_NAME={S:'スキル','dH*':'下強で差し返し',L:'弱',H:'強',dL:'下弱',dH:'下強',LL:'弱長押し',HL:'強長押し','H*':'差し返し強',jL:'ジャンプ弱',jH:'ジャンプ強',uL:'上弱',uH:'上強','uL^':'対空 上弱','uH^':'対空 上強'};
 const stepName=(k,c)=>k==='S'?STATS[c||G.p[0].char||'fighter'].skill:STEP_NAME[k];
@@ -487,7 +508,7 @@ const trialSteps=r=>r.steps.map(k=>stepName(k,r.char||G.chars[0])).join(' → ')
 function trialReset(){
   const t=G.trial,[a,b]=G.p,cx=t.r.wall?WALL_R-FW/2-6-t.r.dist/2:500;resetFighter(a,cx-t.r.dist/2,1);resetFighter(b,cx+t.r.dist/2,-1);
   a.gauge=b.gauge=GMAX;
-  Object.assign(t,{idx:0,fail:false,dirty:false,quiet:0,whiffT:t.r.punish?(G.demo?20:40+Math.random()*40|0):-1,
+  Object.assign(t,{idx:0,sDone:false,fail:false,dirty:false,quiet:0,whiffT:t.r.punish?(G.demo?20:40+Math.random()*40|0):-1,
     jt:t.r.jumpin?(G.demo?20:30+Math.random()*40|0):-1,hold:0});
   G.adv=null;G.advText=null;if(G.demo)G.demo.t=0;
 }
@@ -499,15 +520,16 @@ function stopDemo(msg){G.demo=null;trialReset();if(msg)popText(msg,500,265,'#ffd
 function trialHit(m,ct,inCombo,air){
   // H*=差し返し（相手の攻撃中に強）、末尾^=空中の相手に当てる（対空）
   const t=G.trial,st=t.r.steps,ok=k=>k==='H*'?m.id==='H'&&!!ct:k==='dH*'?m.id==='dH'&&!!ct:k.endsWith('^')?m.id===k.slice(0,-1)&&air:m.id===k;
-  if(!inCombo){t.idx=0;t.fail=false}
+  if(!inCombo){t.idx=st[0]==='S'&&t.sDone?1:0;t.fail=false}
   if(t.fail||t.idx>=st.length)return;
   if(ok(st[t.idx])){if(++t.idx===st.length){if(!G.demo)t.success++;t.doneDmg=G.p[1].comboDmg+0;t.best=Math.max(t.best,t.doneDmg);popText(G.demo?'お手本 成功':'成功！',500,265,'#7dffa0',44)}}
   else{t.fail=true;popText('ミス：次は「'+stepName(st[t.idx])+'」',500,265,'#ff8a80',28)}
 }
-function trialSkill(){const t=G.trial,st=t.r.steps;if(!t.fail&&t.idx>0&&st[t.idx]==='S')t.idx++}
+const st0S=t=>t.r.steps[0]==='S';
+function trialSkill(){const t=G.trial,st=t.r.steps;if(t.idx===0&&st[0]==='S'){t.sDone=true;t.idx=1;t.fail=false}else if(!t.fail&&t.idx>0&&st[t.idx]==='S')t.idx++}
 function trialUpdate(){
   const t=G.trial,[a,b]=G.p,len=t.r.steps.length;
-  if(t.idx>0&&t.idx<len&&!t.fail&&!['hitstun','crumple','airhit','wall'].includes(b.state)){t.fail=true;popText('おしい！ '+t.idx+'/'+len,500,265,'#ffb347',34)}
+  if(t.idx>(st0S(t)?1:0)&&t.idx<len&&!t.fail&&!['hitstun','crumple','airhit','wall'].includes(b.state)){t.fail=true;popText('おしい！ '+t.idx+'/'+len,500,265,'#ffb347',34)}
   if(a.state==='attack'||b.state==='attack'||t.idx>0)t.dirty=true;
   if(G.demo)return;
   if(t.dirty&&FREE.includes(a.state)&&FREE.includes(b.state)&&a.y===0&&b.y===0){if(++t.quiet>40)trialReset()}else t.quiet=0;
@@ -733,8 +755,37 @@ const PZ_NINJA={
   hit:[-6,54, -14,84, -22,92, -2,74, -24,70, 18,0, -26,0],
   crumple:[-4,24, 6,48, 14,50, 12,12, -4,16, 20,0, -24,8],
 };
-// キャラごとのモーション（性能は共通。違うのは見た目と動きだけ）
+// ナイト：背筋を伸ばし、盾（奥の手）を前に構える。強と弱長押しは盾で殴る
+const PZ_KNIGHT={
+  stance :[0,64, 3,98, 5,110, 22,92, 24,86, 16,0, -20,0],
+  crouch :[-2,32, 6,60, 9,71, 22,62, 24,54, 22,0, -22,0],
+  guard  :[-2,62, 0,96, 0,108, 14,98, 30,92, 16,0, -22,0],
+  guardC :[-4,32, 2,60, 3,71, 14,64, 28,56, 20,0, -22,0],
+  jump   :[0,62, 3,96, 5,108, 20,90, 24,84, 18,34, -10,28],
+  H1 :[-4,64, -8,96, -10,108, 10,92, 0,92, 18,0, -22,0],
+  H  :[16,62, 24,94, 26,106, 36,92, 100,84, 34,0, -20,0],
+  LL1:[-6,62, -8,96, -10,108, 8,92, -4,90, 16,0, -24,0],
+  LL :[18,60, 36,92, 40,104, 50,88, 94,82, 48,0, -14,0],
+  hit:[-6,62, -14,96, -20,106, 4,88, 10,84, 14,0, -24,0],
+};
+// バーサーカー：前かがみの大股。強は両手の叩きつけ、ジャンプ強は両手振り下ろし
+const PZ_BERSERK={
+  stance :[0,58, 10,88, 16,98, 32,80, -6,72, 28,0, -28,0],
+  crouch :[-2,28, 12,54, 18,64, 32,50, -4,46, 28,0, -28,0],
+  guard  :[-4,58, 2,88, 6,100, 22,98, 16,92, 22,0, -26,0],
+  jump   :[0,60, 6,90, 12,100, 30,104, 20,104, 20,34, -12,28],
+  L  :[10,58, 28,86, 34,96, 86,78, -6,74, 34,0, -20,0],
+  H1 :[-6,62, -10,94, -10,106, 6,132, -4,130, 22,0, -26,0],
+  H  :[26,50, 38,78, 46,86, 102,70, 92,64, 42,0, -24,0],
+  HL1:[0,36, 10,62, 14,72, 20,30, 8,32, 28,0, -24,0],
+  HL :[22,70, 30,104, 30,116, 72,118, 62,112, 36,4, -10,8],
+  jH :[10,54, 12,82, 18,92, 70,40, 60,46, 20,20, -10,28],
+  kiai   :[0,54, 2,86, 4,98, 30,110, -26,110, 32,0, -32,0],
+};
+// キャラごとのモーション（通常技の性能は共通。見た目・動き・スキルが違う）
 const CH={
+  knight:{name:'ナイト',desc:'盾を構える騎士',pz:{...PZ,...PZ_KNIGHT},bob:0.07,flip:false,look:'knight'},
+  berserker:{name:'バーサーカー',desc:'大きな体の荒くれ',pz:{...PZ,...PZ_BERSERK},bob:0.11,flip:false,look:'berserk',sc:1.1,th:1.3},
   fighter:{name:'ファイター',desc:'王道の空手家',pz:PZ,bob:0.09,flip:false,look:'gi'},
   ninja:{name:'ニンジャ',desc:'低い構えと宙返り',pz:{...PZ,...PZ_NINJA},bob:0.15,flip:true,look:'ninja'},
 };
@@ -764,6 +815,7 @@ function poseOf(f){
     case 'landing':return lerpP(Z.stance,Z.crouch,0.5);
     case 'hitstun':return lerpP(Z.stance,Z.hit,ease(Math.min(1,f.stun/10)));
     case 'wall':return lerpP(Z.hit,Z.air,0.35);
+    case 'parried':return lerpP(Z.stance,Z.hit,ease(Math.min(1,f.stun/8)));
     case 'crumple':return lerpP(Z.hit,Z.crumple,ease((EASE.crumple-f.stun)/30));
     case 'airhit':return Z.air;
     case 'knockdown':return Z.down;
@@ -781,36 +833,47 @@ function ik(ax,ay,bx,by,l1,l2,dir){
 }
 const PAL=[{gi:'#2f6fd8',giD:'#1c4590',giL:'#6fa3f0',band:'#ffd23f',hair:'#17181c'},{gi:'#cf3a2c',giD:'#83231a',giL:'#f07a63',band:'#f3efe6',hair:'#3b2416'}];
 // ニンジャ：黒装束。マフラーと帯が陣営色
+const KPAL=[{gi:'#9aa6b4',giD:'#5f6a78',giL:'#d9e2ec',band:'#3aa0ff',belt:'#3aa0ff',hair:'#14161b',tab:'#2f6fd8'},{gi:'#a6a09a',giD:'#6a635c',giL:'#ece6df',band:'#ff4a3d',belt:'#ff4a3d',hair:'#14161b',tab:'#cf3a2c'}];
+const BPAL=[{gi:'#5a3b24',giD:'#3b2616',giL:'#8a6142',band:'#3aa0ff',belt:'#3aa0ff',hair:'#2a1a10'},{gi:'#5a3b24',giD:'#3b2616',giL:'#8a6142',band:'#ff4a3d',belt:'#ff4a3d',hair:'#4a1c0c'}];
 const NPAL=[{gi:'#2a2e38',giD:'#181b22',giL:'#4a5262',band:'#3aa0ff',hair:'#14161b',belt:'#3aa0ff'},{gi:'#2e2a2c',giD:'#1b1819',giL:'#57494c',band:'#ff4a3d',hair:'#14161b',belt:'#ff4a3d'}];
 function drawHuman(f){
   let p=poseOf(f);
   // 吹っ飛び中は腰を中心に回転
   if(f.state==='airhit')p=rotP(p,0.6+Math.atan2(-f.vy,6)*0.5+(f.ko?frame*0.15:0));
-  const S=(x,y)=>[f.x+f.face*x,GROUND-f.y-y],w=f.flash>0,nin=CH[f.char||'fighter'].look==='ninja',pal=(nin?NPAL:PAL)[f.idx];
+  const C=CH[f.char||'fighter'],look=C.look,sc=C.sc||1,th=C.th||1,nin=look==='ninja',kn=look==='knight',bz=look==='berserk';
+  const S=(x,y)=>[f.x+f.face*x*sc,GROUND-f.y-y*sc],w=f.flash>0,pal=(nin?NPAL:kn?KPAL:bz?BPAL:PAL)[f.idx];
   // 影
   ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(f.x,GROUND+2,34*Math.max(0.4,1-f.y/250),6,0,0,7);ctx.fill();
   let hd;
   for(const pass of[0,1]){   // 0=輪郭（黒く太く）、1=本体
   const O=pass?0:3,K=c=>pass?c:'#0b0c10';
   const gi=K(w?'#fff':pal.gi),giD=K(w?'#ddd':pal.giD),skin=K(w?'#fff':'#e8b48c'),skinD=K(w?'#ddd':'#b98262'),belt=K(w?'#fff':pal.belt||'#141414'),giL=K(w?'#fff':pal.giL);
-  const seg=(a,b,wd,col)=>{ctx.strokeStyle=col;ctx.lineWidth=wd+O;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()};
-  const dot=(a,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(a[0],a[1],r+O/2,0,7);ctx.fill()};
+  const seg=(a,b,wd,col)=>{ctx.strokeStyle=col;ctx.lineWidth=wd*th+O;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()};
+  const dot=(a,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(a[0],a[1],r*Math.sqrt(th)+O/2,0,7);ctx.fill()};
+  const body=bz?skin:gi,hand=kn?giL:skin;   // バーサーカーは上半身裸、ナイトは籠手
   const poly=(pts,col)=>{ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=O||0.01;ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.fill();if(O)ctx.stroke()};
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   const cH=charged(f,'H'),cL=charged(f,'L');
   if(!pass&&(cH||cL)){ctx.shadowColor=cH?'#ff9a3d':'#7fd8ff';ctx.shadowBlur=18+Math.sin(frame/3)*8}
   const [hx,hy,cx,cy,qx,qy]=p;
   const leg=(fx,fy,off,col,sk)=>{const r=ik(hx+off,hy,fx,fy,35,35,1),hip=S(hx+off,hy),k=S(r.jx,r.jy),a=S(r.ex,r.ey);
-    seg(hip,k,16,col);seg(k,a,12,col);seg(a,S(r.ex+9,r.ey-1),7,nin?giD:sk)};
+    seg(hip,k,16,col);seg(k,a,12,col);seg(a,S(r.ex+9,r.ey-1),7,nin||kn?giD:sk)};
   const arm=(tx,ty,off,col,sk)=>{const r=ik(cx+off,cy-3,tx,ty,27,27,-1),sh=S(cx+off,cy-3),e=S(r.jx,r.jy),h=S(r.ex,r.ey);
-    seg(sh,e,12,col);seg(e,h,9,nin?col:sk);dot(h,6.5,sk);if(pass&&col===gi)seg(S(cx+off+1,cy-1),e,3,giL)};
+    const ac=bz?sk:col;seg(sh,e,12,ac);seg(e,h,9,nin||kn?col:sk);dot(h,6.5,kn?(col===gi?giL:giD):sk);if(pass&&col===gi&&!bz)seg(S(cx+off+1,cy-1),e,3,giL);
+    if(bz&&pass)seg(S((cx+r.jx)/2+off,(cy+r.jy)/2),S((cx+r.jx)/2+off+2,(cy+r.jy)/2-4),3,K(pal.band))};   // 腕の戦化粧
+  const shield=()=>{const c=S(p[8]+3,p[9]),hgt=32*sc,wd=20*sc;ctx.fillStyle=K(w?'#fff':pal.tab);ctx.strokeStyle=K(w?'#ddd':pal.giL);ctx.lineWidth=4+O;
+    ctx.beginPath();ctx.moveTo(c[0]-wd/2,c[1]-hgt/2);ctx.lineTo(c[0]+wd/2,c[1]-hgt/2);ctx.lineTo(c[0]+wd/2,c[1]+hgt*0.15);ctx.quadraticCurveTo(c[0],c[1]+hgt*0.6,c[0]-wd/2,c[1]+hgt*0.15);ctx.closePath();ctx.fill();ctx.stroke();
+    if(pass){ctx.fillStyle=w?'#fff':'#ffd23f';ctx.beginPath();ctx.arc(c[0],c[1]-2,3.5,0,7);ctx.fill()}};
   // 奥の腕・足
   arm(p[8],p[9],-3,giD,skinD);leg(p[12],p[13],-3,giD,skinD);
+  const shFront=kn&&p[8]>p[2]-4;if(kn&&!shFront)shield();
   // 胴体（肩幅→腰幅の台形）
   const vx=cx-hx,vy=cy-hy,vl=Math.hypot(vx,vy)||1,nx=-vy/vl,ny=vx/vl;
   poly([S(hx+nx*11,hy+ny*11),S(hx-nx*11,hy-ny*11),S(hx-nx*13-vx*0.38,hy-ny*13-vy*0.38),S(hx+nx*13-vx*0.38,hy+ny*13-vy*0.38)],giD);   // 道着の裾
-  poly([S(cx+nx*14,cy+ny*14),S(cx-nx*14,cy-ny*14),S(hx-nx*10,hy-ny*10),S(hx+nx*10,hy+ny*10)],gi);
-  if(pass)seg(S(cx+nx*12-vx*0.05,cy+ny*12-vy*0.05),S(hx+nx*9,hy+ny*9),3,giL);   // 胸側のハイライト
+  poly([S(cx+nx*14,cy+ny*14),S(cx-nx*14,cy-ny*14),S(hx-nx*10,hy-ny*10),S(hx+nx*10,hy+ny*10)],body);
+  if(kn)poly([S(cx+nx*8-vx*0.1,cy+ny*8-vy*0.1),S(cx-nx*8-vx*0.1,cy-ny*8-vy*0.1),S(hx-nx*9-vx*0.3,hy-ny*9-vy*0.3),S(hx+nx*9-vx*0.3,hy+ny*9-vy*0.3)],K(w?'#fff':pal.tab));   // 陣営色の陣羽織
+  if(bz&&pass){seg(S(cx+nx*6-vx*0.3,cy+ny*6-vy*0.3),S(cx-nx*6-vx*0.3,cy-ny*6-vy*0.3),3,skinD);seg(S(cx-nx*12,cy-ny*12),S(hx+nx*8,hy+ny*8),4,pal.band)}   // 胸筋・たすき
+  if(pass&&!bz)seg(S(cx+nx*12-vx*0.05,cy+ny*12-vy*0.05),S(hx+nx*9,hy+ny*9),3,giL);   // 胸側のハイライト
   seg(S(cx+nx*7,cy+ny*7),S(hx+vx*0.45+nx*2,hy+vy*0.45+ny*2),3,giD);                       // 襟
   seg(S(hx+nx*11+vx*0.08,hy+ny*11+vy*0.08),S(hx-nx*11+vx*0.08,hy-ny*11+vy*0.08),6,belt);  // 帯
   seg(S(hx+vx*0.08,hy+vy*0.08),S(hx-vx*0.1-4,hy-vy*0.1-4),3,belt);
@@ -818,7 +881,19 @@ function drawHuman(f){
   leg(p[10],p[11],3,gi,skin);
   // 頭：首・顔・髪・はちまき
   hd=S(qx,qy);
-  if(nin){   // 頭巾・覆面・目元・長いマフラー
+  if(kn){   // 兜：面頬のすき間と羽飾り
+    const steel=K(w?'#fff':pal.gi),pl=K(w?'#fff':pal.band),wv=Math.sin(frame*0.18+f.idx)*3;
+    seg(S(cx,cy),hd,9,K(w?'#ddd':pal.giD));dot(hd,11,steel);
+    seg(S(qx-2,qy+10),S(qx-14,qy+20+wv),5,pl);seg(S(qx-14,qy+20+wv),S(qx-26,qy+12+wv),4,pl);
+    if(pass){seg(S(qx+2,qy+1),S(qx+11,qy+1),3,'#111');seg(S(qx-10,qy-3),S(qx+10,qy-3),2,pal.giL)}
+  }else if(bz){   // 角付きの兜・ひげ
+    seg(S(cx,cy),hd,11,skin);dot(hd,10.5,skin);
+    ctx.fillStyle=K(w?'#fff':pal.hair);ctx.beginPath();ctx.arc(hd[0],hd[1],11.5,f.face>0?Math.PI*0.75:-Math.PI*0.25,f.face>0?Math.PI*1.3:Math.PI*0.25);ctx.fill();
+    const horn=K(w?'#fff':'#e9dfc7');for(const d of[-1,1]){seg(S(qx+d*8,qy+6),S(qx+d*17,qy+10),6,horn);seg(S(qx+d*17,qy+10),S(qx+d*20,qy+19),4,horn);seg(S(qx+d*20,qy+19),S(qx+d*18,qy+25),2.5,horn)}
+    ctx.fillStyle=K(w?'#fff':'#8d8f96');ctx.beginPath();ctx.arc(hd[0],hd[1],11.8,Math.PI*1.05,Math.PI*1.95);ctx.fill();   // 鉄の兜
+    dot(S(qx+4,qy-8),6,K(w?'#fff':pal.hair));
+    if(pass){dot(S(qx+6,qy+1),1.6,'#1a1a1a');seg(S(qx-8,qy+5),S(qx+10,qy+5),3,pal.band)}
+  }else if(nin){   // 頭巾・覆面・目元・長いマフラー
     const sc=K(w?'#fff':pal.band),wv=Math.sin(frame*0.2+f.idx)*5,wv2=Math.sin(frame*0.2+f.idx+1.2)*6,nk=S(cx-2,cy+2);
     seg(nk,S(cx-30,cy+4+wv),5,sc);seg(S(cx-30,cy+4+wv),S(cx-52,cy-2+wv2),4,sc);
     seg(S(cx,cy),hd,10,K(pal.gi));dot(hd,10.5,K(w?'#fff':pal.gi));
@@ -834,6 +909,7 @@ function drawHuman(f){
   }
   // 手前の腕
   arm(p[6],p[7],3,gi,skin);
+  if(shFront)shield();
   ctx.restore();
   }
   return{headY:hd[1]};
@@ -854,6 +930,9 @@ function drawFighter(f){
   if(f.buff>0||f.state==='skill'||(f.pow&&f.state==='attack')){   // ブレイクチャージのオーラ
     const cx=f.x,cy=GROUND-f.y-56,r=78+Math.sin(frame*0.3)*6,g=ctx.createRadialGradient(cx,cy,10,cx,cy,r);
     g.addColorStop(0,'#ffb34766');g.addColorStop(1,'#ffb34700');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill()}
+  if(f.rage>0||f.shield>0){const cx=f.x,cy=GROUND-f.y-60,rg=f.rage>0,r=84+Math.sin(frame*(rg?0.5:0.2))*6,g=ctx.createRadialGradient(cx,cy,10,cx,cy,r);
+    g.addColorStop(0,rg?'#ff3b1f55':'#c9e6ff33');g.addColorStop(1,rg?'#ff3b1f00':'#c9e6ff00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill();
+    if(f.shield>0){ctx.strokeStyle='#c9e6ff88';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x+f.face*20,cy,70,-1.1+(f.face<0?Math.PI:0),1.1+(f.face<0?Math.PI:0));ctx.stroke()}}
   if(f.state==='dash'){const x0=f.x;ctx.save();   // 影走りの残像
     for(const k of[3,2,1]){ctx.globalAlpha=0.5-k*0.13;f.x=x0-f.face*f.ddir*k*22;drawHuman(f)}f.x=x0;ctx.restore()}
   const {headY}=drawHuman(f);
@@ -896,7 +975,7 @@ function drawHUD(){
       for(let v=S.cost;v<GMAX;v+=S.cost)rect(gx+gw*v/GMAX-1,78,2,8,'#000c');
       ctx.font='700 12px system-ui';ctx.fillStyle=ready?S.col:'#ffffff77';ctx.textAlign=i?'right':'left';
       const g=f.char==='fighter'&&f.hp<S.hp*0.95?'　闘志+'+Math.round(25*(1-f.hp/S.hp))+'%':'';
-      if(G.mode==='vs')ctx.fillText(S.skill+(f.buff>0?'　発動中':'')+g,i?gx-8:gx+gw+8,87);ctx.font='800 15px system-ui'}
+      if(G.mode==='vs')ctx.fillText(S.skill+(f.buff>0||f.shield>0||f.rage>0?'　発動中':'')+g,i?gx-8:gx+gw+8,87);ctx.font='800 15px system-ui'}
     if(G.mode==='vs')for(let k=0;k<2;k++){ctx.fillStyle=G.wins[i]>k?'#ffd23f':'#ffffff30';
       ctx.beginPath();ctx.arc(i?x+bw-90-k*20:x+90+k*20,63,6,0,7);ctx.fill()}
     const o=f.idx?a:b; // コンボ表示は攻撃側に
