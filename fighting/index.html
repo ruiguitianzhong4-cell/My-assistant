@@ -164,8 +164,8 @@ function neutral(f){
   if(h.up){f.state='prejump';f.t=0;f.crouching=false;f.jdir=h.right?1:h.left?-1:0;return}
   if(h.down){f.state='crouch';f.crouching=true;return}
   f.crouching=false;
-  if(fwd){f.state='walk';f.x+=f.face*WALK_F}
-  else if(back){f.state='walk';f.x-=f.face*WALK_B}
+  if(fwd){f.state='walk';f.x+=f.face*WALK_F;f.wph=(f.wph||0)+0.22}
+  else if(back){f.state='walk';f.x-=f.face*WALK_B;f.wph=(f.wph||0)-0.18}
   else f.state='idle';
 }
 function stepFighter(f){
@@ -469,34 +469,136 @@ function drawStage(){
   rect(-400,GROUND,W+800,3,'#c9a57a55');
   rect(WALL_L-6,GROUND-260,6,260,'#ffffff12');rect(WALL_R,GROUND-260,6,260,'#ffffff12');
 }
-function drawFighter(f){
-  const hh=f.state==='crumple'?FH*0.78:f.state==='knockdown'||f.state==='getup'&&f.stun>7?34:f.crouching?FCH:FH;
-  const ww=f.state==='knockdown'?FH:FW;
-  let x=f.x-ww/2,y=GROUND-f.y-hh;
-  ctx.save();
-  if(f.state==='airhit'){ctx.translate(f.x,GROUND-f.y-hh/2);ctx.rotate(-f.face*0.9);ctx.translate(-f.x,-(GROUND-f.y-hh/2))}
-  rect(f.x-ww/2+4,GROUND-4,ww-8,6,'#0006');
-  // 攻撃の腕
-  if(f.state==='attack'){
-    const m=f.move,ph=phaseOf(f),k=ph==='startup'?f.mt/m.s*0.5:1,len=m.reach*(ph==='recovery'?0.8:k);
-    const ax=f.face>0?f.x+FW/2-4:f.x-FW/2+4-len;
-    const col=ph==='active'?'#ffd23f':ph==='startup'?f.color+'99':'#6b6f7c';
-    if(m.air){ctx.fillStyle=col;ctx.fillRect(f.face>0?f.x:f.x-FW/2-len*0.7,GROUND-f.y-m.y1,FW/2+len*0.7,m.y1-m.y0)}
-    else rect(ax,GROUND-f.y-m.y1+(m.y1-m.y0)*0.2,len+4,(m.y1-m.y0)*0.6,col);
+// ===== 人型の描画（見た目のみ。当たり判定は四角のまま） =====
+// ポーズ = [腰x,腰y, 胸x,胸y, 頭x,頭y, 前手x,前手y, 後手x,後手y, 前足x,前足y, 後足x,後足y]（足元が原点、前向きが+x、上が+y）
+const PZ={
+  stance :[0,63, 5,97, 8,109, 26,98, 14,90, 18,0, -20,0],
+  crouch :[-2,32, 8,60, 12,71, 26,64, 16,57, 22,0, -22,0],
+  guard  :[-3,62, 1,96, 3,108, 19,104, 15,95, 16,0, -22,0],
+  guardC :[-4,32, 4,60, 6,71, 20,70, 16,62, 20,0, -22,0],
+  prejump:[0,50, 6,84, 9,96, 24,86, 14,78, 20,0, -20,0],
+  jump   :[0,62, 4,94, 7,106, 22,96, 10,88, 18,36, -10,30],
+  L1 :[2,63, 8,97, 11,109, 24,96, 14,90, 20,0, -20,0],
+  L  :[8,62, 24,94, 27,106, 84,80, 12,90, 30,0, -16,0],
+  dL1:[-4,32, 0,60, 2,71, 18,66, 8,58, 26,12, -22,0],
+  dL :[-6,30, -6,58, -6,69, 14,64, 4,56, 80,10, -24,0],
+  H1 :[6,64, -2,96, -4,108, 14,94, 4,86, 30,62, -16,0],
+  H  :[30,66, 10,94, 4,105, 18,92, -4,86, 106,78, -6,0],
+  dH1:[10,30, 14,56, 16,67, 26,6, 8,12, 20,0, -20,0],
+  dH :[40,22, 14,44, 8,55, 22,2, 2,4, 116,8, -10,0],
+  jL :[0,60, 6,92, 10,103, 30,86, 12,82, 50,8, -8,34],
+  jH :[10,54, -2,84, -6,95, 14,86, -10,80, 80,-6, -14,30],
+  LL1:[-6,60, -8,94, -10,106, 8,90, -18,84, 16,0, -24,0],
+  LL :[16,60, 36,91, 40,102, 92,82, 4,84, 48,0, -14,0],
+  HL1:[6,36, 16,64, 20,75, 30,40, 12,60, 24,0, -20,0],
+  HL :[20,72, 30,106, 30,118, 74,112, 10,96, 34,4, -8,8],
+  hit:[-6,62, -16,94, -24,104, -2,84, -20,80, 14,0, -24,0],
+  crumple:[-4,28, 6,54, 14,58, 10,16, -2,20, 20,0, -24,8],
+  air:[0,40, -6,72, -10,84, -30,90, 20,80, 26,6, -14,2],
+  down:[-18,9, -52,11, -66,12, -36,3, -46,20, 44,3, 50,12],
+};
+const lerpP=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
+function attackPose(f){
+  const m=f.move,id=m.id,base=m.air?PZ.jump:id[0]==='d'?PZ.crouch:PZ.stance,K1=PZ[id+'1'],K2=PZ[id];
+  if(f.mt<=m.s){const t=f.mt/m.s;if(!K1)return lerpP(base,K2,ease(t));return t<0.6?lerpP(base,K1,ease(t/0.6)):lerpP(K1,K2,ease((t-0.6)/0.4))}
+  if(f.mt<=m.s+m.a)return K2;
+  const u=(f.mt-m.s-m.a)/m.r;   // 硬直の前半は伸びたまま（＝差し返されるスキ）
+  return u<0.45?K2:lerpP(K2,base,ease((u-0.45)/0.55));
+}
+function poseOf(f){
+  const bob=Math.sin(frame*0.09+f.idx*2)*1.6;
+  switch(f.state){
+    case 'attack':return attackPose(f);
+    case 'crouch':return PZ.crouch;
+    case 'guard':return f.crouching?PZ.guardC:PZ.guard;
+    case 'blockstun':{const p=f.crouching?PZ.guardC:PZ.guard,k=Math.min(1,f.stun/8)*4;return p.map((v,i)=>i%2?v:v-k)}
+    case 'prejump':return PZ.prejump;
+    case 'jump':return PZ.jump;
+    case 'landing':return lerpP(PZ.stance,PZ.crouch,0.5);
+    case 'hitstun':return lerpP(PZ.stance,PZ.hit,ease(Math.min(1,f.stun/10)));
+    case 'crumple':return lerpP(PZ.hit,PZ.crumple,ease((56-f.stun)/30));
+    case 'airhit':return PZ.air;
+    case 'knockdown':return PZ.down;
+    case 'getup':{const t=1-f.stun/14;return t<0.5?lerpP(PZ.down,PZ.crouch,ease(t*2)):lerpP(PZ.crouch,PZ.stance,ease(t*2-1))}
+    case 'walk':{const p=PZ.stance.slice(),s=Math.sin(f.wph||0),c=Math.cos(f.wph||0);
+      p[10]+=s*13;p[11]=Math.max(0,c)*9;p[12]-=s*13;p[13]=Math.max(0,-c)*9;p[1]-=Math.abs(c)*2;return p}
+    default:{const p=PZ.stance.slice();for(const i of[1,3,5,7,9])p[i]+=bob*(i>2?1:0.6);return p}
   }
-  const body=f.flash>0?'#ffffff':f.state==='crumple'?f.color+'aa':f.color;
-  // 長押し：ため中はゲージ、成立したら光る
+}
+function ik(ax,ay,bx,by,l1,l2,dir){
+  let dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy)||0.01;const max=l1+l2-0.5;
+  if(d>max){bx=ax+dx/d*max;by=ay+dy/d*max;d=max}
+  const a=Math.acos(Math.max(-1,Math.min(1,(l1*l1+d*d-l2*l2)/(2*l1*d)))),th=Math.atan2(dy,dx)+dir*a;
+  return{jx:ax+Math.cos(th)*l1,jy:ay+Math.sin(th)*l1,ex:bx,ey:by};
+}
+const PAL=[{gi:'#2f6fd8',giD:'#1c4590',giL:'#6fa3f0',band:'#ffd23f',hair:'#17181c'},{gi:'#cf3a2c',giD:'#83231a',giL:'#f07a63',band:'#f3efe6',hair:'#3b2416'}];
+function drawHuman(f){
+  let p=poseOf(f);
+  // 吹っ飛び中は腰を中心に回転
+  if(f.state==='airhit'){const ang=0.6+Math.atan2(-f.vy,6)*0.5+(f.ko?frame*0.15:0),c=Math.cos(ang),s=Math.sin(ang),hx=p[0],hy=p[1];
+    p=p.map((v,i)=>{if(i<2)return v;const x=p[i-(i%2)],y=p[i-(i%2)+1];return i%2?hy+(x-hx)*s+(y-hy)*c:hx+(x-hx)*c-(y-hy)*s})}
+  const S=(x,y)=>[f.x+f.face*x,GROUND-f.y-y],w=f.flash>0,pal=PAL[f.idx];
+  // 影
+  ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(f.x,GROUND+2,34*Math.max(0.4,1-f.y/250),6,0,0,7);ctx.fill();
+  let hd;
+  for(const pass of[0,1]){   // 0=輪郭（黒く太く）、1=本体
+  const O=pass?0:3,K=c=>pass?c:'#0b0c10';
+  const gi=K(w?'#fff':pal.gi),giD=K(w?'#ddd':pal.giD),skin=K(w?'#fff':'#e8b48c'),skinD=K(w?'#ddd':'#b98262'),belt=K(w?'#fff':'#141414'),giL=K(w?'#fff':pal.giL);
+  const seg=(a,b,wd,col)=>{ctx.strokeStyle=col;ctx.lineWidth=wd+O;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()};
+  const dot=(a,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(a[0],a[1],r+O/2,0,7);ctx.fill()};
+  const poly=(pts,col)=>{ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=O||0.01;ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.fill();if(O)ctx.stroke()};
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   const cH=charged(f,'H'),cL=charged(f,'L');
-  if(cH||cL){ctx.save();ctx.shadowColor=cH?'#ff9a3d':'#7fd8ff';ctx.shadowBlur=18+Math.sin(frame/3)*8;rect(x-3,y-3,ww+6,hh+6,cH?'#ff9a3d':'#7fd8ff');ctx.restore()}
-  else if(f.state!=='knockdown'){const t=Math.max(f.ctrl.ch.L.src!=='used'?f.ctrl.ch.L.t:0,f.ctrl.ch.H.src!=='used'?f.ctrl.ch.H.t:0);
-    if(t>3){rect(f.x-24,y-14,48,5,'#0008');rect(f.x-24,y-14,48*t/HOLD,5,'#ffffffcc')}}
-  rect(x,y,ww,hh,body);
-  rect(x,y,ww,6,'#ffffff40');rect(x,y+hh-8,ww,8,'#00000035');
-  if(f.state!=='knockdown'){const ex=f.face>0?x+ww-20:x+8;rect(ex,y+16,12,8,'#101218');rect(ex+(f.face>0?6:0),y+17,5,5,'#fff')}
-  if(f.state==='guard'||f.state==='blockstun'){ctx.strokeStyle='#8fd3ff';ctx.lineWidth=4;
-    const sx=f.face>0?x+ww+8:x-12;ctx.beginPath();ctx.moveTo(sx,y+4);ctx.lineTo(sx,y+hh);ctx.stroke()}
-  if(f.state==='crumple'){ctx.fillStyle='#ffd23f';ctx.font='800 18px system-ui';ctx.textAlign='center';ctx.fillText('★',f.x+Math.sin(frame/5)*14,y-10)}
+  if(!pass&&(cH||cL)){ctx.shadowColor=cH?'#ff9a3d':'#7fd8ff';ctx.shadowBlur=18+Math.sin(frame/3)*8}
+  const [hx,hy,cx,cy,qx,qy]=p;
+  const leg=(fx,fy,off,col,sk)=>{const r=ik(hx+off,hy,fx,fy,35,35,1),hip=S(hx+off,hy),k=S(r.jx,r.jy),a=S(r.ex,r.ey);
+    seg(hip,k,16,col);seg(k,a,12,col);seg(a,S(r.ex+9,r.ey-1),7,sk)};
+  const arm=(tx,ty,off,col,sk)=>{const r=ik(cx+off,cy-3,tx,ty,27,27,-1),sh=S(cx+off,cy-3),e=S(r.jx,r.jy),h=S(r.ex,r.ey);
+    seg(sh,e,12,col);seg(e,h,9,sk);dot(h,6.5,sk);if(pass&&col===gi)seg(S(cx+off+1,cy-1),e,3,giL)};
+  // 奥の腕・足
+  arm(p[8],p[9],-3,giD,skinD);leg(p[12],p[13],-3,giD,skinD);
+  // 胴体（肩幅→腰幅の台形）
+  const vx=cx-hx,vy=cy-hy,vl=Math.hypot(vx,vy)||1,nx=-vy/vl,ny=vx/vl;
+  poly([S(hx+nx*11,hy+ny*11),S(hx-nx*11,hy-ny*11),S(hx-nx*13-vx*0.38,hy-ny*13-vy*0.38),S(hx+nx*13-vx*0.38,hy+ny*13-vy*0.38)],giD);   // 道着の裾
+  poly([S(cx+nx*14,cy+ny*14),S(cx-nx*14,cy-ny*14),S(hx-nx*10,hy-ny*10),S(hx+nx*10,hy+ny*10)],gi);
+  if(pass)seg(S(cx+nx*12-vx*0.05,cy+ny*12-vy*0.05),S(hx+nx*9,hy+ny*9),3,giL);   // 胸側のハイライト
+  seg(S(cx+nx*7,cy+ny*7),S(hx+vx*0.45+nx*2,hy+vy*0.45+ny*2),3,giD);                       // 襟
+  seg(S(hx+nx*11+vx*0.08,hy+ny*11+vy*0.08),S(hx-nx*11+vx*0.08,hy-ny*11+vy*0.08),6,belt);  // 帯
+  seg(S(hx+vx*0.08,hy+vy*0.08),S(hx-vx*0.1-4,hy-vy*0.1-4),3,belt);
+  // 手前の足
+  leg(p[10],p[11],3,gi,skin);
+  // 頭：首・顔・髪・はちまき
+  hd=S(qx,qy);seg(S(cx,cy),hd,9,skin);dot(hd,10,skin);
+  ctx.fillStyle=K(w?'#fff':pal.hair);ctx.beginPath();ctx.arc(hd[0],hd[1],10.5,f.face>0?Math.PI*0.85:-Math.PI*0.15,f.face>0?Math.PI*2.05:Math.PI*1.05);ctx.fill();
+  const band=K(w?'#fff':pal.band),bx=S(qx-10,qy+4),tail=Math.sin(frame*0.25+f.idx)*3;
+  seg(S(qx-10,qy+4),S(qx+10,qy+4),3,band);
+  seg(bx,S(qx-24,qy-1+tail),2.5,band);seg(bx,S(qx-21,qy-7+tail*0.6),2.5,band);
+  if(pass){dot(S(qx+6,qy),1.6,'#1a1a1a');seg(S(qx+3,qy+3),S(qx+8,qy+3.5),1.5,'#1a1a1a')}
+  // 手前の腕
+  arm(p[6],p[7],3,gi,skin);
   ctx.restore();
+  }
+  return{headY:hd[1]};
+}
+// 技の軌跡：手足の先から当たり判定の先端まで
+function drawSwoosh(f){
+  if(f.state!=='attack'||phaseOf(f)!=='active')return;
+  const m=f.move,r=hitbox(f),tipX=f.face>0?r.x1:r.x0,midY=GROUND-(r.y0+r.y1)/2,h=(r.y1-r.y0)*0.32;
+  const fromX=f.x+f.face*(FW/2+m.reach*0.45);
+  const g=ctx.createLinearGradient(fromX,0,tipX,0);g.addColorStop(0,'#ffffff00');g.addColorStop(1,m.heavy?'#ffd23fcc':'#ffffffaa');
+  ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(fromX,midY-h);ctx.quadraticCurveTo(tipX+f.face*6,midY-h*0.6,tipX,midY);
+  ctx.quadraticCurveTo(tipX+f.face*6,midY+h*0.6,fromX,midY+h);ctx.closePath();ctx.fill();
+}
+function drawFighter(f){
+  const {headY}=drawHuman(f);
+  drawSwoosh(f);
+  const top=headY-14;
+  if(!charged(f,'H')&&!charged(f,'L')&&f.state!=='knockdown'){const t=Math.max(f.ctrl.ch.L.src!=='used'?f.ctrl.ch.L.t:0,f.ctrl.ch.H.src!=='used'?f.ctrl.ch.H.t:0);
+    if(t>3){rect(f.x-24,top-10,48,5,'#0008');rect(f.x-24,top-10,48*t/HOLD,5,'#ffffffcc')}}
+  if(f.state==='guard'||f.state==='blockstun'){ctx.strokeStyle='#8fd3ffaa';ctx.lineWidth=3;const h=f.crouching?FCH:FH;
+    ctx.beginPath();ctx.ellipse(f.x+f.face*36,GROUND-f.y-h/2,10,h/2,0,f.face>0?-1.2:1.94,f.face>0?1.2:4.34);ctx.stroke()}
+  if(f.state==='crumple'){ctx.fillStyle='#ffd23f';ctx.font='800 18px system-ui';ctx.textAlign='center';ctx.fillText('★',f.x+Math.sin(frame/5)*14,top);ctx.fillText('★',f.x-Math.sin(frame/5)*14,top-8)}
   if(G.boxes){
     ctx.lineWidth=2;ctx.strokeStyle='#4dff88';for(const r of hurtboxes(f))ctx.strokeRect(r.x0,GROUND-r.y1,r.x1-r.x0,r.y1-r.y0);
     if(f.state==='attack'&&phaseOf(f)==='active'){const r=hitbox(f);ctx.strokeStyle='#ff3b3b';ctx.strokeRect(r.x0,GROUND-r.y1,r.x1-r.x0,r.y1-r.y0)}
@@ -556,7 +658,7 @@ function loop(now){
   draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__G=G;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);
+window.__G=G;window.__MOVES=MOVES;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);
 }
 </script>
 </body>
