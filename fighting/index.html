@@ -53,7 +53,7 @@ button.m.pri{background:var(--p1);border-color:var(--p1);color:#04121f}
 button.m.sel{background:var(--flash);color:#1a1400;border-color:var(--flash)}
 button.m[data-ch],button.m[data-st],button.m[data-bgm]{padding:0 10px;font-size:14px;min-height:38px}
 .row:has(>[data-ch]),.row:has(>[data-st]),.row:has(>[data-bgm]){gap:6px;margin:6px 0}
-@media (max-width:900px){button.m[data-ch]{padding:0 6px;font-size:12px;min-height:34px}.row:has(>[data-ch]){gap:4px;flex-wrap:wrap}.cl{font-size:13px}}
+@media (max-width:900px){button.m[data-ch],button.m[data-st],button.m[data-bgm]{padding:0 6px;font-size:12px;min-height:34px}.row:has(>[data-ch]){gap:4px;flex-wrap:wrap}.cl{font-size:13px}}
 #menu .card{width:min(820px,100%)}
 #onCode::placeholder{color:#ffffff40}
 #onCode{font-size:20px;width:170px;padding:8px 10px;border-radius:12px;border:2px solid #ffffff33;background:#0008;color:#fff;text-align:center;letter-spacing:4px}
@@ -86,10 +86,10 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   <div class="row"><span class="cl">あなた</span><button class="m" data-ch="0:fighter">ファイター</button><button class="m" data-ch="0:ninja">ニンジャ</button><button class="m" data-ch="0:knight">ナイト</button><button class="m" data-ch="0:berserker">バーサーカー</button><button class="m" data-ch="0:samurai">サムライ</button><button class="m" data-ch="0:grappler">グラップラー</button><button class="m" data-ch="0:lancer">ランサー</button><button class="m" data-ch="0:onmyoji">陰陽師</button><button class="m" data-ch="0:boxer">ボクサー</button><button class="m" data-ch="0:kunoichi">くノ一</button><button class="m" data-ch="0:miko">巫女</button><button class="m" data-ch="0:kicker">キッカー</button><button class="m" data-ch="0:twin">双剣士</button></div>
   <div class="row"><span class="cl">あいて</span><button class="m" data-ch="1:fighter">ファイター</button><button class="m" data-ch="1:ninja">ニンジャ</button><button class="m" data-ch="1:knight">ナイト</button><button class="m" data-ch="1:berserker">バーサーカー</button><button class="m" data-ch="1:samurai">サムライ</button><button class="m" data-ch="1:grappler">グラップラー</button><button class="m" data-ch="1:lancer">ランサー</button><button class="m" data-ch="1:onmyoji">陰陽師</button><button class="m" data-ch="1:boxer">ボクサー</button><button class="m" data-ch="1:kunoichi">くノ一</button><button class="m" data-ch="1:miko">巫女</button><button class="m" data-ch="1:kicker">キッカー</button><button class="m" data-ch="1:twin">双剣士</button></div>
   <div class="help" id="chInfo" style="text-align:left;margin-top:4px"></div>
-  <div class="lbl">ステージ</div>
-  <div class="row" id="stRow"><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="snow">雪の山寺</button></div>
+  <div class="lbl">ステージ（「キャラに合わせる」＝相手キャラのホーム）</div>
+  <div class="row" id="stRow"><button class="m" data-st="auto">キャラに合わせる</button><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="hall">古城の大広間</button><button class="m" data-st="volcano">火山</button><button class="m" data-st="castle">月下の天守</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="grass">風の草原</button><button class="m" data-st="heian">朧月の都</button><button class="m" data-st="neon">ネオン街</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="shrine">桜の社</button><button class="m" data-st="roof">夕焼けの屋上</button><button class="m" data-st="snow">雪の山寺</button></div>
   <div class="lbl">BGM（押すと試聴）</div>
-  <div class="row" id="bgmRow"><button class="m" data-bgm="auto">ステージに合わせる</button><button class="m" data-bgm="aishu">哀愁</button><button class="m" data-bgm="shisso">疾走</button><button class="m" data-bgm="gekito">激闘</button><button class="m" data-bgm="wafu">和風</button><button class="m" data-bgm="shukumei">宿命</button><button class="m" data-bgm="neon">ネオン</button><button class="m" data-bgm="nekketsu">熱血</button><button class="m" data-bgm="off">なし</button></div>
+  <div class="row" id="bgmRow"><button class="m" data-bgm="auto">ステージに合わせる</button><button class="m" data-bgm="nekketsu">熱血</button><button class="m" data-bgm="kage">影</button><button class="m" data-bgm="kishi">騎士</button><button class="m" data-bgm="gekito">激闘</button><button class="m" data-bgm="wafu">和風</button><button class="m" data-bgm="ring">リング</button><button class="m" data-bgm="sogen">草原</button><button class="m" data-bgm="shukumei">宿命</button><button class="m" data-bgm="neon">ネオン</button><button class="m" data-bgm="aishu">哀愁</button><button class="m" data-bgm="sakura">桜</button><button class="m" data-bgm="beat">ビート</button><button class="m" data-bgm="shisso">疾走</button><button class="m" data-bgm="off">なし</button></div>
   <div class="lbl">オンライン対戦（友達と別々のスマホで）</div>
   <div class="row"><button class="m pri" id="goOnline">オンライン対戦</button></div>
   <div class="lbl">VS CPU</div>
@@ -551,8 +551,44 @@ const TRACKS={
      'F#5 - - - D5 - F#5 -','G5 - - - B5 - G5 -','A5 - - - F#5 - A5 -','E6 - - - C#6 - A5 -','B5 - A5 - G5 - B5 -','C#6 - - - E6 - - -','D6 - - - - - - -','. . A5 - B5 - C#6 -']},
    {i:'power',pat:'x.x.x.x.x.x.x.x.',oct:3,v:0.7},{i:'bass',gen:'oct8',oct:2,v:0.85},{i:'pad',gen:'pad',oct:4,v:0.5}],
   drum:{k:'x.......x.x.....',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},fill:{s:'....x...x.x.xxxx',k:'x.......x.......'},crash:true},
+ kage:{name:'影「影走りの夜」',bpm:172,g:0.75,chords:['E5','E5','C5','D5','E5','E5','A5','B5'],
+  parts:[
+   {i:'flute',div:8,v:0.9,seq:['E5 - F5 E5 B4 - A4 B4','C5 - B4 - A4 - F4 -','E4 - F4 A4 B4 - C5 -','D5 - C5 - B4 - A4 -','E5 - - F5 E5 - B5 -','A5 - - B5 A5 F5 E5 -','C5 - B4 A4 F4 - A4 -','B4 - - - - - . .']},
+   {i:'koto',div:16,v:0.5,seq:['E4 . B4 . E5 . B4 . F5 . B4 . E5 . B4 .']},{i:'bass',gen:'oct8',oct:2,v:0.8}],
+  drum:{t:'x..x..x.x..x..x.',w:'..x...x...x...x.',k:'x...x...x...x...',h:'x.x.x.x.x.x.x.x.'},fill:{t:'x.x.x.x.xxxxxxxx',w:'..x...x.........'},crash:true},
+ kishi:{name:'騎士「白銀の誓い」',bpm:112,chords:['G','D','Em','C','G','C','D','G','Em','C','G','D','C','D','G','G'],
+  parts:[
+   {i:'brass',div:8,v:0.95,seq:['G4 - - B4 D5 - - -','F#5 - E5 - D5 - A4 -','B4 - - C5 D5 - E5 -','E5 - - - D5 - C5 -','B4 - - D5 G5 - - -','G5 - E5 - C5 - E5 -','F#5 - - E5 D5 - C5 -','B4 - - - - - . .',
+     'E5 - - - G5 - E5 -','C5 - - E5 G5 - - -','D5 - - B4 G4 - B4 -','A4 - - - F#4 - A4 -','G4 - C5 - E5 - G5 -','F#5 - A5 - F#5 - D5 -','G5 - - - D5 - B4 -','G4 - - - - - . .']},
+   {i:'stac',gen:'ost16',oct:3,v:0.55},{i:'choir',gen:'pad',oct:3,v:0.6},{i:'bass',gen:'root8',oct:2,v:0.7}],
+  drum:{k:'x.......x.......',s:'....x..x....x.xx',r:'x.x.x.x.x.x.x.x.'},fill:{s:'x.xxx.xxx.xxxxxx',k:'x.......x.......'},crash:true},
+ ring:{name:'リング「リングの咆哮」',bpm:152,chords:['A5','A5','C5','D5','A5','A5','G5','E5'],
+  parts:[
+   {i:'brass',div:8,v:0.95,seq:['A4 - - A4 C5 - A4 -','E5 - D5 - C5 - A4 -','G4 - - G4 C5 - E5 -','F5 - - E5 D5 - - -','A5 - - A5 G5 - E5 -','C5 - D5 - E5 - G5 -','G5 - F5 - E5 - D5 -','E5 - - - G#4 - B4 -']},
+   {i:'power',pat:'x.x.xx.x.x.xx.x.',oct:3,v:0.75},{i:'bass',gen:'oct8',oct:2,v:0.85}],
+  drum:{k:'x...x...x...x...',s:'....x.......x...',h:'x.x.x.x.x.x.x.x.'},fill:{s:'....x...x.xxxxxx',k:'x...x...x.x.x.x.'},crash:true},
+ sogen:{name:'草原「風の草原」',bpm:138,g:0.75,chords:['D','G','D','A','Bm','G','A','D'],
+  parts:[
+   {i:'flute',div:8,v:0.95,seq:['F#5 - E5 D5 A4 - D5 E5','F#5 - G5 - B5 - A5 G5','F#5 - E5 F#5 D5 - A4 -','E5 - - - C#5 - E5 -','F#5 - - E5 D5 - B4 -','D5 - E5 - G5 - F#5 E5','E5 - F#5 - A5 - G5 E5','D5 - - - - - . .']},
+   {i:'pluck',gen:'arp16',oct:3,v:0.6},{i:'pad',gen:'pad',oct:3,v:0.5},{i:'bass',gen:'root8',oct:2,v:0.7}],
+  drum:{t:'x..x..x.x..x..x.',k:'x.......x.......',h:'..x...x...x...x.'},fill:{t:'x..x..x.x.x.xxxx',k:'x.......x.......'}},
+ sakura:{name:'桜「桜舞う社」',bpm:100,g:1.8,chords:['D','Bm','G','A','D','Bm','G','D'],
+  parts:[
+   {i:'koto',div:8,v:0.9,seq:['A4 - B4 - D5 - - -','E5 - D5 - B4 - A4 -','B4 - - A4 B4 - D5 -','E5 - - - - - . .','F#5 - E5 - D5 - B4 -','D5 - - B4 A4 - F#4 -','A4 - B4 - D5 - E5 -','D5 - - - - - . .']},
+   {i:'flute',div:8,v:0.5,seq:['. . . . . . . .','. . . . A5 - - -','. . . . . . . .','B5 - A5 - F#5 - E5 -','. . . . . . . .','. . . . D6 - - -','. . . . . . . .','A5 - - - - - . .']},
+   {i:'pluck',gen:'arp8',oct:3,v:0.5},{i:'pad',gen:'pad',oct:3,v:0.6},{i:'bell',gen:'root2',oct:5,v:0.35}],
+  drum:{w:'x.......x...x...',t:'x...............'},fill:{w:'x...x...x.x.x.x.',t:'x.......x.......'}},
+ beat:{name:'ビート「アスファルトの鼓動」',bpm:128,g:1.6,chords:['Fm','C#','D#','Fm','Fm','C#','D#','C'],
+  parts:[
+   {i:'lead',div:8,v:0.85,seq:['C5 . C5 D#5 . F5 . G#5','G#5 - G5 - F5 . D#5 .','D#5 . D#5 F5 . G5 . A#5','G#5 - - - G5 - F5 -','F5 . F5 G#5 . C6 . A#5','G#5 - F5 - D#5 . C#5 .','D#5 . F5 . G5 . G#5 .','G5 - - - E5 - . .']},
+   {i:'arp',gen:'arp16',oct:4,v:0.6},{i:'slap',pat:'r..r..r.r..r.o.o',oct:2,v:0.9},{i:'pad',gen:'pad',oct:3,v:0.4}],
+  drum:{k:'x.x.......xx....',s:'....x..x.x..x..x',h:'x.x.x.x.x.x.x.x.',o:'...........x....'},fill:{s:'....x..x.xxxxxxx',k:'x.x.......x.....'}},
 };
-const STAGE_BGM={dojo:'wafu',bamboo:'shukumei',town:'aishu',arena:'gekito',snow:'shisso'};
+// キャラごとのホーム（ステージとBGM）。「キャラに合わせる」では相手キャラのホームで戦う
+const HOME={fighter:['dojo','nekketsu'],ninja:['bamboo','kage'],knight:['hall','kishi'],berserker:['volcano','gekito'],samurai:['castle','wafu'],grappler:['arena','ring'],
+  lancer:['grass','sogen'],onmyoji:['heian','shukumei'],boxer:['neon','neon'],kunoichi:['town','aishu'],miko:['shrine','sakura'],kicker:['roof','beat'],twin:['snow','shisso']};
+const STAGE_BGM={};for(const c in HOME)STAGE_BGM[HOME[c][0]]=HOME[c][1];
+const pickStage=chars=>G.stageSel==='auto'?HOME[chars[1]][0]:G.stageSel==='random'?STAGES[Math.random()*STAGES.length|0].id:G.stageSel;
 // 小節ごとの音符の文字列 → [{st:開始ステップ(16分), n:音名, len:長さ(16分)}]
 function parseSeq(str,div){const tk=str.trim().split(/\s+/),k=16/div,ev=[];tk.forEach((x,i)=>{if(x==='-'){if(ev.length&&ev[ev.length-1].open)ev[ev.length-1].len+=k}else{if(ev.length)ev[ev.length-1].open=false;if(x!=='.')ev.push({st:i*k,n:x,len:k,open:true});else if(ev.length)ev[ev.length-1].open=false}});return ev}
 for(const id in TRACKS){const T=TRACKS[id];for(const p of T.parts)if(p.seq)p.ev=p.seq.map(x=>parseSeq(x,p.div))}
@@ -662,7 +698,7 @@ function tryCharge(f){
   return false}
 
 // ===== ゲーム状態 =====
-const G={proj:[],stage:'dojo',stageSel:'random',wake:'normal',mode:'menu',cpuLevel:1,dummy:'whiff',boxes:false,p:[],hitstop:0,shake:0,fx:[],texts:[],hist:[],
+const G={proj:[],stage:'dojo',stageSel:'auto',wake:'normal',mode:'menu',cpuLevel:1,dummy:'whiff',boxes:false,p:[],hitstop:0,shake:0,fx:[],texts:[],hist:[],
   phase:'intro',phaseT:0,round:1,wins:[0,0],timer:ROUND_TIME,adv:null,advText:null,paused:false,serial:0,refillT:0,slow:0};
 
 function mkFighter(idx,color){return{idx,color,ctrl:mkCtrl(),x:0,y:0,vx:0,vy:0,kb:0,face:1,state:'idle',t:0,stun:0,move:null,mt:0,
@@ -1238,7 +1274,7 @@ function popText(t,x,y,col,size){G.texts.push({t,x,y,col,size,l:55})}
 // ===== 試合進行 =====
 function startMatch(mode){
   MUS.preview=null;
-  G.stage=G.stageSel==='random'?STAGES[Math.random()*STAGES.length|0].id:G.stageSel;
+  G.stage=pickStage([G.p[0].char||G.chars[0],G.chars[1]]);
   if(mode!=='train')G.tut=null;
   const[a,b]=G.p;const tr=mode==='train'&&G.trial;a.char=(tr&&tr.r.char)||G.chars[0];b.char=G.chars[1];b.stc=tr?'fighter':null;
   a.gauge=b.gauge=mode==='vs'||mode==='net'?0:GMAX;
@@ -1397,7 +1433,7 @@ function netRecv(o){
 }
 function netHostStart(){const p=NET.pings.slice().sort((a,b)=>a-b),r=p[Math.floor(p.length/2)];NET.rtt=r;
   const D=Math.max(3,Math.min(9,Math.round(r/2/16.7)+2));   // 片道の時間＋余裕
-  const stage=G.stageSel==='random'?STAGES[Math.random()*STAGES.length|0].id:G.stageSel,chars=[G.chars[0],NET.guestChar];
+  const chars=[G.chars[0],NET.guestChar],stage=pickStage(chars);
   netSend({t:'start',D,stage,chars});netBegin(D,stage,chars,0)}
 function netBegin(D,stage,chars,side){
   Object.assign(NET,{D,side,my:[],rem:[],simT:0,sendT:D,pend:0,stall:0,sum:{},rsum:{},desync:false,started:true});
@@ -1536,6 +1572,86 @@ const STAGES=[
   ctx.fillStyle='#ffffffcc';for(let i=0;i<70;i++){const x=((rnd(i)*1800+frame*(0.3+rnd(i+3)*0.6)+Math.sin(frame*0.02+i)*20)%1800)-400,y=((rnd(i+50)*600+frame*(0.6+rnd(i+7)))%600)-120;   // 雪
     ctx.beginPath();ctx.arc(x,y,1.5+rnd(i+2)*2,0,7);ctx.fill()}
   floor('#eef2f8','#9aa8bc','#ffffffaa',0)}},
+ {id:'castle',name:'月下の天守',draw(){   // サムライ
+  rect(-400,-200,W+800,GROUND+200,vgrad(-200,GROUND,['#05070f','#141c36','#28304e']));
+  for(let i=0;i<40;i++){ctx.fillStyle=`rgba(255,255,255,${0.3+0.3*Math.sin(frame*0.03+i)})`;ctx.fillRect(rnd(i)*1800-400,rnd(i+40)*220-150,2,2)}
+  moon(300,70,52,'#fff4d6','#fff4d633');
+  const k='#0c0f1c',kx=640;rect(kx-150,GROUND-120,300,120,'#1a1e30');   // 石垣
+  ctx.fillStyle='#22283c';for(let r=0;r<5;r++)for(let c=0;c<8;c++)ctx.fillRect(kx-150+c*38+(r%2)*18,GROUND-118+r*24,34,20);
+  for(let t=0;t<4;t++){const w=230-t*48,y=GROUND-120-t*62;rect(kx-w/2+14,y-46,w-28,46,'#e8e4d8');ctx.fillStyle=k;   // 天守の各層と屋根
+    ctx.beginPath();ctx.moveTo(kx-w/2-16,y-40);ctx.quadraticCurveTo(kx-w/2+10,y-50,kx-w/4,y-62);ctx.lineTo(kx+w/4,y-62);ctx.quadraticCurveTo(kx+w/2-10,y-50,kx+w/2+16,y-40);ctx.lineTo(kx+w/2,y-46);ctx.lineTo(kx-w/2,y-46);ctx.fill();
+    ctx.fillStyle='#ffcf7a';for(let wi=0;wi<3;wi++)ctx.fillRect(kx-w/2+30+wi*(w-60)/2-5,y-34,10,14)}
+  ctx.fillStyle='#d8b450';ctx.beginPath();ctx.arc(kx-18,GROUND-370,5,0,7);ctx.arc(kx+18,GROUND-370,5,0,7);ctx.fill();   // しゃちほこ
+  for(const px of[60,180,880,960]){ctx.fillStyle='#0a1410';for(let l=0;l<4;l++){ctx.beginPath();ctx.ellipse(px+(l%2?20:-16),GROUND-120-l*40,60-l*10,16,0,0,7);ctx.fill()}rect(px-6,GROUND-120,12,120,'#0a0c0a')}   // 松
+  for(let i=0;i<10;i++){const x=(rnd(i)*1400+frame*0.6)%1400-200,y=(rnd(i+3)*500+frame*(0.5+rnd(i)))%500-60;ctx.fillStyle='#c85a3a';ctx.save();ctx.translate(x,y);ctx.rotate(frame*0.05+i);ctx.fillRect(-4,-2,8,4);ctx.restore()}   // 舞う紅葉
+  floor('#4a4a52','#1c1c22','#a0a0b055',0);ctx.fillStyle='#ffffff10';for(let i=0;i<60;i++)ctx.fillRect(rnd(i)*1800-400,GROUND+5+rnd(i+1)*140,3,2)}},
+ {id:'hall',name:'古城の大広間',draw(){   // ナイト
+  rect(-400,-200,W+800,GROUND+200,vgrad(-200,GROUND,['#1a1a22','#2c2a30']));
+  ctx.fillStyle='#24222a';for(let r=0;r<16;r++)for(let c=0;c<24;c++)ctx.fillRect(-400+c*80+(r%2)*40,-200+r*36,76,32);   // 石の壁
+  for(let i=0;i<4;i++){const x=40+i*270,col=i%2?'#5a8aff':'#ff5a6a';   // ステンドグラスと光の筋
+    ctx.fillStyle='#0e0e14';ctx.beginPath();ctx.moveTo(x,250);ctx.lineTo(x,90);ctx.arc(x+50,90,50,Math.PI,0);ctx.lineTo(x+100,250);ctx.fill();
+    for(let r=0;r<4;r++)for(let c=0;c<3;c++){ctx.fillStyle=[col,'#ffd23f','#7affc0','#ffffff'][(r+c+i)%4]+'aa';ctx.fillRect(x+8+c*30,80+r*42,26,38)}
+    const g=ctx.createLinearGradient(x,250,x+180,GROUND);g.addColorStop(0,col+'30');g.addColorStop(1,col+'00');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,250);ctx.lineTo(x+100,250);ctx.lineTo(x+260,GROUND);ctx.lineTo(x+120,GROUND);ctx.fill()}
+  for(let i=0;i<5;i++){const x=-60+i*270,sw=Math.sin(frame*0.02+i)*3;rect(x,20,4,8,'#888');ctx.fillStyle=i%2?'#2a4aa0':'#a02a3a';ctx.beginPath();ctx.moveTo(x-40,28);ctx.lineTo(x+44,28);ctx.lineTo(x+44+sw,250);ctx.lineTo(x+2+sw,220);ctx.lineTo(x-40+sw,250);ctx.fill();   // 旗
+    ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.moveTo(x+2,90);ctx.lineTo(x+22,110);ctx.lineTo(x+2,150);ctx.lineTo(x-18,110);ctx.fill()}
+  for(const cx of[230,770]){rect(cx-1,-200,2,230,'#555');ctx.strokeStyle='#8a7a4a';ctx.lineWidth=4;ctx.beginPath();ctx.ellipse(cx,40,70,14,0,0,7);ctx.stroke();   // シャンデリア
+    for(let k=0;k<7;k++){const x=cx-60+k*20,fl=Math.sin(frame*0.3+k)*2;ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.ellipse(x,26-fl,3,6+fl,0,0,7);ctx.fill()}
+    const g=ctx.createRadialGradient(cx,40,5,cx,40,160);g.addColorStop(0,'#ffd08a30');g.addColorStop(1,'#ffd08a00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,40,160,0,7);ctx.fill()}
+  floor('#4a4048','#1e1a20','#8a7a6a55',100,'#00000040');rect(-400,GROUND+30,W+800,70,'#7a1a24');rect(-400,GROUND+30,W+800,4,'#d8b450');rect(-400,GROUND+96,W+800,4,'#d8b450')}},
+ {id:'volcano',name:'火山の決闘場',draw(){   // バーサーカー
+  rect(-400,-200,W+800,GROUND+200,vgrad(-200,GROUND,['#140404','#4a0e08','#a02a10']));
+  ctx.fillStyle='#1a0806';ctx.beginPath();ctx.moveTo(-400,GROUND-40);ctx.lineTo(300,60);ctx.lineTo(440,70);ctx.lineTo(1200,GROUND-60);ctx.lineTo(1400,GROUND);ctx.lineTo(-400,GROUND);ctx.fill();   // 火山
+  const er=0.6+0.4*Math.sin(frame*0.05);const g=ctx.createRadialGradient(370,60,5,370,60,160);g.addColorStop(0,`rgba(255,180,60,${er})`);g.addColorStop(1,'#ff500000');ctx.fillStyle=g;ctx.beginPath();ctx.arc(370,60,160,0,7);ctx.fill();
+  for(let i=0;i<4;i++){ctx.strokeStyle='#ff6a1aaa';ctx.lineWidth=6;ctx.beginPath();const x0=330+i*25;ctx.moveTo(x0,80);ctx.quadraticCurveTo(x0-60+i*30,200,x0-120+i*70,GROUND-60);ctx.stroke()}   // 溶岩の筋
+  const lg=vgrad(GROUND-60,GROUND,['#ff8a1a','#c02a08']);rect(-400,GROUND-50,W+800,50,lg);   // 溶岩の川
+  for(let i=0;i<30;i++){const x=(rnd(i)*1800+frame*1.2)%1800-400;ctx.fillStyle='#ffd25a88';ctx.fillRect(x,GROUND-48+rnd(i+5)*40,18,3)}
+  for(let i=0;i<40;i++){const x=rnd(i)*1800-400+Math.sin(frame*0.02+i)*20,y=GROUND-((rnd(i+7)*600+frame*(0.8+rnd(i)*1.2))%600);ctx.fillStyle=`rgba(255,${120+rnd(i+2)*100|0},40,${0.8-((GROUND-y)/600)*0.8})`;ctx.fillRect(x,y,3,3)}   // 火の粉
+  floor('#3a2420','#120806','#ff6a2a88',0);ctx.strokeStyle=`rgba(255,110,30,${0.5+0.3*Math.sin(frame*0.06)})`;ctx.lineWidth=3;for(let i=0;i<8;i++){const x=-300+i*200;ctx.beginPath();ctx.moveTo(x,GROUND+10);ctx.lineTo(x+40,GROUND+40);ctx.lineTo(x+20,GROUND+80);ctx.lineTo(x+70,GROUND+120);ctx.stroke()}}},
+ {id:'grass',name:'風の草原',draw(){   // ランサー
+  rect(-400,-200,W+800,GROUND+200,vgrad(-200,GROUND,['#3a7ad0','#8ac0f0','#d8ecf8']));
+  for(let i=0;i<6;i++){const x=(rnd(i)*1800+frame*0.25*(1+rnd(i)))%1800-400,y=30+rnd(i+2)*120;ctx.fillStyle='#ffffffd0';for(let k=0;k<4;k++){ctx.beginPath();ctx.arc(x+k*28,y+(k%2)*-10,24+(k%2)*8,0,7);ctx.fill()}}   // 流れる雲
+  ctx.fillStyle='#6aa860';ctx.beginPath();ctx.moveTo(-400,GROUND-90);for(let x=-400;x<=1400;x+=50)ctx.lineTo(x,GROUND-110-Math.sin(x*0.006)*40);ctx.lineTo(1400,GROUND);ctx.lineTo(-400,GROUND);ctx.fill();   // 丘
+  for(let i=0;i<9;i++){const x=600+i*22;rect(x,GROUND-200,14,80,'#6a4a2a');ctx.fillStyle='#6a4a2a';ctx.beginPath();ctx.moveTo(x,GROUND-200);ctx.lineTo(x+7,GROUND-212);ctx.lineTo(x+14,GROUND-200);ctx.fill()}   // 砦の柵
+  rect(650,GROUND-260,60,70,'#5a3a22');ctx.fillStyle='#4a2a18';ctx.beginPath();ctx.moveTo(640,GROUND-260);ctx.lineTo(680,GROUND-290);ctx.lineTo(720,GROUND-260);ctx.fill();
+  const fw=Math.sin(frame*0.1)*6;rect(679,GROUND-330,3,42,'#3a2a1a');ctx.fillStyle='#d83a3a';ctx.beginPath();ctx.moveTo(682,GROUND-330);ctx.quadraticCurveTo(700,GROUND-326+fw,720,GROUND-322+fw);ctx.lineTo(682,GROUND-312);ctx.fill();   // 旗
+  ctx.fillStyle='#5a9a48';ctx.beginPath();ctx.moveTo(-400,GROUND-50);for(let x=-400;x<=1400;x+=40)ctx.lineTo(x,GROUND-60-Math.sin(x*0.01+1)*12);ctx.lineTo(1400,GROUND);ctx.lineTo(-400,GROUND);ctx.fill();
+  ctx.strokeStyle='#3a7a30';ctx.lineWidth=2;for(let i=0;i<120;i++){const x=rnd(i)*1800-400,h=14+rnd(i+1)*18,sw=Math.sin(frame*0.06+x*0.01)*6;ctx.beginPath();ctx.moveTo(x,GROUND);ctx.quadraticCurveTo(x+sw*0.5,GROUND-h*0.6,x+sw,GROUND-h);ctx.stroke()}   // 風になびく草
+  floor('#5a8a3a','#2a4a1a','#9ad07a55',0)}},
+ {id:'heian',name:'朧月の都',draw(){   // 陰陽師
+  rect(-400,-200,W+800,GROUND+200,vgrad(-200,GROUND,['#0c0818','#2a1a44','#463062']));
+  moon(760,100,40,'#f0e8ff','#c9a6ff33');ctx.fillStyle='#2a1a4488';for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(700+i*60+Math.sin(frame*0.01+i)*20,110+i*14,90,12,0,0,7);ctx.fill()}   // 朧雲
+  for(let i=0;i<6;i++){const x=-380+i*300,y=GROUND-150;rect(x+20,y+20,220,130,'#1a1228');rect(x+20,y+60,220,6,'#7a2a2a');for(let c=0;c<5;c++)rect(x+30+c*44,y+70,4,80,'#7a2a2a');   // 寝殿造り
+    ctx.fillStyle='#120c1c';ctx.beginPath();ctx.moveTo(x-10,y+24);ctx.lineTo(x+40,y-10);ctx.lineTo(x+220,y-10);ctx.lineTo(x+270,y+24);ctx.fill();
+    const fl=0.7+0.3*Math.sin(frame*0.15+i);ctx.fillStyle=`rgba(255,200,120,${0.25*fl})`;ctx.beginPath();ctx.arc(x+130,y+100,26,0,7);ctx.fill();rect(x+122,y+88,16,22,`rgba(255,210,140,${fl})`)}
+  for(let i=0;i<10;i++){const t=frame*0.015+i*2,x=rnd(i)*W+Math.sin(t)*60,y=GROUND-180-rnd(i+4)*120+Math.cos(t*1.4)*30;   // 鬼火
+    const g=ctx.createRadialGradient(x,y,1,x,y,18);g.addColorStop(0,'#c0e0ffcc');g.addColorStop(0.5,'#6a8affaa');g.addColorStop(1,'#6a8aff00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,18,0,7);ctx.fill()}
+  floor('#3a2a3a','#140c14','#c9a6ff44',110,'#00000040')}},
+ {id:'neon',name:'ネオン街',draw(){   // ボクサー
+  rect(-400,-200,W+800,GROUND+200,vgrad(-200,GROUND,['#06040e','#140c28','#24103a']));
+  for(let i=0;i<14;i++){const x=-400+i*130,h=200+rnd(i)*200,y=GROUND-h;rect(x,y,120,h,i%2?'#0e0c1c':'#12102a');   // ビル
+    for(let r=0;r<h/24-1;r++)for(let c=0;c<4;c++)if(rnd(i*31+r*7+c)>0.55)rect(x+10+c*27,y+12+r*24,16,12,rnd(i+r+c)>0.8?'#ffe08a88':'#8ac0ff44')}
+  const signs=[[60,160,'#ff3ab0','BAR'],[330,120,'#3affe0','24H'],[600,180,'#ffd23f','GYM'],[860,140,'#ff5a3a','HOTEL']];
+  for(const[x,y,col,t]of signs){const on=rnd(Math.floor(frame/7)+x)>0.06;ctx.save();ctx.font='900 34px system-ui';ctx.textAlign='center';ctx.shadowColor=col;ctx.shadowBlur=on?22:0;ctx.strokeStyle=on?col:'#333';ctx.lineWidth=3;ctx.strokeRect(x-60,y-34,120,46);ctx.fillStyle=on?col:'#333';ctx.fillText(t,x,y);ctx.restore()}   // ネオン看板（たまに明滅）
+  ctx.strokeStyle='#8ab0ff40';ctx.lineWidth=1;for(let i=0;i<80;i++){const x=(rnd(i)*1800+frame*2)%1800-400,y=(rnd(i+9)*600+frame*14)%600-100;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-3,y+16);ctx.stroke()}   // 雨
+  floor('#1a1828','#08060e','#ff3ab055',0);for(const[x,,col]of signs){ctx.fillStyle=col+'30';ctx.fillRect(x-50,GROUND+10,100,60+Math.sin(frame*0.1+x)*4)}}},   // 濡れた路面の映り込み
+ {id:'shrine',name:'桜の社',draw(){   // 巫女
+  rect(-400,-200,W+800,GROUND+200,vgrad(-200,GROUND,['#3a4a8a','#c09ac8','#f8d8e0']));
+  rect(380,GROUND-190,260,190,'#f2ece0');rect(380,GROUND-60,260,60,'#c8262e');for(let c=0;c<6;c++)rect(390+c*48,GROUND-190,12,190,'#c8262e');   // 社殿
+  ctx.fillStyle='#3a3440';ctx.beginPath();ctx.moveTo(330,GROUND-176);ctx.quadraticCurveTo(400,GROUND-200,440,GROUND-250);ctx.lineTo(580,GROUND-250);ctx.quadraticCurveTo(620,GROUND-200,690,GROUND-176);ctx.lineTo(680,GROUND-190);ctx.lineTo(340,GROUND-190);ctx.fill();rect(430,GROUND-262,160,14,'#2a2430');rect(500,GROUND-170,20,30,'#d8b450');
+  for(const tx of[-200,120,900,1180]){rect(tx-10,GROUND-200,20,200,'#3a2a22');ctx.fillStyle='#f7b6cc';for(let k=0;k<9;k++){ctx.beginPath();ctx.arc(tx+(rnd(tx+k)-0.5)*200,GROUND-190-rnd(k+tx)*100,44+rnd(k*3+tx)*20,0,7);ctx.fill()}   // 桜の木
+    ctx.fillStyle='#fdd6e2';for(let k=0;k<6;k++){ctx.beginPath();ctx.arc(tx+(rnd(tx+k+9)-0.5)*170,GROUND-210-rnd(k+tx+3)*80,28,0,7);ctx.fill()}}
+  for(const lx of[260,760]){rect(lx-6,GROUND-80,12,80,'#8a8a8a');rect(lx-20,GROUND-110,40,30,'#9a9a9a');rect(lx-24,GROUND-118,48,8,'#7a7a7a');rect(lx-8,GROUND-102,16,14,'#ffd08acc')}   // 灯籠
+  for(let i=0;i<40;i++){const x=(rnd(i)*1800+frame*(0.5+rnd(i+1)))%1800-400+Math.sin(frame*0.03+i)*20,y=(rnd(i+20)*600+frame*(0.7+rnd(i+2)*0.5))%600-120;ctx.fillStyle='#ffc4d6';ctx.beginPath();ctx.ellipse(x,y,4,2.5,frame*0.05+i,0,7);ctx.fill()}   // 花びら
+  floor('#b8b0a8','#6a6460','#ffffff66',80,'#00000018')}},
+ {id:'roof',name:'夕焼けの屋上',draw(){   // キッカー
+  rect(-400,-200,W+800,GROUND+200,vgrad(-200,GROUND,['#2a2a6a','#e86a4a','#ffc070']));
+  moon(500,240,60,'#ffe0a0','#ffa04044');
+  ctx.fillStyle='#3a2440';for(let i=0;i<16;i++){const x=-400+i*115,h=80+rnd(i+3)*150;ctx.fillRect(x,GROUND-60-h,100,h+60)}   // 遠くのビル
+  ctx.fillStyle='#2a1a2e';rect(720,GROUND-200,90,110,'#2a1a2e');ctx.beginPath();ctx.ellipse(765,GROUND-200,45,10,0,0,7);ctx.fill();for(let k=0;k<3;k++)rect(728+k*36,GROUND-90,8,90,'#2a1a2e');   // 給水塔
+  rect(120,GROUND-60,90,60,'#4a3a4a');rect(126,GROUND-54,40,40,'#2a1e2a');ctx.strokeStyle='#6a5a6a';ctx.lineWidth=2;ctx.beginPath();ctx.arc(146,GROUND-34,16,0,7);ctx.stroke();ctx.save();ctx.translate(146,GROUND-34);ctx.rotate(frame*0.2);rect(-14,-2,28,4,'#6a5a6a');ctx.restore();   // 室外機
+  ctx.strokeStyle='#2a1a2a';ctx.lineWidth=2;for(let x=-400;x<1400;x+=18){ctx.beginPath();ctx.moveTo(x,GROUND-130);ctx.lineTo(x+18,GROUND-112);ctx.moveTo(x+18,GROUND-130);ctx.lineTo(x,GROUND-112);ctx.stroke()}rect(-400,GROUND-134,W+800,4,'#2a1a2a');   // フェンス
+  for(let i=0;i<5;i++){const x=(rnd(i)*1800+frame*0.8)%1800-400,y=60+rnd(i+1)*100+Math.sin(frame*0.05+i)*8;ctx.strokeStyle='#1a1020';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x-8,y);ctx.quadraticCurveTo(x-4,y-5+Math.sin(frame*0.3+i)*4,x,y);ctx.quadraticCurveTo(x+4,y-5+Math.sin(frame*0.3+i)*4,x+8,y);ctx.stroke()}   // 鳥
+  floor('#8a7a7a','#3a2e2e','#ffd08a66',120,'#00000025')}},
 ];
 // 画面端：外側を暗くし、柱と縞模様の床で「ここが端」と一目でわかるように。近づくと内側が光る
 function drawWalls(){
@@ -2159,9 +2275,9 @@ function draw(){
 // ===== ループ =====
 G.p=[mkFighter(0,'#3aa0ff'),mkFighter(1,'#ff4a3d')];
 G.chars=['fighter','ninja'];try{const c=JSON.parse(localStorage.getItem('sashikaeshi.chars'));if(c&&CH[c[0]]&&CH[c[1]])G.chars=c}catch(e){}
-function applyChars(){G.p.forEach((f,i)=>f.char=G.chars[i]);
+function applyChars(){G.p.forEach((f,i)=>f.char=G.chars[i]);if(G.stageSel==='auto'&&typeof HOME!=='undefined')G.stage=HOME[G.chars[1]][0];
   document.getElementById('chInfo').innerHTML=G.chars.map((c,i)=>(i?'あいて':'あなた')+'：<b>'+CH[c].name+'</b>　'+STATS[c].info).join('<br>');for(const b of document.querySelectorAll('[data-ch]')){const[i,c]=b.dataset.ch.split(':');b.classList.toggle('sel',G.chars[+i]===c)}}
-function applyStage(){if(G.stageSel!=='random')G.stage=G.stageSel;for(const b of document.querySelectorAll('[data-st]'))b.classList.toggle('sel',b.dataset.st===G.stageSel)}
+function applyStage(){if(G.stageSel!=='random')G.stage=G.stageSel==='auto'?HOME[G.chars[1]][0]:G.stageSel;for(const b of document.querySelectorAll('[data-st]'))b.classList.toggle('sel',b.dataset.st===G.stageSel)}
 try{const v=localStorage.getItem('sashikaeshi.stage');if(v)G.stageSel=v}catch(e){}
 for(const b of document.querySelectorAll('[data-st]'))b.onclick=()=>{G.stageSel=b.dataset.st;applyStage();try{localStorage.setItem('sashikaeshi.stage',G.stageSel)}catch(e){}};
 applyStage();
@@ -2169,7 +2285,7 @@ function applyBgm(){const v=MUS.on?MUS.sel:'off';for(const b of document.querySe
   const bb=document.getElementById('bgmBtn');if(bb){bb.textContent='BGM：'+(MUS.on?'ON':'OFF');bb.classList.toggle('sel',MUS.on)}
   try{localStorage.setItem('sashikaeshi.bgm',JSON.stringify({on:MUS.on,sel:MUS.sel}))}catch(e){}}
 for(const b of document.querySelectorAll('[data-bgm]'))b.onclick=()=>{const v=b.dataset.bgm;sndInit();if(SND.ac&&SND.ac.state==='suspended')SND.ac.resume();
-  if(v==='off'){MUS.on=false;MUS.preview=null}else{MUS.on=true;MUS.sel=v;MUS.preview=v==='auto'?STAGE_BGM[G.stageSel]||'wafu':v}applyBgm()};
+  if(v==='off'){MUS.on=false;MUS.preview=null}else{MUS.on=true;MUS.sel=v;MUS.preview=v==='auto'?STAGE_BGM[G.stageSel==='auto'?HOME[G.chars[1]][0]:G.stageSel]||'wafu':v}applyBgm()};
 applyBgm();
 for(const b of document.querySelectorAll('[data-ch]'))b.onclick=()=>{const[i,c]=b.dataset.ch.split(':');G.chars[+i]=c;applyChars();try{localStorage.setItem('sashikaeshi.chars',JSON.stringify(G.chars))}catch(e){}
   setTimeout(()=>{const f={char:c};sfxC(f,'kiai');setTimeout(()=>sfxC(f,'hitH'),160)},30)};   // 選んだキャラの声と打撃音を試聴
