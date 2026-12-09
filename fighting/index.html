@@ -118,8 +118,8 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
 // ===== 定数 =====
 const W=1000,H=560,GROUND=410,WALL_L=34,WALL_R=966,FW=56,FH=112,FCH=70,MAXHP=1000;
 // ===== コンボの難しさ（ここを戻せば元の難易度） =====
-// 元の値：buffer 8 / hold 16 / airGrav 1 / juggleBox 0 / hsBonus なし（下弱の+4は下段コンボ用に追加） / crumple 56 / aaActive 6
-const EASE={buffer:12,hold:12,airGrav:0.75,juggleBox:14,hsBonus:{H:3,dL:4,jL:6,jH:6},crumple:64,aaActive:8};
+// 元の値：buffer 8 / hold 16 / airGrav 1 / juggleBox 0 / hsBonus なし（弱+6・下弱+6は弱→強をつなぎやすくするため追加） / crumple 56 / aaActive 6
+const EASE={buffer:12,hold:12,airGrav:0.75,juggleBox:14,hsBonus:{L:6,H:3,dL:6,jL:6,jH:6},crumple:64,aaActive:8};
 const GRAV=0.9,JUMP_VY=17,JUMP_VX=5,WALK_F=3.8,WALK_B=3.0,BUFFER=EASE.buffer,JUGGLE_MAX=4,ROUND_TIME=60*60;
 // ===== キャラ性能（通常技は全キャラ共通。差はスキル・パッシブ・ゲージの使い方・動き） =====
 const STATS={
@@ -132,6 +132,7 @@ const st=f=>STATS[f.char||'fighter'],ph=f=>STATS[f.stc||f.char||'fighter'];   //
 const GMAX=100;
 const BREAK={s:12,time:240,dmg:1.2,guard:14};    // ブレイクチャージ：s=溜め時間 time=効果時間
 const DASH={len:18,dist:200,inv:13,act:11};      // 影走り：len=全体 dist=距離 inv=無敵 act=ここから攻撃で止められる
+const WALL={dmg:40,zone:100,y:58,slide:0.9,stun:56,light:26};   // 壁やられ：壁際(zone px以内)で強長押し → 壁に張り付く（1コンボ1回）
 const TRIP={vy:8,vx:0.6,rec:12};                 // 下強の足払い（ヒットで相手が浮く）
 // s=発生 a=持続 r=硬直 / hs=ヒット硬直 bs=ガード硬直 / reach=前方の届く距離 / y0,y1=高さ
 const MOVES={
@@ -241,11 +242,13 @@ function stepFighter(f){
       if(f.t>=DASH.act){const m=takePress(c);if(m){const o=G.p[1-f.idx];f.face=o.x>=f.x?1:-1;startMove(f,c.h.down?'d'+m:m);break}}
       if(f.t>=DASH.len)toNeutral(f);break}
     case 'hitstun':case 'blockstun':case 'landing':case 'getup':if(--f.stun<=0)toNeutral(f);break;
+    case 'wall':if(--f.stun<=0){f.state='airhit';f.juggle=JUGGLE_MAX;f.vy=0;f.y=Math.max(f.y,0.01)}break;
     case 'crumple':if(--f.stun<=0){f.state='knockdown';f.stun=34;f.invuln=48}break;
     case 'knockdown':if(--f.stun<=0){if(f.ko){f.stun=1;break}f.state='getup';f.stun=14}break;
   }
 }
 function physics(f){
+  if(f.state==='wall'){f.y=Math.max(0,f.y-WALL.slide);return}   // 壁に張り付いてずり落ちる
   if(f.y>0){
     f.y+=f.vy;f.vy-=f.state==='airhit'?GRAV*(f.ko?1:EASE.airGrav):ph(f).grav;f.x+=f.vx;   // 浮いた相手はゆっくり落ちる
     if(f.y<=0){f.y=0;f.vy=0;f.vx=0;
@@ -284,6 +287,7 @@ function hurtboxes(f){
 }
 const hit=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
 
+const nearWall=(f,dir)=>dir>0?f.x>=WALL_R-FW/2-WALL.zone:f.x<=WALL_L+FW/2+WALL.zone;
 function resolve(att,def,m,pre){
   att.hitDone=true;
   const dh=def.ctrl.h,crouchG=dh.down;
@@ -301,8 +305,8 @@ function resolve(att,def,m,pre){
   let ct=null;
   if(pre.state==='attack')ct=pre.phase==='recovery'?'PUNISH':'COUNTER';
   else if(pre.state==='landing')ct='PUNISH';
-  const inCombo=['hitstun','crumple','airhit'].includes(pre.state);
-  if(!inCombo){def.comboHits=0;def.comboDmg=0;def.comboHeavy=m.heavy;def.lastCombo=null}
+  const inCombo=['hitstun','crumple','airhit','wall'].includes(pre.state);
+  if(!inCombo){def.comboHits=0;def.comboDmg=0;def.comboHeavy=m.heavy;def.lastCombo=null;def.wallUsed=false}
   const base=def.comboHeavy?1.0:0.8,min=def.comboHeavy?0.4:0.3;
   const guts=att.char==='fighter'?1+0.25*Math.max(0,1-att.hp/st(att).hp):1;   // 闘志：体力が減るほど攻撃力アップ
   const scale=Math.max(min,base-0.1*def.comboHits)*(ct?1.2:1)*(att.pow?BREAK.dmg:1)*guts;
@@ -314,6 +318,14 @@ function resolve(att,def,m,pre){
   let label=null,stop=m.stop+(ct?4:0);
   if(m.eff==='down'){                                    // 弱長押し：叩き落としてダウン（追撃不可、起き攻めへ）
     def.state='airhit';def.juggle=JUGGLE_MAX;def.vy=def.y>0?2:6;def.vx=att.face*1.5;def.y=Math.max(def.y,0.01);label='ダウン!';
+  }else if(m.eff==='launch'&&!def.wallUsed&&nearWall(def,att.face)){   // 壁際の強長押し：壁やられ（壁際限定の追撃ルート）
+    def.state='wall';def.wallUsed=true;def.juggle=0;def.stun=WALL.stun;def.y=WALL.y;def.vx=def.vy=def.kb=0;
+    def.x=att.face>0?WALL_R-FW/2:WALL_L+FW/2;label='壁やられ!';const wd=Math.round(WALL.dmg*scale);def.hp=Math.max(0,def.hp-wd);def.comboDmg+=wd;   // 壁に激突した分のダメージ
+    stop+=4;G.shake=Math.max(G.shake,12);burst(def.x+att.face*FW/2,GROUND-WALL.y-50,'#fff',18);
+    att.mt=Math.max(att.mt,m.s+m.a+m.r-LAUNCH.hlRec);
+  }else if(pre.state==='wall'&&m.eff!=='launch'){        // 壁やられ中：弱は張り付いたまま、強は浮かせ
+    if(m.heavy){def.state='airhit';def.juggle=1;def.vy=LAUNCH.vy;def.vx=att.face*LAUNCH.vx;def.y=Math.max(def.y,0.01);label='浮かせ!';att.mt=Math.max(att.mt,m.s+m.a+m.r-LAUNCH.rec)}
+    else{def.state='wall';def.stun=Math.max(def.stun,WALL.light)}
   }else if(m.eff==='launch'){                            // 強長押し：打ち上げ（追撃可能）
     def.juggle=(pre.state==='airhit'?def.juggle:0)+1;def.state='airhit';
     def.vy=def.y>0?Math.min(LAUNCH.hlVy,12):LAUNCH.hlVy;def.vx=att.face*LAUNCH.hlVx;def.y=Math.max(def.y,0.01);label='打ち上げ!';
@@ -385,6 +397,7 @@ function aiStep(ai,me,op){
     if(Math.random()<ai.aa){h.up=true;pressK(c,Math.random()<.55?'L':'H');return}}
   // 自分のコンボの続き（ヒット確認）
   if(FREE.includes(me.state)){
+    if(op.state==='wall'){if(dist<FW+70){pressK(c,op.stun>30?'L':'H')}else h[toward]=true;return}
     if(op.state==='crumple'){if(dist<FW/2+96+FW/2-6){pressK(c,'H');if(Math.random()<ai.confirm)ai.holdH=30}else h[toward]=true;return}
     if(op.state==='airhit'&&op.juggle<JUGGLE_MAX&&!op.ko){if(dist<110&&op.y<100){if(op.juggle>=3){pressK(c,'L');ai.holdL=24}else pressK(c,op.juggle>=2?'H':'L')}else h[toward]=true;return}
   }
@@ -457,6 +470,8 @@ const TRIALS=[
  {name:'足払いから追撃',lv:2,dist:80,steps:['dL','dH','L','H'],tip:'足払いで浮いたら▼を離して、落ちてくるところに弱→強。',demo:[[0,'down',8],[0,'L',1],[4,'H',1],[34,'L',1],[44,'H',1]]},
  {name:'足払い→弱長押し',lv:2,dist:80,steps:['dL','dH','L','LL'],tip:'足払いのあと弱を押しっぱなし。弱が当たったら弱長押しでダウンを奪う。',demo:[[0,'down',8],[0,'L',1],[4,'H',1],[36,'L',36]]},
  {name:'下段で差し返し',lv:3,dist:160,punish:true,steps:['dH*','H','L','H'],tip:'ダミーの強の空振りに▼＋強。足元への差し返しでも「くずれ」る。強で浮かせて弱→強。',demo:[[32,'down',3],[32,'H',1],[84,'H',1],[120,'right',15],[135,'L',1],[149,'H',1]]},
+ {cat:'壁際（壁を背負った相手に）',name:'壁やられ',lv:2,dist:90,wall:true,steps:['H','HL','L','H'],tip:'壁際で強長押しを当てると「壁やられ」。張り付いた相手に弱→強で浮かせる。',demo:[[0,'H',40],[39,'L',1],[49,'H',1]]},
+ {name:'壁際フルコンボ',lv:3,dist:90,wall:true,steps:['H','HL','L','H','L','LL'],tip:'壁やられ→弱→強で浮かせたら、落ちてくるところに弱を押しっぱなしで弱長押し。',demo:[[0,'H',40],[54,'L',1],[69,'H',1],[119,'L',36]]},
  {cat:'ジャンプ',name:'飛び込みから',lv:2,dist:170,steps:['jH','L','H'],tip:'前ジャンプ（▲＋▶）で近づき、降りる途中でジャンプ強。着地したら弱→強。',demo:DEMO_JLH},
  {name:'飛び込み→強長押し',lv:4,dist:170,steps:['jH','H','HL'],tip:'ジャンプ強を深めに当てて、着地したら強を押しっぱなし。',demo:DEMO_JHHL,demoN:[[0,'up',2],[0,'right',4],[22,'H',1],[38,'H',40]]},
  {name:'空中追撃',lv:3,dist:90,steps:['H','HL','jH'],tip:'強を押しっぱなしで打ち上げたら、すぐ前ジャンプしてジャンプ強。',demo:DEMO_AIR},
@@ -470,7 +485,7 @@ const STEP_NAME={S:'スキル','dH*':'下強で差し返し',L:'弱',H:'強',dL:
 const stepName=(k,c)=>k==='S'?STATS[c||G.p[0].char||'fighter'].skill:STEP_NAME[k];
 const trialSteps=r=>r.steps.map(k=>stepName(k,r.char||G.chars[0])).join(' → ');
 function trialReset(){
-  const t=G.trial,[a,b]=G.p;resetFighter(a,500-t.r.dist/2,1);resetFighter(b,500+t.r.dist/2,-1);
+  const t=G.trial,[a,b]=G.p,cx=t.r.wall?WALL_R-FW/2-6-t.r.dist/2:500;resetFighter(a,cx-t.r.dist/2,1);resetFighter(b,cx+t.r.dist/2,-1);
   a.gauge=b.gauge=GMAX;
   Object.assign(t,{idx:0,fail:false,dirty:false,quiet:0,whiffT:t.r.punish?(G.demo?20:40+Math.random()*40|0):-1,
     jt:t.r.jumpin?(G.demo?20:30+Math.random()*40|0):-1,hold:0});
@@ -492,7 +507,7 @@ function trialHit(m,ct,inCombo,air){
 function trialSkill(){const t=G.trial,st=t.r.steps;if(!t.fail&&t.idx>0&&st[t.idx]==='S')t.idx++}
 function trialUpdate(){
   const t=G.trial,[a,b]=G.p,len=t.r.steps.length;
-  if(t.idx>0&&t.idx<len&&!t.fail&&!['hitstun','crumple','airhit'].includes(b.state)){t.fail=true;popText('おしい！ '+t.idx+'/'+len,500,265,'#ffb347',34)}
+  if(t.idx>0&&t.idx<len&&!t.fail&&!['hitstun','crumple','airhit','wall'].includes(b.state)){t.fail=true;popText('おしい！ '+t.idx+'/'+len,500,265,'#ffb347',34)}
   if(a.state==='attack'||b.state==='attack'||t.idx>0)t.dirty=true;
   if(G.demo)return;
   if(t.dirty&&FREE.includes(a.state)&&FREE.includes(b.state)&&a.y===0&&b.y===0){if(++t.quiet>40)trialReset()}else t.quiet=0;
@@ -555,7 +570,7 @@ function update(){
   separate(a,b);
   detectHits();
   for(const[f,o]of[[a,b],[b,a]])if(FREE.includes(f.state)&&f.y===0)f.face=o.x>=f.x?1:-1;
-  for(const f of G.p){if(f.comboShow>0&&!['hitstun','crumple','airhit'].includes(f.state))f.comboShow--;
+  for(const f of G.p){if(f.comboShow>0&&!['hitstun','crumple','airhit','wall'].includes(f.state))f.comboShow--;
     if(f.comboShow>0&&f.comboHits>=2)f.lastCombo={n:f.comboHits,d:f.comboDmg}}
   // 有利フレーム計測
   if(G.adv){const v=G.adv;if(v.a===null&&FREE.includes(v.att.state))v.a=frame;if(v.d===null&&FREE.includes(v.def.state))v.d=frame;
@@ -748,6 +763,7 @@ function poseOf(f){
       const t=(JUMP_VY-f.vy)/(2*JUMP_VY);return t<0.8?rotP(Z.jump,-Math.PI*2*ease(t/0.8)):Z.jump}
     case 'landing':return lerpP(Z.stance,Z.crouch,0.5);
     case 'hitstun':return lerpP(Z.stance,Z.hit,ease(Math.min(1,f.stun/10)));
+    case 'wall':return lerpP(Z.hit,Z.air,0.35);
     case 'crumple':return lerpP(Z.hit,Z.crumple,ease((EASE.crumple-f.stun)/30));
     case 'airhit':return Z.air;
     case 'knockdown':return Z.down;
