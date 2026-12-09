@@ -173,6 +173,17 @@ const MOVES={
 };
 const HOLD=EASE.hold;   // 長押し成立フレーム
 for(const k in EASE.hsBonus)MOVES[k].hs+=EASE.hsBonus[k];MOVES.uL.a=EASE.aaActive;
+// キャラごとの通常技の差（ファイターが基準）。s=発生 r=硬直 reach=リーチ dmg=威力
+const MOVESET={
+  fighter:{},
+  ninja:{L:{s:3,reach:52,dmg:34},dL:{s:4,reach:56},H:{s:11,r:22,reach:90,dmg:90},dH:{s:13,reach:124,dmg:80},jL:{dmg:50,a:12},jH:{s:7}},       // 速いが短く軽い。下強は長い
+  knight:{L:{s:5,reach:64,dmg:42},H:{s:13,r:26,reach:106,dmg:105},dH:{reach:100,dmg:85}},                                                 // 盾で長く殴る。少し遅い
+  berserker:{L:{s:5,reach:54,dmg:50},H:{s:14,r:28,reach:92,dmg:125},dH:{s:15,dmg:105},HL:{dmg:140},jH:{dmg:100}},                         // 遅いが重い
+  samurai:{L:{r:10,reach:68,dmg:38},dL:{reach:50},H:{s:13,r:26,reach:114,dmg:100},dH:{reach:118},LL:{reach:80}},                           // 刀で長い。差し返し向き
+  grappler:{L:{s:5,reach:50,dmg:44},H:{s:13,reach:84,dmg:110},dH:{reach:96,dmg:95},LL:{dmg:80}},                                         // 短い。投げで崩す
+};
+const MV={};for(const c in MOVESET){MV[c]={};for(const id in MOVES)MV[c][id]={...MOVES[id],...(MOVESET[c][id]||{})}}
+const mvOf=f=>MV[f.stc||f.char||'fighter'];
 const FREE=['idle','walk','crouch','guard'];
 const AA={vy:13,vx:0.4,rec:8};   // 上＋強の空中ヒット
 const LAUNCH={vy:15,vx:0.8,rec:10,crumpleKb:-8,hlVy:14,hlVx:0.3,hlRec:8};   // 浮かせ・くずれの調整値
@@ -292,8 +303,9 @@ const toNeutral=f=>{f.state='idle';f.move=null;f.stun=0;f.juggle=0};
 function startMove(f,id,cancel){
   if(!cancel)f.chain=0;
   if(id==='L'||id==='dL')f.chain++;
-  f.pow=false;if(MOVES[id].heavy&&f.buff>0){f.pow=true;f.buff=0}   // ブレイクチャージ中の強攻撃
-  f.state='attack';f.move=MOVES[id];f.mt=0;sfx(MOVES[id].heavy?'swH':'swL');f.contact=null;f.hitDone=false;f.crouching=id[0]==='d';f.serial=++G.serial;
+  const mv=mvOf(f)[id];
+  f.pow=false;if(mv.heavy&&f.buff>0){f.pow=true;f.buff=0}   // ブレイクチャージ中の強攻撃
+  f.state='attack';f.move=mv;f.mt=0;sfx(mv.heavy?'swH':'swL');f.contact=null;f.hitDone=false;f.crouching=id[0]==='d';f.serial=++G.serial;
 }
 
 // ===== 1フレーム更新 =====
@@ -608,22 +620,22 @@ const TRIALS=[
  {cat:'地上',name:'基本コンボ',lv:1,dist:70,steps:['L','L','H'],tip:'弱を連打して、2回当たったら強。弱は当たれば次の技でキャンセルできる。',demo:DEMO_LLH},
  {name:'下段から',lv:1,dist:70,steps:['dL','L','H'],tip:'▼を押しながら弱（下段）。当たったら▼を離して弱→強。',demo:DEMO_DLLH},
  {name:'弱長押しで締める',lv:2,dist:70,steps:['L','LL'],tip:'弱を押したまま離さない。ダウンを奪って起き攻めへ（大幅有利）。',demo:DEMO_LLL},
- {name:'強から弱へつなぐ',lv:2,dist:80,steps:['H','L','H'],tip:'密着で強。強の戻りが終わった瞬間に弱、そのまま強。',demo:DEMO_HLH},
+ {name:'強から弱へつなぐ',no:{berserker:'強の戻りが長いので、強のあとに弱がつながらない'},lv:2,dist:80,steps:['H','L','H'],tip:'密着で強。強の戻りが終わった瞬間に弱、そのまま強。',demo:DEMO_HLH},
  {name:'強長押しで打ち上げ',lv:2,dist:90,steps:['H','HL'],tip:'強を押しっぱなし。当たれば強長押しが自動で出る。',demo:DEMO_HHL},
  {name:'打ち上げから追撃',lv:3,dist:90,steps:['H','HL','L','H'],tip:'打ち上げたら少し前に歩き、落ちてきたところに弱→強。',demo:DEMO_HHLLH},
- {name:'差し返しコンボ',lv:3,dist:160,punish:true,steps:['H*','H','L','H'],tip:'ダミーの強の空振り（伸びた脚）に強。くずれたら強で浮かせ、落ちてきたら弱→強。',demo:DEMO_PHLH},
+ {name:'差し返しコンボ',lv:3,dist:160,punish:true,steps:['H*','H','L','H'],tip:'ダミーの強の空振り（伸びた脚）に強。くずれたら強で浮かせ、落ちてきたら弱→強。',demo:DEMO_PHLH,demoBy:{grappler:[[32,'H',1],[80,'H',1],[110,'right',20],[130,'L',1],[144,'H',1]]}},
  {name:'差し返しフルコンボ',lv:4,dist:160,punish:true,steps:['H*','HL','L','LL'],tip:'差し返しの強を押しっぱなしで強長押し。落ちてきたところに弱を当てて、そのまま押しっぱなしで弱長押し。',demo:DEMO_FULL},
  {cat:'下段',name:'足払い',lv:1,dist:80,steps:['dL','dH'],tip:'▼を押したまま弱→強。下強が当たると「足払い」で相手が浮く。',demo:[[0,'down',10],[0,'L',1],[6,'H',1]]},
  {name:'足払いから追撃',lv:2,dist:80,steps:['dL','dH','L','H'],tip:'足払いで浮いたら▼を離して、落ちてくるところに弱→強。',demo:[[0,'down',8],[0,'L',1],[4,'H',1],[34,'L',1],[44,'H',1]]},
  {name:'足払い→弱長押し',lv:2,dist:80,steps:['dL','dH','L','LL'],tip:'足払いのあと弱を押しっぱなし。弱が当たったら弱長押しでダウンを奪う。',demo:[[0,'down',8],[0,'L',1],[4,'H',1],[36,'L',36]]},
  {name:'スライディング',lv:1,dist:80,steps:['dL','dLL'],tip:'▼を押したまま弱を押しっぱなし。下弱が当たると、そのままスライディングでダウン。',demo:[[0,'down',40],[0,'L',36]]},
  {name:'大足払いコンボ',lv:3,dist:80,steps:['dL','dH','dHL','L','H'],tip:'▼を押したまま弱→強、強は押しっぱなし。足払いから大足払いで打ち上げ、落ちてきたら弱→強。',demo:[[0,'down',32],[0,'L',1],[4,'H',30],[64,'right',6],[70,'L',1],[82,'H',1]]},
- {name:'下段で差し返し',lv:3,dist:160,punish:true,steps:['dH*','H','L','H'],tip:'ダミーの強の空振りに▼＋強。足元への差し返しでも「くずれ」る。強で浮かせて弱→強。',demo:[[32,'down',3],[32,'H',1],[84,'H',1],[120,'right',15],[135,'L',1],[149,'H',1]]},
+ {name:'下段で差し返し',no:{knight:'下強が短くて空振りに届かない',grappler:'下強が短くて空振りに届かない'},lv:3,dist:160,punish:true,steps:['dH*','H','L','H'],tip:'ダミーの強の空振りに▼＋強。足元への差し返しでも「くずれ」る。強で浮かせて弱→強。',demo:[[32,'down',3],[32,'H',1],[84,'H',1],[120,'right',15],[135,'L',1],[149,'H',1]]},
  {cat:'壁際（壁を背負った相手に）',name:'壁やられ',lv:2,dist:90,wall:true,steps:['H','HL','L','H'],tip:'壁際で強長押しを当てると「壁やられ」。張り付いた相手に弱→強で浮かせる。',demo:[[0,'H',40],[39,'L',1],[49,'H',1]]},
  {name:'壁際フルコンボ',lv:3,dist:90,wall:true,steps:['H','HL','L','H','L','LL'],tip:'壁やられ→弱→強で浮かせたら、落ちてくるところに弱を押しっぱなしで弱長押し。',demo:[[0,'H',40],[54,'L',1],[69,'H',1],[119,'L',36]]},
  {cat:'投げ（しゃがみガードを崩す）',name:'投げ',lv:1,dist:70,dguard:true,steps:['T'],tip:'しゃがみガードしている相手の近くで投げボタン。つかまれた側は直後にボタンを押すと投げ抜けできる。',demo:[[12,'T',1]]},
  {cat:'ジャンプ',name:'飛び込みから',lv:2,dist:170,steps:['jH','L','H'],tip:'前ジャンプ（▲＋▶）で近づき、降りる途中でジャンプ強。着地したら弱→強。',demo:DEMO_JLH},
- {name:'飛び込み→強長押し',lv:4,dist:170,steps:['jH','H','HL'],tip:'ジャンプ強を深めに当てて、着地したら強を押しっぱなし。',demo:DEMO_JHHL,demoN:[[0,'up',2],[0,'right',4],[22,'H',1],[38,'H',40]]},
+ {name:'飛び込み→強長押し',lv:4,dist:170,steps:['jH','H','HL'],tip:'ジャンプ強を深めに当てて、着地したら強を押しっぱなし。',demo:DEMO_JHHL,demoBy:{ninja:[[0,'up',2],[0,'right',4],[22,'H',1],[38,'H',40]]}},
  {name:'空中追撃',lv:3,dist:90,steps:['H','HL','jH'],tip:'強を押しっぱなしで打ち上げたら、すぐ前ジャンプしてジャンプ強。',demo:DEMO_AIR},
  {cat:'対空',name:'対空 上弱',lv:1,dist:210,jumpin:true,steps:['uL^'],tip:'ダミーが跳んできたら ▲を押しながら弱。真上に強く、出始めは上半身に攻撃が当たらない。',demo:DEMO_AAL},
  {name:'対空 上強から追撃',lv:3,dist:210,jumpin:true,steps:['uH^','L','H'],tip:'跳んできた相手に ▲＋強（早めに）。打ち上がった相手が落ちてきたら弱→強。',demo:DEMO_AAH},
@@ -648,7 +660,7 @@ function trialReset(){
 function startTrial(i){
   G.trial={r:TRIALS[i],i,success:0,best:0};G.dummy='trial';hide('tmenu');startMatch('train');startDemo();
 }
-function startDemo(){const r=G.trial.r,ev=(G.p[0].char==='ninja'&&r.demoN)||r.demo;G.demo={ev,t:0,end:Math.max(...ev.map(e=>e[0]+e[2]))+130};trialReset()}
+function startDemo(){const r=G.trial.r,ev=(r.demoBy&&r.demoBy[G.p[0].char])||r.demo;G.demo={ev,t:0,end:Math.max(...ev.map(e=>e[0]+e[2]))+130};trialReset()}
 function stopDemo(msg){G.demo=null;trialReset();if(msg)popText(msg,500,265,'#ffd23f',40)}
 function trialHit(m,ct,inCombo,air){
   // H*=差し返し（相手の攻撃中に強）、末尾^=空中の相手に当てる（対空）
@@ -788,8 +800,9 @@ const show=id=>document.getElementById(id).classList.add('show'),hide=id=>docume
 for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{G.cpuLevel=+b.dataset.cpu;startMatch('vs')};
 document.getElementById('goTrain').onclick=()=>{G.trial=null;G.demo=null;if(G.dummy==='trial')G.dummy='whiff';startMatch('train')};
 function showTrials(){
-  document.getElementById('tlist').innerHTML=TRIALS.map((r,i)=>(r.cat?`<div class="lbl">${r.cat}</div>`:'')+`<button class="ti" data-t="${i}"><span class="lv">${'★'.repeat(r.lv)}</span>`+
-    (r.okCount?`<span class="ok">成功 ${r.okCount}回</span>`:'')+`<b>${r.name}</b>${r.char?'<small>（'+CH[r.char].name+'専用）</small>':''}<span class="st">${trialSteps(r)}</span><small>${r.tip}</small></button>`).join('');
+  const pc=G.chars[0];
+  document.getElementById('tlist').innerHTML=TRIALS.map((r,i)=>(r.cat?`<div class="lbl">${r.cat}</div>`:'')+(r.no&&!r.char&&r.no[pc]?`<div class="ti" style="opacity:.45"><b>${r.name}</b><small>（${CH[pc].name}は不可：${r.no[pc]}）</small></div>`:'')+(r.no&&!r.char&&r.no[pc]?'':`<button class="ti" data-t="${i}"><span class="lv">${'★'.repeat(r.lv)}</span>`+
+    (r.okCount?`<span class="ok">成功 ${r.okCount}回</span>`:'')+`<b>${r.name}</b>${r.char?'<small>（'+CH[r.char].name+'専用）</small>':''}<span class="st">${trialSteps(r)}</span><small>${r.tip}</small></button>`)).join('');
   for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>startTrial(+b.dataset.t);
   hide('menu');show('tmenu');
 }
@@ -1214,7 +1227,7 @@ function loop(now){
   draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__G=G;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);
+window.__G=G;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);
 }
 </script>
 </body>
