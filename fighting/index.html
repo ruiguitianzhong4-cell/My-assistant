@@ -48,6 +48,8 @@ button.m.sel{background:var(--flash);color:#1a1400;border-color:var(--flash)}
 button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
 .help{font-size:13px;opacity:.7;margin-top:14px;line-height:1.7}
 .lbl{font-size:13px;opacity:.7;margin-top:14px}
+.ti{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;border-radius:12px;border:2px solid #fff2;background:#ffffff10;color:#fff;font:inherit;min-height:44px}
+.ti:focus-visible{outline:3px solid var(--flash)}.ti b{font-size:16px}.ti .st{display:block;margin:4px 0;font-weight:800;color:var(--flash)}.ti small{opacity:.75;font-size:13px}.ti .lv{float:right;color:var(--flash);letter-spacing:2px}.ti .ok{float:right;color:#7dffa0;margin-right:10px;font-size:13px}
 #rot{display:none}
 @media (max-height:460px){h1{font-size:30px}.sub{margin-bottom:6px;font-size:13px}.lbl{margin-top:6px}.row{margin:6px 0}.help{font-size:12px;line-height:1.55;margin-top:8px}button.m{min-height:44px}
   #pad{width:150px;height:150px}#pad i{width:46px;height:46px}#pad .u,#pad .d{left:52px}#pad .l,#pad .r{top:52px}
@@ -68,7 +70,7 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   <div class="lbl">VS CPU</div>
   <div class="row"><button class="m" data-cpu="0">よわい</button><button class="m pri" data-cpu="1">ふつう</button><button class="m" data-cpu="2">つよい</button></div>
   <div class="lbl">練習</div>
-  <div class="row"><button class="m" id="goTrain">トレーニング</button></div>
+  <div class="row"><button class="m" id="goTrain">トレーニング</button><button class="m pri" id="goTrials">コンボ練習</button></div>
   <div class="help">
     弱→弱→強 は誰でも繋がる基本コンボ。<br>
     <b>長押し</b>：技が当たった後もボタンを押しっぱなし → 弱長押し（ダウン・起き攻め）／強長押し（打ち上げ・追撃）。<br>
@@ -78,8 +80,18 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   </div>
 </div></div>
 
+<div id="tmenu" class="ov"><div class="card">
+  <h1>コンボ練習</h1>
+  <p class="sub">選ぶとお手本が流れたあと、あなたの番になる</p>
+  <div id="tlist"></div>
+  <div class="row"><button class="m" id="tBack">もどる</button></div>
+</div></div>
+
 <div id="pmenu" class="ov"><div class="card">
   <h1>ポーズ</h1>
+  <div id="trialOpts">
+    <div class="row"><button class="m" id="demoBtn">お手本を見る</button><button class="m" id="listBtn">コンボ一覧</button><button class="m" id="boxBtn2">判定表示</button></div>
+  </div>
   <div id="trainOpts">
     <div class="lbl">ダミーの動き</div>
     <div class="row" id="dummyRow">
@@ -112,7 +124,7 @@ const MOVES={
 };
 const HOLD=16;   // 長押し成立フレーム
 const FREE=['idle','walk','crouch','guard'];
-const LAUNCH={vy:15,vx:0.8,rec:10,crumpleKb:0,hlVy:14,hlVx:0.3,hlRec:8};   // 浮かせ・くずれの調整値
+const LAUNCH={vy:15,vx:0.8,rec:10,crumpleKb:-6,hlVy:14,hlVx:0.3,hlRec:8};   // 浮かせ・くずれの調整値
 
 // ===== 入力 =====
 const mkCtrl=()=>({h:{left:false,right:false,up:false,down:false,guard:false,Lb:false,Hb:false},press:{L:-99,H:-99},
@@ -120,7 +132,7 @@ const mkCtrl=()=>({h:{left:false,right:false,up:false,down:false,guard:false,Lb:
 const key={},touch={L:0,H:0,G:0,S:0},padDir={left:false,right:false,up:false,down:false};
 let frame=0,sim=0;   // sim はヒットストップ中は進まない（先行入力が消えない）
 function pressK(c,k){c.press[k]=sim}
-function peekPress(c){const l=sim-c.press.L<=BUFFER,h=sim-c.press.H<=BUFFER;if(!l&&!h)return null;if(l&&h)return c.press.H>=c.press.L?'H':'L';return l?'L':'H'}
+function peekPress(c){const l=sim-c.press.L<=BUFFER,h=sim-c.press.H<=BUFFER;if(!l&&!h)return null;if(l&&h)return c.press.L<=c.press.H?'L':'H';/* 両方たまっていたら先に押した方（押した順に出る） */return l?'L':'H'}
 function takePress(c){const p=peekPress(c);if(p){c.press[p]=-99;if(c.ch[p].t>0)c.ch[p].src='move'}return p}
 function tickCharges(){for(const f of G.p){const c=f.ctrl;for(const k of['L','H']){const ch=c.ch[k];if(c.h[k+'b'])ch.t++;else{ch.t=0;ch.src='free'}}}}
 function charged(f,k){const ch=f.ctrl.ch[k];return ch.t>=HOLD&&ch.src!=='used'}
@@ -247,6 +259,7 @@ function resolve(att,def,m,pre){
   const dmg=Math.round(m.dmg*scale);
   def.hp=Math.max(0,def.hp-dmg);def.comboHits++;def.comboDmg+=dmg;def.comboShow=90;def.flash=6;
   att.contact='hit';def.move=null;
+  if(G.trial&&G.mode==='train'&&att===G.p[0])trialHit(m,ct,inCombo);
   let label=null,stop=m.stop+(ct?4:0);
   if(m.eff==='down'){                                    // 弱長押し：叩き落としてダウン（追撃不可、起き攻めへ）
     def.state='airhit';def.juggle=JUGGLE_MAX;def.vy=def.y>0?2:6;def.vx=att.face*1.5;def.y=Math.max(def.y,0.01);label='ダウン!';
@@ -332,12 +345,60 @@ function dummyStep(me,op){
   const c=me.ctrl,h=c.h;for(const k in h)h[k]=false;
   const d=G.dummy;
   if(d==='cpu'){aiStep(G.ai,me,op);return}
+  if(d==='trial'){const t=G.trial;if(t&&t.whiffT>0&&--t.whiffT===0)pressK(c,'H');return}
   if(d==='guard'){h.guard=true;h.down=op.state==='attack'&&op.move.lvl==='low';return}
   if(d==='whiff'&&FREE.includes(me.state)){
     const dist=Math.abs(op.x-me.x),toward=op.x>me.x?'right':'left',away=toward==='right'?'left':'right';
     if(dist>190)h[toward]=true;else if(dist<160)h[away]=true;
     if(--G.ai.whiffT<=0&&dist<=200){pressK(c,'H');G.ai.whiffT=70+Math.random()*50|0}
   }
+}
+
+// ===== コンボ練習 =====
+const DEMO_LLH=[[0,'L',1],[4,'L',1],[10,'H',1]],
+  DEMO_DLLH=[[0,'down',5],[0,'L',1],[6,'L',1],[12,'H',1]],
+  DEMO_LLL=[[0,'L',36]],
+  DEMO_HLH=[[0,'H',1],[36,'L',1],[44,'H',1]],
+  DEMO_HHL=[[0,'H',40]],
+  DEMO_HHLLH=[[0,'H',34],[45,'right',6],[51,'L',1],[60,'H',1]],
+  DEMO_PHLH=[[26,'H',1],[66,'H',1],[96,'right',12],[108,'L',1],[114,'H',1]],
+  DEMO_FULL=[[26,'H',36],[62,'right',20],[82,'L',1],[92,'L',36]];
+// demo: [開始フレーム, キー, 押す長さ]。キー=L/H は押して保持、right/down は保持のみ（自動テストで成功を確認した入力）
+const TRIALS=[
+ {name:'基本コンボ',lv:1,dist:70,steps:['L','L','H'],tip:'弱を連打して、2回当たったら強。弱は当たれば次の技でキャンセルできる。',demo:DEMO_LLH},
+ {name:'下段から',lv:1,dist:70,steps:['dL','L','H'],tip:'▼を押しながら弱（下段）。当たったら▼を離して弱→強。',demo:DEMO_DLLH},
+ {name:'弱長押しで締める',lv:2,dist:70,steps:['L','LL'],tip:'弱を押したまま離さない。ダウンを奪って起き攻めへ（大幅有利）。',demo:DEMO_LLL},
+ {name:'強から弱へつなぐ',lv:2,dist:80,steps:['H','L','H'],tip:'密着で強。強の戻りが終わった瞬間に弱、そのまま強。',demo:DEMO_HLH},
+ {name:'強長押しで打ち上げ',lv:2,dist:90,steps:['H','HL'],tip:'強を押しっぱなし。当たれば強長押しが自動で出る。',demo:DEMO_HHL},
+ {name:'打ち上げから追撃',lv:3,dist:90,steps:['H','HL','L','H'],tip:'打ち上げたら少し前に歩き、落ちてきたところに弱→強。',demo:DEMO_HHLLH},
+ {name:'差し返しコンボ',lv:3,dist:160,punish:true,steps:['H*','H','L','H'],tip:'ダミーの強の空振り（伸びた脚）に強。くずれたら強で浮かせ、落ちてきたら弱→強。',demo:DEMO_PHLH},
+ {name:'差し返しフルコンボ',lv:4,dist:160,punish:true,steps:['H*','HL','L','L','LL'],tip:'差し返しの強を押しっぱなしで強長押し。落ちてきたら弱→弱を押しっぱなしで弱長押し。',demo:DEMO_FULL},
+];
+const STEP_NAME={L:'弱',H:'強',dL:'下弱',dH:'下強',LL:'弱長押し',HL:'強長押し','H*':'差し返し強'};
+const trialSteps=r=>r.steps.map(k=>STEP_NAME[k]).join(' → ');
+function trialReset(){
+  const t=G.trial,[a,b]=G.p;resetFighter(a,500-t.r.dist/2,1);resetFighter(b,500+t.r.dist/2,-1);
+  Object.assign(t,{idx:0,fail:false,dirty:false,quiet:0,whiffT:t.r.punish?(G.demo?20:40+Math.random()*40|0):-1});
+  G.adv=null;G.advText=null;if(G.demo)G.demo.t=0;
+}
+function startTrial(i){
+  G.trial={r:TRIALS[i],i,success:0,best:0};G.dummy='trial';hide('tmenu');startMatch('train');startDemo();
+}
+function startDemo(){const ev=G.trial.r.demo;G.demo={ev,t:0,end:Math.max(...ev.map(e=>e[0]+e[2]))+130};trialReset()}
+function stopDemo(msg){G.demo=null;trialReset();if(msg)popText(msg,500,265,'#ffd23f',40)}
+function trialHit(m,ct,inCombo){
+  const t=G.trial,st=t.r.steps,ok=k=>k==='H*'?m.id==='H'&&!!ct:m.id===k;
+  if(!inCombo){t.idx=0;t.fail=false}
+  if(t.fail||t.idx>=st.length)return;
+  if(ok(st[t.idx])){if(++t.idx===st.length){if(!G.demo)t.success++;t.doneDmg=G.p[1].comboDmg+0;t.best=Math.max(t.best,t.doneDmg);popText(G.demo?'お手本 成功':'成功！',500,265,'#7dffa0',44)}}
+  else{t.fail=true;popText('ミス：次は「'+STEP_NAME[st[t.idx]]+'」',500,265,'#ff8a80',28)}
+}
+function trialUpdate(){
+  const t=G.trial,[a,b]=G.p,len=t.r.steps.length;
+  if(t.idx>0&&t.idx<len&&!t.fail&&!['hitstun','crumple','airhit'].includes(b.state)){t.fail=true;popText('おしい！ '+t.idx+'/'+len,500,265,'#ffb347',34)}
+  if(a.state==='attack'||b.state==='attack'||t.idx>0)t.dirty=true;
+  if(G.demo)return;
+  if(t.dirty&&FREE.includes(a.state)&&FREE.includes(b.state)&&a.y===0&&b.y===0){if(++t.quiet>40)trialReset()}else t.quiet=0;
 }
 
 // ===== 演出 =====
@@ -347,7 +408,8 @@ function popText(t,x,y,col,size){G.texts.push({t,x,y,col,size,l:55})}
 // ===== 試合進行 =====
 function startMatch(mode){
   G.mode=mode;G.wins=[0,0];G.round=1;G.ai=mkAI(mode==='vs'?G.cpuLevel:1);
-  document.getElementById('trainOpts').style.display=mode==='train'?'':'none';
+  document.getElementById('trainOpts').style.display=mode==='train'&&!G.trial?'':'none';
+  document.getElementById('trialOpts').style.display=mode==='train'&&G.trial?'':'none';
   startRound();hide('menu');
 }
 function startRound(){
@@ -375,6 +437,7 @@ function update(){
   if(G.hitstop>0){G.hitstop--;if(G.phase==='fight')readPlayer(a);tickCharges();return}   // ヒットストップ中もためは進む
   if(G.slow>0){G.slow--;if(G.slow%3)return}
   sim++;
+  if(G.demo)for(const[s0,k]of G.demo.ev)if(s0===G.demo.t&&(k==='L'||k==='H'))pressK(a.ctrl,k);
   readPlayer(a);
   if(G.phase==='fight'){if(G.mode==='vs')aiStep(G.ai,b,a);else dummyStep(b,a)}
   else for(const k in b.ctrl.h)b.ctrl.h[k]=false;
@@ -396,18 +459,23 @@ function update(){
   if(G.phase==='ko'&&++G.phaseT>=120)roundOver();
   if(G.mode==='train'){
     if(FREE.includes(a.state)&&FREE.includes(b.state)){if(++G.refillT>50){a.hp=b.hp=MAXHP}}else G.refillT=0}
+  if(G.trial&&G.mode==='train')trialUpdate();
+  if(G.demo&&++G.demo.t>G.demo.end)stopDemo('あなたの番！');
 }
 
 // ===== 入力読み取り =====
 function readPlayer(f){
   const h=f.ctrl.h;
+  if(G.demo){const t=G.demo.t;for(const k in h)h[k]=false;
+    for(const[s0,k,d]of G.demo.ev)if(t>=s0&&t<s0+d){if(k==='L')h.Lb=true;else if(k==='H')h.Hb=true;else h[k]=true}
+    return}
   h.left=!!(key.ArrowLeft||key.KeyA||padDir.left);h.right=!!(key.ArrowRight||key.KeyD||padDir.right);
   h.up=!!(key.ArrowUp||key.KeyW||padDir.up);h.down=!!(key.ArrowDown||key.KeyS||padDir.down);
   h.guard=!!(key.KeyL||key.Space||touch.G);
   h.Lb=!!(key.KeyJ||key.KeyZ||touch.L);h.Hb=!!(key.KeyK||key.KeyX||touch.H);
 }
 const KMAP={KeyJ:'L',KeyZ:'L',KeyK:'H',KeyX:'H'};
-addEventListener('keydown',e=>{if(e.repeat)return;key[e.code]=true;if(KMAP[e.code])pressK(G.p[0].ctrl,KMAP[e.code]);
+addEventListener('keydown',e=>{if(e.repeat)return;key[e.code]=true;if(KMAP[e.code]){if(G.demo&&!G.paused){stopDemo('スキップ');return}pressK(G.p[0].ctrl,KMAP[e.code])}
   if(e.code==='Escape'&&G.mode!=='menu')togglePause();if(e.code.startsWith('Arrow')||e.code==='Space')e.preventDefault()});
 addEventListener('keyup',e=>{key[e.code]=false});
 addEventListener('blur',()=>{for(const k in key)key[k]=false});
@@ -430,7 +498,7 @@ for(const b of document.querySelectorAll('#btns b')){
   const k=b.dataset.k,ids=new Set();
   const up=e=>{if(ids.delete(e.pointerId)){touch[k]=ids.size;b.classList.toggle('on',ids.size>0)}};
   b.addEventListener('pointerdown',e=>{e.preventDefault();ids.add(e.pointerId);b.setPointerCapture(e.pointerId);touch[k]=ids.size;b.classList.add('on');
-    if(k==='L'||k==='H')pressK(G.p[0].ctrl,k);
+    if(k==='L'||k==='H'){if(G.demo){stopDemo('スキップ');return}pressK(G.p[0].ctrl,k)}
     if(k==='S'&&G.mode!=='menu')popText('スキルは次の段階で実装',500,180,'#fff',22)});
   for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,up);
 }
@@ -439,13 +507,24 @@ addEventListener('contextmenu',e=>e.preventDefault());
 // ===== メニュー =====
 const show=id=>document.getElementById(id).classList.add('show'),hide=id=>document.getElementById(id).classList.remove('show');
 for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{G.cpuLevel=+b.dataset.cpu;startMatch('vs')};
-document.getElementById('goTrain').onclick=()=>startMatch('train');
+document.getElementById('goTrain').onclick=()=>{G.trial=null;G.demo=null;if(G.dummy==='trial')G.dummy='whiff';startMatch('train')};
+function showTrials(){
+  document.getElementById('tlist').innerHTML=TRIALS.map((r,i)=>`<button class="ti" data-t="${i}"><span class="lv">${'★'.repeat(r.lv)}</span>`+
+    (r.okCount?`<span class="ok">成功 ${r.okCount}回</span>`:'')+`<b>${r.name}</b><span class="st">${trialSteps(r)}</span><small>${r.tip}</small></button>`).join('');
+  for(const b of document.querySelectorAll('[data-t]'))b.onclick=()=>startTrial(+b.dataset.t);
+  hide('menu');show('tmenu');
+}
+document.getElementById('goTrials').onclick=showTrials;
+document.getElementById('tBack').onclick=()=>{hide('tmenu');show('menu')};
+document.getElementById('demoBtn').onclick=()=>{togglePause();startDemo()};
+document.getElementById('listBtn').onclick=()=>{G.paused=false;hide('pmenu');G.mode='menu';if(G.trial)G.trial.r.okCount=(G.trial.r.okCount||0)+G.trial.success;G.trial=null;G.demo=null;showTrials()};
+document.getElementById('boxBtn2').onclick=()=>{G.boxes=!G.boxes;syncOpts()};
 function togglePause(){if(G.mode==='menu')return;G.paused=!G.paused;G.paused?show('pmenu'):hide('pmenu');syncOpts()}
 function syncOpts(){for(const b of document.querySelectorAll('[data-d]'))b.classList.toggle('sel',b.dataset.d===G.dummy);
-  document.getElementById('boxBtn').classList.toggle('sel',G.boxes)}
+  document.getElementById('boxBtn').classList.toggle('sel',G.boxes);document.getElementById('boxBtn2').classList.toggle('sel',G.boxes)}
 document.getElementById('pause').onclick=togglePause;
 document.getElementById('resume').onclick=togglePause;
-document.getElementById('toMenu').onclick=()=>{G.paused=false;G.mode='menu';hide('pmenu');show('menu')};
+document.getElementById('toMenu').onclick=()=>{G.paused=false;G.mode='menu';if(G.trial)G.trial.r.okCount=(G.trial.r.okCount||0)+G.trial.success;G.trial=null;G.demo=null;hide('pmenu');show('menu')};
 for(const b of document.querySelectorAll('[data-d]'))b.onclick=()=>{G.dummy=b.dataset.d;G.ai=mkAI(1);syncOpts()};
 document.getElementById('boxBtn').onclick=()=>{G.boxes=!G.boxes;syncOpts()};
 document.getElementById('resetPos').onclick=()=>{startRound();togglePause()};
@@ -604,6 +683,19 @@ function drawFighter(f){
     if(f.state==='attack'&&phaseOf(f)==='active'){const r=hitbox(f);ctx.strokeStyle='#ff3b3b';ctx.strokeRect(r.x0,GROUND-r.y1,r.x1-r.x0,r.y1-r.y0)}
   }
 }
+function drawTrialHUD(){
+  const t=G.trial,st=t.r.steps,len=st.length;
+  ctx.textAlign='center';ctx.fillStyle='#fff';ctx.font='800 17px system-ui';
+  ctx.fillText((G.demo?'お手本：':'')+t.r.name+'　成功 '+t.success+'回'+(t.best?'　最高 '+t.best+'ダメージ':''),W/2,92);
+  ctx.font='800 17px system-ui';const ws=st.map(k=>ctx.measureText(STEP_NAME[k]).width+22),gap=26,tot=ws.reduce((x,y)=>x+y,0)+gap*(len-1);
+  let x=W/2-tot/2;
+  st.forEach((k,i)=>{const w=ws[i],done=i<t.idx,cur=i===t.idx&&!t.fail;
+    ctx.fillStyle=done?'#2e9e5b':'#000a';ctx.beginPath();ctx.roundRect?ctx.roundRect(x,104,w,30,8):ctx.rect(x,104,w,30);ctx.fill();
+    if(cur){ctx.strokeStyle='#ffd23f';ctx.lineWidth=3;ctx.stroke()}
+    ctx.fillStyle=done?'#fff':cur?'#ffd23f':'#ffffffaa';ctx.fillText(STEP_NAME[k],x+w/2,125);
+    if(i<len-1){ctx.fillStyle='#ffffff88';ctx.fillText('→',x+w+gap/2,125)}x+=w+gap});
+  ctx.font='600 14px system-ui';ctx.fillStyle='#ffffffcc';ctx.fillText(G.demo?'弱 か 強 でスキップ':t.r.tip,W/2,154);
+}
 function drawHUD(){
   const[a,b]=G.p,bw=380;
   for(const[f,i]of[[a,0],[b,1]]){
@@ -623,6 +715,7 @@ function drawHUD(){
   }
   ctx.textAlign='center';
   if(G.mode==='vs'){rect(W/2-34,16,68,40,'#000a');ctx.fillStyle='#fff';ctx.font='900 28px system-ui';ctx.fillText(Math.ceil(G.timer/60),W/2,46)}
+  else if(G.trial)drawTrialHUD();
   else{ctx.fillStyle='#ffffffaa';ctx.font='700 15px system-ui';ctx.fillText('トレーニング：'+{stand:'棒立ち',guard:'全ガード',whiff:'強を空振り',cpu:'CPU'}[G.dummy],W/2,88)}
   if(G.advText&&G.mode==='train'){ctx.fillStyle=G.advText.col;ctx.font='900 22px system-ui';ctx.fillText('硬直差 '+G.advText.t,W/2,150)}
   const big=(t,col,sz)=>{ctx.font=`900 ${sz}px system-ui`;ctx.lineWidth=8;ctx.strokeStyle='#000';ctx.strokeText(t,W/2,230);ctx.fillStyle=col;ctx.fillText(t,W/2,230)};
@@ -658,7 +751,7 @@ function loop(now){
   draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__G=G;window.__MOVES=MOVES;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);
+window.__G=G;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);
 }
 </script>
 </body>
