@@ -89,7 +89,8 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
     弱→弱→強 は誰でも繋がる基本コンボ。<br>
     <b>長押し</b>：技が当たった後もボタンを押しっぱなし → 弱長押し（ダウン・起き攻め）／強長押し（打ち上げ・追撃）。<br>
     相手の<b>強の空振り・攻撃中</b>に強を当てると「くずれ」→ 強長押しで打ち上げ → 弱 → 強 → 弱長押しで締め。<br>
-    ▼＋弱／▼＋強 は下段（しゃがみガードで防ぐ）。ジャンプ攻撃は立ちガード。<br>
+    <b>ガード</b>：◀（相手と反対）を押す か ガードボタン。<b>↙ でしゃがみガード</b>。<br>
+    ▼＋弱／▼＋強 は下段（足元が光る。しゃがみガードで防ぐ）。ジャンプ攻撃は立ちガード。<br>
     <b>投げ</b>：相手の近くで投げボタン。ガードしている相手をつかめる（しゃがみガードを崩す）。つかまれた直後にボタンを押すと投げ抜け。<br>
     <b>ゲージ</b>：攻撃を当てる・ガードすると溜まり、<b>差し返しで大きく溜まる</b>。区切り1つでスキル1回。<br>
     <b>ダウンしたら</b>：▼で遅らせ起き、◀で後ろ受け身、▶で前転（相手の裏へ）。何も押さなければその場で起きる。<br>
@@ -152,7 +153,7 @@ const STATS={
 };
 const st=f=>STATS[f.char||'fighter'],ph=f=>STATS[f.stc||f.char||'fighter'];   // ph=動きの性能（練習のダミーはファイター固定）
 const GMAX=100;
-const THROW={s:5,a:2,r:22,range:92,tech:10,anim:26,dmg:110,lvx:3.5},GRAB={len:12,dist:130,range:72,r:30,dmg:170},IAI={len:42,rec:16,dmg:110,slash:18};   // 投げ／つかみかかり／居合
+const THROW={s:5,a:2,r:22,range:92,tech:10,anim:26,dmg:110,lvx:3.5,techKb:17},GRAB={len:12,dist:130,range:72,r:30,dmg:170},IAI={len:42,rec:16,dmg:110,slash:18};   // 投げ／つかみかかり／居合
 const WAKE={delay:24,roll:22,back:120,fwd:150,end:8};   // 起き上がりの選択：遅らせ起き／後ろ受け身／前転（相手をくぐる）
 const SHIELD={time:300,stagger:32},RAGE={time:480,dmg:1.3,armor:0.5,cd:30},CHIP=0.1;   // シールドチャージ／狂戦士化／削り
 const BREAK={s:12,time:240,dmg:1.2,guard:14};    // ブレイクチャージ：s=溜め時間 time=効果時間
@@ -385,6 +386,8 @@ function startMove(f,id,cancel){
 }
 
 // ===== 1フレーム更新 =====
+// 後ろ（相手と反対）を押しているとガード。↙ でしゃがみガード。トレーニングのダミーは設定どおり動かすので対象外
+function backGuard(f){const o=G.p[1-f.idx],h=f.ctrl.h;if(G.mode==='train'&&f.idx===1&&G.dummy!=='cpu')return false;return o.x>f.x?h.left:h.right}
 function neutral(f){
   const c=f.ctrl,h=c.h,fwd=f.face>0?h.right:h.left,back=f.face>0?h.left:h.right;
   if(trySkill(f))return;
@@ -393,6 +396,7 @@ function neutral(f){
   const m=takePress(c);
   if(m){startMove(f,h.down?'d'+m:h.up?'u'+m:m);return}
   if(h.guard){f.state='guard';f.crouching=h.down;return}        // ガード優先：移動より先に判定
+  {const o=G.p[1-f.idx];if(backGuard(f)&&(o.state==='attack'||o.state==='dash'||o.state==='grab')){f.state='guard';f.crouching=h.down;return}}   // 相手が攻撃中なら後ろ入力でガードの構え
   if(h.up){f.state='prejump';f.t=0;f.crouching=false;f.jdir=h.right?1:h.left?-1:0;return}
   if(h.down){f.state='crouch';f.crouching=true;return}
   f.crouching=false;
@@ -436,7 +440,7 @@ function stepFighter(f){
       if(f.t>=THROW.anim)finishThrow(f,o);break}
     case 'grabbed':{f.t++;const o=G.p[1-f.idx];
       if(o.gk==='throw'&&f.t<=THROW.tech&&(takePress(c)||sim-c.press.T<=BUFFER)){c.press.T=-99;   // 投げ抜け：つかまれた直後に弱か強
-        toNeutral(f);toNeutral(o);f.y=0;f.kb=-f.face*8;o.kb=-o.face*8;G.hitstop=Math.max(G.hitstop,6);
+        toNeutral(f);toNeutral(o);f.y=0;f.kb=-f.face*THROW.techKb;o.kb=-o.face*THROW.techKb;G.hitstop=Math.max(G.hitstop,6);
         popText('投げ抜け',(f.x+o.x)/2,GROUND-170,'#8fd3ff',28);sfx('tech');if(G.tut&&f===G.p[0])tutEvent('tech',{});burst((f.x+o.x)/2,GROUND-80,'#8fd3ff',10)}
       break}
     case 'iai':if(++f.t>=IAI.len+IAI.rec)toNeutral(f);break;
@@ -510,7 +514,7 @@ function resolve(att,def,m,pre){
   att.hitDone=true;
   if(def.state==='iai'&&def.t>=2&&def.t<IAI.len){iaiCounter(def,att,(att.x+def.x)/2,GROUND-(att.y+(m.y0+m.y1)/2));return}
   const dh=def.ctrl.h,crouchG=dh.down;
-  const canGuard=(dh.guard||def.shield>0)&&pre.y===0&&['idle','walk','crouch','guard','blockstun'].includes(pre.state);
+  const canGuard=(dh.guard||backGuard(def)||def.shield>0)&&pre.y===0&&['idle','walk','crouch','guard','blockstun'].includes(pre.state);
   const blocked=canGuard&&(m.lvl==='mid'||def.shield>0||(m.lvl==='low'&&crouchG)||(m.lvl==='high'&&!crouchG));   // シールド中は上下どちらも防げる
   const hx=(att.x+def.x)/2+att.face*10,hy=GROUND-(att.y+(m.y0+m.y1)/2);
   if(blocked){
@@ -688,8 +692,8 @@ const TUT=[
  {t:'弱ボタンで攻撃を当てよう',n:3,ev:'hit',ok:d=>d.m.id==='L'},
  {t:'強ボタンで攻撃を当てよう。遅いけど遠くまで届いて強い',n:2,ev:'hit',ok:d=>d.m.id==='H'},
  {t:'弱 → 弱 → 強 と続けて押してコンボ（3ヒット）',n:1,ev:'hit',ok:d=>d.m.heavy&&G.p[1].comboHits>=3},
- {t:'相手の攻撃をガードしよう。ガードボタンを押しっぱなし',n:3,ev:'block',dummy:'atkH'},
- {t:'足元への攻撃（下段）は ▼＋ガード でしゃがんで防ぐ',n:2,ev:'block',ok:d=>d.m.lvl==='low',dummy:'atkLow'},
+ {t:'相手の攻撃をガードしよう。◀（相手と反対）か ガードボタン を押しっぱなし',n:3,ev:'block',dummy:'atkH'},
+ {t:'足元が光ったら下段。↙（左下）か ▼＋ガード でしゃがんで防ぐ',n:2,ev:'block',ok:d=>d.m.lvl==='low',dummy:'atkLow'},
  {t:'強を押しっぱなしにしよう。当たったあと「強長押し」で打ち上げる',n:1,ev:'hit',ok:d=>d.m.id==='HL'},
  {t:'差し返し：相手が強を空振りしたら、伸びた手足に強を当てよう（くずれる）',n:1,ev:'hit',ok:d=>d.m.heavy&&!!d.ct,dummy:'whiff'},
  {t:'しゃがみガードを固めた相手には 投げボタン',n:1,ev:'throw',dummy:'cguard'},
@@ -1343,6 +1347,9 @@ function drawFighter(f){
     if(f.shield>0){ctx.strokeStyle='#c9e6ff88';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x+f.face*20,cy,70,-1.1+(f.face<0?Math.PI:0),1.1+(f.face<0?Math.PI:0));ctx.stroke()}}
   if(f.state==='dash'){const x0=f.x;ctx.save();   // 影走りの残像
     for(const k of[3,2,1]){ctx.globalAlpha=0.5-k*0.13;f.x=x0-f.face*f.ddir*k*22;drawHuman(f)}f.x=x0;ctx.restore()}
+  if(f.state==='attack'&&f.move.lvl==='low'&&f.mt<=f.move.s+1){const u=f.mt/f.move.s,x=f.x+f.face*(30+u*30);   // 下段の予兆：足元が光る
+    const g=ctx.createRadialGradient(x,GROUND,2,x,GROUND,46);g.addColorStop(0,'#ffb000ee');g.addColorStop(1,'#ff6a0000');ctx.fillStyle=g;ctx.beginPath();ctx.ellipse(x,GROUND,46,14,0,0,7);ctx.fill();
+    ctx.strokeStyle=`rgba(255,120,0,${0.5+0.5*Math.sin(frame*0.8)})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,GROUND,30+u*12,8+u*3,0,0,7);ctx.stroke()}
   const {headY}=drawHuman(f);
   drawSwoosh(f);
   if(f.state==='iaiSlash'&&f.t<9){const cx=f.x+f.face*40,cy=GROUND-f.y-70;ctx.strokeStyle=`rgba(230,220,255,${1-f.t/9})`;ctx.lineWidth=8;ctx.lineCap='round';   // 居合の斬撃
