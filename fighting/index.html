@@ -84,7 +84,7 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
     相手の<b>強の空振り・攻撃中</b>に強を当てると「くずれ」→ 強長押しで打ち上げ → 弱 → 強 → 弱長押しで締め。<br>
     ▼＋弱／▼＋強 は下段（しゃがみガードで防ぐ）。ジャンプ攻撃は立ちガード。<br>
     <b>ゲージ</b>：攻撃を当てる・ガードすると溜まり、<b>差し返しで大きく溜まる</b>。区切り1つでスキル1回。<br>
-    ▼＋強が当たると<b>足払い</b>で相手が浮き、追撃できる。<br>
+    ▼＋強が当たると<b>足払い</b>で相手が浮き、追撃できる。▼を押したまま長押しで <b>スライディング</b>（下弱長押し）／<b>大足払い</b>（下強長押し）。<br>
     PC：←→↑↓ / WASD、J＝弱、K＝強、I・C＝スキル、L・Space＝ガード
   </div>
 </div></div>
@@ -153,6 +153,8 @@ const MOVES={
   uH:{id:'uH',s:8, a:5, r:22,dmg:80, reach:62, back:0,  y0:76,y1:172,hs:26,bs:14,push:6,stop:10,lvl:'mid', heavy:true, aa:true,eff:'aa'},          // 上＋強：斜め前・空中ヒットで打ち上げ（追撃可）
   // 長押し技：通常状態では出しにくい。ヒット後の硬直や自分の硬直中にためて出す
   LL:{id:'LL',s:9, a:4, r:15,dmg:70, reach:66, y0:55,y1:120, hs:0, bs:19,push:8, stop:10,lvl:'mid', heavy:false,long:true,eff:'down'},   // 弱長押し：ダウン＋有利（締め）
+  dLL:{id:'dLL',s:10,a:6,r:18,dmg:60,reach:92,y0:0,y1:26,hs:0,bs:16,push:10,stop:9,lvl:'low',heavy:false,long:true,eff:'down',slide:7},   // 下弱長押し：スライディング（下段・前に滑る・ダウン）
+  dHL:{id:'dHL',s:14,a:5,r:24,dmg:110,reach:100,y0:0,y1:44,hs:0,bs:16,push:10,stop:12,lvl:'low',heavy:true,long:true,eff:'launch'},     // 下強長押し：大足払い（下段の打ち上げ）
   HL:{id:'HL',s:13,a:5, r:22,dmg:120,reach:92, y0:50,y1:100,hs:0, bs:16,push:10,stop:12,lvl:'mid', heavy:true, long:true,eff:'launch'}, // 強長押し：打ち上げ（延長）
 };
 const HOLD=EASE.hold;   // 長押し成立フレーム
@@ -183,9 +185,10 @@ function tryCharge(f){
   const c=f.ctrl;
   for(const k of['H','L']){const ch=c.ch[k];if(!charged(f,k))continue;
     // 自由な状態：硬直中などに押し始めた『ため』だけが出せる（立ち状態で押すと通常技になる）
-    if(FREE.includes(f.state)&&f.y===0&&ch.src==='free'){ch.src='used';startMove(f,k+'L');return true}
+    const id=c.h.down?'d'+k+'L':k+'L';   // ▼を押していれば下段の長押し技
+    if(FREE.includes(f.state)&&f.y===0&&ch.src==='free'){ch.src='used';startMove(f,id);return true}
     // 地上技がヒットした後：押しっぱなしならキャンセルして出る
-    if(f.state==='attack'&&!f.move.air&&!f.move.long&&f.contact==='hit'&&f.mt>=f.move.s+f.move.a){ch.src='used';startMove(f,k+'L',true);return true}
+    if(f.state==='attack'&&!f.move.air&&!f.move.long&&f.contact==='hit'&&f.mt>=f.move.s+f.move.a){ch.src='used';startMove(f,id,true);return true}
   }
   return false}
 
@@ -240,6 +243,7 @@ function stepFighter(f){
     case 'jump':if(!f.airUsed){const m=takePress(c);if(m){startMove(f,'j'+m);f.airUsed=true}}break;
     case 'attack':{
       f.mt++;const m=f.move;
+      if(m.slide&&f.mt>=3&&f.mt<=m.s+m.a&&!f.contact)f.x+=f.face*m.slide;   // スライディングは前に滑る
       if(f.contact&&!m.air&&f.mt>=m.s+m.a&&trySkill(f))break;   // スキルは技が当たった・ガードされた後にキャンセルで出せる
       if(tryCharge(f))break;
       if(m.cancel&&f.contact&&f.mt>m.s){const p=peekPress(c);
@@ -391,7 +395,7 @@ function detectHits(){
 }
 
 // ===== AI =====
-const LEVELS=[{delay:20,guard:.3,punish:.2,confirm:.35,aggr:.35,aa:.2},{delay:14,guard:.55,punish:.5,confirm:.7,aggr:.45,aa:.45},{delay:9,guard:.85,punish:.85,confirm:.95,aggr:.55,aa:.8}];
+const LEVELS=[{delay:20,guard:.3,punish:.2,confirm:.35,aggr:.35,aa:.2,lowRead:.35},{delay:14,guard:.55,punish:.5,confirm:.7,aggr:.45,aa:.45,lowRead:.5},{delay:9,guard:.85,punish:.85,confirm:.95,aggr:.55,aa:.8,lowRead:.7}];   // lowRead：下段を見てしゃがめる確率
 function mkAI(level){return{...LEVELS[level],holdL:0,holdH:0,plan:null,planT:0,seen:-1,guardOn:false,guardT:0,punSeen:-1,confirmed:-1,lowG:false,whiffT:60}}
 function snap(f){return{state:f.state,phase:phaseOf(f),lvl:f.move?f.move.lvl:null,serial:f.serial,x:f.x,y:f.y}}
 function aiStep(ai,me,op){
@@ -421,7 +425,7 @@ function aiStep(ai,me,op){
   }
   // 相手の攻撃が見えたらガード（反応遅れあり）
   if(p.state==='attack'&&p.phase!=='recovery'&&dist<260&&p.serial!==ai.seen){ai.seen=p.serial;
-    if(Math.random()<ai.guard+(me.shield>0?0.35:0)){ai.guardOn=true;ai.guardT=18;ai.lowG=p.lvl==='low'}}
+    if(Math.random()<ai.guard+(me.shield>0?0.35:0)){ai.guardOn=true;ai.guardT=18;ai.lowG=p.lvl==='low'?Math.random()<ai.lowRead:Math.random()<0.15}}   // 下段は見えにくい（立ちガードしがち）
   if(p.y>20&&dist<200&&p.serial!==ai.seen&&op.state==='jump'){ai.seen=op.serial;if(Math.random()<ai.guard){ai.guardOn=true;ai.guardT=24;ai.lowG=false}}
   if(me.state==='blockstun'){h.guard=true;h.down=ai.lowG;ai.guardT=Math.max(ai.guardT,8);return}
   if(ai.guardOn){if(--ai.guardT<=0)ai.guardOn=false;h.guard=true;h.down=ai.lowG;return}
@@ -443,7 +447,7 @@ function aiStep(ai,me,op){
   const pl=ai.plan;
   if(pl.k==='walk')h[pl.d]=true;
   else if(pl.k==='jump'){h.up=true;h[pl.d]=true;ai.plan={k:'wait'}}
-  else if(pl.k==='atk'){h.down=!!pl.low;pressK(c,pl.b);ai.plan={k:'wait'};ai.planT=10}
+  else if(pl.k==='atk'){h.down=!!pl.low;pressK(c,pl.b);if(pl.low&&pl.b==='H'&&Math.random()<ai.confirm*0.5)ai.holdH=30;ai.plan={k:'wait'};ai.planT=10}
   else if(pl.k==='skill'){pressK(c,'S');ai.plan={k:'wait'};ai.planT=6}
 }
 function dummyStep(me,op){
@@ -489,6 +493,8 @@ const TRIALS=[
  {cat:'下段',name:'足払い',lv:1,dist:80,steps:['dL','dH'],tip:'▼を押したまま弱→強。下強が当たると「足払い」で相手が浮く。',demo:[[0,'down',10],[0,'L',1],[6,'H',1]]},
  {name:'足払いから追撃',lv:2,dist:80,steps:['dL','dH','L','H'],tip:'足払いで浮いたら▼を離して、落ちてくるところに弱→強。',demo:[[0,'down',8],[0,'L',1],[4,'H',1],[34,'L',1],[44,'H',1]]},
  {name:'足払い→弱長押し',lv:2,dist:80,steps:['dL','dH','L','LL'],tip:'足払いのあと弱を押しっぱなし。弱が当たったら弱長押しでダウンを奪う。',demo:[[0,'down',8],[0,'L',1],[4,'H',1],[36,'L',36]]},
+ {name:'スライディング',lv:1,dist:80,steps:['dL','dLL'],tip:'▼を押したまま弱を押しっぱなし。下弱が当たると、そのままスライディングでダウン。',demo:[[0,'down',40],[0,'L',36]]},
+ {name:'大足払いコンボ',lv:3,dist:80,steps:['dL','dH','dHL','L','H'],tip:'▼を押したまま弱→強、強は押しっぱなし。足払いから大足払いで打ち上げ、落ちてきたら弱→強。',demo:[[0,'down',32],[0,'L',1],[4,'H',30],[64,'right',6],[70,'L',1],[82,'H',1]]},
  {name:'下段で差し返し',lv:3,dist:160,punish:true,steps:['dH*','H','L','H'],tip:'ダミーの強の空振りに▼＋強。足元への差し返しでも「くずれ」る。強で浮かせて弱→強。',demo:[[32,'down',3],[32,'H',1],[84,'H',1],[120,'right',15],[135,'L',1],[149,'H',1]]},
  {cat:'壁際（壁を背負った相手に）',name:'壁やられ',lv:2,dist:90,wall:true,steps:['H','HL','L','H'],tip:'壁際で強長押しを当てると「壁やられ」。張り付いた相手に弱→強で浮かせる。',demo:[[0,'H',40],[39,'L',1],[49,'H',1]]},
  {name:'壁際フルコンボ',lv:3,dist:90,wall:true,steps:['H','HL','L','H','L','LL'],tip:'壁やられ→弱→強で浮かせたら、落ちてくるところに弱を押しっぱなしで弱長押し。',demo:[[0,'H',40],[54,'L',1],[69,'H',1],[119,'L',36]]},
@@ -503,7 +509,7 @@ const TRIALS=[
  {name:'弾いて差し返し',char:'knight',lv:3,dist:120,punish:true,steps:['S','H*','HL','L','H'],tip:'スキルを押して待つだけで、ダミーの強を自動で弾く。よろけたら強を押しっぱなし→弱→強。',demo:[[0,'S',1],[40,'H',34],[96,'right',8],[104,'L',1],[116,'H',1]]},
  {name:'アーマーで殴り勝つ',char:'berserker',lv:2,dist:80,punish:true,dkey:'L',steps:['S','H','HL','L','H'],tip:'スキルで狂戦士化。ダミーの弱を受けてものけぞらないので、落ち着いて強を押しっぱなし→弱→強。',demo:[[0,'S',1],[18,'H',34],[74,'right',8],[82,'L',1],[94,'H',1]]},
 ];
-const STEP_NAME={S:'スキル','dH*':'下強で差し返し',L:'弱',H:'強',dL:'下弱',dH:'下強',LL:'弱長押し',HL:'強長押し','H*':'差し返し強',jL:'ジャンプ弱',jH:'ジャンプ強',uL:'上弱',uH:'上強','uL^':'対空 上弱','uH^':'対空 上強'};
+const STEP_NAME={dLL:'下弱長押し',dHL:'下強長押し',S:'スキル','dH*':'下強で差し返し',L:'弱',H:'強',dL:'下弱',dH:'下強',LL:'弱長押し',HL:'強長押し','H*':'差し返し強',jL:'ジャンプ弱',jH:'ジャンプ強',uL:'上弱',uH:'上強','uL^':'対空 上弱','uH^':'対空 上強'};
 const stepName=(k,c)=>k==='S'?STATS[c||G.p[0].char||'fighter'].skill:STEP_NAME[k];
 const trialSteps=r=>r.steps.map(k=>stepName(k,r.char||G.chars[0])).join(' → ');
 function trialReset(){
@@ -715,6 +721,10 @@ const PZ={
   jH :[10,54, -2,84, -6,95, 14,86, -10,80, 80,-6, -14,30],
   LL1:[-6,60, -8,94, -10,106, 8,90, -18,84, 16,0, -24,0],
   LL :[16,60, 36,91, 40,102, 92,82, 4,84, 48,0, -14,0],
+  dLL1:[-4,30, 0,58, 2,69, 16,64, 6,56, 24,8, -22,0],
+  dLL :[-12,18, -30,38, -36,48, -32,12, -8,32, 82,6, 22,6],
+  dHL1:[8,28, 12,54, 14,64, 26,8, 6,12, 22,0, -20,0],
+  dHL :[34,30, 18,52, 12,62, 28,8, 4,10, 104,36, -12,0],
   HL1:[6,36, 16,64, 20,75, 30,40, 12,60, 24,0, -20,0],
   HL :[20,72, 30,106, 30,118, 74,112, 10,96, 34,4, -8,8],
   uL1:[0,60, 4,94, 4,106, 18,96, 10,88, 18,0, -20,0],
