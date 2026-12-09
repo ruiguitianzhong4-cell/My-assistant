@@ -74,7 +74,8 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
 <div id="menu" class="ov show"><div class="card">
   <h1>差し返し<span>ファイター</span></h1>
   <p class="sub">プロトタイプ：差し返し・長押し・足払い・キャラ別スキル</p>
-  <div class="lbl">キャラ（通常技は共通。スキル・パッシブ・動きが違う）</div>
+  <div class="row"><button class="m pri" id="goTut">はじめての人はこちら：チュートリアル</button></div>
+  <div class="lbl">キャラ（技のリーチ・速さ・威力、スキル、パッシブが違う）</div>
   <div class="row"><span class="cl">あなた</span><button class="m" data-ch="0:fighter">ファイター</button><button class="m" data-ch="0:ninja">ニンジャ</button><button class="m" data-ch="0:knight">ナイト</button><button class="m" data-ch="0:berserker">バーサーカー</button><button class="m" data-ch="0:samurai">サムライ</button><button class="m" data-ch="0:grappler">グラップラー</button></div>
   <div class="row"><span class="cl">あいて</span><button class="m" data-ch="1:fighter">ファイター</button><button class="m" data-ch="1:ninja">ニンジャ</button><button class="m" data-ch="1:knight">ナイト</button><button class="m" data-ch="1:berserker">バーサーカー</button><button class="m" data-ch="1:samurai">サムライ</button><button class="m" data-ch="1:grappler">グラップラー</button></div>
   <div class="help" id="chInfo" style="text-align:left;margin-top:4px"></div>
@@ -104,6 +105,7 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
 
 <div id="pmenu" class="ov"><div class="card">
   <h1>ポーズ</h1>
+  <div id="tutOpts"><div class="row"><button class="m" id="tutSkip">このステップをとばす</button></div></div>
   <div id="trialOpts">
     <div class="row"><button class="m" id="demoBtn">お手本を見る</button><button class="m" id="listBtn">コンボ一覧</button><button class="m" id="boxBtn2">判定表示</button></div>
   </div>
@@ -250,6 +252,7 @@ function trySkill(f){
   else if(f.char==='grappler'){f.state='grab'}
   else{f.state='skill';burst(f.x,GROUND-60,'#ffb347',14)}
   if(G.trial&&G.mode==='train'&&f===G.p[0])trialSkill();
+  if(G.tut&&f===G.p[0])tutEvent('skill',{});
   return true}
 // 起き上がりの選択：▼＝遅らせ起き、◀（後ろ）＝後ろ受け身、▶（前）＝前転。何も押さなければその場で起きる
 function wakeChoice(f){const o=G.p[1-f.idx],face=o.x>=f.x?1:-1;
@@ -274,6 +277,7 @@ function finishThrow(f,o){
   popText(f.gk==='grab'?'つかみかかり!':'投げ!',o.x,GROUND-170,'#ffd23f',30);
   G.adv={att:f,def:o,a:null,d:null};
   if(G.trial&&G.mode==='train'&&f===G.p[0])trialEvent(f.gk==='grab'?'GRAB':'T');
+  if(G.tut&&f===G.p[0])tutEvent('throw',{});
   koCheck(f,o)}
 function charged(f,k){const ch=f.ctrl.ch[k];return ch.t>=HOLD&&ch.src!=='used'}
 function tryCharge(f){
@@ -362,7 +366,7 @@ function stepFighter(f){
     case 'grabbed':{f.t++;const o=G.p[1-f.idx];
       if(o.gk==='throw'&&f.t<=THROW.tech&&(takePress(c)||sim-c.press.T<=BUFFER)){c.press.T=-99;   // 投げ抜け：つかまれた直後に弱か強
         toNeutral(f);toNeutral(o);f.y=0;f.kb=-f.face*8;o.kb=-o.face*8;G.hitstop=Math.max(G.hitstop,6);
-        popText('投げ抜け',(f.x+o.x)/2,GROUND-170,'#8fd3ff',28);sfx('tech');burst((f.x+o.x)/2,GROUND-80,'#8fd3ff',10)}
+        popText('投げ抜け',(f.x+o.x)/2,GROUND-170,'#8fd3ff',28);sfx('tech');if(G.tut&&f===G.p[0])tutEvent('tech',{});burst((f.x+o.x)/2,GROUND-80,'#8fd3ff',10)}
       break}
     case 'iai':if(++f.t>=IAI.len+IAI.rec)toNeutral(f);break;
     case 'iaiSlash':if(++f.t>=IAI.slash)toNeutral(f);break;
@@ -376,7 +380,7 @@ function stepFighter(f){
       const w=wakeChoice(f),o=G.p[1-f.idx];f.face=o.x>=f.x?1:-1;
       if(w==='delay'&&!f.delayed){f.delayed=true;f.stun=WAKE.delay;f.invuln=Math.max(f.invuln,WAKE.delay+16);popText('遅らせ起き',f.x,GROUND-60,'#ffffffcc',20);break}
       f.delayed=false;
-      if(w==='back'||w==='fwd'){f.state='roll';f.t=0;f.rdir=w==='fwd'?1:-1;sfx('roll');f.invuln=WAKE.roll;popText(w==='fwd'?'前転':'後ろ受け身',f.x,GROUND-60,'#ffffffcc',20);break}
+      if(w==='back'||w==='fwd'){f.state='roll';f.t=0;f.rdir=w==='fwd'?1:-1;sfx('roll');if(G.tut&&f===G.p[0])tutEvent('roll',{});f.invuln=WAKE.roll;popText(w==='fwd'?'前転':'後ろ受け身',f.x,GROUND-60,'#ffffffcc',20);break}
       f.state='getup';f.stun=14}break;
     case 'roll':{f.t++;f.x+=f.face*f.rdir*(f.rdir>0?WAKE.fwd:WAKE.back)/WAKE.roll;   // 転がり中は無敵、終わりに少しスキ
       if(f.t>=WAKE.roll){f.state='landing';f.stun=WAKE.end}break}
@@ -446,6 +450,7 @@ function resolve(att,def,m,pre){
     if(m.heavy&&def.char!=='knight'){const ch=Math.round(m.dmg*CHIP*(att.rage>0?RAGE.dmg:1));def.hp=Math.max(1,def.hp-ch)}   // 削り（鉄壁は無効）
     if(def.shield>0&&!m.air){att.state='parried';att.stun=SHIELD.stagger;att.move=null;def.stun=Math.ceil(def.stun/2);def.kb*=0.3;   // 弾き
       popText('弾き!',hx,hy-50,'#c9d6e3',28);G.shake=Math.max(G.shake,5);burst(hx,hy,'#ffffff',14)}
+    if(G.tut&&def===G.p[0])tutEvent('block',{m});
     att.contact='block';G.hitstop=Math.max(G.hitstop,6);sfx(def.shield>0&&!m.air?'parry':'block');burst(hx,hy,'#8fd3ff',8);
     G.adv={att,def,a:null,d:null};return;
   }
@@ -466,6 +471,7 @@ function resolve(att,def,m,pre){
   att.contact='hit';def.move=null;
   att.gauge=Math.min(GMAX,att.gauge+dmg*0.1+(ct?12:0));def.gauge=Math.min(GMAX,def.gauge+dmg*(def.char==='berserker'?0.12:0.05));   // 差し返しでゲージが大きく溜まる
   if(G.trial&&G.mode==='train'&&att===G.p[0])trialHit(m,ct,inCombo,pre.y>0);
+  if(G.tut&&att===G.p[0])tutEvent('hit',{m,ct});
   let label=null,stop=m.stop+(ct?4:0);
   if(m.eff==='down'){                                    // 弱長押し：叩き落としてダウン（追撃不可、起き攻めへ）
     def.state='airhit';def.juggle=JUGGLE_MAX;def.vy=def.y>0?2:6;def.vx=att.face*1.5;def.y=Math.max(def.y,0.01);label='ダウン!';
@@ -588,7 +594,8 @@ function aiStep(ai,me,op){
 }
 function dummyStep(me,op){
   const c=me.ctrl,h=c.h;for(const k in h)h[k]=false;
-  const d=G.dummy;
+  let d=G.dummy;
+  if(d==='tut'){d=TUT[G.tut.i]?.dummy||'stand';if(tutDummy(me,op,d))return}
   if(d==='cpu'){aiStep(G.ai,me,op);return}
   if(d==='trial'){const t=G.trial;if(!t)return;if(t.r.jumpin){jumpIn(me,op,t);return}if(t.r.dguard){h.guard=true;h.down=true}if(t.whiffT>0&&--t.whiffT===0)pressK(c,t.r.dkey||'H');return}
   if(d==='jumpin'){const dist=Math.abs(op.x-me.x),toward=op.x>me.x?'right':'left',away=toward==='right'?'left':'right',o=G.ai;
@@ -601,6 +608,47 @@ function dummyStep(me,op){
     if(--G.ai.whiffT<=0&&dist<=200){pressK(c,'H');G.ai.whiffT=70+Math.random()*50|0}
   }
 }
+
+// ===== チュートリアル =====
+const TUT=[
+ {t:'▶（前）で歩いて、相手に近づこう',chk:a=>a.x-G.tut.x0>90},
+ {t:'▲でジャンプしよう',chk:a=>a.state==='jump'},
+ {t:'▼でしゃがもう',chk:a=>a.state==='crouch'},
+ {t:'弱ボタンで攻撃を当てよう',n:3,ev:'hit',ok:d=>d.m.id==='L'},
+ {t:'強ボタンで攻撃を当てよう。遅いけど遠くまで届いて強い',n:2,ev:'hit',ok:d=>d.m.id==='H'},
+ {t:'弱 → 弱 → 強 と続けて押してコンボ（3ヒット）',n:1,ev:'hit',ok:d=>d.m.heavy&&G.p[1].comboHits>=3},
+ {t:'相手の攻撃をガードしよう。ガードボタンを押しっぱなし',n:3,ev:'block',dummy:'atkH'},
+ {t:'足元への攻撃（下段）は ▼＋ガード でしゃがんで防ぐ',n:2,ev:'block',ok:d=>d.m.lvl==='low',dummy:'atkLow'},
+ {t:'強を押しっぱなしにしよう。当たったあと「強長押し」で打ち上げる',n:1,ev:'hit',ok:d=>d.m.id==='HL'},
+ {t:'差し返し：相手が強を空振りしたら、伸びた手足に強を当てよう（くずれる）',n:1,ev:'hit',ok:d=>d.m.heavy&&!!d.ct,dummy:'whiff'},
+ {t:'しゃがみガードを固めた相手には 投げボタン',n:1,ev:'throw',dummy:'cguard'},
+ {t:'投げ抜け：つかまれた瞬間に投げボタン（弱・強でもOK）',n:1,ev:'tech',dummy:'throw'},
+ {t:'スキルボタンで、キャラのスキルを使おう（ゲージを使う）',n:1,ev:'skill'},
+ {t:'ダウンしたら ▶ か ◀ を押しっぱなしで転がって起きる（ガードしないで攻撃を受けよう）',n:1,ev:'roll',dummy:'knock'},
+];
+function startTutorial(){G.trial=null;G.demo=null;G.tut={i:0,c:0,ok:0,x0:0,t:0,done:false};G.dummy='tut';startMatch('train');tutStep(0)}
+function tutStep(i){const t=G.tut,[a,b]=G.p;t.i=i;t.c=0;t.ok=0;t.t=0;resetFighter(a,380,1);resetFighter(b,560,-1);a.gauge=b.gauge=GMAX;t.x0=a.x;
+  if(i>=TUT.length){t.done=true;popText('チュートリアル完了！',500,250,'#7dffa0',44);sfx('ok')}}
+function tutEvent(ev,d){const t=G.tut;if(!t||t.done||t.ok||G.mode!=='train')return;const s=TUT[t.i];if(!s||s.ev!==ev||(s.ok&&!s.ok(d)))return;
+  if(++t.c>=(s.n||1)){t.ok=1;sfx('ok')}}
+function tutUpdate(){const t=G.tut;if(!t)return;t.t++;
+  if(t.done){if(t.t>180){G.tut=null;G.mode='menu';show('menu')}return}
+  const s=TUT[t.i];if(!t.ok&&s.chk&&s.chk(G.p[0])){t.ok=1;sfx('ok')}
+  if(t.ok&&++t.ok>70)tutStep(t.i+1)}
+function tutDummy(me,op,d){const c=me.ctrl,h=c.h,dist=Math.abs(op.x-me.x),toward=op.x>me.x?'right':'left',t=G.tut;
+  if(t.hold>0){t.hold--;h.Lb=true}
+  if(!FREE.includes(me.state))return d==='cguard';
+  if(d==='cguard'){h.guard=true;h.down=true;return true}
+  if(d==='atkH'||d==='atkLow'||d==='throw'||d==='knock'){
+    if(dist>(d==='throw'?70:d==='knock'?90:130)){h[toward]=true;return true}
+    if(t.t%80===40&&FREE.includes(op.state)){if(d==='throw')pressK(c,'T');else if(d==='knock'){pressK(c,'L');t.hold=30}else{h.down=d==='atkLow';pressK(c,'H')}}
+    return true}
+  return false}
+function drawTutHUD(){const t=G.tut,s=TUT[t.i];ctx.textAlign='center';
+  if(t.done)return;
+  ctx.fillStyle='#000a';ctx.fillRect(W/2-330,100,660,64);
+  ctx.fillStyle='#ffd23f';ctx.font='800 15px system-ui';ctx.fillText('チュートリアル '+(t.i+1)+' / '+TUT.length+(s.n>1?'　（'+t.c+' / '+s.n+'）':''),W/2,122);
+  ctx.fillStyle=t.ok?'#7dffa0':'#fff';ctx.font='800 18px system-ui';ctx.fillText(t.ok?'OK！':s.t,W/2,150)}
 
 // ===== コンボ練習 =====
 const DEMO_LLH=[[0,'L',1],[4,'L',1],[8,'H',1]],
@@ -659,7 +707,7 @@ function trialReset(){
   G.adv=null;G.advText=null;if(G.demo)G.demo.t=0;
 }
 function startTrial(i){
-  G.trial={r:TRIALS[i],i,success:0,best:0};G.dummy='trial';hide('tmenu');startMatch('train');startDemo();
+  G.tut=null;G.trial={r:TRIALS[i],i,success:0,best:0};G.dummy='trial';hide('tmenu');startMatch('train');startDemo();
 }
 function startDemo(){const r=G.trial.r,ev=(r.demoBy&&r.demoBy[G.p[0].char])||r.demo;G.demo={ev,t:0,end:Math.max(...ev.map(e=>e[0]+e[2]))+130};trialReset()}
 function stopDemo(msg){G.demo=null;trialReset();if(msg)popText(msg,500,265,'#ffd23f',40)}
@@ -698,11 +746,14 @@ function popText(t,x,y,col,size){G.texts.push({t,x,y,col,size,l:55})}
 
 // ===== 試合進行 =====
 function startMatch(mode){
+  if(mode!=='train')G.tut=null;
   const[a,b]=G.p;const tr=mode==='train'&&G.trial;a.char=(tr&&tr.r.char)||G.chars[0];b.char=G.chars[1];b.stc=tr?'fighter':null;
   a.gauge=b.gauge=mode==='vs'?0:GMAX;
   G.mode=mode;G.wins=[0,0];G.round=1;G.ai=mkAI(mode==='vs'?G.cpuLevel:1);
   document.getElementById('trainOpts').style.display=mode==='train'&&!G.trial?'':'none';
   document.getElementById('trialOpts').style.display=mode==='train'&&G.trial?'':'none';
+  document.getElementById('tutOpts').style.display=mode==='train'&&G.tut?'':'none';
+  if(G.tut)document.getElementById('trainOpts').style.display='none';
   startRound();hide('menu');
 }
 function startRound(){
@@ -753,6 +804,7 @@ function update(){
   if(G.mode==='train'){
     if(FREE.includes(a.state)&&FREE.includes(b.state)){if(++G.refillT>50){a.hp=st(a).hp;b.hp=st(b).hp;a.gauge=b.gauge=GMAX}}else G.refillT=0}
   if(G.trial&&G.mode==='train')trialUpdate();
+  if(G.tut&&G.mode==='train')tutUpdate();
   if(G.demo&&++G.demo.t>G.demo.end)stopDemo('あなたの番！');
 }
 
@@ -799,7 +851,9 @@ addEventListener('contextmenu',e=>e.preventDefault());
 // ===== メニュー =====
 const show=id=>document.getElementById(id).classList.add('show'),hide=id=>document.getElementById(id).classList.remove('show');
 for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{G.cpuLevel=+b.dataset.cpu;startMatch('vs')};
-document.getElementById('goTrain').onclick=()=>{G.trial=null;G.demo=null;if(G.dummy==='trial')G.dummy='whiff';startMatch('train')};
+document.getElementById('goTut').onclick=startTutorial;
+document.getElementById('tutSkip').onclick=()=>{if(G.tut&&!G.tut.done){tutStep(G.tut.i+1)}togglePause()};
+document.getElementById('goTrain').onclick=()=>{G.tut=null;G.trial=null;G.demo=null;if(G.dummy==='trial')G.dummy='whiff';startMatch('train')};
 function showTrials(){
   const pc=G.chars[0];
   document.getElementById('tlist').innerHTML=TRIALS.map((r,i)=>(r.cat?`<div class="lbl">${r.cat}</div>`:'')+(r.no&&!r.char&&r.no[pc]?`<div class="ti" style="opacity:.45"><b>${r.name}</b><small>（${CH[pc].name}は不可：${r.no[pc]}）</small></div>`:'')+(r.no&&!r.char&&r.no[pc]?'':`<button class="ti" data-t="${i}"><span class="lv">${'★'.repeat(r.lv)}</span>`+
@@ -819,7 +873,7 @@ function syncOpts(){document.getElementById('sndBtn').textContent='効果音：'
   document.getElementById('boxBtn').classList.toggle('sel',G.boxes);document.getElementById('boxBtn2').classList.toggle('sel',G.boxes)}
 document.getElementById('pause').onclick=togglePause;
 document.getElementById('resume').onclick=togglePause;
-document.getElementById('toMenu').onclick=()=>{G.paused=false;G.mode='menu';if(G.trial)G.trial.r.okCount=(G.trial.r.okCount||0)+G.trial.success;G.trial=null;G.demo=null;hide('pmenu');show('menu')};
+document.getElementById('toMenu').onclick=()=>{G.paused=false;G.mode='menu';if(G.trial)G.trial.r.okCount=(G.trial.r.okCount||0)+G.trial.success;G.trial=null;G.demo=null;G.tut=null;hide('pmenu');show('menu')};
 for(const b of document.querySelectorAll('[data-w]'))b.onclick=()=>{G.wake=b.dataset.w;syncOpts()};
 for(const b of document.querySelectorAll('[data-d]'))b.onclick=()=>{G.dummy=b.dataset.d;G.ai=mkAI(1);syncOpts()};
 document.getElementById('boxBtn').onclick=()=>{G.boxes=!G.boxes;syncOpts()};
@@ -1191,6 +1245,7 @@ function drawHUD(){
   }
   ctx.textAlign='center';
   if(G.mode==='vs'){rect(W/2-34,16,68,40,'#000a');ctx.fillStyle='#fff';ctx.font='900 28px system-ui';ctx.fillText(Math.ceil(G.timer/60),W/2,46)}
+  else if(G.tut)drawTutHUD();
   else if(G.trial)drawTrialHUD();
   else{ctx.fillStyle='#ffffffaa';ctx.font='700 15px system-ui';ctx.fillText('トレーニング：'+{stand:'棒立ち',guard:'全ガード',whiff:'強を空振り',jumpin:'飛び込み',cpu:'CPU'}[G.dummy],W/2,88)}
   if(G.advText&&G.mode==='train'){ctx.fillStyle=G.advText.col;ctx.font='900 22px system-ui';ctx.fillText('硬直差 '+G.advText.t,W/2,150)}
@@ -1234,7 +1289,7 @@ function loop(now){
   draw();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__G=G;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);
+window.__G=G;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;
 }
 </script>
 </body>
