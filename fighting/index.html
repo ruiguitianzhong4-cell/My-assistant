@@ -1636,8 +1636,13 @@ function rect(x,y,w,h,col){ctx.fillStyle=col;ctx.fillRect(x,y,w,h)}
 // ===== ステージ（背景のみ。広さ・壁の位置は全ステージ共通） =====
 const vgrad=(y0,y1,stops)=>{const g=ctx.createLinearGradient(0,y0,0,y1);stops.forEach((c,i)=>g.addColorStop(i/(stops.length-1),c));return g};
 const rnd=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)};   // 決まった乱数（毎フレーム同じ配置）
-function floor(c0,c1,line,step,lc){rect(-400,GROUND,W+800,H-GROUND+300,vgrad(GROUND,H,[c0,c1]));
-  if(step){ctx.fillStyle=lc||'#00000035';for(let x=-400;x<W+400;x+=step)ctx.fillRect(x,GROUND,2,H-GROUND+300)}
+function floor(c0,c1,line,step,lc){
+  if(BG.on){ctx.restore();BG.on=false;   // ここまでが奥の背景（視差でずらした分を戻す）
+    const st=STAGES.find(t=>t.id===G.stage)||STAGES[0],hz=STG_DEPTH[st.id]||STG_DEPTH.dojo;   // 地平線近くの空気のかすみ
+    rect(-400,GROUND-260,W+800,262,vgrad(GROUND-260,GROUND,[hz.haze+'00',hz.haze+'30',hz.haze+'70']))}
+  rect(-400,GROUND,W+800,H-GROUND+300,vgrad(GROUND,H,[c0,c1]));
+  if(step){ctx.strokeStyle=lc||'#00000035';ctx.lineWidth=2;ctx.beginPath();for(let x=-400;x<W+400;x+=step){ctx.moveTo(x,GROUND);ctx.lineTo(W/2+(x-W/2)*2.2,GROUND+300)}ctx.stroke()}   // 板目は奥へすぼまる
+  const sh=ctx.createLinearGradient(0,GROUND,0,GROUND+60);sh.addColorStop(0,'#00000055');sh.addColorStop(1,'#00000000');rect(-400,GROUND,W+800,60,sh);   // 奥の床は暗く
   rect(-400,GROUND,W+800,3,line)}
 function moon(x,y,r,col,glow){const g=ctx.createRadialGradient(x,y,r*0.6,x,y,r*3);g.addColorStop(0,glow);g.addColorStop(1,'#0000');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r*3,0,7);ctx.fill();
   ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}
@@ -1779,8 +1784,30 @@ function drawWalls(){
       gg.addColorStop(0,`rgba(255,170,60,${a})`);gg.addColorStop(1,'rgba(255,170,60,0)');ctx.fillStyle=gg;ctx.fillRect(Math.min(wx,wx-side*90),GROUND-300,90,300)}
   }
 }
+// ===== 奥行き：背景の視差・かすみ・手前に舞うもの（すべて表示だけ） =====
+const BG={on:false,x:0,y:0,k:1};
+const STG_DEPTH={dojo:{haze:'#2b2a33',fg:'dust',col:'#ffe8c0'},bamboo:{haze:'#17332a',fg:'firefly',col:'#c8ff8c'},town:{haze:'#f0a050',fg:'dust',col:'#ffc890'},
+  arena:{haze:'#1c1a2a',fg:'ember',col:'#ffb040'},snow:{haze:'#c9d4e6',fg:'snow',col:'#ffffff'},castle:{haze:'#28304e',fg:'leaf',col:'#c85a3a'},
+  hall:{haze:'#2c2a30',fg:'dust',col:'#ffe0a0'},volcano:{haze:'#a02a10',fg:'ember',col:'#ff8a2a'},grass:{haze:'#d8ecf8',fg:'leaf',col:'#7ab850'},
+  heian:{haze:'#463062',fg:'firefly',col:'#a8c8ff'},neon:{haze:'#24103a',fg:'rain',col:'#8ab0ff'},shrine:{haze:'#f8d8e0',fg:'petal',col:'#ffb8d0'},roof:{haze:'#ffc070',fg:'dust',col:'#fff0c0'}};
+function drawFg(){const st=STG_DEPTH[G.stage]||STG_DEPTH.dojo,px=-BG.x*2.2;   // 手前（カメラの近く）をぼやけて横切るもの：奥の背景と逆向きに大きく動く
+  ctx.save();for(let i=0;i<9;i++){const sp=0.4+rnd(i+50)*0.6,r=st.fg==='rain'?0:10+rnd(i+60)*16;
+    let x=((rnd(i+70)*1400+frame*sp*(st.fg==='rain'?3:st.fg==='snow'?0.5:0.8)+px)%1400+1400)%1400-200,y;
+    if(st.fg==='ember'||st.fg==='firefly')y=H-((rnd(i+80)*700+frame*sp*0.7)%700);else y=((rnd(i+80)*700+frame*sp*(st.fg==='rain'?14:1.1))%700)-80;
+    x+=Math.sin(frame*0.02+i)*20;
+    if(st.fg==='rain'){ctx.strokeStyle=st.col+'30';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-6,y+60);ctx.stroke();continue}
+    const a=st.fg==='firefly'?0.25+0.2*Math.sin(frame*0.07+i*2):0.22,g=ctx.createRadialGradient(x,y,0,x,y,r);
+    const hx=Math.round(a*255).toString(16).padStart(2,'0');g.addColorStop(0,st.col+hx);g.addColorStop(0.55,st.col+Math.round(a*120).toString(16).padStart(2,'0'));g.addColorStop(1,st.col+'00');
+    ctx.fillStyle=g;ctx.beginPath();if(st.fg==='petal'||st.fg==='leaf'){ctx.ellipse(x,y,r,r*0.55,frame*0.02*sp+i,0,7)}else ctx.arc(x,y,r,0,7);ctx.fill()}
+  const v=ctx.createRadialGradient(W/2,H*0.45,H*0.45,W/2,H*0.45,W*0.75);v.addColorStop(0,'#00000000');v.addColorStop(1,'#00000060');ctx.fillStyle=v;ctx.fillRect(-400,-300,W+800,H+600);   // 周辺を暗く（レンズの感じ）
+  ctx.restore()}
 function drawStage(){
+  {const live=G.mode!=='menu'&&G.p.length,mid=live?(G.p[0].x+G.p[1].x)/2:W/2,hy=live?Math.max(G.p[0].y,G.p[1].y):0;   // 視差：キャラの動きと逆に、背景を少しだけずらす
+    BG.x+=(-(mid-W/2)*0.06-BG.x)*0.08;BG.y+=(hy*0.06-BG.y)*0.08}
+  ctx.save();BG.on=true;ctx.translate(BG.x,BG.y);
+  if(BG.k!==1){ctx.translate(W/2,GROUND);const k=Math.pow(BG.k,-0.6);ctx.scale(k,k);ctx.translate(-W/2,-GROUND)}   // カメラが寄っても遠くの背景はあまり寄らない
   (STAGES.find(t=>t.id===G.stage)||STAGES[0]).draw();
+  if(BG.on){ctx.restore();BG.on=false}
   drawWalls();
 }
 // ===== 人型の描画（見た目のみ。当たり判定は四角のまま） =====
@@ -2420,12 +2447,12 @@ function draw(){
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#14161b';ctx.fillRect(0,0,cv.width,cv.height);
   const sx=G.shake?(Math.random()-.5)*G.shake:0,sy=G.shake?(Math.random()-.5)*G.shake:0;
   ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+sx*s),dpr*(wy+sy*s));
-  if(G.zoom&&G.mode!=='menu'){const z=G.zoom,t=frame-z.t,e=t<0?0:t<4?t/4:Math.exp(-(t-4)/z.d),k=1+z.k*0.07*e;   // 強打・KOでカメラが寄る
-    if(e<0.01)G.zoom=null;else{const zx=Math.max(W*0.3,Math.min(W*0.7,z.x)),zy=Math.max(H*0.35,Math.min(GROUND,z.y));ctx.translate(zx,zy);ctx.scale(k,k);ctx.translate(-zx,-zy)}}
+  BG.k=1;if(G.zoom&&G.mode!=='menu'){const z=G.zoom,t=frame-z.t,e=t<0?0:t<4?t/4:Math.exp(-(t-4)/z.d),k=1+z.k*0.07*e;   // 強打・KOでカメラが寄る
+    BG.k=k;if(e<0.01)G.zoom=null;else{const zx=Math.max(W*0.3,Math.min(W*0.7,z.x)),zy=Math.max(H*0.35,Math.min(GROUND,z.y));ctx.translate(zx,zy);ctx.scale(k,k);ctx.translate(-zx,-zy)}}
   drawStage();
   if(G.mode!=='menu'){
     const[a,b]=G.p;const order=a.state==='attack'?[b,a]:[a,b];for(const f of order)drawFighter(f);
-    drawProj();drawKoFx();drawFx();
+    drawProj();drawKoFx();drawFx();drawFg();
     ctx.textAlign='center';for(const t of G.texts){ctx.globalAlpha=Math.min(1,t.l/15);ctx.font=`900 ${t.size}px system-ui`;
       ctx.lineWidth=6;ctx.strokeStyle='#000';ctx.strokeText(t.t,t.x,t.y);ctx.fillStyle=t.col;ctx.fillText(t.t,t.x,t.y)}ctx.globalAlpha=1;
     ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+sx*s),dpr*(oy+sy*s));   // HUD は画面に固定
