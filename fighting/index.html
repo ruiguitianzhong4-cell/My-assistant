@@ -85,6 +85,9 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   <div class="lbl">キャラ（技のリーチ・速さ・威力、スキル、パッシブが違う）</div>
   <div class="row"><span class="cl">あなた</span><button class="m" data-ch="0:fighter">ファイター</button><button class="m" data-ch="0:ninja">ニンジャ</button><button class="m" data-ch="0:knight">ナイト</button><button class="m" data-ch="0:berserker">バーサーカー</button><button class="m" data-ch="0:samurai">サムライ</button><button class="m" data-ch="0:grappler">グラップラー</button><button class="m" data-ch="0:lancer">ランサー</button><button class="m" data-ch="0:onmyoji">陰陽師</button><button class="m" data-ch="0:boxer">ボクサー</button><button class="m" data-ch="0:kunoichi">くノ一</button><button class="m" data-ch="0:miko">巫女</button><button class="m" data-ch="0:kicker">キッカー</button><button class="m" data-ch="0:twin">双剣士</button></div>
   <div class="row"><span class="cl">あいて</span><button class="m" data-ch="1:fighter">ファイター</button><button class="m" data-ch="1:ninja">ニンジャ</button><button class="m" data-ch="1:knight">ナイト</button><button class="m" data-ch="1:berserker">バーサーカー</button><button class="m" data-ch="1:samurai">サムライ</button><button class="m" data-ch="1:grappler">グラップラー</button><button class="m" data-ch="1:lancer">ランサー</button><button class="m" data-ch="1:onmyoji">陰陽師</button><button class="m" data-ch="1:boxer">ボクサー</button><button class="m" data-ch="1:kunoichi">くノ一</button><button class="m" data-ch="1:miko">巫女</button><button class="m" data-ch="1:kicker">キッカー</button><button class="m" data-ch="1:twin">双剣士</button></div>
+  <div class="lbl">衣装（あなたのキャラ）</div>
+  <div class="row" id="skinRow"></div>
+  <div class="help" id="skinInfo" style="text-align:center"></div>
   <div class="help" id="chInfo" style="text-align:left;margin-top:4px"></div>
   <div class="lbl">ステージ（「キャラに合わせる」＝相手キャラのホーム）</div>
   <div class="row" id="stRow"><button class="m" data-st="auto">キャラに合わせる</button><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="hall">古城の大広間</button><button class="m" data-st="volcano">火山</button><button class="m" data-st="castle">月下の天守</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="grass">風の草原</button><button class="m" data-st="heian">朧月の都</button><button class="m" data-st="neon">ネオン街</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="shrine">桜の社</button><button class="m" data-st="roof">夕焼けの屋上</button><button class="m" data-st="snow">雪の山寺</button></div>
@@ -120,6 +123,16 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   <div class="row"><button class="m" id="tBack">もどる</button></div>
 </div></div>
 
+<div id="shop" class="ov"><div class="card">
+  <h1 id="shTitle">衣装</h1>
+  <canvas id="shCv" width="240" height="270" style="width:96px;height:108px;display:block;margin:0 auto"></canvas>
+  <p class="sub" id="shDesc"></p>
+  <div class="row"><a class="m pri" id="shBuy" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">購入ページへ</a></div>
+  <div class="help" style="text-align:center">購入するとコードが届きます。下に入力すると使えるようになります。</div>
+  <div class="row"><input id="shCode" placeholder="SK-XXXX-XXXX" autocomplete="off" style="width:190px;text-transform:uppercase"><button class="m pri" id="shUse">コードを使う</button></div>
+  <p class="sub" id="shMsg"></p>
+  <div class="row"><button class="m" id="shBack">もどる</button></div>
+</div></div>
 <div id="online" class="ov"><div class="card">
   <h1>オンライン対戦</h1>
   <p class="sub" id="onStat">部屋を作るか、友達の部屋番号を入力してね</p>
@@ -1275,6 +1288,65 @@ function dust(x,n){for(let i=0;i<n;i++){const a=Math.PI+Math.random()*Math.PI,s=
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*7;G.fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:14+Math.random()*10,col})}}
 function popText(t,x,y,col,size){G.texts.push({t,x,y,col,size,l:55})}
 
+// ===== 衣装（色違い・別衣装）と購入コード =====
+// 無料の色違い＋有料の別衣装。購入はお店（BOOTH等）で行い、届いたコードを入力すると解放（コードの元の文字列はリポジトリに置かず、ハッシュだけ持つ）
+const SHOP_URL='';   // ← お店の商品ページURLを入れると「購入ページへ」ボタンが有効になる
+const SKINS={
+  fighter:{def:{nm:'いつもの'},kuro:{nm:'黒帯',pal:{gi:'#26272e',giD:'#15161b',giL:'#4a4c58',band:'#d8263a'}},sora:{nm:'空色',pal:{gi:'#7cc4f2',giD:'#4a8cba',giL:'#b8e2ff',band:'#ffffff'}},
+    shihan:{nm:'師範',price:50,desc:'白い道着に黒の羽織、金の縁取り。歴戦の師範の風格。',pal:{gi:'#f4f1ea',giD:'#c9c3b6',giL:'#ffffff',band:'#1c1c26',hair:'#d9d6cf'},ex:{cape:'#1c1c26',trim:'#d8b450',gold:1}}},
+  ninja:{def:{nm:'いつもの'},yuki:{nm:'雪',pal:{gi:'#e6ebf2',giD:'#aab4c2',giL:'#ffffff',band:'#7fb8ff',belt:'#7fb8ff'}},mori:{nm:'森',pal:{gi:'#2f4a32',giD:'#1c2e1e',giL:'#4f7352',band:'#d8c05a',belt:'#d8c05a'}},
+    guren:{nm:'紅蓮',price:50,desc:'紅蓮の忍装束。炎のオーラをまとう。',pal:{gi:'#7a1414',giD:'#4a0a0a',giL:'#b8302a',band:'#ff9a2a',belt:'#ff9a2a',hair:'#1a0a08'},ex:{aura:'#ff6a2a',trim:'#ffb347'}}},
+  miko:{def:{nm:'いつもの'},yozakura:{nm:'夜桜',pal:{gi:'#2a2238',giD:'#1a1424',giL:'#4a3c5e',tab:'#ff8fc8',band:'#ff8fc8',belt:'#ff8fc8'}},aoi:{nm:'葵',pal:{tab:'#2a5fb0',band:'#2a5fb0',belt:'#2a5fb0'}},
+    kitsune:{nm:'狐面',price:50,desc:'狐のお面と金の飾り。神さまの使いの装い。',pal:{tab:'#7a1a8a',band:'#d8b450',belt:'#d8b450',hair:'#f2efe8'},ex:{mask:1,gold:1,trim:'#d8b450'}}},
+  kunoichi:{def:{nm:'いつもの'},ai:{nm:'藍',pal:{gi:'#1e2a4a',giD:'#121a30',giL:'#3a4c7a',band:'#9fd8ff'}},kurenai:{nm:'紅',pal:{gi:'#5a1a24',giD:'#3a1018',giL:'#8a3040',band:'#ffd23f'}},
+    tsukikage:{nm:'月影',price:50,desc:'銀の装束に編み笠。月の光のオーラ。',pal:{gi:'#a8adb8',giD:'#6e7480',giL:'#dfe4ee',band:'#a8b8ff',belt:'#a8b8ff',hair:'#e8ecf4'},ex:{kasa:1,aura:'#a8b8ff'}}}};
+const PACKS={pack1:['fighter.shihan','ninja.guren','miko.kitsune','kunoichi.tsukikage']};   // 4着セット（120円）
+const CODEH={"b8ee6006f932500ca384":"fighter.shihan","82f0a04e10a1e965c86e":"fighter.shihan","84a34adcceb4426122cd":"fighter.shihan","15a274743ff189059c6b":"fighter.shihan","3eecdf927c1705db9ff4":"fighter.shihan","7bb6dfcc192ea63aea1b":"fighter.shihan","39582c3cf896d5004053":"fighter.shihan","9cf017bd621f45d5a5cc":"fighter.shihan","7224f86e017ec75fc175":"fighter.shihan","6b610d4fd2f15cf302ef":"fighter.shihan","34fd2f4434db86302a44":"fighter.shihan","4dc5233affc6f39e4cae":"fighter.shihan","11b0a79738204d09be70":"fighter.shihan","cbbb3fa88cd07549de69":"fighter.shihan","8e3a5aff1b0868006c6c":"fighter.shihan","0d2a7b41fc9a155615f9":"fighter.shihan","8260626fca44c62b217f":"fighter.shihan","8be0d2eb4dc63c595f1d":"fighter.shihan","a7a29cd74b3ca2ceee8a":"fighter.shihan","6d41e16b36e0398bfedb":"fighter.shihan","8c322c6bd65cc5e06e4d":"fighter.shihan","3880c5377656244d14cc":"fighter.shihan","5b998fdae0b4bc33390d":"fighter.shihan","c36eefcf7d7672d4fcbc":"fighter.shihan","9c054c51e91fda2313b4":"fighter.shihan","7e063c6a704d05dc0441":"fighter.shihan","acfd5d91c4d0a367d51a":"fighter.shihan","fba01e36f2781344ca8b":"fighter.shihan","0cf62ca01e2d8f02e1ba":"fighter.shihan","452de6d5cf35c0395bdd":"fighter.shihan","68fa5895006b57af4795":"ninja.guren","d04ef61d7e8d0b24b4da":"ninja.guren","355ee4ac8b0ea8ca3720":"ninja.guren","3b9e10ae642d0f5d5435":"ninja.guren","4bf54e8cae570d396bd2":"ninja.guren","0f93a2645ab26fb873df":"ninja.guren","df9c16f84fe22b93eb57":"ninja.guren","8ea3c6b6f57f5d06d722":"ninja.guren","0097240ad4c76b65558e":"ninja.guren","814168e026ce7eef15f5":"ninja.guren","8c19635ce4eedeac31bd":"ninja.guren","da204b3ef7f91819c178":"ninja.guren","669ec7043eb5b10acbe3":"ninja.guren","3486faa63209ed736718":"ninja.guren","24c7b634f1e7ee9807b0":"ninja.guren","2859f620e9efa342a295":"ninja.guren","e18ad6dc3f4679d5ff99":"ninja.guren","658d03d72ec600a03135":"ninja.guren","79c98d53453fc6b9fbfe":"ninja.guren","691b40b70d8ca3958b04":"ninja.guren","61c7ec09b8e9eb2f053b":"ninja.guren","5fae9c12313f87d7fa88":"ninja.guren","dab09c7739c5c3aece74":"ninja.guren","d0dfee7377d8de54f0ee":"ninja.guren","7b536ba8ff57d0aa2b5e":"ninja.guren","29b68dc3a2e1b0543d2b":"ninja.guren","052112d328b51e4c723b":"ninja.guren","d13413226bd55ac172a1":"ninja.guren","94f1dc1bf4660b13dd9a":"ninja.guren","072e21a4ad814cda6c31":"ninja.guren","265ca3e951bab3a547f5":"miko.kitsune","98ffc66811d2ffa14904":"miko.kitsune","c4733066075736fb86d4":"miko.kitsune","aaafa1a48ec1ddbe25f0":"miko.kitsune","09eb256f74768f64e009":"miko.kitsune","df7e0bb79f4ccb0870ea":"miko.kitsune","0d4a752d32b4fc6ca826":"miko.kitsune","c1f2a7344d143de887fe":"miko.kitsune","fc26c45065235deabff4":"miko.kitsune","6df7b42c13710792ef3e":"miko.kitsune","691aec01c3ceb9998cbe":"miko.kitsune","0bc45808aff7bfd55267":"miko.kitsune","0037d19c4afca23ef49e":"miko.kitsune","5e6f4e605c77c91c634d":"miko.kitsune","5405e50e388b16d0f396":"miko.kitsune","4cf5f38fc5eccc29fa6a":"miko.kitsune","5b3bb4b7ad5c5ca5e0b4":"miko.kitsune","81a40208c506ad752f3f":"miko.kitsune","58beae706020808f0eb0":"miko.kitsune","99448c78ae584adf01c4":"miko.kitsune","80ed58ba771b018e6d29":"miko.kitsune","2c10f9464cc9febf2cee":"miko.kitsune","d4c006b5af615291753c":"miko.kitsune","219e701280a38c762b11":"miko.kitsune","153d2b633a411c7bc8d0":"miko.kitsune","bb3ab29fb6683b56d319":"miko.kitsune","82f191397a4beddae4e4":"miko.kitsune","be0c93f982ce9740a6e0":"miko.kitsune","9add09049cbf70d28420":"miko.kitsune","9d7f2136b2aac01acc76":"miko.kitsune","73d07912f09286b4f447":"kunoichi.tsukikage","6fbfe607291ddb5a987d":"kunoichi.tsukikage","605883409f955b9843e9":"kunoichi.tsukikage","184c4d0a404bba5d8fc6":"kunoichi.tsukikage","998fbeb7d468251b2732":"kunoichi.tsukikage","5c214fbea3071f9a5792":"kunoichi.tsukikage","e6f986d4e816e03f5df6":"kunoichi.tsukikage","01a360fd0cafe47f0ed4":"kunoichi.tsukikage","352b9c4f844e2b86eecd":"kunoichi.tsukikage","9632af8b63bebad76f0f":"kunoichi.tsukikage","d6ff3cae096e504dbbbd":"kunoichi.tsukikage","b74238029896fcbf8ab7":"kunoichi.tsukikage","1209bee2b003e10b0f77":"kunoichi.tsukikage","b4e69e53f754e91980a6":"kunoichi.tsukikage","397aa82ed3d19f2f5081":"kunoichi.tsukikage","249e998aa5b1017689f7":"kunoichi.tsukikage","2806f1720e498b4dc559":"kunoichi.tsukikage","9d58cb7f5197bd9b9396":"kunoichi.tsukikage","f4d2691d1945c440c635":"kunoichi.tsukikage","b508e535e6db7269bc95":"kunoichi.tsukikage","551c695cdda0c26260d5":"kunoichi.tsukikage","b4defbc80c87ccbbac14":"kunoichi.tsukikage","4b418d109c0e0e095305":"kunoichi.tsukikage","1efbf80cfaf810a008c9":"kunoichi.tsukikage","bc20a5e3dd7c7267fdd1":"kunoichi.tsukikage","000569ea611a9ddff662":"kunoichi.tsukikage","37cfb1ecb0633157bc50":"kunoichi.tsukikage","91e1e4e3f0e4958bb617":"kunoichi.tsukikage","69bd890834a0e5746bf4":"kunoichi.tsukikage","d85ccdf47d3b0dcb6a77":"kunoichi.tsukikage","7bd26a4fac7eccc15d32":"pack1","b09980857a62066b3682":"pack1","71d04ad49275d3cd627d":"pack1","115a20e346ae43ed2389":"pack1","bff174c43ccbc44e6c09":"pack1","efa7fc60837d55d9803d":"pack1","80dd20eaf32574e77573":"pack1","da5fa86fb8428452cff9":"pack1","8df61018c5402c83e7ed":"pack1","574687fb21b4b9a80959":"pack1","cf349ce120aa05919a2a":"pack1","e7dae7db7dc1cba2b617":"pack1","f63bfe11401a53b0ecd8":"pack1","837e83d725193034277c":"pack1","47776c6d3c446b687128":"pack1","91a9b62b250826bf8992":"pack1","ccedd0b218d8f69e1db2":"pack1","ee1ea279e29b5f0b9940":"pack1","e5314bcee9e45df2bfa0":"pack1","717559b9268f3de4f208":"pack1","084f4a3f8d27f5c9246b":"pack1","025ddd634e44ee2bd2b1":"pack1","61e33491e77e59fe3f81":"pack1","239aec340a24a695784a":"pack1","b9b77edc02efd69e8a2a":"pack1","2ff7509986bff67e1a23":"pack1","0f1d2be9df6c92d88913":"pack1","fa0492bfdd02bef173a4":"pack1","4f1f1b99590ee5abea3e":"pack1","cdca75f2c373c991022b":"pack1"};
+const SKIN={owned:[],sel:{}};
+try{Object.assign(SKIN,JSON.parse(localStorage.getItem('sashikaeshi.skin')||'{}'))}catch(e){}
+function saveSkin(){try{localStorage.setItem('sashikaeshi.skin',JSON.stringify(SKIN))}catch(e){}}
+function skinOwned(c,k){const s=SKINS[c]&&SKINS[c][k];return !!s&&(!s.price||SKIN.owned.includes(c+'.'+k))}
+function skinOf(f){const S=SKINS[f.char];if(!S)return null;
+  const k=f._skinTry||(G.mode==='net'?(G.netSkins||[])[f.idx]:f.idx===0?SKIN.sel[f.char]:null);
+  return k&&S[k]&&(f._skinTry||G.mode==='net'||skinOwned(f.char,k))?S[k]:null}
+function sha256(m){const K=[],Hh=[];let n=2,c=0;const fr=x=>(x-Math.floor(x))*4294967296|0;
+  while(c<64){let pr=1;for(let i=2;i*i<=n;i++)if(n%i===0){pr=0;break}if(pr){if(c<8)Hh[c]=fr(Math.pow(n,1/2));K[c++]=fr(Math.pow(n,1/3))}n++}
+  const b=Array.from(new TextEncoder().encode(m)),l=b.length*8;b.push(128);while(b.length%64!==56)b.push(0);for(let i=7;i>=0;i--)b.push(i>3?0:(l>>>(i*8))&255);
+  const r=(x,y)=>x>>>y|x<<(32-y),W=[];
+  for(let o=0;o<b.length;o+=64){for(let i=0;i<16;i++)W[i]=b[o+i*4]<<24|b[o+i*4+1]<<16|b[o+i*4+2]<<8|b[o+i*4+3];
+    for(let i=16;i<64;i++){const a=W[i-15],d=W[i-2];W[i]=(r(a,7)^r(a,18)^a>>>3)+W[i-7]+(r(d,17)^r(d,19)^d>>>10)+W[i-16]|0}
+    let[A,B,C,D,E,F,Gg,Hx]=Hh;
+    for(let i=0;i<64;i++){const t1=Hx+(r(E,6)^r(E,11)^r(E,25))+(E&F^~E&Gg)+K[i]+W[i]|0,t2=(r(A,2)^r(A,13)^r(A,22))+(A&B^A&C^B&C)|0;Hx=Gg;Gg=F;F=E;E=D+t1|0;D=C;C=B;B=A;A=t1+t2|0}
+    [A,B,C,D,E,F,Gg,Hx].forEach((v,i)=>Hh[i]=Hh[i]+v|0)}
+  return Hh.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('')}
+function redeem(code){const c=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==10||!c.startsWith('SK'))return null;
+  const it=CODEH[sha256('sashikaeshi-skin-v1:SK-'+c.slice(2,6)+'-'+c.slice(6)).slice(0,20)];if(!it)return null;
+  const items=PACKS[it]||[it];for(const x of items)if(!SKIN.owned.includes(x))SKIN.owned.push(x);saveSkin();return items}
+function showSkins(){const row=document.getElementById('skinRow'),inf=document.getElementById('skinInfo');if(!row||!G.chars)return;const c=G.chars[0],S=SKINS[c];row.innerHTML='';
+  if(!S){inf.textContent=CH[c].name+'の衣装はまだありません（ファイター・忍者・巫女・くノ一にあります）';return}
+  const cur=skinOwned(c,SKIN.sel[c])?SKIN.sel[c]:'def';
+  for(const k in S){const s=S[k],b=document.createElement('button'),own=skinOwned(c,k);b.className='m'+(k===cur?' sel':'');b.textContent=own?s.nm:'🔒'+s.nm+' '+s.price+'円';
+    b.onclick=()=>{if(own){SKIN.sel[c]=k;saveSkin();showSkins()}else openShop(c,k)};row.appendChild(b)}
+  inf.textContent=S[cur].price?'★ '+S[cur].desc:'色違いは無料。🔒の別衣装はタップで試着・購入できます'}
+let shopT=null;
+function shopDraw(c,k){const cv2=document.getElementById('shCv');if(!cv2)return;const g2=cv2.getContext('2d');
+  const f={...G.p[0],char:c,idx:0,x:80,y:0,face:1,flash:0,state:'idle',dp:null,trail:[],ko:false,buff:0,rage:0,shield:0,pow:0,_skinTry:k};
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);const sv=ctx.getImageData(0,0,240,270);ctx.clearRect(0,0,240,270);
+  ctx.setTransform(1.5,0,0,1.5,0,-(GROUND-170)*1.5);skinFx(f);drawHuman(f);ctx.setTransform(1,0,0,1,0,0);
+  g2.clearRect(0,0,240,270);g2.drawImage(cv,0,0,240,270,0,0,240,270);ctx.putImageData(sv,0,0);ctx.restore()}
+function openShop(c,k){const s=SKINS[c][k];G.shopItem=[c,k];
+  document.getElementById('shTitle').textContent=CH[c].name+'「'+s.nm+'」 '+s.price+'円';
+  document.getElementById('shDesc').textContent=s.desc+'（4着セットなら120円）';
+  const a=document.getElementById('shBuy');if(SHOP_URL){a.href=SHOP_URL;a.textContent='購入ページへ';a.style.opacity=1;a.style.pointerEvents=''}else{a.removeAttribute('href');a.textContent='販売準備中';a.style.opacity=0.5;a.style.pointerEvents='none'}
+  document.getElementById('shMsg').textContent='';document.getElementById('shCode').value='';
+  hide('menu');show('shop');clearInterval(shopT);shopDraw(c,k);shopT=setInterval(()=>shopDraw(c,k),50)}
+function closeShop(){clearInterval(shopT);shopT=null;hide('shop');show('menu');showSkins()}
+function skinFx(f){const s=skinOf(f),ex=s&&s.ex;if(!ex)return;   // 有料衣装のオーラ・金の粒（表示だけ）
+  if(ex.aura){const cx=f.x,cy=GROUND-f.y-58,r=70+Math.sin(frame*0.12+f.idx)*5,g=ctx.createRadialGradient(cx,cy,8,cx,cy,r);
+    g.addColorStop(0,ex.aura+'40');g.addColorStop(1,ex.aura+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill()}
+  if(ex.gold||ex.aura){ctx.fillStyle=ex.gold?'#ffe08a':ex.aura;for(let i=0;i<5;i++){const t=(frame*0.6+i*37)%90,x=f.x+Math.sin(i*2.3+frame*0.03)*30,y=GROUND-f.y-10-t*1.2;
+    ctx.globalAlpha=Math.max(0,1-t/90);ctx.fillRect(x-1.5,y-1.5,3,3)}ctx.globalAlpha=1}}
+
 // ===== ランクマッチ =====
 // CPU段位戦：勝つとポイント、100で昇級・昇段。段位（初段〜）は負けが込むと降段。CPUは段位が上がるほど強くなる
 // オンラインのレート：対戦相手とレートを交換し、各自の端末でイロレーティングを計算（サーバーなしなので自己申告）
@@ -1459,20 +1531,20 @@ function netRecv(o){
   if(o.t==='c'){NET.rsum[o.n]=o.v;netCheck(o.n);return}
   if(o.t==='p'){netSend({t:'q',s:o.s});return}
   if(o.t==='q'){const r=performance.now()-o.s;NET.pings.push(r);NET.rtt=NET.rtt?NET.rtt*0.8+r*0.2:r;if(NET.role==='host'&&!NET.started&&NET.pings.length>=5)netHostStart();return}
-  if(o.t==='hello'){if(o.ver!==NET.ver){netSend({t:'bad'});netStatus('バージョンが違います。両方ともページを再読み込みしてね');return}NET.guestChar=o.char;NET.guestRate=o.rate||1500;
+  if(o.t==='hello'){if(o.ver!==NET.ver){netSend({t:'bad'});netStatus('バージョンが違います。両方ともページを再読み込みしてね');return}NET.guestChar=o.char;NET.guestRate=o.rate||1500;NET.guestSkin=o.skin||null;
     for(let i=0;i<5;i++)setTimeout(()=>netSend({t:'p',s:performance.now()}),i*120);return}
   if(o.t==='bad'){netStatus('バージョンが違います。両方ともページを再読み込みしてね');return}
-  if(o.t==='start'){NET.rates=o.rates||[1500,1500];netBegin(o.D,o.stage,o.chars,1);return}
+  if(o.t==='start'){NET.rates=o.rates||[1500,1500];NET.skins=o.skins||[null,null];netBegin(o.D,o.stage,o.chars,1);return}
   if(o.t==='bye'){netLeave('相手が対戦をやめました');return}
 }
 function netHostStart(){const p=NET.pings.slice().sort((a,b)=>a-b),r=p[Math.floor(p.length/2)];NET.rtt=r;
   const D=Math.max(3,Math.min(9,Math.round(r/2/16.7)+2));   // 片道の時間＋余裕
   const chars=[G.chars[0],NET.guestChar],stage=pickStage(chars);
-  NET.rates=[RK.rate,NET.guestRate||1500];netSend({t:'start',D,stage,chars,rates:NET.rates});netBegin(D,stage,chars,0)}
+  NET.rates=[RK.rate,NET.guestRate||1500];NET.skins=[skinOwned(chars[0],SKIN.sel[chars[0]])?SKIN.sel[chars[0]]:null,NET.guestSkin];netSend({t:'start',D,stage,chars,rates:NET.rates,skins:NET.skins});netBegin(D,stage,chars,0)}
 function netBegin(D,stage,chars,side){
   Object.assign(NET,{D,side,my:[],rem:[],simT:0,sendT:D,pend:0,stall:0,sum:{},rsum:{},desync:false,started:true});
   for(let i=0;i<D;i++){NET.my[i]=0;NET.rem[i]=0}
-  sim=0;G.serial=0;G.tut=null;G.trial=null;G.demo=null;G.netMenu=false;
+  sim=0;G.netSkins=(NET.skins||[null,null]).slice();G.serial=0;G.tut=null;G.trial=null;G.demo=null;G.netMenu=false;
   const saved=G.chars.slice();G.chars=chars.slice();startMatch('net');G.chars=saved;G.stage=stage;
   hide('online');hide('pmenu');
   setInterval.netPing&&clearInterval(setInterval.netPing);setInterval.netPing=setInterval(()=>{if(NET.started)netSend({t:'p',s:performance.now()})},2000);
@@ -1499,7 +1571,7 @@ function netJoin(code){if(!/^[0-9]{4}$/.test(code)){netStatus('部屋番号は4�
   loadPeer().then(()=>{const peer=new Peer(undefined,{debug:0});NET.peer=peer;
     peer.on('open',()=>{const conn=peer.connect(NET.pfx+code,{reliable:true,serialization:'json'});
       setTimeout(()=>{if(NET.peer===peer&&!NET.conn)netStatus('つながりませんでした。番号を確かめるか、両方 Wi-Fi にしてもう一度ためしてね')},15000);
-      conn.on('open',()=>{netStatus('つながりました！準備中…');netUse(conn);netSend({t:'hello',ver:NET.ver,char:G.chars[0],rate:RK.rate})})});
+      conn.on('open',()=>{netStatus('つながりました！準備中…');netUse(conn);netSend({t:'hello',ver:NET.ver,char:G.chars[0],rate:RK.rate,skin:skinOwned(G.chars[0],SKIN.sel[G.chars[0]])?SKIN.sel[G.chars[0]]:null})})});
     peer.on('error',e=>netStatus(e.type==='peer-unavailable'?'その番号の部屋が見つかりません。番号を確かめてね':netErr(e)));
   }).catch(()=>netStatus('通信の部品を読み込めませんでした。ネットにつながっているか確認してね'))}
 function showOnline(){hide('menu');show('online');document.getElementById('onHome').style.display='';document.getElementById('onWait').style.display='none';
@@ -1511,7 +1583,11 @@ document.getElementById('onBack').onclick=()=>{netClose();hide('online');show('m
 
 // ===== メニュー =====
 const show=id=>document.getElementById(id).classList.add('show'),hide=id=>document.getElementById(id).classList.remove('show');
-document.getElementById('goRank').onclick=()=>startRanked();showRank();
+document.getElementById('goRank').onclick=()=>startRanked();showRank();showSkins();
+document.getElementById('shBack').onclick=closeShop;
+document.getElementById('shUse').onclick=()=>{const it=redeem(document.getElementById('shCode').value),m=document.getElementById('shMsg');
+  if(!it){m.textContent='コードが違うみたい。もう一度確かめてね';m.style.color='#ff8a7a';return}
+  const[c,k]=G.shopItem||[];if(c&&skinOwned(c,k)){SKIN.sel[c]=k;saveSkin()}m.style.color='#8fe39a';m.textContent='解放しました！（'+it.map(x=>{const[a,b]=x.split('.');return SKINS[a][b].nm}).join('・')+'）ありがとうございます！';showSkins()};
 for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{G.cpuLevel=+b.dataset.cpu;endRanked();startMatch('vs')};
 document.getElementById('goTut').onclick=startTutorial;
 document.getElementById('tutSkip').onclick=()=>{if(G.tut&&!G.tut.done){tutStep(G.tut.i+1)}togglePause()};
@@ -2032,7 +2108,7 @@ function drawHuman(f,ov){
   // 吹っ飛び中は腰を中心に回転
   if(f.state==='airhit')p=rotP(p,0.6+Math.atan2(-f.vy,6)*0.5+(f.ko?frame*0.15:0));
   const C=CH[f.char||'fighter'],look=C.look,sc=C.sc||1,th=C.th||1,nin=look==='ninja',kn=look==='knight',bz=look==='berserk',sm=look==='samurai',gr=look==='wrestler',ln=look==='lancer',my=look==='mystic',bx=look==='boxer',ku=look==='kunoichi',mk=look==='miko',kk=look==='kicker',tw=look==='twin',fem=ku||mk||kk||tw;
-  const X=ov?ov.x:f.x,S=(x,y)=>[X+f.face*x*sc,GROUND-f.y-y*sc],w=f.flash>0,pal=(nin?NPAL:kn?KPAL:bz?BPAL:sm?SPAL:gr?GPAL:ln?LPAL:my?MPAL:bx?XPAL:ku?FKPAL:mk?FMPAL:kk?FCPAL:tw?FTPAL:PAL)[f.idx];
+  const X=ov?ov.x:f.x,S=(x,y)=>[X+f.face*x*sc,GROUND-f.y-y*sc],w=f.flash>0,pal0=(nin?NPAL:kn?KPAL:bz?BPAL:sm?SPAL:gr?GPAL:ln?LPAL:my?MPAL:bx?XPAL:ku?FKPAL:mk?FMPAL:kk?FCPAL:tw?FTPAL:PAL)[f.idx],skn=skinOf(f),pal=skn&&skn.pal?{...pal0,...skn.pal}:pal0,ex=(skn&&skn.ex)||{};
   // 影
   if(!ov){ctx.fillStyle='#0007';ctx.beginPath();ctx.ellipse(f.x,GROUND+2,34*Math.max(0.4,1-f.y/250),6,0,0,7);ctx.fill()}
   let hd;
@@ -2063,6 +2139,7 @@ function drawHuman(f,ov){
       seg(S(qx-6,qy+9),S(qx-22,qy+6+sw*0.3),6,hair);seg(S(qx-22,qy+6+sw*0.3),S(qx-30,qy-16+sw),5,hair)}   // 高い位置のポニーテール
     if(mk){const bk=S(qx-14+(cx-qx)*0.2,qy-40),mid=S(qx-12,qy-12);seg(S(qx-6,qy+2),mid,12,hair);seg(mid,bk,10,hair);if(pass)seg(S(qx-12,qy-18),S(qx-12,qy-23),8,'#ffffff')}   // 長い黒髪と白い元結
     if(kk){seg(S(qx-8,qy+6),S(qx-22,qy+2+sw*0.3),6,hair);seg(S(qx-22,qy+2+sw*0.3),S(qx-26,qy-24+sw),5,hair)}}   // ポニーテール
+  if(ex.cape){const wv=Math.sin(frame*0.15+f.idx)*4;poly([S(cx+4,cy+2),S(cx-10,cy+4),S(hx-30,Math.max(6,hy-34)+wv),S(hx-8,Math.max(4,hy-38))],K(w?'#fff':ex.cape))}   // 羽織（体の後ろ）
   const shFront=kn&&p[8]>p[2]-4;if(kn&&!shFront)shield();
   if(sm&&f.state!=='iaiSlash'){const a=S(hx+14,hy+8),b=S(hx-40,hy-10);seg(a,b,6,K(w?'#fff':'#1b1b22'));if(pass)seg(S(hx+14,hy+8),S(hx+24,hy+11),4,pal.band)}   // 鞘と柄
   // 胴体（肩幅→腰幅の台形）
@@ -2146,6 +2223,10 @@ function drawHuman(f,ov){
     seg(bx,S(qx-24,qy-1+tail),2.5,band);seg(bx,S(qx-21,qy-7+tail*0.6),2.5,band);
     if(pass){dot(S(qx+6,qy),1.6,'#1a1a1a');seg(S(qx+3,qy+3),S(qx+8,qy+3.5),1.5,'#1a1a1a')}
   }
+  if(pass&&ex.trim&&!w){seg(S(cx-7,cy-1),S(hx+2,hy+12),2.5,ex.trim);seg(S(hx-10,hy+6),S(hx+10,hy+6),3,ex.trim)}   // 金の縁取り
+  if(ex.mask&&hd){const m=S(qx+5,qy+1);dot(m,7.5,K(w?'#fff':'#f6f2ea'));poly([S(qx-1,qy+8),S(qx+3,qy+17),S(qx+7,qy+8)],K(w?'#fff':'#f6f2ea'));   // 狐面
+    if(pass&&!w){seg(S(qx+3,qy+3),S(qx+9,qy+4),2,'#d8263a');seg(S(qx+10,qy-2),S(qx+12,qy-4),2,'#d8263a');dot(S(qx+11,qy-1),1.4,'#1a1a1a')}}
+  if(ex.kasa&&hd){poly([S(qx-22,qy+5),S(qx+22,qy+5),S(qx,qy+20)],K(w?'#fff':'#c9a86a'));if(pass&&!w){seg(S(qx-14,qy+9),S(qx+14,qy+9),1.5,'#8a6a3a');seg(S(qx-7,qy+14),S(qx+7,qy+14),1.5,'#8a6a3a')}}   // 編み笠
   if(ln||mk){const a0=[p[8],p[9]],a1=[p[6],p[7]];let dx=a1[0]-a0[0],dy=a1[1]-a0[1],L=Math.hypot(dx,dy);if(L<8){dx=1;dy=0;L=1}dx/=L;dy/=L;   // 槍：後ろの手→前の手の向き
     const tipL=f.state==='attack'&&phaseOf(f)!=='startup'?78:62,tp=[a1[0]+dx*tipL,a1[1]+dy*tipL],bt=[a0[0]-dx*34,a0[1]-dy*34];
     seg(S(...bt),S(...tp),5,K(w?'#fff':mk?'#2a1c1c':'#7a5232'));
@@ -2172,6 +2253,7 @@ function drawSwoosh(f){
   ctx.quadraticCurveTo(tipX+f.face*6,midY+h*0.6,fromX,midY+h);ctx.closePath();ctx.fill();
 }
 function drawFighter(f){
+  skinFx(f);
   if(f.buff>0||f.state==='skill'||(f.pow&&f.state==='attack')){   // ブレイクチャージのオーラ
     const cx=f.x,cy=GROUND-f.y-56,r=78+Math.sin(frame*0.3)*6,g=ctx.createRadialGradient(cx,cy,10,cx,cy,r);
     g.addColorStop(0,'#ffb34766');g.addColorStop(1,'#ffb34700');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill()}
@@ -2324,7 +2406,7 @@ function draw(){
 G.p=[mkFighter(0,'#3aa0ff'),mkFighter(1,'#ff4a3d')];
 G.chars=['fighter','ninja'];try{const c=JSON.parse(localStorage.getItem('sashikaeshi.chars'));if(c&&CH[c[0]]&&CH[c[1]])G.chars=c}catch(e){}
 function applyChars(){G.p.forEach((f,i)=>f.char=G.chars[i]);if(G.stageSel==='auto'&&typeof HOME!=='undefined')G.stage=HOME[G.chars[1]][0];
-  document.getElementById('chInfo').innerHTML=G.chars.map((c,i)=>(i?'あいて':'あなた')+'：<b>'+CH[c].name+'</b>　'+STATS[c].info).join('<br>');for(const b of document.querySelectorAll('[data-ch]')){const[i,c]=b.dataset.ch.split(':');b.classList.toggle('sel',G.chars[+i]===c)}}
+  document.getElementById('chInfo').innerHTML=G.chars.map((c,i)=>(i?'あいて':'あなた')+'：<b>'+CH[c].name+'</b>　'+STATS[c].info).join('<br>');for(const b of document.querySelectorAll('[data-ch]')){const[i,c]=b.dataset.ch.split(':');b.classList.toggle('sel',G.chars[+i]===c)}if(typeof showSkins==='function')showSkins()}
 function applyStage(){if(G.stageSel!=='random')G.stage=G.stageSel==='auto'?HOME[G.chars[1]][0]:G.stageSel;for(const b of document.querySelectorAll('[data-st]'))b.classList.toggle('sel',b.dataset.st===G.stageSel)}
 try{const v=localStorage.getItem('sashikaeshi.stage');if(v)G.stageSel=v}catch(e){}
 for(const b of document.querySelectorAll('[data-st]'))b.onclick=()=>{G.stageSel=b.dataset.st;applyStage();try{localStorage.setItem('sashikaeshi.stage',G.stageSel)}catch(e){}};
@@ -2335,7 +2417,7 @@ function applyBgm(){const v=MUS.on?MUS.sel:'off';for(const b of document.querySe
 for(const b of document.querySelectorAll('[data-bgm]'))b.onclick=()=>{const v=b.dataset.bgm;sndInit();if(SND.ac&&SND.ac.state==='suspended')SND.ac.resume();
   if(v==='off'){MUS.on=false;MUS.preview=null}else{MUS.on=true;MUS.sel=v;MUS.preview=v==='auto'?STAGE_BGM[G.stageSel==='auto'?HOME[G.chars[1]][0]:G.stageSel]||'wafu':v}applyBgm()};
 applyBgm();
-for(const b of document.querySelectorAll('[data-ch]'))b.onclick=()=>{const[i,c]=b.dataset.ch.split(':');G.chars[+i]=c;applyChars();try{localStorage.setItem('sashikaeshi.chars',JSON.stringify(G.chars))}catch(e){}
+for(const b of document.querySelectorAll('[data-ch]'))b.onclick=()=>{const[i,c]=b.dataset.ch.split(':');G.chars[+i]=c;applyChars();showSkins();try{localStorage.setItem('sashikaeshi.chars',JSON.stringify(G.chars))}catch(e){}
   setTimeout(()=>{const f={char:c};sfxC(f,'kiai');setTimeout(()=>sfxC(f,'hitH'),160)},30)};   // 選んだキャラの声と打撃音を試聴
 applyChars();
 let last=performance.now(),acc=0;
@@ -2345,7 +2427,7 @@ function loop(now){
   draw();musWatch();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__G=G;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__MUS=MUS;window.__TRACKS=TRACKS;window.__musStep=musStep;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
+window.__G=G;window.__SKIN=SKIN;window.__SKINS=SKINS;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__MUS=MUS;window.__TRACKS=TRACKS;window.__musStep=musStep;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
 }
 </script>
 </body>
