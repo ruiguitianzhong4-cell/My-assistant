@@ -61,6 +61,14 @@ button.m[data-ch],button.m[data-st],button.m[data-bgm]{padding:0 10px;font-size:
 button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
 .help{font-size:13px;opacity:.7;margin-top:14px;line-height:1.7}
 .lbl{font-size:13px;opacity:.7;margin-top:14px}
+#progBox{margin:8px auto 0;max-width:560px;font-size:14px;text-align:left}
+#progBox .pg{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+#progBox .xb{display:inline-block;width:140px;height:8px;border-radius:4px;background:#ffffff22;overflow:hidden}#progBox .xb i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff9a3c)}
+#progBox small{opacity:.7}#progBox .ms{margin-top:6px;padding:6px 10px;border-radius:10px;background:#ffffff0d;line-height:1.6}#progBox .ms .ok{color:#7dffa0}
+button.m.clr::after{content:'★';color:#ff7a2a;margin-left:3px;text-shadow:0 0 2px #000}
+#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-30px);opacity:0;transition:.25s;z-index:50;background:#0b0c10e6;border:1px solid #ffffff30;border-radius:12px;padding:8px 16px;font-weight:800;font-size:15px;pointer-events:none;max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#arcMsg .end{font-size:16px;line-height:1.8;max-width:560px;margin:8px auto}#arcMsg .xpm{color:#ffd23f;font-weight:800;margin:4px 0}
 .cl{align-self:center;width:4em;text-align:right;font-weight:800;opacity:.8}
 .ti{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;border-radius:12px;border:2px solid #fff2;background:#ffffff10;color:#fff;font:inherit;min-height:44px}
 .ti:focus-visible{outline:3px solid var(--flash)}.ti b{font-size:16px}.ti .st{display:block;margin:4px 0;font-weight:800;color:var(--flash)}.ti small{opacity:.75;font-size:13px}.ti .lv{float:right;color:var(--flash);letter-spacing:2px}.ti .ok{float:right;color:#7dffa0;margin-right:10px;font-size:13px}
@@ -82,6 +90,8 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   <h1>差し返し<span>ファイター</span></h1>
   <p class="sub">プロトタイプ：差し返し・長押し・足払い・キャラ別スキル</p>
   <div class="row"><button class="m pri" id="goTut">はじめての人はこちら：チュートリアル</button></div>
+  <div id="progBox"></div>
+  <div class="row"><button class="m pri" id="goArc">勝ち抜きモード（7人抜き）</button></div>
   <div class="lbl">キャラ（技のリーチ・速さ・威力、スキル、パッシブが違う）</div>
   <div class="row"><span class="cl">あなた</span><button class="m" data-ch="0:fighter">ファイター</button><button class="m" data-ch="0:ninja">ニンジャ</button><button class="m" data-ch="0:knight">ナイト</button><button class="m" data-ch="0:berserker">バーサーカー</button><button class="m" data-ch="0:samurai">サムライ</button><button class="m" data-ch="0:grappler">グラップラー</button><button class="m" data-ch="0:lancer">ランサー</button><button class="m" data-ch="0:onmyoji">陰陽師</button><button class="m" data-ch="0:boxer">ボクサー</button><button class="m" data-ch="0:kunoichi">くノ一</button><button class="m" data-ch="0:miko">巫女</button><button class="m" data-ch="0:kicker">キッカー</button><button class="m" data-ch="0:twin">双剣士</button><button class="m" data-ch="0:rikishi">力士</button></div>
   <div class="row"><span class="cl">あいて</span><button class="m" data-ch="1:fighter">ファイター</button><button class="m" data-ch="1:ninja">ニンジャ</button><button class="m" data-ch="1:knight">ナイト</button><button class="m" data-ch="1:berserker">バーサーカー</button><button class="m" data-ch="1:samurai">サムライ</button><button class="m" data-ch="1:grappler">グラップラー</button><button class="m" data-ch="1:lancer">ランサー</button><button class="m" data-ch="1:onmyoji">陰陽師</button><button class="m" data-ch="1:boxer">ボクサー</button><button class="m" data-ch="1:kunoichi">くノ一</button><button class="m" data-ch="1:miko">巫女</button><button class="m" data-ch="1:kicker">キッカー</button><button class="m" data-ch="1:twin">双剣士</button><button class="m" data-ch="1:rikishi">力士</button></div>
@@ -127,6 +137,12 @@ button.m:focus-visible{outline:3px solid var(--flash);outline-offset:2px}
   <div class="row"><button class="m" id="tBack">もどる</button></div>
 </div></div>
 
+<div id="arc" class="ov"><div class="card">
+  <h1 id="arcTitle" style="font-size:34px">勝ち抜き</h1>
+  <div id="arcMsg" class="sub"></div>
+  <div class="row" id="arcBtns"></div>
+</div></div>
+<div id="toast"></div>
 <div id="post" class="ov" style="background:#0b0c1055;place-items:end center"><div class="card" style="background:#0b0c10d8;border-radius:14px;padding:10px 12px">
   <div class="row" style="margin:4px 0"><button class="m pri" id="poAgain">同じキャラで再戦</button><button class="m" id="poChange">キャラを変える</button><button class="m" id="poMenu">メニューへ</button></div>
   <div id="poChars" style="display:none"><div class="lbl" style="margin-top:2px">あなた</div><div class="row" id="poMe" style="gap:5px;margin:4px 0"></div><div class="row" id="poGoW" style="align-items:center;margin:6px 0"><span id="poOppW">あいて <select id="poOpp" style="font-size:15px;padding:6px;border-radius:8px"></select></span><button class="m pri" id="poGo" style="min-height:40px">この組み合わせで対戦</button></div></div>
@@ -717,7 +733,7 @@ function trySkill(f){
   const c=f.ctrl;if(sim-c.press.S>BUFFER)return false;c.press.S=-99;
   if(f.gauge<st(f).cost){if(f.idx===0&&!G.demo)popText('ゲージ不足',f.x,GROUND-f.y-150,'#ff8a80',20);return false}
   if((f.char==='onmyoji'||f.char==='kunoichi')&&G.proj.some(q=>q.o===f.idx))return false;   // 護符・クナイは1つずつ
-  f.gauge-=st(f).cost;f.move=null;f.t=0;f.crouching=false;f.serial=++G.serial;
+  f.gauge-=st(f).cost;f.move=null;f.t=0;f.crouching=false;f.serial=++G.serial;progEv(f,'skill');
   sfxC(f,f.char==='ninja'?'dash':'skill');
   if(f.char==='ninja'){const h=c.h,back=f.face>0?h.left:h.right;f.state='dash';f.ddir=back?-1:1;f.invuln=DASH.inv;burst(f.x,GROUND-50,'#7df0ff88',8)}
   else if(f.char==='samurai'){f.state='iai';burst(f.x,GROUND-60,'#c7a6ff',8)}
@@ -754,7 +770,7 @@ function koCheck(att,def){if(def.hp<=0&&isVs()){def.ko=true;def.state='airhit';d
     {const ex=fxOf(att);if(ex){G.koSp={t:frame,x:def.x,y:GROUND-def.y-60,col:ex.glow,nm:skinOf(att).nm};G.phx=null;phantom(att,true);G.phx.x=def.x}}}}
 function finishThrow(f,o){
   const gr=f.char==='grappler',dmg=Math.round((f.gk==='cmd'?CMDG.dmg:f.gk==='grab'?GRAB.dmg:THROW.dmg)*(gr?1.4:f.char==='rikishi'?1.3:1)*(f.rage>0?RAGE.dmg:1));
-  o.hp=Math.max(0,o.hp-dmg);o.comboHits=1;o.comboDmg=dmg;o.comboHeavy=true;o.lastCombo=null;o.comboShow=90;o.flash=6;
+  o.hp=Math.max(0,o.hp-dmg);o.comboHits=1;o.comboDmg=dmg;o.comboHeavy=true;o.lastCombo=null;o.comboShow=90;o.flash=6;progEv(f,'throw');
   o.state='airhit';o.juggle=JUGGLE_MAX;o.y=0.01;o.vy=7;o.vx=f.face*THROW.lvx;toNeutral(f);
   f.gauge=Math.min(GMAX,f.gauge+(gr?20:10));o.gauge=Math.min(GMAX,o.gauge+dmg*0.05);
   G.shake=Math.max(G.shake,f.gk==='cmd'?18:10);G.hitstop=Math.max(G.hitstop,f.gk==='cmd'?16:10);burst(o.x,GROUND-60,'#ffd23f',f.gk==='cmd'?26:16);sfxC(f,'slam');
@@ -982,7 +998,7 @@ function resolve(att,def,m,pre){
   const scale=(tip?TIP:1)*Math.max(min,base-dec*def.comboHits)*(ct?(att.char==='samurai'?1.35:1.2):1)*(att.pow?BREAK.dmg:1)*(att.rage>0?RAGE.dmg:1)*guts;
   const dmg=Math.round(m.dmg*scale);
   if(G.stat){const k=(att.real||att).char+':'+m.id+(ct?'*':'');G.stat[k]=(G.stat[k]||0)+dmg}   // テスト用の集計
-  def.hp=Math.max(0,def.hp-dmg);def.comboHits++;def.comboDmg+=dmg;def.comboShow=90;def.flash=6;
+  def.hp=Math.max(0,def.hp-dmg);def.comboHits++;def.comboDmg+=dmg;def.comboShow=90;def.flash=6;if(def.comboHits===4)progEv(att,'combo4');
   att.contact='hit';def.move=null;
   att.gauge=Math.min(GMAX,att.gauge+(dmg*0.1+(ct?12:0))*(att.char==='miko'?1.5:1));def.gauge=Math.min(GMAX,def.gauge+dmg*(def.char==='berserker'?0.12:0.05));   // 差し返しでゲージが大きく溜まる
   const real=att.real||att;
@@ -1037,6 +1053,7 @@ function resolve(att,def,m,pre){
   hitFx(att,hx,hy,m.heavy,ct);
   if(m.nm||ct||m.eff==='launch'||m.eff==='crumple'||label==='浮かせ!'||label==='壁やられ!')phantom(real);   // 有料衣装：大技で幻影
   {const n=def.state==='wall'&&pre.state!=='wall'?'wall':ct||att.pow?'counter':m.eff==='down'?'down':m.heavy?'hitH':'hitL';if(n==='counter'){sfx('bell');sfxC(att,'hitH')}else{sfxC(att,n);if(n==='down')sfxC(att,m.heavy?'hitH':'hitL')}}if(def.state==='airhit'&&(m.eff==='launch'||label==='浮かせ!'))sfx('launch');
+  progHit(att,label,ct);
   if(label)popText(label,hx,hy-50,ct?'#ffd23f':'#fff',30);
   else if(tip)popText('穂先',hx,hy-40,'#8fe0b8',22);
   koCheck(real,def);
@@ -1429,7 +1446,7 @@ const CODEH={"b8ee6006f932500ca384":"fighter.shihan","82f0a04e10a1e965c86e":"fig
 const SKIN={owned:[],sel:{}};
 try{Object.assign(SKIN,JSON.parse(localStorage.getItem('sashikaeshi.skin')||'{}'))}catch(e){}
 function saveSkin(){try{localStorage.setItem('sashikaeshi.skin',JSON.stringify(SKIN))}catch(e){}}
-function skinOwned(c,k){const s=SKINS[c]&&SKINS[c][k];return !!s&&(!s.price||SKIN.dev||SKIN.owned.includes(c+'.'+k))}
+function skinOwned(c,k){const s=SKINS[c]&&SKINS[c][k];return !!s&&(s.lv?SKIN.dev||PROG.lv>=s.lv:!s.price||SKIN.dev||SKIN.owned.includes(c+'.'+k))}
 // 開発者用コードを入れたら、全キャラを専用演出つきの衣装にしておく（1回だけ。あとは好きに着替えられる）
 function devSelAll(){if(!SKIN.dev||SKIN.devSel)return;for(const c in SKINS){const S=SKINS[c],cur=S[SKIN.sel[c]];if(cur&&cur.ex&&cur.ex.ph)continue;
     const k=Object.keys(S).find(k=>S[k].ex&&S[k].ex.ph);if(k)SKIN.sel[c]=k}
@@ -1439,7 +1456,7 @@ function myFx(){return{e:fxOwned('entr',SKIN.entr)?SKIN.entr:null,s:fxOwned('ste
 function fxSel(f,t){if(f._fxTry)return f._fxTry[0]===t?f._fxTry[1]:null;
   const k=G.mode==='net'?((G.netFx||[])[f.idx]||{})[t==='entr'?'e':'s']:f.idx===0?myFx()[t==='entr'?'e':'s']:null;return k&&FXI[t][k]?k:null}
 function itemNm(x){if(x==='*')return'すべての衣装と演出';const[a,b]=x.split('.');return FXI[a]?FXI[a][b].nm:SKINS[a][b].nm}
-function skinOf(f){const S=SKINS[f.char];if(!S)return null;
+function skinOf(f){const S=SKINS[f.char];if(!S)return null;if(G.arc&&G.arc.boss&&f.idx===1&&G.mode==='vs')return SHADOW;
   const k=f._skinTry||(G.mode==='net'?(G.netSkins||[])[f.idx]:f.idx===0?SKIN.sel[f.char]:null);
   return k&&S[k]&&(f._skinTry||G.mode==='net'||skinOwned(f.char,k))?S[k]:null}
 function sha256(m){const K=[],Hh=[];let n=2,c=0;const fr=x=>(x-Math.floor(x))*4294967296|0;
@@ -1460,9 +1477,9 @@ devSelAll();
 function showSkins(){const row=document.getElementById('skinRow'),inf=document.getElementById('skinInfo');if(!row||!G.chars)return;const c=G.chars[0],S=SKINS[c];row.innerHTML='';
   if(!S){inf.textContent=CH[c].name+'の衣装はまだありません';return}
   const cur=skinOwned(c,SKIN.sel[c])?SKIN.sel[c]:'def';
-  for(const k in S){const s=S[k],b=document.createElement('button'),own=skinOwned(c,k);b.className='m'+(k===cur?' sel':'');b.textContent=own?s.nm:'🔒'+s.nm+' '+s.price+'円';
-    b.onclick=()=>{if(own){SKIN.sel[c]=k;saveSkin();showSkins()}else openShop(c,k)};row.appendChild(b)}
-  inf.textContent=S[cur].price?'★ '+S[cur].desc:'色違いは無料。🔒の別衣装はタップで試着・購入できます';showFx()}
+  for(const k in S){const s=S[k],b=document.createElement('button'),own=skinOwned(c,k);b.className='m'+(k===cur?' sel':'');b.textContent=own?s.nm:s.lv?'🔒'+s.nm+' Lv'+s.lv:'🔒'+s.nm+' '+s.price+'円';
+    b.onclick=()=>{if(own){SKIN.sel[c]=k;saveSkin();showSkins()}else if(s.lv)inf.textContent='「'+s.nm+'」はレベル'+s.lv+'で全キャラ解放（今 Lv'+PROG.lv+'）';else openShop(c,k)};row.appendChild(b)}
+  inf.textContent=S[cur].price||S[cur].lv?'★ '+S[cur].desc:'色違いは無料。🔒の別衣装はタップで試着・購入できます';showFx()}
 function showFx(){for(const[t,id]of[['entr','fxRowE'],['step','fxRowS']]){const row=document.getElementById(id);if(!row)continue;row.innerHTML='';
   const lb=document.createElement('span');lb.className='lbl';lb.textContent=FX_T[t];lb.style.marginRight='4px';lb.style.marginTop='0';row.appendChild(lb);
   const cur=fxOwned(t,SKIN[t])?SKIN[t]:null;
@@ -1679,9 +1696,97 @@ function rateResult(){const s=NET.side,mine=NET.rates?NET.rates[s]:RK.rate,opp=N
   const e=1/(1+Math.pow(10,(opp-mine)/400)),d=Math.round(32*((win?1:0)-e));RK.rate=Math.max(100,RK.rate+d);if(win)RK.nwin++;else RK.nlose++;
   if(NET.rates){NET.rates[s]+=d;NET.rates[1-s]-=d}   // 再戦に備えて両方を更新（相手側でも同じ計算になる）
   G.rankMsg=['レート　'+Math.round(RK.rate-d)+' → '+Math.round(RK.rate)+'（'+(d>=0?'+':'')+d+'）　相手 '+Math.round(opp),''];saveRK()}
+// ===== レベル・今日のミッション・勝ち抜きモード（成績は端末に保存。勝ち負けの計算には関係しない） =====
+const PROG={xp:0,lv:1,clr:{},mis:null,arcBest:0};
+try{Object.assign(PROG,JSON.parse(localStorage.getItem('sashikaeshi.prog')||'{}'))}catch(e){}
+function saveProg(){try{localStorage.setItem('sashikaeshi.prog',JSON.stringify(PROG))}catch(e){}showProg()}
+const lvNeed=l=>150+l*50;   // 次のレベルまでの経験値
+const TITLES=[[1,'見習い'],[3,'門下生'],[5,'差し返し使い'],[8,'道場の星'],[10,'師範代'],[15,'達人'],[20,'剣豪'],[25,'鬼才'],[30,'天下無双'],[40,'伝説']];
+const titleOf=l=>TITLES.filter(t=>l>=t[0]).pop()[1];
+const LVSK={ginpaku:{nm:'白銀',lv:5,desc:'レベル5の証。白銀の装い。',pal:{gi:'#dfe3ea',giD:'#9aa2ae',giL:'#ffffff',band:'#7fa8d8',belt:'#7fa8d8',tab:'#eef1f5'}},
+  shikkoku:{nm:'漆黒',lv:10,desc:'レベル10の証。漆黒に紅の差し色。',pal:{gi:'#16161a',giD:'#09090b',giL:'#30303a',band:'#e83a3a',belt:'#e83a3a',tab:'#202028'}},
+  shikon:{nm:'紫紺',lv:15,desc:'レベル15の証。紫紺に金の差し色。',pal:{gi:'#2c1f4e',giD:'#1a1230',giL:'#4a3878',band:'#e8c060',belt:'#e8c060',tab:'#3a2a60'}},
+  kongou:{nm:'金剛',lv:20,desc:'レベル20の証。金色に輝く装い。',pal:{gi:'#c9a23a',giD:'#8a6c1c',giL:'#f4d87a',band:'#fff4c0',belt:'#fff4c0',tab:'#e0bc58'},ex:{gold:1}}};
+for(const c in SKINS)for(const k in LVSK)SKINS[c][k]={...LVSK[k]};   // 全キャラに「レベルで解放」の色を追加
+const progMe=()=>G.mode==='net'?NET.side:0;
+const progOn=()=>(G.mode==='vs'||G.mode==='net')&&!G.demo;
+// --- 今日のミッション（日付で決まる3つ） ---
+const MIS_POOL=[{id:'win3',t:'3回勝つ',ev:'win',n:3},{id:'winc',t:'#で1回勝つ',ev:'win',n:1,ch:1},{id:'sweep',t:'足払いを5回当てる',ev:'sweep',n:5},
+  {id:'punish',t:'差し返しを3回決める',ev:'punish',n:3},{id:'counter',t:'カウンターを5回取る',ev:'counter',n:5},{id:'launch',t:'浮かせを3回決める',ev:'launch',n:3},
+  {id:'throw',t:'投げを3回決める',ev:'throw',n:3},{id:'combo',t:'4ヒット以上のコンボを2回',ev:'combo4',n:2},{id:'skill',t:'スキルを5回使う',ev:'skill',n:5},
+  {id:'arc',t:'勝ち抜きモードで3人抜く',ev:'arcwin',n:3},{id:'perfect',t:'ノーダメージでラウンドを取る',ev:'perfect',n:1},{id:'rank',t:'段位戦で1回勝つ',ev:'rankwin',n:1}];
+function today(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function misToday(){const day=today();if(PROG.mis&&PROG.mis.day===day)return PROG.mis;
+  let h=0;for(const ch of day)h=(h*31+ch.charCodeAt(0))>>>0;const rnd=()=>{h=(h*1103515245+12345)>>>0;return h/4294967296};
+  const pool=MIS_POOL.slice(),list=[];while(list.length<3){const m=pool.splice(rnd()*pool.length|0,1)[0];list.push({id:m.id,c:0,ch:m.ch?CH_ORDER[rnd()*CH_ORDER.length|0]:null})}
+  PROG.mis={day,list,bonus:false};saveProg();return PROG.mis}
+const misDef=id=>MIS_POOL.find(m=>m.id===id);
+const misText=m=>misDef(m.id).t.replace('#',m.ch?CH[m.ch].name:'');
+function progEv(f,ev){if(!progOn()||!f||f.idx!==progMe())return;const M=misToday();let ch=false;
+  for(const m of M.list){const d=misDef(m.id);if(m.c>=d.n||d.ev!==ev||(m.ch&&f.char!==m.ch))continue;m.c++;ch=true;
+    if(m.c>=d.n){toast('ミッション達成！「'+misText(m)+'」 +150EXP','#7dffa0');gainXp(150)}}
+  if(!M.bonus&&M.list.every(m=>m.c>=misDef(m.id).n)){M.bonus=true;toast('今日のミッション全部達成！ +250EXP','#ffd23f');gainXp(250)}
+  if(ch)saveProg()}
+function progHit(att,label,ct){if(label==='足払い!')progEv(att,'sweep');if(ct==='PUNISH')progEv(att,'punish');else if(ct)progEv(att,'counter');
+  if(label==='浮かせ!'||label==='打ち上げ!')progEv(att,'launch')}
+// --- 経験値とレベル ---
+function gainXp(n){PROG.xp+=n;const l0=PROG.lv;while(PROG.xp>=lvNeed(PROG.lv)){PROG.xp-=lvNeed(PROG.lv);PROG.lv++}
+  if(PROG.lv>l0){const t0=titleOf(l0),t1=titleOf(PROG.lv),sk=Object.values(LVSK).filter(s=>s.lv>l0&&s.lv<=PROG.lv).map(s=>s.nm);sfx('ok');
+    toast('レベルアップ！ Lv'+PROG.lv+(t1!==t0?'　称号「'+t1+'」':'')+(sk.length?'　全キャラの色「'+sk.join('・')+'」解放':''),'#ffd23f')}
+  saveProg()}
+function progMatch(){if(!progOn())return;const me=progMe(),f=G.p[me],win=G.wins[me]>=2;
+  let xp=(win?100:40)+15*G.wins[me];if(G.arc&&win)xp+=50+G.arc.i*10;
+  if(win){progEv(f,'win');if(G.ranked)progEv(f,'rankwin');if(G.arc)progEv(f,'arcwin')}
+  G.xpMsg='+'+xp+' EXP';gainXp(xp);G.xpMsg+='　Lv'+PROG.lv+'（次まで '+(lvNeed(PROG.lv)-PROG.xp)+'）'}
+function showProg(){const el=document.getElementById('progBox');if(!el)return;const M=PROG.mis&&PROG.mis.day===today()?PROG.mis:null,need=lvNeed(PROG.lv);
+  el.innerHTML='<div class="pg"><b>Lv '+PROG.lv+'</b>　称号「'+titleOf(PROG.lv)+'」<span class="xb"><i style="width:'+Math.round(PROG.xp/need*100)+'%"></i></span><small>次まで '+(need-PROG.xp)+'EXP</small></div>'+
+   '<div class="ms"><b>今日のミッション</b>'+(M?M.list.map(m=>{const d=misDef(m.id),ok=m.c>=d.n;return'<div'+(ok?' class="ok"':'')+'>'+(ok?'✔ ':'・')+misText(m)+'　<small>'+Math.min(m.c,d.n)+'/'+d.n+'</small></div>'}).join(''):'')+(M&&M.bonus?'<div class="ok">★ 全部達成！</div>':'')+'</div>';
+  for(const b of document.querySelectorAll('[data-ch^="0:"]')){const c=b.dataset.ch.split(':')[1];b.classList.toggle('clr',!!PROG.clr[c])}}
+// --- お知らせ（画面上にしばらく出る） ---
+const TOASTQ=[];let toastOn=false;
+function toast(t,col){TOASTQ.push([t,col]);if(!toastOn)toastNext()}
+function toastNext(){const el=document.getElementById('toast');const q=TOASTQ.shift();if(!q||!el){toastOn=false;if(el)el.classList.remove('show');return}toastOn=true;
+  el.textContent=q[0];el.style.color=q[1]||'#fff';el.classList.add('show');setTimeout(()=>{el.classList.remove('show');setTimeout(toastNext,250)},2600)}
+// --- 勝ち抜きモード：6人＋最後は「影の自分」。負けてもその相手からやり直せる ---
+const ARC_N=7,ARC_R=[1,4,7,9,11,13,17];   // 何人目でどれくらい強いか（段位戦のCPUの強さを使う）
+const SHADOW={nm:'影',pal:{gi:'#1c1226',giD:'#0d0814',giL:'#3a2650',band:'#b04aff',belt:'#b04aff',tab:'#241830',hair:'#120c18'},ex:{aura:'#b04aff',glow:'#b04aff',ph:'kanji',kj:'影'}};
+const ENDING={fighter:'すべての挑戦者を退けたファイター。だが拳はまだ熱い。「次は、もっと強いやつと戦いたい」――旅は続く。',
+  ninja:'影の自分を斬り、ニンジャは静かに姿を消した。里の巻物には、新しい一行が書き加えられていた。',
+  knight:'盾に刻まれた傷は、守り抜いた証。ナイトは王都へ戻り、若い騎士たちに差し返しの極意を伝えた。',
+  berserker:'暴れ尽くしたバーサーカーは、初めて静かな眠りについた。目覚めた時、その瞳から狂気は消えていた。',
+  samurai:'一の太刀、二の太刀、そして己の影。すべてを斬ったサムライは、刀を納めて月を見上げた。',
+  grappler:'最後の投げが決まった。大歓声の中、グラップラーの手に黄金のベルトが高々と掲げられる。',
+  rikishi:'土俵の外でも負けなしの力士。横綱への道を、また一歩踏みしめた。「ごっつぁんです！」',
+  lancer:'誰ひとり間合いに入れなかったランサー。槍の穂先に映る朝日が、次の戦いを告げていた。',
+  onmyoji:'影を祓った陰陽師は、最後の護符をそっと空へ放った。都には、また穏やかな風が吹いている。',
+  boxer:'最後のカウントが終わった。リングの中央で、ボクサーはグローブを天に突き上げた。',
+  kunoichi:'任務完了。クノイチは報告書にひと言だけ書いた――「敵、なし」。',
+  miko:'舞い終えた巫女に、桜の花びらが降りそそぐ。神社の鈴が、勝利を祝うように鳴った。',
+  kicker:'最後の蹴りが風を切った。キッカーの伝説は、道場の壁に残る足跡とともに語り継がれる。',
+  twin:'二本の剣が交差し、影は消えた。双剣士は剣を納め、次の旅路へと歩き出した。'};
+function arcStart(){const me=G.chars[0],pool=CH_ORDER.filter(c=>c!==me);for(let i=pool.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[pool[i],pool[j]]=[pool[j],pool[i]]}
+  endRanked();G.arc={me,list:[...pool.slice(0,ARC_N-1),me],i:0,saved:G.chars[1],boss:false,cont:0};arcFight()}
+function arcFight(){const A=G.arc;hide('arc');A.boss=A.i===ARC_N-1;G.chars[0]=A.me;G.chars[1]=A.list[A.i];G.p[0].char=A.me;applyChars();
+  G.arcGo=true;startMatch('vs');G.ai=rankAI(ARC_R[A.i]);if(A.boss){G.p[1].gauge=GMAX}}
+function arcEnd(){if(!G.arc)return;G.chars[1]=G.arc.saved;G.arc=null;applyChars()}
+function arcPost(){const A=G.arc,win=G.wins[0]>=2,el=document.getElementById('arcMsg'),bt=document.getElementById('arcBtns');bt.innerHTML='';
+  const btn=(t,fn,pri)=>{const b=document.createElement('button');b.className='m'+(pri?' pri':'');b.textContent=t;b.onclick=fn;bt.appendChild(b)};
+  const xp='<div class="xpm">'+(G.xpMsg||'')+'</div>';
+  if(win&&A.i===ARC_N-1){const first=!PROG.clr[A.me];PROG.clr[A.me]=true;PROG.arcBest=Math.max(PROG.arcBest,ARC_N);gainXp(first?600:300);
+    document.getElementById('arcTitle').textContent=CH[A.me].name+'　勝ち抜きクリア！';
+    el.innerHTML='<p class="end">'+ENDING[A.me]+'</p>'+xp+'<div class="xpm">クリアボーナス +'+(first?600:300)+' EXP'+(first?'（はじめてのクリア）':'')+(A.cont?'　コンティニュー '+A.cont+'回':'')+'</div>';
+    btn('メニューへ',()=>{hide('arc');arcEnd();G.mode='menu';show('menu')},true)}
+  else if(win){A.i++;PROG.arcBest=Math.max(PROG.arcBest,A.i);saveProg();const nx=A.list[A.i],boss=A.i===ARC_N-1;
+    document.getElementById('arcTitle').textContent=A.i+'人抜き！';
+    el.innerHTML=xp+'<p>次の相手（'+(A.i+1)+'/'+ARC_N+'）：<b>'+(boss?'影の'+CH[nx].name+'（最後の相手）':CH[nx].name)+'</b></p>';
+    btn('次の試合へ',arcFight,true);btn('やめる',()=>{hide('arc');arcEnd();G.mode='menu';show('menu')})}
+  else{document.getElementById('arcTitle').textContent='敗北…（'+A.i+'人抜き）';
+    el.innerHTML=xp+'<p>同じ相手からやり直せます。</p>';
+    btn('コンティニュー',()=>{A.cont++;arcFight()},true);btn('やめる',()=>{hide('arc');arcEnd();G.mode='menu';show('menu')})}
+  show('arc')}
 // ===== 試合進行 =====
 function startMatch(mode){
-  hide('post');
+  hide('post');if(G.arc&&!G.arcGo)arcEnd();G.arcGo=false;
   MUS.preview=null;
   G.stage=pickStage([G.p[0].char||G.chars[0],G.chars[1]]);
   if(mode!=='train')G.tut=null;
@@ -1703,8 +1808,9 @@ function roundOver(){
   if(w>=0)G.wins[w]++;
   G.phase='result';G.phaseT=0;
   const me=G.mode==='net'?NET.side:0;
+  if(w===me&&G.p[me].hp>=st(G.p[me]).hp)progEv(G.p[me],'perfect');
   G.resultText=w<0?'引き分け':w===me?'あなたの勝ち':G.mode==='net'?'あいての勝ち':'CPUの勝ち';
-  if(G.wins[0]>=2||G.wins[1]>=2){G.phase='match';G.resultText=G.wins[me]>=2?'勝利！':'敗北…';G.p[0].ctrl.press={L:-99,H:-99};G.rankMsg=null;if(G.ranked&&G.mode==='vs')rankResult();else if(G.mode==='net')rateResult()}
+  if(G.wins[0]>=2||G.wins[1]>=2){G.phase='match';G.resultText=G.wins[me]>=2?'勝利！':'敗北…';G.p[0].ctrl.press={L:-99,H:-99};G.rankMsg=null;G.xpMsg='';if(G.ranked&&G.mode==='vs')rankResult();else if(G.mode==='net')rateResult();progMatch()}
 }
 
 function update(){
@@ -1718,7 +1824,7 @@ function update(){
   if(G.phase==='ko'||G.phase==='result'||G.phase==='match')for(const f of G.p){const o=G.p[1-f.idx];   // 勝った側は勝利ポーズ
     if(f.state!=='win'&&f.hp>o.hp&&!f.ko&&FREE.includes(f.state)&&f.y===0&&(G.phase!=='ko'||G.phaseT>30)){f.state='win';f.winT=frame;f.move=null;f.crouching=false;if(G.phase!=='ko'||!G.koFx)sfxC(f,'kiai')}}
   if(G.phase==='result'){if(++G.phaseT>=150){G.round++;startRound()}}
-  if(G.phase==='match'){if(++G.phaseT>60){if(G.phaseT===61)openPost();if(G.mode==='net'){if(takePress(a.ctrl)||takePress(b.ctrl))netRematch()}}return}
+  if(G.phase==='match'){if(++G.phaseT>60){if(G.phaseT===61){if(G.arc&&G.mode==='vs')arcPost();else openPost()}if(G.mode==='net'){if(takePress(a.ctrl)||takePress(b.ctrl))netRematch()}}return}
   if(G.hitstop>0){G.hitstop--;if(G.phase==='fight')readPlayer(a);tickCharges();return}   // ヒットストップ中もためは進む
   if(G.slow>0){G.slow--;if(G.slow%3)return}
   sim++;
@@ -1894,7 +2000,7 @@ const show=id=>document.getElementById(id).classList.add('show'),hide=id=>docume
 // ===== 対戦が終わったあと：同じキャラで再戦／キャラを変える／メニューへ =====
 const POST={me:null,opp:null},CH_ORDER=['fighter','ninja','knight','berserker','samurai','grappler','rikishi','lancer','onmyoji','boxer','kunoichi','miko','kicker','twin'];
 function openPost(){POST.me=G.p[G.mode==='net'?NET.side:0].char;POST.opp=G.chars[1];document.getElementById('poChars').style.display='none';
-  document.getElementById('poMsg').textContent=G.mode==='net'?'キャラを変えると、新しい組み合わせですぐ再戦します':'';show('post')}
+  document.getElementById('poMsg').textContent=(G.xpMsg?G.xpMsg+'　':'')+(G.mode==='net'?'キャラを変えると、新しい組み合わせですぐ再戦します':'');show('post')}
 function postChars(){const net=G.mode==='net',cpu=G.mode==='vs'&&!G.ranked,mk=(id,sel,fn)=>{const r=document.getElementById(id);r.innerHTML='';
     for(const c of CH_ORDER){const b=document.createElement('button');b.className='m'+(c===sel?' sel':'');b.style.cssText='min-height:32px;padding:0 8px;font-size:13px;border-radius:9px';b.textContent=CH[c].name;b.onclick=()=>fn(c);r.appendChild(b)}};
   mk('poMe',POST.me,c=>{POST.me=c;if(net)postNet(c);else postChars()});
@@ -1909,6 +2015,7 @@ document.getElementById('poChange').onclick=postChars;
 document.getElementById('poGo').onclick=()=>{G.chars[0]=POST.me;if(G.mode==='vs'&&!G.ranked)G.chars[1]=POST.opp;applyChars();try{localStorage.setItem('sashikaeshi.chars',JSON.stringify(G.chars))}catch(e){}postRestart()};
 document.getElementById('poMenu').onclick=()=>{hide('post');if(G.mode==='net')netLeave('');else{G.mode='menu';endRanked();show('menu')}};
 document.getElementById('goRank').onclick=()=>startRanked();showRank();showSkins();
+document.getElementById('goArc').onclick=arcStart;
 document.getElementById('shBack').onclick=closeShop;
 document.getElementById('shUse').onclick=()=>{const it=redeem(document.getElementById('shCode').value),m=document.getElementById('shMsg');
   if(!it){m.textContent='コードが違うみたい。もう一度確かめてね';m.style.color='#ff8a7a';return}
@@ -1939,7 +2046,7 @@ function syncOpts(){document.getElementById('sndBtn').textContent='効果音：'
   document.getElementById('boxBtn').classList.toggle('sel',G.boxes);document.getElementById('boxBtn2').classList.toggle('sel',G.boxes)}
 document.getElementById('pause').onclick=togglePause;
 document.getElementById('resume').onclick=togglePause;
-document.getElementById('toMenu').onclick=()=>{if(G.mode==='net'){netLeave('対戦をやめました');return}G.paused=false;G.mode='menu';if(G.trial)G.trial.r.okCount=(G.trial.r.okCount||0)+G.trial.success;G.trial=null;G.demo=null;G.tut=null;endRanked();hide('pmenu');show('menu')};
+document.getElementById('toMenu').onclick=()=>{if(G.mode==='net'){netLeave('対戦をやめました');return}G.paused=false;G.mode='menu';arcEnd();if(G.trial)G.trial.r.okCount=(G.trial.r.okCount||0)+G.trial.success;G.trial=null;G.demo=null;G.tut=null;endRanked();hide('pmenu');show('menu')};
 for(const b of document.querySelectorAll('[data-w]'))b.onclick=()=>{G.wake=b.dataset.w;syncOpts()};
 for(const b of document.querySelectorAll('[data-d]'))b.onclick=()=>{G.dummy=b.dataset.d;G.ai=mkAI(1);syncOpts()};
 document.getElementById('boxBtn').onclick=()=>{G.boxes=!G.boxes;syncOpts()};
@@ -2773,6 +2880,8 @@ function drawHUD(){
   if(G.advText&&G.mode==='train'){ctx.fillStyle=G.advText.col;ctx.font='900 22px system-ui';ctx.fillText('硬直差 '+G.advText.t,W/2,150)}
   const big=(t,col,sz)=>{ctx.font=`900 ${sz}px system-ui`;ctx.lineWidth=8;ctx.strokeStyle='#000';ctx.strokeText(t,W/2,230);ctx.fillStyle=col;ctx.fillText(t,W/2,230)};
   if(G.phase==='intro')big(G.phaseT<55?'ROUND '+G.round:'FIGHT!',G.phaseT<55?'#fff':'#ffd23f',72);
+  if(G.phase==='intro'&&G.arc&&G.round===1&&G.phaseT<55){const A=G.arc,t=(A.i+1)+'人目 / '+ARC_N+'　VS '+(A.boss?'影の':'')+CH[G.p[1].char].name+(A.boss?'（最後の相手）':'');
+    ctx.font='800 24px system-ui';ctx.lineWidth=6;ctx.strokeStyle='#000';ctx.strokeText(t,W/2,280);ctx.fillStyle=A.boss?'#d49aff':'#ffd23f';ctx.fillText(t,W/2,280)}
   if(G.mode==='net'){ctx.textAlign='left';ctx.font='700 12px system-ui';ctx.fillStyle=NET.desync?'#ff8a80':'#ffffff88';ctx.fillText((NET.desync?'同期ずれ発生　':'')+'通信 '+Math.round(NET.rtt)+'ms・遅延'+NET.D+'F',30,104);ctx.textAlign='center';
     if(NET.stall>20){rect(W/2-150,250,300,46,'#000c');ctx.fillStyle='#fff';ctx.font='800 20px system-ui';ctx.fillText('相手を待っています…',W/2,281)}}
   if(G.phase==='ko')big('K.O.','#ff4a3d',96);
@@ -3132,7 +3241,8 @@ function loop(now){
   draw();musWatch();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__G=G;window.__netVer=netVer;window.__redeem=redeem;window.__skinOwned=skinOwned;window.__fxOwned=fxOwned;window.__openFx=openFx;window.__closeShop=closeShop;window.__startMatch=startMatch;window.__R3=R3;window.__SKIN=SKIN;window.__SKINS=SKINS;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__MUS=MUS;window.__TRACKS=TRACKS;window.__musStep=musStep;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
+misToday();showProg();
+window.__PROG=PROG;window.__arcStart=arcStart;window.__progEv=progEv;window.__gainXp=gainXp;window.__showProg=showProg;window.__G=G;window.__netVer=netVer;window.__redeem=redeem;window.__skinOwned=skinOwned;window.__fxOwned=fxOwned;window.__openFx=openFx;window.__closeShop=closeShop;window.__startMatch=startMatch;window.__R3=R3;window.__SKIN=SKIN;window.__SKINS=SKINS;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__MUS=MUS;window.__TRACKS=TRACKS;window.__musStep=musStep;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
 }
 </script>
 </body>
