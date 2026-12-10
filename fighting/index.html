@@ -2101,7 +2101,7 @@ const FCPAL=[{gi:'#26324a',giD:'#18202f',giL:'#4a5a7a',top:'#3aa0ff',band:'#3aa0
 const FTPAL=[{gi:'#4a5a7a',giD:'#2e3a52',giL:'#8a9ac0',band:'#3aa0ff',belt:'#3aa0ff',hair:'#d8c8a0',tab:'#3aa0ff'},{gi:'#7a4a5a',giD:'#52303a',giL:'#c08a9a',band:'#ff4a3d',belt:'#ff4a3d',hair:'#c0c4cc',tab:'#ff4a3d'}];   // 双剣士
 const NPAL=[{gi:'#2a2e38',giD:'#181b22',giL:'#4a5262',band:'#3aa0ff',hair:'#14161b',belt:'#3aa0ff'},{gi:'#2e2a2c',giD:'#1b1819',giL:'#57494c',band:'#ff4a3d',hair:'#14161b',belt:'#ff4a3d'}];
 function drawHuman(f,ov){
-  let p=ov?ov.p:poseOf(f);const rl=(f.char||'fighter')==='fighter';let rag=false;   // rl：リアル寄りの描き方（試作：ファイター）
+  let p=ov?ov.p:poseOf(f);const rl=true;let rag=false;   // rl：リアル寄りの描き方（筋肉の形・陰影・ラグドールKO）
   if(!ov&&rl){if(f.ko){const rp=ragPose(f,p);if(rp){p=rp;rag=true}}else if(f.rag)f.rag=null}
   if(!ov&&!rag){   // 動きの補間（表示だけ）：ポーズが急に切り替わらないよう前の形から寄せる
     if(f.dp&&f.dp.length===p.length&&f.dpT===frame-1&&f.state!=='airhit'){const k=f.state==='attack'?0.62:f.state==='hitstun'||f.state==='blockstun'?0.7:0.42;p=f.dp.map((v,i)=>v+(p[i]-v)*k)}
@@ -2120,10 +2120,11 @@ function drawHuman(f,ov){
   const dot=(a,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(a[0],a[1],r*Math.sqrt(th)+O/2,0,7);ctx.fill()};
   const top=K(w?'#fff':pal.top||pal.gi),body=bz||bx?skin:sm||kk?top:gi,hand=kn?giL:skin;   // バーサーカーは上半身裸、ナイトは籠手
   const poly=(pts,col)=>{ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=O||0.01;ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.fill();if(O)ctx.stroke()};
+  const wf=fem?0.8:bz||gr?1.14:bx?1.05:1;   // 体格：女性は細め、バーサーカー・グラップラーは太め
   const tl=(a,b,w0,wm,w1,col,sh=1)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;   // 太さが変わる手足（筋肉のふくらみ・陰影つき）
-    const P=(t,wd,sd)=>[a[0]+dx*t+nx*sd*wd*th/2,a[1]+dy*t+ny*sd*wd*th/2];
+    const P=(t,wd,sd)=>[a[0]+dx*t+nx*sd*wd*wf*th/2,a[1]+dy*t+ny*sd*wd*wf*th/2];
     poly([P(0,w0,1),P(0.42,wm,1),P(1,w1,1),P(1,w1,-1),P(0.42,wm,-1),P(0,w0,-1)],col);
-    for(const[q,wd]of[[a,w0],[b,w1]]){ctx.fillStyle=col;ctx.beginPath();ctx.arc(q[0],q[1],wd*th/2+O/2,0,7);ctx.fill()}
+    for(const[q,wd]of[[a,w0],[b,w1]]){ctx.fillStyle=col;ctx.beginPath();ctx.arc(q[0],q[1],wd*wf*th/2+O/2,0,7);ctx.fill()}
     if(pass&&!w&&sh){const sd=ny>=0?1:-1,g0=P(0.42,wm,-sd),g1=P(0.42,wm,sd),g=ctx.createLinearGradient(g0[0],g0[1],g1[0],g1[1]);   // 円柱の陰影：上が明るく下が暗い
       g.addColorStop(0,'#ffffff38');g.addColorStop(0.3,'#ffffff08');g.addColorStop(0.55,'#00000000');g.addColorStop(1,'#00000066');
       ctx.fillStyle=g;ctx.beginPath();[P(0,w0,1),P(0.42,wm,1),P(1,w1,1),P(1,w1,-1),P(0.42,wm,-1),P(0,w0,-1)].forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.fill()}};
@@ -2132,9 +2133,9 @@ function drawHuman(f,ov){
   if(!pass&&(cH||cL)){ctx.shadowColor=cH?'#ff9a3d':'#7fd8ff';ctx.shadowBlur=18+Math.sin(frame/3)*8}
   const [hx,hy,cx,cy,qx,qy]=p;
   const leg=(fx,fy,off,col,sk)=>{const r=ik(hx+off,hy,fx,fy,35,35,1),hip=S(hx+off,hy),k=S(r.jx,r.jy),a=S(r.ex,r.ey);
-    if(rl){tl(hip,k,19,17.5,13,col);tl(k,a,13,12.5,14.5,col);if(pass&&!w)seg(S((r.jx+r.ex)/2+2,(r.jy+r.ey)/2+4),S(r.ex+3,r.ey+5),1.5,'#00000030')}else{seg(hip,k,16,col);seg(k,a,12,bx?sk:col)}if(pass&&col===gi&&!bx&&!rl){ctx.globalAlpha*=0.55;seg(S(hx+off+3,hy-2),S(r.jx+3,r.jy),3.5,giL);ctx.globalAlpha/=0.55}if(rl)tl(S(r.ex-2,r.ey+1),S(r.ex+11,r.ey-2),9,8,5.5,sk);else seg(a,S(r.ex+9,r.ey-1),7,nin||kn?giD:bx?K(w?'#fff':'#1d1f26'):sk)};
+    if(rl){tl(hip,k,19,17.5,13,col);bx?tl(k,a,12,13,9,sk):tl(k,a,13,12.5,kn?13:14.5,col);if(pass&&!w)seg(S((r.jx+r.ex)/2+2,(r.jy+r.ey)/2+4),S(r.ex+3,r.ey+5),1.5,'#00000030')}else{seg(hip,k,16,col);seg(k,a,12,bx?sk:col)}if(pass&&col===gi&&!bx&&!rl){ctx.globalAlpha*=0.55;seg(S(hx+off+3,hy-2),S(r.jx+3,r.jy),3.5,giL);ctx.globalAlpha/=0.55}if(rl)tl(S(r.ex-2,r.ey+1),S(r.ex+11,r.ey-2),bx?10:9,bx?9:8,bx?7:5.5,nin||kn?giD:bx?K(w?'#fff':'#1d1f26'):sk);else seg(a,S(r.ex+9,r.ey-1),7,nin||kn?giD:bx?K(w?'#fff':'#1d1f26'):sk)};
   const arm=(tx,ty,off,col,sk)=>{const r=ik(cx+off,cy-3,tx,ty,27,27,-1),sh=S(cx+off,cy-3),e=S(r.jx,r.jy),h=S(r.ex,r.ey);
-    const ac=bz||gr||bx||kk?sk:sm?(col===gi?top:K(w?'#ddd':'#bdb6a8')):col;if(rl){tl(sh,e,15,14,12,ac);tl(e,h,10.5,11,7.5,sk);tl(e,[e[0]+(h[0]-e[0])*0.4,e[1]+(h[1]-e[1])*0.4],12.5,13,14,ac,0)}else{seg(sh,e,12,ac);seg(e,h,9,nin||kn?col:sk)}dot(h,bx?10:rl?7.5:6.5,bx?K(w?'#fff':(col===gi?pal.glove:pal.glove)):kn?(col===gi?giL:giD):sk);if(bx&&pass)dot(S(r.ex-2,r.ey+3),3,'#ffffff44');if(pass&&col===gi&&!bz&&!gr&&!sm)seg(S(cx+off+1,cy-1),e,3,giL);
+    const ac=bz||gr||bx||kk?sk:sm?(col===gi?top:K(w?'#ddd':'#bdb6a8')):col;if(rl){tl(sh,e,15,14,12,ac);tl(e,h,10.5,11,7.5,nin||kn?col:sk);if(look==='gi')tl(e,[e[0]+(h[0]-e[0])*0.4,e[1]+(h[1]-e[1])*0.4],12.5,13,14,ac,0)}else{seg(sh,e,12,ac);seg(e,h,9,nin||kn?col:sk)}dot(h,bx?10:rl?7.5:6.5,bx?K(w?'#fff':(col===gi?pal.glove:pal.glove)):kn?(col===gi?giL:giD):sk);if(bx&&pass)dot(S(r.ex-2,r.ey+3),3,'#ffffff44');if(pass&&col===gi&&!bz&&!gr&&!sm)seg(S(cx+off+1,cy-1),e,3,giL);
     if(tw){const dx=r.ex-r.jx,dy=r.ey-r.jy,L=Math.hypot(dx,dy)||1;seg(h,S(r.ex+dx/L*46,r.ey+dy/L*46),4,K(w?'#fff':'#dfe6ee'));if(pass){seg(h,S(r.ex+dx/L*7,r.ey+dy/L*7),5,'#3a2a20');seg(S(r.ex+dx/L*10,r.ey+dy/L*10),S(r.ex+dx/L*44,r.ey+dy/L*44),1.5,'#ffffffaa')}}   // 二刀
     if(bz&&pass)seg(S((cx+r.jx)/2+off,(cy+r.jy)/2),S((cx+r.jx)/2+off+2,(cy+r.jy)/2-4),3,K(pal.band))};   // 腕の戦化粧
   const shield=()=>{const c=S(p[8]+3,p[9]),hgt=32*sc,wd=20*sc;ctx.fillStyle=K(w?'#fff':pal.tab);ctx.strokeStyle=K(w?'#ddd':pal.giL);ctx.lineWidth=4+O;
@@ -2145,7 +2146,7 @@ function drawHuman(f,ov){
   if(fem){const hair=K(w?'#fff':pal.hair),sw=Math.sin(frame*0.2+f.idx)*4,band=K(w?'#fff':pal.band);   // 髪・マフラー（体の後ろ）
     if(ku){const nk=S(cx-2,cy+2),wv=Math.sin(frame*0.2+f.idx)*5;seg(nk,S(cx-26,cy+4+wv),4,band);seg(S(cx-26,cy+4+wv),S(cx-44,cy-2+sw),3,band);   // 桜色のマフラー
       seg(S(qx-6,qy+9),S(qx-22,qy+6+sw*0.3),6,hair);seg(S(qx-22,qy+6+sw*0.3),S(qx-30,qy-16+sw),5,hair)}   // 高い位置のポニーテール
-    if(mk){const bk=S(qx-14+(cx-qx)*0.2,qy-40),mid=S(qx-12,qy-12);seg(S(qx-6,qy+2),mid,12,hair);seg(mid,bk,10,hair);if(pass)seg(S(qx-12,qy-18),S(qx-12,qy-23),8,'#ffffff')}   // 長い黒髪と白い元結
+    if(mk){const gy=-f.y/sc+4,bk=S(qx-14+(cx-qx)*0.2,Math.max(qy-40,gy)),mid=S(qx-12,Math.max(qy-12,gy));seg(S(qx-6,qy+2),mid,12,hair);seg(mid,bk,10,hair);if(pass)seg(S(qx-12,Math.max(qy-18,gy)),S(qx-12,Math.max(qy-23,gy)),8,'#ffffff')}   // 長い黒髪と白い元結
     if(kk){seg(S(qx-8,qy+6),S(qx-22,qy+2+sw*0.3),6,hair);seg(S(qx-22,qy+2+sw*0.3),S(qx-26,qy-24+sw),5,hair)}}   // ポニーテール
   if(ex.cape){const wv=Math.sin(frame*0.15+f.idx)*4;poly([S(cx+4,cy+2),S(cx-10,cy+4),S(hx-30,Math.max(6,hy-34)+wv),S(hx-8,Math.max(4,hy-38))],K(w?'#fff':ex.cape))}   // 羽織（体の後ろ）
   const shFront=kn&&p[8]>p[2]-4;if(kn&&!shFront)shield();
@@ -2154,8 +2155,8 @@ function drawHuman(f,ov){
   const vx=cx-hx,vy=cy-hy,vl=Math.hypot(vx,vy)||1,nx=-vy/vl*(fem?0.86:1),ny=vx/vl*(fem?0.86:1);
   poly([S(hx+nx*11,hy+ny*11),S(hx-nx*11,hy-ny*11),S(hx-nx*13-vx*0.38,hy-ny*13-vy*0.38),S(hx+nx*13-vx*0.38,hy+ny*13-vy*0.38)],giD);   // 道着の裾
   {const cw=rl?16.5:14,hw=rl?11:10;poly([S(cx+nx*cw,cy+ny*cw),S(cx-nx*cw,cy-ny*cw),S(hx-nx*hw,hy-ny*hw),S(hx+nx*hw,hy+ny*hw)],body)}
-  if(rl&&pass&&!w){poly([S(cx+nx*11,cy+ny*11),S(cx+nx*1,cy+ny*1),S(cx-vx*0.42+nx*8,cy-vy*0.42+ny*8)],skin);   // 道着の合わせから見える胸
-    ctx.globalAlpha*=0.35;seg(S(cx-vx*0.12+nx*4,cy-vy*0.12+ny*4),S(cx-vx*0.3+nx*9,cy-vy*0.3+ny*9),1.5,skinD);ctx.globalAlpha/=0.35;
+  if(rl&&pass&&!w&&look==='gi')poly([S(cx+nx*11,cy+ny*11),S(cx+nx*1,cy+ny*1),S(cx-vx*0.42+nx*8,cy-vy*0.42+ny*8)],skin);   // 道着の合わせから見える胸
+  if(rl&&pass&&!w&&!bz&&!bx&&!gr&&!kn){ctx.globalAlpha*=0.35;if(look==='gi')seg(S(cx-vx*0.12+nx*4,cy-vy*0.12+ny*4),S(cx-vx*0.3+nx*9,cy-vy*0.3+ny*9),1.5,skinD);ctx.globalAlpha/=0.35;
     ctx.globalAlpha*=0.25;for(const t of[0.3,0.55,0.8])seg(S(cx-vx*t-nx*12,cy-vy*t-ny*12),S(cx-vx*(t+0.12)-nx*4,cy-vy*(t+0.12)-ny*4),1.5,'#000');ctx.globalAlpha/=0.25}   // 道着のしわ
   if(pass){ctx.globalAlpha*=0.28;poly([S(cx-nx*14,cy-ny*14),S(cx-nx*4,cy-ny*4),S(hx-nx*3,hy-ny*3),S(hx-nx*10,hy-ny*10)],'#000');ctx.globalAlpha/=0.28}   // 背中側の陰
   if(kn)poly([S(cx+nx*8-vx*0.1,cy+ny*8-vy*0.1),S(cx-nx*8-vx*0.1,cy-ny*8-vy*0.1),S(hx-nx*9-vx*0.3,hy-ny*9-vy*0.3),S(hx+nx*9-vx*0.3,hy+ny*9-vy*0.3)],K(w?'#fff':pal.tab));   // 陣営色の陣羽織
@@ -2166,11 +2167,11 @@ function drawHuman(f,ov){
   seg(S(hx+nx*11+vx*0.08,hy+ny*11+vy*0.08),S(hx-nx*11+vx*0.08,hy-ny*11+vy*0.08),6,belt);  // 帯
   seg(S(hx+vx*0.08,hy+vy*0.08),S(hx-vx*0.1-4,hy-vy*0.1-4),3,belt);
   if(my){const rb=K(w?'#fff':pal.gi),tr=K(w?'#fff':pal.band),ft=(p[10]+p[12])/2,kn2=Math.min(p[1]*0.35,26);   // 狩衣の裾（膝下まで）
-    poly([S(hx+13,hy+4),S(hx-13,hy+4),S(Math.min(p[12],hx-18),kn2),S(Math.max(p[10],hx+18),kn2)],rb);if(pass){seg(S(hx-13,hy+2),S(Math.min(p[12],hx-18),kn2),3,tr);seg(S(Math.min(p[12],hx-18),kn2),S(Math.max(p[10],hx+18),kn2),3,tr)}}
+    if(rag){tl(S(hx,hy),S((hx+p[10])/2,(hy+p[11])/2),26,24,20,rb);tl(S(hx,hy),S((hx+p[12])/2,(hy+p[13])/2),26,24,20,rb)}else{poly([S(hx+13,hy+4),S(hx-13,hy+4),S(Math.min(p[12],hx-18),kn2),S(Math.max(p[10],hx+18),kn2)],rb);if(pass){seg(S(hx-13,hy+2),S(Math.min(p[12],hx-18),kn2),3,tr);seg(S(Math.min(p[12],hx-18),kn2),S(Math.max(p[10],hx+18),kn2),3,tr)}}}
   // 手前の足
   leg(p[10],p[11],3,gi,skin);
   if(mk){const hk=K(w?'#fff':pal.tab),f1=Math.max(p[10],hx+20),f2=Math.min(p[12],hx-20),y1=Math.max(4,Math.min(p[11]+4,hy*0.5)),y2=Math.max(4,Math.min(p[13]+4,hy*0.5));   // 緋袴（足首まで）
-    poly([S(hx+13,hy+4),S(hx-13,hy+4),S(f2-4,y2),S(f1+4,y1)],hk);if(pass){seg(S(hx-2,hy+2),S((f1+f2)/2,Math.min(y1,y2)+2),2,'#00000033');seg(S(hx+13,hy+5),S(hx-13,hy+5),4,K('#ffffff'))}}
+    if(rag){tl(S(hx,hy),S(p[10],p[11]+6),24,22,18,hk);tl(S(hx,hy),S(p[12],p[13]+6),24,22,18,hk)}else{poly([S(hx+13,hy+4),S(hx-13,hy+4),S(f2-4,y2),S(f1+4,y1)],hk);if(pass){seg(S(hx-2,hy+2),S((f1+f2)/2,Math.min(y1,y2)+2),2,'#00000033');seg(S(hx+13,hy+5),S(hx-13,hy+5),4,K('#ffffff'))}}}
   if(ku){const sk=K(w?'#fff':pal.giD),kn2=Math.max(hy*0.55,6);poly([S(hx+13,hy+4),S(hx-13,hy+4),S(hx-18,kn2),S(hx+18,kn2)],sk);if(pass)seg(S(hx-18,kn2),S(hx+18,kn2),2.5,pal.band)}   // 短い裾
   // 頭：首・顔・髪・はちまき
   hd=S(qx,qy);
@@ -2236,6 +2237,7 @@ function drawHuman(f,ov){
     seg(bx,S(qx-24,qy-1+tail),2.5,band);seg(bx,S(qx-21,qy-7+tail*0.6),2.5,band);
     if(pass){dot(S(qx+6,qy),1.6,'#1a1a1a');seg(S(qx+3,qy+3),S(qx+8,qy+3.5),1.5,'#1a1a1a');if(rl){seg(S(qx+9,qy-1),S(qx+10.5,qy-4),1.4,skinD)}}   // 鼻
   }
+  if(rl&&pass&&!w&&look!=='gi'&&hd){const g=ctx.createLinearGradient(hd[0]+f.face*10,hd[1]-10,hd[0]-f.face*10,hd[1]+10);g.addColorStop(0,'#ffffff26');g.addColorStop(0.5,'#00000000');g.addColorStop(1,'#00000048');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hd[0],hd[1],10.5,0,7);ctx.fill()}   // 頭の陰影
   if(pass&&ex.trim&&!w){seg(S(cx-7,cy-1),S(hx+2,hy+12),2.5,ex.trim);seg(S(hx-10,hy+6),S(hx+10,hy+6),3,ex.trim)}   // 金の縁取り
   if(ex.mask&&hd){const m=S(qx+5,qy+1);dot(m,7.5,K(w?'#fff':'#f6f2ea'));poly([S(qx-1,qy+8),S(qx+3,qy+17),S(qx+7,qy+8)],K(w?'#fff':'#f6f2ea'));   // 狐面
     if(pass&&!w){seg(S(qx+3,qy+3),S(qx+9,qy+4),2,'#d8263a');seg(S(qx+10,qy-2),S(qx+12,qy-4),2,'#d8263a');dot(S(qx+11,qy-1),1.4,'#1a1a1a')}}
