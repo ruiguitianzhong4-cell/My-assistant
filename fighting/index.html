@@ -1365,7 +1365,8 @@ function popText(t,x,y,col,size){G.texts.push({t,x,y,col,size,l:55})}
 // 無料の色違い＋有料の別衣装。購入はお店（BOOTH等）で行い、届いたコードを入力すると解放（コードの元の文字列はリポジトリに置かず、ハッシュだけ持つ）
 const SHOP_URL='';   // ← お店の商品ページURLを入れると「購入ページへ」ボタンが有効になる
 const SKINS={
-  rikishi:{def:{nm:'いつもの'},kuro:{nm:'黒まわし',pal:{gi:'#22232a',giD:'#131418',giL:'#44464f'}},kin:{nm:'金まわし',pal:{gi:'#c9a24a',giD:'#8a6a24',giL:'#f0d080'}}},
+  rikishi:{def:{nm:'いつもの'},shiro:{nm:'白',pal:{gi:'#eceae2',giD:'#bdb8aa',giL:'#ffffff',belt:'#2a3a6e'}},kuro:{nm:'黒',pal:{gi:'#26272e',giD:'#15161b',giL:'#4a4c56',belt:'#c9a24a'}},
+    sakura:{nm:'桜',pal:{gi:'#e8a0b8',giD:'#b86a84',giL:'#ffd0e0',belt:'#5a2a3a'}},matcha:{nm:'抹茶',pal:{gi:'#5f7a3a',giD:'#3e5224',giL:'#9ab870',belt:'#e8d6a0'}},kincha:{nm:'金茶',pal:{gi:'#a8782a',giD:'#6e4c16',giL:'#e0b060',belt:'#2a1a10'}}},
   fighter:{def:{nm:'いつもの'},kuro:{nm:'黒帯',pal:{gi:'#26272e',giD:'#15161b',giL:'#4a4c58',band:'#d8263a'}},sora:{nm:'空色',pal:{gi:'#7cc4f2',giD:'#4a8cba',giL:'#b8e2ff',band:'#ffffff'}},
     shihan:{nm:'師範',price:50,desc:'白い道着に黒の羽織、金の縁取り。歴戦の師範の風格。',pal:{gi:'#f4f1ea',giD:'#c9c3b6',giL:'#ffffff',band:'#1c1c26',hair:'#d9d6cf'},ex:{cape:'#1c1c26',trim:'#d8b450',gold:1}}},
   ninja:{def:{nm:'いつもの'},yuki:{nm:'雪',pal:{gi:'#e6ebf2',giD:'#aab4c2',giL:'#ffffff',band:'#7fb8ff',belt:'#7fb8ff'}},mori:{nm:'森',pal:{gi:'#2f4a32',giD:'#1c2e1e',giL:'#4f7352',band:'#d8c05a',belt:'#d8c05a'}},
@@ -2246,7 +2247,7 @@ const FKPAL=[{gi:'#3a2a44',giD:'#241a2c',giL:'#6a4f7a',band:'#ff8fc8',belt:'#3aa
 const FMPAL=[{gi:'#f6f4f0',giD:'#c9c4bc',giL:'#ffffff',band:'#3aa0ff',belt:'#3aa0ff',hair:'#121218',tab:'#d8263a'},{gi:'#f6f4f0',giD:'#c9c4bc',giL:'#ffffff',band:'#ff4a3d',belt:'#ff4a3d',hair:'#121218',tab:'#b0182c'}];   // 巫女：白衣と緋袴
 const FCPAL=[{gi:'#26324a',giD:'#18202f',giL:'#4a5a7a',top:'#3aa0ff',band:'#3aa0ff',belt:'#ffffff',hair:'#5a3220'},{gi:'#3a2626',giD:'#241818',giL:'#6a4646',top:'#ff4a3d',band:'#ff4a3d',belt:'#ffffff',hair:'#2a1a14'}];   // キッカー
 const FTPAL=[{gi:'#4a5a7a',giD:'#2e3a52',giL:'#8a9ac0',band:'#3aa0ff',belt:'#3aa0ff',hair:'#d8c8a0',tab:'#3aa0ff'},{gi:'#7a4a5a',giD:'#52303a',giL:'#c08a9a',band:'#ff4a3d',belt:'#ff4a3d',hair:'#c0c4cc',tab:'#ff4a3d'}];   // 双剣士
-const SUPAL=[{gi:'#2a3a6e',giD:'#1a2648',giL:'#4a5a9a',band:'#3aa0ff',belt:'#3aa0ff',hair:'#14161b'},{gi:'#6e2a3a',giD:'#481a26',giL:'#9a4a5a',band:'#ff4a3d',belt:'#ff4a3d',hair:'#14161b'}];   // 力士：まわし
+const SUPAL=[{gi:'#2f4f8f',giD:'#1f3566',giL:'#6f8fcf',band:'#3aa0ff',belt:'#e8d6a0',hair:'#14161b'},{gi:'#8f3a3a',giD:'#662424',giL:'#cf7a7a',band:'#ff4a3d',belt:'#e8d6a0',hair:'#14161b'}];   // 力士：浴衣（gi）と帯（belt）。えりは陣営色（band）
 const NPAL=[{gi:'#2a2e38',giD:'#181b22',giL:'#4a5262',band:'#3aa0ff',hair:'#14161b',belt:'#3aa0ff'},{gi:'#2e2a2c',giD:'#1b1819',giL:'#57494c',band:'#ff4a3d',hair:'#14161b',belt:'#ff4a3d'}];
 function drawHuman(f,ov){
   const rl=true;let p,rag=false;   // rl：リアル寄りの描き方（筋肉の形・陰影・ラグドールKO）
@@ -2261,7 +2262,7 @@ function drawHuman(f,ov){
   const gi=K(w?'#fff':pal.gi),giD=K(w?'#ddd':pal.giD),skin=K(w?'#fff':'#e8b48c'),skinD=K(w?'#ddd':'#b98262'),belt=K(w?'#fff':pal.belt||'#141414'),giL=K(w?'#fff':pal.giL);
   const seg=(a,b,wd,col)=>{ctx.strokeStyle=col;ctx.lineWidth=wd*th+O;ctx.beginPath();ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke()};
   const dot=(a,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(a[0],a[1],r*Math.sqrt(th)+O/2,0,7);ctx.fill()};
-  const top=K(w?'#fff':pal.top||pal.gi),body=bz||bx||su?skin:sm||kk?top:gi,hand=kn?giL:skin;   // バーサーカーは上半身裸、ナイトは籠手
+  const top=K(w?'#fff':pal.top||pal.gi),body=bz||bx?skin:sm||kk?top:gi,hand=kn?giL:skin;   // バーサーカーは上半身裸、ナイトは籠手
   const poly=(pts,col)=>{ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=O||0.01;ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.fill();if(O)ctx.stroke()};
   const wf=su?1.3:fem?0.8:bz||gr?1.14:bx?1.05:1;   // 体格：女性は細め、バーサーカー・グラップラーは太め
   const tl=(a,b,w0,wm,w1,col,sh=1)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;   // 太さが変わる手足（筋肉のふくらみ・陰影つき）
@@ -2278,7 +2279,7 @@ function drawHuman(f,ov){
   const leg=(fx,fy,off,col,sk)=>{const r=ik(hx+off,hy,fx,fy,35,35,1),hip=S(hx+off,hy),k=S(r.jx,r.jy),a=S(r.ex,r.ey);
     if(rl){tl(hip,k,19,17.5,13,col);bx?tl(k,a,12,13,9,sk):tl(k,a,13,12.5,kn?13:14.5,col);if(pass&&!w)seg(S((r.jx+r.ex)/2+2,(r.jy+r.ey)/2+4),S(r.ex+3,r.ey+5),1.5,'#00000030')}else{seg(hip,k,16,col);seg(k,a,12,bx?sk:col)}if(pass&&col===gi&&!bx&&!rl){ctx.globalAlpha*=0.55;seg(S(hx+off+3,hy-2),S(r.jx+3,r.jy),3.5,giL);ctx.globalAlpha/=0.55}if(rl)tl(S(r.ex-2,r.ey+1),S(r.ex+11,r.ey-2),bx?10:9,bx?9:8,bx?7:5.5,nin||kn?giD:bx?K(w?'#fff':'#1d1f26'):sk);else seg(a,S(r.ex+9,r.ey-1),7,nin||kn?giD:bx?K(w?'#fff':'#1d1f26'):sk)};
   const arm=(tx,ty,off,col,sk)=>{const r=ik(cx+off,cy-3,tx,ty,27,27,-1),sh=S(cx+off,cy-3),e=S(r.jx,r.jy),h=S(r.ex,r.ey);
-    const ac=bz||gr||bx||kk||su?sk:sm?(col===gi?top:K(w?'#ddd':'#bdb6a8')):col;if(rl){tl(sh,e,15,14,12,ac);tl(e,h,10.5,11,7.5,nin||kn?col:sk);if(look==='gi')tl(e,[e[0]+(h[0]-e[0])*0.4,e[1]+(h[1]-e[1])*0.4],12.5,13,14,ac,0)}else{seg(sh,e,12,ac);seg(e,h,9,nin||kn?col:sk)}dot(h,bx?10:rl?7.5:6.5,bx?K(w?'#fff':(col===gi?pal.glove:pal.glove)):kn?(col===gi?giL:giD):sk);if(bx&&pass)dot(S(r.ex-2,r.ey+3),3,'#ffffff44');if(pass&&col===gi&&!bz&&!gr&&!sm)seg(S(cx+off+1,cy-1),e,3,giL);
+    const ac=bz||gr||bx||kk?sk:sm?(col===gi?top:K(w?'#ddd':'#bdb6a8')):col;if(rl){tl(sh,e,15,14,12,ac);tl(e,h,10.5,11,7.5,nin||kn?col:sk);if(look==='gi'||su)tl(e,[e[0]+(h[0]-e[0])*(su?0.3:0.4),e[1]+(h[1]-e[1])*(su?0.3:0.4)],su?15:12.5,su?16:13,su?18:14,ac,0)}else{seg(sh,e,12,ac);seg(e,h,9,nin||kn?col:sk)}dot(h,bx?10:rl?7.5:6.5,bx?K(w?'#fff':(col===gi?pal.glove:pal.glove)):kn?(col===gi?giL:giD):sk);if(bx&&pass)dot(S(r.ex-2,r.ey+3),3,'#ffffff44');if(pass&&col===gi&&!bz&&!gr&&!sm)seg(S(cx+off+1,cy-1),e,3,giL);
     if(tw){const dx=r.ex-r.jx,dy=r.ey-r.jy,L=Math.hypot(dx,dy)||1;seg(h,S(r.ex+dx/L*46,r.ey+dy/L*46),4,K(w?'#fff':'#dfe6ee'));if(pass){seg(h,S(r.ex+dx/L*7,r.ey+dy/L*7),5,'#3a2a20');seg(S(r.ex+dx/L*10,r.ey+dy/L*10),S(r.ex+dx/L*44,r.ey+dy/L*44),1.5,'#ffffffaa')}}   // 二刀
     if(bz&&pass)seg(S((cx+r.jx)/2+off,(cy+r.jy)/2),S((cx+r.jx)/2+off+2,(cy+r.jy)/2-4),3,K(pal.band))};   // 腕の戦化粧
   const shield=()=>{const c=S(p[8]+3,p[9]),hgt=32*sc,wd=20*sc;ctx.fillStyle=K(w?'#fff':pal.tab);ctx.strokeStyle=K(w?'#ddd':pal.giL);ctx.lineWidth=4+O;
@@ -2307,8 +2308,11 @@ function drawHuman(f,ov){
   if(kn)poly([S(cx+nx*8-vx*0.1,cy+ny*8-vy*0.1),S(cx-nx*8-vx*0.1,cy-ny*8-vy*0.1),S(hx-nx*9-vx*0.3,hy-ny*9-vy*0.3),S(hx+nx*9-vx*0.3,hy+ny*9-vy*0.3)],K(w?'#fff':pal.tab));   // 陣営色の陣羽織
   if(bx){poly([S(hx+nx*12,hy+ny*12),S(hx-nx*12,hy-ny*12),S(hx-nx*13-vx*0.3,hy-ny*13-vy*0.3),S(hx+nx*13-vx*0.3,hy+ny*13-vy*0.3)],gi);if(pass)seg(S(cx+nx*6-vx*0.3,cy+ny*6-vy*0.3),S(cx-nx*6-vx*0.3,cy-ny*6-vy*0.3),3,skinD)}   // トランクス・胸
   if(bz&&pass){seg(S(cx+nx*6-vx*0.3,cy+ny*6-vy*0.3),S(cx-nx*6-vx*0.3,cy-ny*6-vy*0.3),3,skinD);seg(S(cx-nx*12,cy-ny*12),S(hx+nx*8,hy+ny*8),4,pal.band)}   // 胸筋・たすき
-  if(su){const mw=K(w?'#fff':pal.gi);seg(S(hx+nx*17+vx*0.05,hy+ny*17+vy*0.05),S(hx-nx*17+vx*0.05,hy-ny*17+vy*0.05),16,mw);   // まわし
-    seg(S(hx+nx*14,hy+ny*14),S(hx+nx*10-vx*0.4,hy+ny*10-vy*0.4),9,mw);if(pass&&!w)for(const t of[-6,0,6])seg(S(hx+nx*(18+t*0.2)-vx*0.05+t*0,hy+ny*18-vy*0.05+t*0.3),S(hx+nx*20-vx*0.34,hy+ny*20-vy*0.34+t*0.4),2,K(pal.giL))}   // 前の下がり
+  if(su){const ob=K(w?'#fff':pal.belt),bd=K(w?'#fff':pal.band);   // 浴衣：えり（陣営色）と帯
+    if(pass&&!w)poly([S(cx+nx*12,cy+ny*12),S(cx+nx*2,cy+ny*2),S(cx-vx*0.38+nx*10,cy-vy*0.38+ny*10)],skin);   // えりの合わせから見える胸
+    seg(S(cx+nx*2,cy+ny*2),S(cx-vx*0.55+nx*16,cy-vy*0.55+ny*16),4,bd);seg(S(cx+nx*14,cy+ny*14),S(cx-vx*0.5+nx*15,cy-vy*0.5+ny*15),3,bd);
+    seg(S(hx+nx*19+vx*0.1,hy+ny*19+vy*0.1),S(hx-nx*17+vx*0.1,hy-ny*17+vy*0.1),11,ob);   // 帯
+    seg(S(hx-nx*16+vx*0.1,hy-ny*16+vy*0.1),S(hx-nx*24-vx*0.05,hy-ny*24-vy*0.05),7,ob);dot(S(hx-nx*17+vx*0.1,hy-ny*17+vy*0.1),5,ob)}   // 後ろの結び目
   else{
   if(pass&&!bz)seg(S(cx+nx*12-vx*0.05,cy+ny*12-vy*0.05),S(hx+nx*9,hy+ny*9),3,giL);   // 胸側のハイライト
   seg(S(cx+nx*7,cy+ny*7),S(hx+vx*0.45+nx*2,hy+vy*0.45+ny*2),3,giD);                       // 襟
@@ -2318,6 +2322,9 @@ function drawHuman(f,ov){
     if(rag){tl(S(hx,hy),S((hx+p[10])/2,(hy+p[11])/2),26,24,20,rb);tl(S(hx,hy),S((hx+p[12])/2,(hy+p[13])/2),26,24,20,rb)}else{poly([S(hx+13,hy+4),S(hx-13,hy+4),S(Math.min(p[12],hx-18),kn2),S(Math.max(p[10],hx+18),kn2)],rb);if(pass){seg(S(hx-13,hy+2),S(Math.min(p[12],hx-18),kn2),3,tr);seg(S(Math.min(p[12],hx-18),kn2),S(Math.max(p[10],hx+18),kn2),3,tr)}}}
   // 手前の足
   leg(p[10],p[11],3,su?skin:gi,skin);
+  if(su){const kn2=Math.max(6,Math.min(hy*0.42,24));   // 浴衣の裾（ひざ下まで）
+    if(rag){tl(S(hx,hy),S((hx+p[10])/2,(hy+p[11])/2),30,28,24,gi);tl(S(hx,hy),S((hx+p[12])/2,(hy+p[13])/2),30,28,24,giD)}
+    else{poly([S(hx+20,hy+6),S(hx-20,hy+6),S(Math.min(p[12],hx-24),kn2),S(Math.max(p[10],hx+24),kn2)],gi);if(pass&&!w){seg(S(hx+14,hy+2),S(Math.max(p[10],hx+24)-6,kn2+2),3,K(pal.band));seg(S(Math.min(p[12],hx-24),kn2),S(Math.max(p[10],hx+24),kn2),3,giD)}}}
   if(mk){const hk=K(w?'#fff':pal.tab),f1=Math.max(p[10],hx+20),f2=Math.min(p[12],hx-20),y1=Math.max(4,Math.min(p[11]+4,hy*0.5)),y2=Math.max(4,Math.min(p[13]+4,hy*0.5));   // 緋袴（足首まで）
     if(rag){tl(S(hx,hy),S(p[10],p[11]+6),24,22,18,hk);tl(S(hx,hy),S(p[12],p[13]+6),24,22,18,hk)}else{poly([S(hx+13,hy+4),S(hx-13,hy+4),S(f2-4,y2),S(f1+4,y1)],hk);if(pass){seg(S(hx-2,hy+2),S((f1+f2)/2,Math.min(y1,y2)+2),2,'#00000033');seg(S(hx+13,hy+5),S(hx-13,hy+5),4,K('#ffffff'))}}}
   if(ku){const sk=K(w?'#fff':pal.giD),kn2=Math.max(hy*0.55,6);poly([S(hx+13,hy+4),S(hx-13,hy+4),S(hx-18,kn2),S(hx+18,kn2)],sk);if(pass)seg(S(hx-18,kn2),S(hx+18,kn2),2.5,pal.band)}   // 短い裾
@@ -2752,16 +2759,16 @@ function r3Fighter(ch){const T=R3.T,g=new T.Group();R3.sc.add(g);const look=CH[c
   const wf=su?1.3:fem?0.82:bz||gr?1.15:bx?1.05:1,wide=mk||my||sm;   // 体格、袴・狩衣は脚が太い
   const cyl=(ra,rb,mat,n=14)=>add(new T.CylinderGeometry(rb*wf,ra*wf,1,n),mat),sph=(r,mat)=>add(new T.SphereGeometry(r*wf,16,12),mat);
   const P={ch,look,flags:{nin,kn,bz,sm,gr,ln,my,bx,ku,mk,kk,tw,fem,gi,wide,su},m,g,parts:{},chains:[]};const q=P.parts;
-  const legM=s=>su?(s==='F'?m.skin:m.skinB):mk?m.tab:s==='F'?m.gi:m.giD, shinM=s=>bx?(s==='F'?m.skin:m.skinB):legM(s), footM=s=>su?(s==='F'?m.skin:m.skinB):nin||kn?m.giD:bx?m.shoe:s==='F'?m.skin:m.skinB;
-  const uarmM=s=>bz||gr||bx||kk||su?(s==='F'?m.skin:m.skinB):sm?(s==='F'?m.top:m.topB):s==='F'?m.gi:m.giD, farmM=s=>nin||kn?(s==='F'?m.gi:m.giD):s==='F'?m.skin:m.skinB;
+  const legM=s=>su?(s==='F'?m.gi:m.giD):mk?m.tab:s==='F'?m.gi:m.giD, shinM=s=>bx||su?(s==='F'?m.skin:m.skinB):legM(s), footM=s=>su?(s==='F'?m.skin:m.skinB):nin||kn?m.giD:bx?m.shoe:s==='F'?m.skin:m.skinB;
+  const uarmM=s=>bz||gr||bx||kk?(s==='F'?m.skin:m.skinB):sm?(s==='F'?m.top:m.topB):s==='F'?m.gi:m.giD, farmM=s=>nin||kn?(s==='F'?m.gi:m.giD):s==='F'?m.skin:m.skinB;
   for(const s of['F','B']){
     q['thigh'+s]=cyl(wide?12:10,wide?11.5:7.5,legM(s));q['shin'+s]=cyl(wide?11.5:bx?6.5:7,wide?13:bx?5:8,shinM(s));q['knee'+s]=sph(wide?11.5:7.4,legM(s));q['hipJ'+s]=sph(wide?12:10,legM(s));
     q['ankle'+s]=sph(4.6,footM(s));q['foot'+s]=cyl(bx?5.5:4.8,bx?4.5:3.6,footM(s));q['toe'+s]=sph(bx?4.5:3.7,footM(s));
     q['uarm'+s]=cyl(8,6.6,uarmM(s));q['elbow'+s]=sph(6.6,uarmM(s));q['farm'+s]=cyl(5.6,4.2,farmM(s));q['shJ'+s]=sph(8.4,uarmM(s));
     q['fist'+s]=add(new T.SphereGeometry((bx?10.5:kn?7.8:7.2)*wf,16,12),bx?m.glove:kn?m.giL:s==='F'?m.skin:m.skinB);
-    if(gi||sm)q['cuff'+s]=cyl(7,7.6,sm?(s==='F'?m.top:m.topB):m.gi)}
-  const bodyM=bz||bx||su?m.skin:sm||kk?m.top:m.gi;
-  q.torso=su?cyl(14,16,bodyM,20):cyl(12,16.5,bodyM,20);if(su){q.belly=sph(15.5,m.skin);q.mawashi=cyl(15,15.5,m.gi,20);q.sagari=add(new T.BoxGeometry(1,1,1),m.giD)}
+    if(gi||sm||su)q['cuff'+s]=cyl(su?7.4:7,su?9.5:7.6,sm?(s==='F'?m.top:m.topB):m.gi)}
+  const bodyM=bz||bx?m.skin:sm||kk?m.top:m.gi;
+  q.torso=su?cyl(14,16,bodyM,20):cyl(12,16.5,bodyM,20);if(su){q.belly=sph(15.5,m.gi);q.mawashi=cyl(15.6,16,m.belt,20);q.sagari=add(new T.BoxGeometry(1,1,1),m.belt);q.skirt=cyl(16,21,m.gi,20);q.collar=add(new T.BoxGeometry(1,1,1),m.band)}
   if(!bz&&!bx&&!su)q.skirt=cyl(12.5,ku?19:15,ku?m.giD:my?m.gi:m.giD,20);q.belt=cyl(13,13,bx?m.gi:m.belt,20);q.neck=cyl(5.5,5,nin?m.gi:kn?m.giD:m.skin);
   if(bx)q.trunks=cyl(13.5,14.5,m.gi,20);
   // 頭
@@ -2826,8 +2833,9 @@ function r3Pose(P,f,p){const q=P.parts,F=P.flags,C=CH[f.char||'fighter'],sc=C.sc
     r3Seg(q['farm'+s],r.jx,r.jy,z,r.ex,r.ey,z);if(q['cuff'+s])r3Seg(q['cuff'+s],r.jx,r.jy,z,r.jx+(r.ex-r.jx)*0.42,r.jy+(r.ey-r.jy)*0.42,z);q['fist'+s].position.set(r.ex,r.ey,z)}
   r3Seg(q.torso,hx,hy+4,0,cx,cy,0);q.torso.scale.z=0.62;q.torso.scale.x=1.05;
   const vx=cx-hx,vy=cy-hy,vl=Math.hypot(vx,vy)||1,ux=vx/vl,uy=vy/vl;
-  if(q.skirt){r3Seg(q.skirt,hx,hy+4,0,hx-ux*(F.ku?20:F.my?26:16),hy-uy*(F.ku?20:F.my?26:16),0);q.skirt.scale.z=0.72}
-  if(q.belly){q.belly.position.set(hx+vx*0.35+ (vy/ (Math.hypot(vx,vy)||1))*7,hy+vy*0.35-(vx/(Math.hypot(vx,vy)||1))*7,2);q.belly.scale.set(1,1.05,0.9);r3Seg(q.mawashi,hx+ux*4,hy+uy*4+6,0,hx-ux*8,hy-uy*8,0);q.mawashi.scale.z=0.8;q.sagari.position.set(hx+4,hy-8,14);q.sagari.rotation.set(0,0,Math.atan2(vy,vx)-Math.PI/2);q.sagari.scale.set(14,18,1.5)}
+  if(q.skirt){r3Seg(q.skirt,hx,hy+4,0,hx-ux*(F.su?30:F.ku?20:F.my?26:16),hy-uy*(F.su?30:F.ku?20:F.my?26:16),0);q.skirt.scale.z=F.su?0.85:0.72}
+  if(q.belly){q.belly.position.set(hx+vx*0.35+ (vy/ (Math.hypot(vx,vy)||1))*7,hy+vy*0.35-(vx/(Math.hypot(vx,vy)||1))*7,2);q.belly.scale.set(1,1.05,0.9);r3Seg(q.mawashi,hx+ux*4,hy+uy*4+6,0,hx-ux*8,hy-uy*8,0);q.mawashi.scale.z=0.8;q.mawashi.scale.x=1;q.sagari.position.set(hx-17,hy+6,0);q.sagari.rotation.set(0,0,Math.atan2(vy,vx)-Math.PI/2);q.sagari.scale.set(10,10,8);   // 帯の結び目（背中）
+    q.collar.position.set(cx-ux*10+(uy)*6,cy-uy*10-ux*6,13);q.collar.rotation.set(0,0,Math.atan2(vy,vx)-Math.PI/2-0.5);q.collar.scale.set(3,24,1.5)}
   if(q.trunks){r3Seg(q.trunks,hx+ux*4,hy+uy*4+4,0,hx-ux*14,hy-uy*14,0);q.trunks.scale.z=0.75}
   r3Seg(q.belt,hx+ux*2,hy+uy*2+4,0,hx+ux*7,hy+uy*7+4,0);q.belt.scale.z=0.66;
   if(q.tabard){q.tabard.position.set((hx+cx)/2+ux*0,(hy+cy)/2,6);q.tabard.rotation.set(0,0,Math.atan2(vy,vx)-Math.PI/2);q.tabard.scale.set(18,vl*0.9,2)}
