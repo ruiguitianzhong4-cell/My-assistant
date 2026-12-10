@@ -72,6 +72,36 @@ button.m.clr::after{content:'★';color:#ff7a2a;margin-left:3px;text-shadow:0 0 
 .cl{align-self:center;width:4em;text-align:right;font-weight:800;opacity:.8}
 .ti{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 14px;border-radius:12px;border:2px solid #fff2;background:#ffffff10;color:#fff;font:inherit;min-height:44px}
 .ti:focus-visible{outline:3px solid var(--flash)}.ti b{font-size:16px}.ti .st{display:block;margin:4px 0;font-weight:800;color:var(--flash)}.ti small{opacity:.75;font-size:13px}.ti .lv{float:right;color:var(--flash);letter-spacing:2px}.ti .ok{float:right;color:#7dffa0;margin-right:10px;font-size:13px}
+
+/* ===== メニューの画面 ===== */
+#menu .card{width:min(900px,100%)}
+.logo{font-size:clamp(40px,9vw,84px);font-weight:900;letter-spacing:.04em;line-height:1.05;text-shadow:0 4px 0 #000,0 0 30px #ffd23f40}.logo span{color:var(--flash)}
+.logo.sm{font-size:22px;text-shadow:0 2px 0 #000}
+#pgTitle{min-height:70vh;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
+#pgTitle .tag{font-size:18px;opacity:.85;margin:6px 0 30px;letter-spacing:.2em}
+#pgTitle .tap{font-size:20px;font-weight:800;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.25}}
+#menu .card:has(#pgTitle[style*="none"]){background:#0b0c10cc;border-radius:16px;padding:6px 10px}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.hd b{font-size:20px}.hd>span:last-child{width:90px}
+button.m.back{min-height:38px;padding:0 12px;font-size:14px;width:90px}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:8px}
+.home{display:flex;gap:14px;align-items:stretch}.homeL{flex:0 0 300px;text-align:center}.home .modes{flex:1;grid-template-columns:1fr 1fr;margin-top:0;align-content:center}
+.home .logo.sm{margin:4px 0 6px}#progBox .ms{font-size:13px}
+@media (max-width:640px){.home{flex-direction:column}.homeL{flex-basis:auto}}
+#chOk{min-height:44px;padding:0 14px;font-size:15px;width:100%}
+button.mode{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:62px;padding:8px 14px;border-radius:14px;border:2px solid #ffffff2a;background:linear-gradient(180deg,#ffffff16,#ffffff08);color:#fff;font:inherit;text-align:left;cursor:pointer}
+button.mode b{font-size:18px}button.mode small{font-size:12px;opacity:.75}
+button.mode.big{min-height:78px;border-color:#ffd23f88;background:linear-gradient(180deg,#ffd23f30,#ff9a3c14)}button.mode.big b{font-size:22px;color:var(--flash)}
+button.mode:active{transform:scale(.97)}
+.chs{display:flex;gap:12px;align-items:flex-start}.chL{flex:0 0 200px;text-align:center}.chR{flex:1;min-width:0}
+#chPv,#drPv{width:180px;height:202px;background:radial-gradient(ellipse at 50% 85%,#ffffff22,#0000 70%);border-radius:14px}
+#chName,#drName{font-size:24px;font-weight:900}#chTag{font-size:13px;opacity:.85;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+button.tile{position:relative;padding:2px 0 3px;border-radius:10px;border:2px solid #ffffff22;background:#ffffff0c;color:#fff;font:700 11px inherit;font-family:inherit;cursor:pointer}
+button.tile canvas{display:block;width:100%;aspect-ratio:1;max-width:72px;margin:0 auto}button.tile span{display:block;white-space:nowrap;overflow:hidden}
+button.tile.sel{border-color:var(--flash);background:#ffd23f2a;box-shadow:0 0 12px #ffd23f66}
+button.tile.clr::after{content:'★';position:absolute;top:1px;right:4px;color:#ff9a3c;font-size:13px;text-shadow:0 0 2px #000}
+#chDesc{font-size:12.5px;line-height:1.6;opacity:.85;text-align:left;margin:8px 2px 0;max-height:96px;overflow:auto}
+@media (max-height:460px){.homeL{flex-basis:260px}#progBox .xb{width:90px}.chL{flex-basis:150px}#chPv,#drPv{width:130px;height:146px}#chName,#drName{font-size:19px}.logo{font-size:56px}#pgTitle .tag{margin-bottom:16px}button.mode{min-height:52px}button.mode.big{min-height:60px}button.mode.big b{font-size:19px}#chDesc{max-height:64px}}
 #rot{display:none}
 @media (max-height:460px){h1{font-size:30px}.sub{margin-bottom:6px;font-size:13px}.lbl{margin-top:6px}.row{margin:6px 0}.help{font-size:12px;line-height:1.55;margin-top:8px}button.m{min-height:44px}
   #pad{width:150px;height:150px}#pad i{width:46px;height:46px}#pad .u,#pad .d{left:52px}#pad .l,#pad .r{top:52px}
@@ -87,35 +117,69 @@ button.m.clr::after{content:'★';color:#ff7a2a;margin-left:3px;text-shadow:0 0 
 <button id="pause" aria-label="ポーズ">II</button>
 
 <div id="menu" class="ov show"><div class="card">
-  <h1>差し返し<span>ファイター</span></h1>
-  <p class="sub">プロトタイプ：差し返し・長押し・足払い・キャラ別スキル</p>
-  <div class="row"><button class="m pri" id="goTut">はじめての人はこちら：チュートリアル</button></div>
-  <div id="progBox"></div>
-  <div class="row"><button class="m pri" id="goArc">勝ち抜きモード（7人抜き）</button></div>
-  <div class="lbl">キャラ（技のリーチ・速さ・威力、スキル、パッシブが違う）</div>
-  <div class="row"><span class="cl">あなた</span><button class="m" data-ch="0:fighter">ファイター</button><button class="m" data-ch="0:ninja">ニンジャ</button><button class="m" data-ch="0:knight">ナイト</button><button class="m" data-ch="0:berserker">バーサーカー</button><button class="m" data-ch="0:samurai">サムライ</button><button class="m" data-ch="0:grappler">グラップラー</button><button class="m" data-ch="0:lancer">ランサー</button><button class="m" data-ch="0:onmyoji">陰陽師</button><button class="m" data-ch="0:boxer">ボクサー</button><button class="m" data-ch="0:kunoichi">くノ一</button><button class="m" data-ch="0:miko">巫女</button><button class="m" data-ch="0:kicker">キッカー</button><button class="m" data-ch="0:twin">双剣士</button><button class="m" data-ch="0:rikishi">力士</button></div>
-  <div class="row"><span class="cl">あいて</span><button class="m" data-ch="1:fighter">ファイター</button><button class="m" data-ch="1:ninja">ニンジャ</button><button class="m" data-ch="1:knight">ナイト</button><button class="m" data-ch="1:berserker">バーサーカー</button><button class="m" data-ch="1:samurai">サムライ</button><button class="m" data-ch="1:grappler">グラップラー</button><button class="m" data-ch="1:lancer">ランサー</button><button class="m" data-ch="1:onmyoji">陰陽師</button><button class="m" data-ch="1:boxer">ボクサー</button><button class="m" data-ch="1:kunoichi">くノ一</button><button class="m" data-ch="1:miko">巫女</button><button class="m" data-ch="1:kicker">キッカー</button><button class="m" data-ch="1:twin">双剣士</button><button class="m" data-ch="1:rikishi">力士</button></div>
-  <div class="lbl">衣装（あなたのキャラ）</div>
-  <div class="row" id="skinRow"></div>
-  <div class="help" id="skinInfo" style="text-align:center"></div>
-  <div class="row" id="fxRowE" style="gap:5px"></div>
-  <div class="row" id="fxRowS" style="gap:5px"></div>
-  <div class="help" id="chInfo" style="text-align:left;margin-top:4px"></div>
+ <div class="pg" data-pg="title" id="pgTitle">
+  <div class="logo">差し返し<span>ファイター</span></div>
+  <p class="tag">見て、返して、叩き込め。</p>
+  <p class="tap">タップしてスタート</p>
+  <p class="sub" id="titleLv"></p>
+ </div>
+ <div class="pg" data-pg="home" style="display:none">
+  <div class="home">
+  <div class="homeL"><div class="logo sm">差し返し<span>ファイター</span></div><div id="progBox"></div></div>
+  <div class="modes">
+   <button class="mode big" id="goArc"><b>勝ち抜き</b><small>7人抜いて、最後は影の自分</small></button>
+   <button class="mode big" id="goCpu"><b>CPU対戦</b><small>好きな相手と強さを選んで1試合</small></button>
+   <button class="mode" id="goRank"><b>段位戦</b><small id="rankSub"></small></button>
+   <button class="mode" id="goOnline"><b>オンライン対戦</b><small>友達と部屋番号でつながる</small></button>
+   <button class="mode" id="goPractice"><b>練習</b><small>チュートリアル・コンボ練習・トレーニング</small></button>
+   <button class="mode" id="goDress"><b>きせかえ</b><small>衣装・入場演出・足跡</small></button>
+   <button class="mode" id="goSettings"><b>設定</b><small>表示・ステージ・BGM・操作説明</small></button>
+  </div>
+  </div>
+  <div class="help" id="rankInfo" style="text-align:center;margin-top:6px"></div>
+ </div>
+ <div class="pg" data-pg="chsel" style="display:none">
+  <div class="hd"><button class="m back" data-back>◀ もどる</button><b id="chTitle">キャラを選ぶ</b><span></span></div>
+  <div class="chs">
+   <div class="chL"><canvas id="chPv" width="240" height="270"></canvas><div id="chName"></div><div id="chTag"></div><div class="row" id="chOkRow"><button class="m pri" id="chOk">決定</button></div></div>
+   <div class="chR"><div class="grid" id="chGrid0"><button class="tile" data-ch="0:fighter"><canvas width="120" height="120"></canvas><span>ファイター</span></button><button class="tile" data-ch="0:ninja"><canvas width="120" height="120"></canvas><span>ニンジャ</span></button><button class="tile" data-ch="0:knight"><canvas width="120" height="120"></canvas><span>ナイト</span></button><button class="tile" data-ch="0:berserker"><canvas width="120" height="120"></canvas><span>バーサーカー</span></button><button class="tile" data-ch="0:samurai"><canvas width="120" height="120"></canvas><span>サムライ</span></button><button class="tile" data-ch="0:grappler"><canvas width="120" height="120"></canvas><span>グラップラー</span></button><button class="tile" data-ch="0:rikishi"><canvas width="120" height="120"></canvas><span>力士</span></button><button class="tile" data-ch="0:lancer"><canvas width="120" height="120"></canvas><span>ランサー</span></button><button class="tile" data-ch="0:onmyoji"><canvas width="120" height="120"></canvas><span>陰陽師</span></button><button class="tile" data-ch="0:boxer"><canvas width="120" height="120"></canvas><span>ボクサー</span></button><button class="tile" data-ch="0:kunoichi"><canvas width="120" height="120"></canvas><span>くノ一</span></button><button class="tile" data-ch="0:miko"><canvas width="120" height="120"></canvas><span>巫女</span></button><button class="tile" data-ch="0:kicker"><canvas width="120" height="120"></canvas><span>キッカー</span></button><button class="tile" data-ch="0:twin"><canvas width="120" height="120"></canvas><span>双剣士</span></button></div><div class="grid" id="chGrid1"><button class="tile" data-ch="1:fighter"><canvas width="120" height="120"></canvas><span>ファイター</span></button><button class="tile" data-ch="1:ninja"><canvas width="120" height="120"></canvas><span>ニンジャ</span></button><button class="tile" data-ch="1:knight"><canvas width="120" height="120"></canvas><span>ナイト</span></button><button class="tile" data-ch="1:berserker"><canvas width="120" height="120"></canvas><span>バーサーカー</span></button><button class="tile" data-ch="1:samurai"><canvas width="120" height="120"></canvas><span>サムライ</span></button><button class="tile" data-ch="1:grappler"><canvas width="120" height="120"></canvas><span>グラップラー</span></button><button class="tile" data-ch="1:rikishi"><canvas width="120" height="120"></canvas><span>力士</span></button><button class="tile" data-ch="1:lancer"><canvas width="120" height="120"></canvas><span>ランサー</span></button><button class="tile" data-ch="1:onmyoji"><canvas width="120" height="120"></canvas><span>陰陽師</span></button><button class="tile" data-ch="1:boxer"><canvas width="120" height="120"></canvas><span>ボクサー</span></button><button class="tile" data-ch="1:kunoichi"><canvas width="120" height="120"></canvas><span>くノ一</span></button><button class="tile" data-ch="1:miko"><canvas width="120" height="120"></canvas><span>巫女</span></button><button class="tile" data-ch="1:kicker"><canvas width="120" height="120"></canvas><span>キッカー</span></button><button class="tile" data-ch="1:twin"><canvas width="120" height="120"></canvas><span>双剣士</span></button></div>
+    <div id="chDesc"></div>
+    <div class="row" id="cpuRow"><span class="cl">強さ</span><button class="m" data-cpu="0">よわい</button><button class="m pri" data-cpu="1">ふつう</button><button class="m" data-cpu="2">つよい</button></div>
+   </div>
+  </div>
+  <div class="help" id="chInfo" style="display:none"></div>
+ </div>
+ <div class="pg" data-pg="practice" style="display:none">
+  <div class="hd"><button class="m back" data-back>◀ もどる</button><b>練習</b><span></span></div>
+  <div class="modes">
+   <button class="mode big" id="goTut"><b>チュートリアル</b><small>はじめての人はここから。操作と差し返しを覚える</small></button>
+   <button class="mode big" id="goTrials"><b>コンボ練習</b><small>お手本を見てコンボに挑戦</small></button>
+   <button class="mode" id="goTrain"><b>トレーニング</b><small>相手の動きを決めて自由に練習</small></button>
+  </div>
+ </div>
+ <div class="pg" data-pg="dress" style="display:none">
+  <div class="hd"><button class="m back" data-back>◀ もどる</button><b>きせかえ</b><span></span></div>
+  <div class="row" id="drChars" style="gap:4px"></div>
+  <div class="chs">
+   <div class="chL"><canvas id="drPv" width="240" height="270"></canvas><div id="drName"></div></div>
+   <div class="chR" style="text-align:center">
+    <div class="lbl" style="margin-top:2px">衣装</div>
+    <div class="row" id="skinRow"></div>
+    <div class="help" id="skinInfo" style="text-align:center;margin-top:2px"></div>
+    <div class="row" id="fxRowE" style="gap:5px"></div>
+    <div class="row" id="fxRowS" style="gap:5px"></div>
+   </div>
+  </div>
+ </div>
+ <div class="pg" data-pg="settings" style="display:none">
+  <div class="hd"><button class="m back" data-back>◀ もどる</button><b>設定</b><span></span></div>
   <div class="lbl">表示</div>
   <div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D（試作）</button></div>
   <div class="lbl">ステージ（「キャラに合わせる」＝相手キャラのホーム）</div>
   <div class="row" id="stRow"><button class="m" data-st="auto">キャラに合わせる</button><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="hall">古城の大広間</button><button class="m" data-st="volcano">火山</button><button class="m" data-st="castle">月下の天守</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="grass">風の草原</button><button class="m" data-st="heian">朧月の都</button><button class="m" data-st="neon">ネオン街</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="shrine">桜の社</button><button class="m" data-st="roof">夕焼けの屋上</button><button class="m" data-st="snow">雪の山寺</button></div>
   <div class="lbl">BGM（押すと試聴）</div>
   <div class="row" id="bgmRow"><button class="m" data-bgm="auto">ステージに合わせる</button><button class="m" data-bgm="nekketsu">熱血</button><button class="m" data-bgm="kage">影</button><button class="m" data-bgm="kishi">騎士</button><button class="m" data-bgm="gekito">激闘</button><button class="m" data-bgm="wafu">和風</button><button class="m" data-bgm="ring">リング</button><button class="m" data-bgm="sogen">草原</button><button class="m" data-bgm="shukumei">宿命</button><button class="m" data-bgm="neon">ネオン</button><button class="m" data-bgm="aishu">哀愁</button><button class="m" data-bgm="sakura">桜</button><button class="m" data-bgm="beat">ビート</button><button class="m" data-bgm="shisso">疾走</button><button class="m" data-bgm="off">なし</button></div>
-  <div class="lbl">オンライン対戦（友達と別々のスマホで）</div>
-  <div class="row"><button class="m pri" id="goOnline">オンライン対戦</button></div>
-  <div class="lbl">ランクマッチ</div>
-  <div class="row"><button class="m pri" id="goRank">CPU段位戦</button></div>
-  <div class="help" id="rankInfo" style="text-align:center"></div>
-  <div class="lbl">VS CPU</div>
-  <div class="row"><button class="m" data-cpu="0">よわい</button><button class="m pri" data-cpu="1">ふつう</button><button class="m" data-cpu="2">つよい</button></div>
-  <div class="lbl">練習</div>
-  <div class="row"><button class="m" id="goTrain">トレーニング</button><button class="m pri" id="goTrials">コンボ練習</button></div>
+  <div class="lbl">操作説明</div>
   <div class="help">
     弱→弱→強 は誰でも繋がる基本コンボ。<br>
     <b>長押し</b>：技が当たった後もボタンを押しっぱなし → 弱長押し（ダウン・起き攻め）／強長押し（打ち上げ・追撃）。<br>
@@ -128,6 +192,7 @@ button.m.clr::after{content:'★';color:#ff7a2a;margin-left:3px;text-shadow:0 0 
     ▼＋強が当たると<b>足払い</b>で相手が浮き、追撃できる。▼を押したまま長押しで <b>スライディング</b>（下弱長押し）／<b>大足払い</b>（下強長押し）。<br>
     PC：←→↑↓ / WASD、J＝弱、K＝強、I・C＝スキル、U・V＝投げ、L・Space＝ガード
   </div>
+ </div>
 </div></div>
 
 <div id="tmenu" class="ov"><div class="card">
@@ -1493,15 +1558,13 @@ let shopT=null;
 function shopDraw(c,k){const cv2=document.getElementById('shCv');if(!cv2)return;const g2=cv2.getContext('2d');
   if(c[0]==='@'){const t=c.slice(1),n=shopDraw.n=(shopDraw.n||0)+1,ch=G.chars[0];
     const f={...G.p[0],char:ch,idx:0,x:80,y:0,face:1,flash:0,state:'idle',dp:null,trail:[],ko:false,buff:0,rage:0,shield:0,pow:0,_fxTry:[t,k],_eShk:1};
-    ctx.save();ctx.setTransform(1,0,0,1,0,0);const sv=ctx.getImageData(0,0,240,270);ctx.clearRect(0,0,240,270);
-    ctx.setTransform(1.5,0,0,1.5,0,-(GROUND-170)*1.5);
+    const im=offDraw(240,270,()=>{ctx.setTransform(1.5,0,0,1.5,0,-(GROUND-170)*1.5);
     if(t==='entr'){const e=entState(k,n%70);if(e.a>0){ctx.globalAlpha=e.a;f.y=e.dy;drawHuman(f);ctx.globalAlpha=1}f.y=0;drawEntr(f,k,n%70)}
-    else{f.x=80+Math.sin(n*0.06)*45;f.face=Math.cos(n*0.06)>=0?1:-1;f._sx=shopDraw.sx;stepTrack(f,k,shopDraw.st,n);shopDraw.sx=f._sx;drawSteps(shopDraw.st,n);drawHuman(f)}
-    ctx.setTransform(1,0,0,1,0,0);g2.clearRect(0,0,240,270);g2.drawImage(cv,0,0,240,270,0,0,240,270);ctx.putImageData(sv,0,0);ctx.restore();return}
+    else{f.x=80+Math.sin(n*0.06)*45;f.face=Math.cos(n*0.06)>=0?1:-1;f._sx=shopDraw.sx;stepTrack(f,k,shopDraw.st,n);shopDraw.sx=f._sx;drawSteps(shopDraw.st,n);drawHuman(f)}});
+    g2.clearRect(0,0,240,270);g2.drawImage(im,0,0);return}
   const f={...G.p[0],char:c,idx:0,x:80,y:0,face:1,flash:0,state:'idle',dp:null,trail:[],ko:false,buff:0,rage:0,shield:0,pow:0,_skinTry:k};
-  ctx.save();ctx.setTransform(1,0,0,1,0,0);const sv=ctx.getImageData(0,0,240,270);ctx.clearRect(0,0,240,270);
-  ctx.setTransform(1.5,0,0,1.5,0,-(GROUND-170)*1.5);{const ex=SKINS[c][k].ex;if(ex&&ex.ph){ctx.save();ctx.translate(80,GROUND-60);ctx.scale(0.55,0.55);ctx.translate(-80,-(GROUND-60));shopDraw.n=(shopDraw.n||0)+1;drawPhantom({t:frame-shopDraw.n%40,x:80,y:GROUND-70,face:1,k:ex.ph,col:ex.glow,kj:ex.kj,big:false});ctx.restore()}}skinFx(f);drawHuman(f);ctx.setTransform(1,0,0,1,0,0);
-  g2.clearRect(0,0,240,270);g2.drawImage(cv,0,0,240,270,0,0,240,270);ctx.putImageData(sv,0,0);ctx.restore()}
+  const im=offDraw(240,270,()=>{ctx.setTransform(1.5,0,0,1.5,0,-(GROUND-170)*1.5);{const ex=SKINS[c][k].ex;if(ex&&ex.ph){ctx.save();ctx.translate(80,GROUND-60);ctx.scale(0.55,0.55);ctx.translate(-80,-(GROUND-60));shopDraw.n=(shopDraw.n||0)+1;drawPhantom({t:frame-shopDraw.n%40,x:80,y:GROUND-70,face:1,k:ex.ph,col:ex.glow,kj:ex.kj,big:false});ctx.restore()}}skinFx(f);drawHuman(f)});
+  g2.clearRect(0,0,240,270);g2.drawImage(im,0,0)}
 function openShop(c,k){const s=SKINS[c][k],k2=k;G.shopItem=[c,k];
   document.getElementById('shTitle').textContent=CH[c].name+'「'+s.nm+'」 '+s.price+'円';
   const pk=Object.keys(PACK_TXT).find(k=>PACKS[k].includes(c+'.'+k2));document.getElementById('shDesc').textContent=s.desc+(s.ex&&s.ex.ph?' 専用演出つき：攻撃中に光る・大技で'+(s.ex.ph==='kanji'?'「'+s.ex.kj+'」の文字':PH_NM[s.ex.ph])+'が現れる・専用KO演出。':'')+'（'+(pk?PACK_TXT[pk]+'、':'')+'全14着セットなら400円）';
@@ -1510,7 +1573,7 @@ function openShop(c,k){const s=SKINS[c][k],k2=k;G.shopItem=[c,k];
 function shopOpen(fn){const a=document.getElementById('shBuy');if(SHOP_URL){a.href=SHOP_URL;a.textContent='購入ページへ';a.style.opacity=1;a.style.pointerEvents=''}else{a.removeAttribute('href');a.textContent='販売準備中';a.style.opacity=0.5;a.style.pointerEvents='none'}
   document.getElementById('shMsg').textContent='';document.getElementById('shCode').value='';shopDraw.n=0;shopDraw.st=[];shopDraw.sx=undefined;
   hide('menu');show('shop');clearInterval(shopT);fn();shopT=setInterval(fn,50)}
-function closeShop(){clearInterval(shopT);shopT=null;hide('shop');show('menu');showSkins()}
+function closeShop(){clearInterval(shopT);shopT=null;hide('shop');NAV.ret='dress';show('menu');showSkins()}
 function skinFx(f){const s=skinOf(f),ex=s&&s.ex;if(!ex)return;   // 有料衣装のオーラ・金の粒（表示だけ）
   if(ex.aura){const cx=f.x,cy=GROUND-f.y-58,r=70+Math.sin(frame*0.12+f.idx)*5,g=ctx.createRadialGradient(cx,cy,8,cx,cy,r);
     g.addColorStop(0,ex.aura+'40');g.addColorStop(1,ex.aura+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill()}
@@ -1675,7 +1738,7 @@ try{Object.assign(RK,JSON.parse(localStorage.getItem('sashikaeshi.rank')||'{}'))
 function saveRK(){try{localStorage.setItem('sashikaeshi.rank',JSON.stringify(RK))}catch(e){}showRank()}
 function showRank(){const el=document.getElementById('rankInfo');if(!el)return;
   el.innerHTML='段位 <b>'+RANKS[RK.r]+'</b>（'+RK.pts+'/100pt）　'+RK.win+'勝'+RK.lose+'敗'+(RK.streak>1?'　'+RK.streak+'連勝中':'')+'<br>オンラインのレート <b>'+Math.round(RK.rate)+'</b>（'+RK.nwin+'勝'+RK.nlose+'敗）';
-  const b=document.getElementById('goRank');if(b)b.textContent='CPU段位戦（'+RANKS[RK.r]+'）'}
+  const b=document.getElementById('rankSub');if(b)b.textContent='CPUと段位を上げる（今 '+RANKS[RK.r]+'）'}
 function rankAI(r){const t=r/(RANKS.length-1),L0=LEVELS[0],L2=LEVELS[2],o={};   // 10級≒よわい、5級前後≒ふつう、初段≒つよい、十段はさらに上
   for(const k in L2){const a=L0[k],b=L2[k];o[k]=t<0.5?a+(b-a)*t*2:b+(b-a)*(t-0.5)*0.6}
   o.delay=Math.max(5,Math.round(o.delay));for(const k of['guard','punish','confirm','aa','lowRead','tech'])o[k]=Math.min(0.97,Math.max(0.05,o[k]));
@@ -1990,13 +2053,12 @@ function netJoin(code){if(!/^[0-9]{4}$/.test(code)){netStatus('部屋番号は4�
   }).catch(()=>netStatus('通信の部品を読み込めませんでした。ネットにつながっているか確認してね'))}
 function showOnline(){hide('menu');show('online');document.getElementById('onHome').style.display='';document.getElementById('onWait').style.display='none';
   document.getElementById('onChar').textContent=CH[G.chars[0]].name;netStatus('部屋を作るか、友達の部屋番号を入力してね（バージョン '+netVer()+'）')}
-document.getElementById('goOnline').onclick=showOnline;
 document.getElementById('onHost').onclick=netHost;
 document.getElementById('onJoin').onclick=()=>netJoin(document.getElementById('onCode').value.trim());
 document.getElementById('onBack').onclick=()=>{netClose();hide('online');show('menu')};
 
 // ===== メニュー =====
-const show=id=>document.getElementById(id).classList.add('show'),hide=id=>document.getElementById(id).classList.remove('show');
+const show=id=>{document.getElementById(id).classList.add('show');if(id==='menu'&&typeof nav==='function'){nav(NAV.ret||(NAV.pg==='title'?'title':'home'));NAV.ret=null}},hide=id=>document.getElementById(id).classList.remove('show');
 // ===== 対戦が終わったあと：同じキャラで再戦／キャラを変える／メニューへ =====
 const POST={me:null,opp:null},CH_ORDER=['fighter','ninja','knight','berserker','samurai','grappler','rikishi','lancer','onmyoji','boxer','kunoichi','miko','kicker','twin'];
 function openPost(){POST.me=G.p[G.mode==='net'?NET.side:0].char;POST.opp=G.chars[1];document.getElementById('poChars').style.display='none';
@@ -2014,13 +2076,11 @@ document.getElementById('poAgain').onclick=()=>{if(G.mode==='net'){NET.pend|=32;
 document.getElementById('poChange').onclick=postChars;
 document.getElementById('poGo').onclick=()=>{G.chars[0]=POST.me;if(G.mode==='vs'&&!G.ranked)G.chars[1]=POST.opp;applyChars();try{localStorage.setItem('sashikaeshi.chars',JSON.stringify(G.chars))}catch(e){}postRestart()};
 document.getElementById('poMenu').onclick=()=>{hide('post');if(G.mode==='net')netLeave('');else{G.mode='menu';endRanked();show('menu')}};
-document.getElementById('goRank').onclick=()=>startRanked();showRank();showSkins();
-document.getElementById('goArc').onclick=arcStart;
+showRank();showSkins();
 document.getElementById('shBack').onclick=closeShop;
 document.getElementById('shUse').onclick=()=>{const it=redeem(document.getElementById('shCode').value),m=document.getElementById('shMsg');
   if(!it){m.textContent='コードが違うみたい。もう一度確かめてね';m.style.color='#ff8a7a';return}
   const[c,k]=G.shopItem||[];if(c&&c[0]==='@'){const t=c.slice(1);if(fxOwned(t,k)){SKIN[t]=k;saveSkin()}}else if(c&&skinOwned(c,k)){SKIN.sel[c]=k;saveSkin()}m.style.color='#8fe39a';m.textContent='解放しました！（'+it.map(itemNm).join('・')+'）ありがとうございます！';showSkins()};
-for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{G.cpuLevel=+b.dataset.cpu;endRanked();startMatch('vs')};
 document.getElementById('goTut').onclick=startTutorial;
 document.getElementById('tutSkip').onclick=()=>{if(G.tut&&!G.tut.done){tutStep(G.tut.i+1)}togglePause()};
 document.getElementById('goTrain').onclick=()=>{G.tut=null;G.trial=null;G.demo=null;if(G.dummy==='trial')G.dummy='whiff';startMatch('train')};
@@ -2032,7 +2092,7 @@ function showTrials(){
   hide('menu');show('tmenu');
 }
 document.getElementById('goTrials').onclick=showTrials;
-document.getElementById('tBack').onclick=()=>{hide('tmenu');show('menu')};
+document.getElementById('tBack').onclick=()=>{hide('tmenu');NAV.ret='practice';show('menu')};
 document.getElementById('demoBtn').onclick=()=>{togglePause();startDemo()};
 document.getElementById('listBtn').onclick=()=>{G.paused=false;hide('pmenu');G.mode='menu';if(G.trial)G.trial.r.okCount=(G.trial.r.okCount||0)+G.trial.success;G.trial=null;G.demo=null;showTrials()};
 document.getElementById('boxBtn2').onclick=()=>{G.boxes=!G.boxes;syncOpts()};
@@ -2053,7 +2113,9 @@ document.getElementById('boxBtn').onclick=()=>{G.boxes=!G.boxes;syncOpts()};
 document.getElementById('resetPos').onclick=()=>{startRound();togglePause()};
 
 // ===== 描画 =====
-const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+const cv=document.getElementById('cv');let ctx=cv.getContext('2d');
+const OFF=document.createElement('canvas'),offCtx=OFF.getContext('2d');
+function offDraw(w,h,fn){if(OFF.width!==w||OFF.height!==h){OFF.width=w;OFF.height=h}const pv=ctx;ctx=offCtx;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,w,h);try{fn()}catch(e){}ctx.restore();ctx=pv;return OFF}   // 小さい絵を、画面とは別の見えないキャンバスに描く
 let view={s:1,ox:0,oy:0,dpr:1};
 function resize(){const dpr=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*dpr;cv.height=h*dpr;
   const s=Math.min(w/W,h/H),oy=Math.max(0,(h-H*s)/2*0.6);
@@ -3241,8 +3303,65 @@ function loop(now){
   draw();musWatch();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-misToday();showProg();
-window.__PROG=PROG;window.__arcStart=arcStart;window.__progEv=progEv;window.__gainXp=gainXp;window.__showProg=showProg;window.__G=G;window.__netVer=netVer;window.__redeem=redeem;window.__skinOwned=skinOwned;window.__fxOwned=fxOwned;window.__openFx=openFx;window.__closeShop=closeShop;window.__startMatch=startMatch;window.__R3=R3;window.__SKIN=SKIN;window.__SKINS=SKINS;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__MUS=MUS;window.__TRACKS=TRACKS;window.__musStep=musStep;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
+// ===== メニューの画面切り替え：タイトル → モード選択 → キャラ選択 → 対戦 =====
+const NAV={pg:'title',flow:null,side:0,ret:null,pvT:null};
+const CH_TAG={fighter:['王道バランス。迷ったらこれ',1],ninja:['速さで翻弄する機動力型',2],knight:['盾で受けて差し返す守りの型',2],berserker:['体力と一撃で押し切るパワー型',1],
+  samurai:['居合で返す一撃必殺の剣士',3],grappler:['つかんで投げる投げキャラ',2],rikishi:['こま投げで一発逆転',3],lancer:['長いリーチで近寄らせない',2],
+  onmyoji:['護符で遠くから攻める術師',3],boxer:['ダッキングと連打で運ぶ',2],kunoichi:['クナイと二段跳びの曲者',3],miko:['舞うような技で崩す',2],
+  kicker:['回転足払いと蹴りの連携',2],twin:['二刀の手数で攻め続ける',2]};
+const FLOW_T={arc:'勝ち抜き：キャラを選ぶ',cpu:'CPU対戦：あなたのキャラ',rank:'段位戦：キャラを選ぶ',online:'オンライン対戦：キャラを選ぶ',dress:'きせかえ'};
+function nav(p){NAV.pg=p;{const cd=document.querySelector('#menu .card');if(cd)cd.scrollTop=0}for(const el of document.querySelectorAll('#menu .pg'))el.style.display=el.dataset.pg===p?'':'none';
+  clearInterval(NAV.pvT);NAV.pvT=null;
+  if(p==='home'){showProg();showRank()}
+  if(p==='chsel'){tilesDraw();chselShow()}
+  if(p==='dress')dressShow();
+  if(p==='title')document.getElementById('titleLv').textContent='Lv '+PROG.lv+'　称号「'+titleOf(PROG.lv)+'」'}
+function flowGo(f){NAV.flow=f;NAV.side=0;nav('chsel')}
+// キャラの絵（メインの画面を一瞬借りて描き、小さいキャンバスに写す）
+function pvDraw(cv2,o){const g2=cv2.getContext('2d'),w=cv2.width,h=cv2.height;
+  const f={...G.p[o.idx||0],char:o.ch,idx:o.idx||0,x:80,y:0,face:o.face||1,flash:0,state:o.state||'idle',move:o.move||null,mt:o.mt||0,dp:null,trail:[],ko:false,buff:0,rage:0,shield:0,pow:0,crouching:false,_skinTry:o.skin||'def',_fxTry:['x',null]};
+  const im=offDraw(w,h,()=>{ctx.setTransform(o.s,0,0,o.s,o.tx,o.ty);if(o.aura)skinFx(f);drawHuman(f)});
+  g2.clearRect(0,0,w,h);g2.drawImage(im,0,0)}
+const pvBig=(cv2,ch,idx,skin,n)=>{const mv=MV[ch]&&MV[ch].H,cyc=n%90,atk=mv&&cyc>=50&&cyc<50+mv.s+mv.a+mv.r;   // 立ち→ときどき強攻撃
+  pvDraw(cv2,{ch,idx,skin,s:1.5,tx:0,ty:-(GROUND-170)*1.5,aura:1,state:atk?'attack':'idle',move:atk?mv:null,mt:atk?cyc-50:0})};
+function tilesDraw(){for(const b of document.querySelectorAll('button.tile')){const[i,c]=b.dataset.ch.split(':'),cv2=b.querySelector('canvas'),sc=CH[c].sc||1;
+  pvDraw(cv2,{ch:c,idx:+i,skin:+i===0&&skinOwned(c,SKIN.sel[c])?SKIN.sel[c]:'def',s:1.35/sc,tx:-(80-44*sc)*1.35/sc,ty:-(GROUND-150*sc)*1.35/sc})}}
+function chselShow(){const side=NAV.side,c=G.chars[side];
+  document.getElementById('chTitle').textContent=side===1?'CPU対戦：あいてのキャラ':FLOW_T[NAV.flow]||'キャラを選ぶ';
+  document.getElementById('chGrid0').style.display=side===0?'':'none';document.getElementById('chGrid1').style.display=side===1?'':'none';
+  document.getElementById('cpuRow').style.display=side===1?'':'none';
+  document.getElementById('chOk').textContent=NAV.flow==='cpu'&&side===0?'次へ':'はじめる';
+  for(const b of document.querySelectorAll('[data-cpu]'))b.classList.toggle('pri',+b.dataset.cpu===G.cpuLevel);
+  const t=CH_TAG[c]||['',1];document.getElementById('chName').textContent=CH[c].name+(side===0&&PROG.clr[c]?' ★':'');
+  document.getElementById('chTag').textContent=t[0]+'　難しさ '+'★'.repeat(t[1])+'☆'.repeat(3-t[1]);
+  document.getElementById('chDesc').innerHTML=STATS[c].info;
+  const cv2=document.getElementById('chPv'),sk=side===0&&skinOwned(c,SKIN.sel[c])?SKIN.sel[c]:'def';let n=0;clearInterval(NAV.pvT);
+  pvBig(cv2,c,side,sk,0);NAV.pvT=setInterval(()=>{if(NAV.pg!=='chsel'||!document.getElementById('menu').classList.contains('show'))return;pvBig(cv2,c,side,sk,++n)},33)}
+function chOk(){const side=NAV.side;
+  if(NAV.flow==='cpu'&&side===0){NAV.side=1;chselShow();return}
+  if(NAV.flow==='cpu'){endRanked();startMatch('vs');return}
+  if(NAV.flow==='arc')arcStart();else if(NAV.flow==='rank')startRanked();else if(NAV.flow==='online')showOnline()}
+function chBack(){if(NAV.pg==='chsel'&&NAV.side===1){NAV.side=0;chselShow()}else nav('home')}
+function dressShow(){const row=document.getElementById('drChars');if(!row.childElementCount)for(const c of CH_ORDER){const b=document.createElement('button');b.className='m';b.dataset.dc=c;b.textContent=CH[c].name;
+    b.style.cssText='min-height:32px;padding:0 8px;font-size:12px;border-radius:9px';b.onclick=()=>{G.chars[0]=c;applyChars();try{localStorage.setItem('sashikaeshi.chars',JSON.stringify(G.chars))}catch(e){}dressShow()};row.appendChild(b)}
+  for(const b of row.children)b.classList.toggle('sel',b.dataset.dc===G.chars[0]);
+  showSkins();const c=G.chars[0];document.getElementById('drName').textContent=CH[c].name;
+  const cv2=document.getElementById('drPv');let n=0;clearInterval(NAV.pvT);
+  const tick=()=>{if(NAV.pg!=='dress'||!document.getElementById('menu').classList.contains('show'))return;const sk=skinOwned(c,SKIN.sel[c])?SKIN.sel[c]:'def';pvBig(cv2,c,0,sk,n++)};tick();NAV.pvT=setInterval(tick,33)}
+document.getElementById('pgTitle').onclick=()=>{sndInit();nav('home')};
+for(const b of document.querySelectorAll('[data-back]'))b.onclick=chBack;
+document.getElementById('goCpu').onclick=()=>flowGo('cpu');
+document.getElementById('goArc').onclick=()=>flowGo('arc');
+document.getElementById('goRank').onclick=()=>flowGo('rank');
+document.getElementById('goOnline').onclick=()=>flowGo('online');
+document.getElementById('goPractice').onclick=()=>nav('practice');
+document.getElementById('goDress').onclick=()=>nav('dress');
+document.getElementById('goSettings').onclick=()=>nav('settings');
+document.getElementById('chOk').onclick=chOk;
+for(const b of document.querySelectorAll('button.tile'))b.addEventListener('click',()=>{if(NAV.pg==='chsel')chselShow()});
+for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{G.cpuLevel=+b.dataset.cpu;chselShow()};
+misToday();showProg();nav('title');setTimeout(tilesDraw,50);
+window.__nav=nav;window.__NAV=NAV;window.__PROG=PROG;window.__arcStart=arcStart;window.__progEv=progEv;window.__gainXp=gainXp;window.__showProg=showProg;window.__G=G;window.__netVer=netVer;window.__redeem=redeem;window.__skinOwned=skinOwned;window.__fxOwned=fxOwned;window.__openFx=openFx;window.__closeShop=closeShop;window.__startMatch=startMatch;window.__R3=R3;window.__SKIN=SKIN;window.__SKINS=SKINS;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__MUS=MUS;window.__TRACKS=TRACKS;window.__musStep=musStep;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
 }
 </script>
 </body>
