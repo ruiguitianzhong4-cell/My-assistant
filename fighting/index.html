@@ -250,6 +250,11 @@ MOVES.DP={id:'DP',nm:'昇天脚',s:4,a:8,r:34,dmg:95,reach:62,y0:40,y1:175,hs:0,
 MOVES.R1={id:'R1',nm:'乱れ斬り',s:7,a:3,r:18,dmg:55,reach:96,y0:50,y1:100,hs:22,bs:12,push:4,stop:6,lvl:'mid',heavy:false,slide:8,rek:'R2'};   // 双剣士：弱で次の段へ
 MOVES.R2={id:'R2',nm:'乱れ斬り',s:6,a:3,r:18,dmg:55,reach:96,y0:50,y1:100,hs:22,bs:12,push:4,stop:6,lvl:'mid',heavy:false,slide:8,rek:'R3'};
 MOVES.R3={id:'R3',nm:'乱れ斬り',s:8,a:4,r:26,dmg:85,reach:110,y0:40,y1:120,hs:0,bs:14,push:10,stop:10,lvl:'mid',heavy:true,slide:6,eff:'down'};
+// キャラ固有のターゲットコンボ（rek=当たるかガードされた直後に rekb（既定は弱）を押すと次の段へ）
+MOVES.SL2={id:'SL2',nm:'二の太刀',s:7,a:4,r:20,dmg:80,reach:104,y0:40,y1:130,hs:0,bs:14,push:10,stop:12,lvl:'mid',heavy:true,eff:'down',slide:6,long:true};   // サムライ：弱長押し→弱
+MOVES.LN2={id:'LN2',nm:'連突き',s:6,a:3,r:16,dmg:45,reach:112,y0:58,y1:96,hs:26,bs:12,push:6,stop:6,lvl:'mid',heavy:false,slide:5,rek:'LN3',rekb:'H',as:'L'};   // ランサー：弱→弱→強
+MOVES.LN3={id:'LN3',nm:'穿ち',s:9,a:4,r:24,dmg:90,reach:150,y0:52,y1:96,hs:0,bs:14,push:14,stop:12,lvl:'mid',heavy:true,slide:7,eff:'down',as:'H',long:true};
+MOVES.ML2={id:'ML2',nm:'裾払い',s:7,a:4,r:14,dmg:45,reach:124,y0:0,y1:30,hs:24,bs:12,push:6,stop:7,lvl:'low',heavy:false,slide:4,cancel:true,as:'L'};   // 巫女：弱→弱（下段）。強でキャンセルできる
 const KUNAI={s:6,r:12,speed:15,life:60,m:{id:'KN',s:0,a:1,r:0,dmg:60,reach:0,y0:56,y1:82,hs:18,bs:10,push:4,stop:4,lvl:'mid',heavy:false,air:true}};   // くノ一のクナイ
 const PROJ={s:9,r:14,speed:10,life:80,m:{id:'FU',s:0,a:1,r:0,dmg:75,reach:0,y0:50,y1:86,hs:24,bs:14,push:7,stop:6,lvl:'mid',heavy:false,air:true}};   // 護符：s=発生 r=硬直
 const CASTP=c=>c==='kunoichi'?KUNAI:PROJ;
@@ -303,9 +308,24 @@ const SPECIAL={
          T:{nm:'ボディブロー',ds:'腹を打って長くのけぞらせ、弱の連打がつながる',tb:'L',s:5,a:3,r:16,dmg:50,reach:78,slide:9,y0:40,y1:80,hs:28}},
 };
 for(const c in SPECIAL){MOVESET[c].fH=SPECIAL[c].fH;MOVESET[c].T=SPECIAL[c].T}
+// 特徴技：キャラの動きの違い（スト6のターゲットコンボ・固有の足払いのようなもの）
+const SIG={
+  samurai:{LL:{nm:'一の太刀',eff:null,hs:26,rek:'SL2'}},
+  lancer:{L:{rek:'LN2'}},
+  miko:{L:{rek:'ML2'}},
+  kicker:{dH:{nm:'回転足払い',spin:true,reach:132}},
+  ninja:{dH:{nm:'水面蹴り',spin:true}},
+  kunoichi:{dH:{nm:'旋風払い',spin:true}},
+};
+const SIG_DS={samurai:'弱長押しの「一の太刀」が当たるかガードされた直後に、もう一度弱を押しっぱなしで「二の太刀」（ダウン）',
+  lancer:'弱→弱で「連突き」、さらに強で遠くまで届く「穿ち」（ダウン）。槍のリーチで間合いの外から3段',
+  miko:'弱→弱の2段目が薙刀の<b>下段</b>「裾払い」。そのまま強につながる',
+  kicker:'下強が「回転足払い」。体を回して遠くまで刈る',ninja:'下強が「水面蹴り」。回転して足元を刈る',kunoichi:'下強が「旋風払い」。回転して足元を刈る'};
+for(const c in SIG)for(const k in SIG[c])MOVESET[c][k]={...(MOVESET[c][k]||{}),...SIG[c][k]};
 const MV={};for(const c in MOVESET){MV[c]={};for(const id in MOVES)MV[c][id]={...MOVES[id],...(MOVESET[c][id]||{})}}
 const mvOf=f=>MV[f.stc||f.char||'fighter'];
 const BTN={L:'弱',H:'強'};
+for(const c in SIG_DS)STATS[c].info+='<br><b>特徴技</b> '+SIG_DS[c]+'。';
 for(const c in SPECIAL){const S=SPECIAL[c];STATS[c].info+='<br><b>専用技</b> 前＋強「'+S.fH.nm+'」：'+S.fH.ds+'。 <b>派生</b> 強のすぐ後に'+BTN[S.T.tb]+'「'+S.T.nm+'」：'+S.T.ds+'（1コンボ1回）。'}
 const FREE=['idle','walk','crouch','guard'];
 const AA={vy:13,vx:0.4,rec:8};   // 上＋強の空中ヒット
@@ -783,7 +803,7 @@ function stepFighter(f){
       f.mt++;const m=f.move;
       if(m.slide&&f.mt>=3&&f.mt<=m.s+m.a&&!f.contact)f.x+=f.face*m.slide;   // スライディングは前に滑る
       if(m.next&&f.mt>=m.s+m.a+m.r){startMove(f,m.next,true);break}   // 破魔の舞：自動で次の段
-      if(m.rek&&f.contact&&f.mt>m.s){const p=peekPress(c);if(p==='L'){takePress(c);startMove(f,m.rek,true);break}}   // 乱れ斬り：弱で次の段
+      if(m.rek&&f.contact&&f.mt>m.s){const p=peekPress(c);if(p===(m.rekb||'L')){takePress(c);startMove(f,m.rek,true);break}}   // 乱れ斬り：弱で次の段
       if(f.contact&&!m.air&&f.mt>=m.s+m.a&&trySkill(f))break;   // スキルは技が当たった・ガードされた後にキャンセルで出せる
       if(m.id==='H'&&f.contact&&f.mt>m.s&&f.mt<=m.s+m.a+10){const tc=mvOf(f).T,o=G.p[1-f.idx],p=peekPress(c);   // 派生（1コンボ1回）
         if(p&&p===tc.tb&&!o.tcTaken&&!(tc.proj&&G.proj.some(q=>q.o===f.idx))){takePress(c);o.tcTaken=true;startMove(f,'T',true);break}}
@@ -1026,11 +1046,11 @@ function aiStep(ai,me,op){
       if(me.move.id==='H'&&!op.tcTaken&&Math.random()<ai.confirm*0.55){const tc=mvOf(me).T;if(!tc.proj||!G.proj.some(q=>q.o===me.idx))pressK(c,tc.tb)}   // 派生
       else if(me.move.id==='H'&&(me.char==='fighter'||me.char==='ninja')&&me.gauge>=st(me).cost&&Math.random()<ai.confirm*0.6)pressK(c,'S');   // スキルでコンボ延長
       else if(me.move.id==='H'&&me.char==='miko'&&me.gauge>=st(me).cost&&Math.random()<ai.confirm*0.6)pressK(c,'S');
-      else if(me.move.rek&&Math.random()<ai.confirm)pressK(c,'L');
+      else if(me.move.rek&&Math.random()<ai.confirm){pressK(c,me.move.rekb||'L');if(me.move.long)ai.holdL=14}
       else if(me.move.id==='L'&&me.char==='onmyoji'&&me.gauge>=st(me).cost&&!G.proj.some(q=>q.o===me.idx)&&Math.random()<ai.confirm*0.5)pressK(c,'S');
       else if(me.move.cancel&&Math.random()<ai.confirm){pressK(c,'H');if(Math.random()<0.35)ai.fwdT=3}}
     if(me.contact==='block'&&me.move.id==='H'&&ai.blkSeen!==me.serial){ai.blkSeen=me.serial;if(!op.tcTaken&&Math.random()<ai.aggr*0.4){const tc=mvOf(me).T;if(!tc.proj)pressK(c,tc.tb)}}   // ガードされても派生で揺さぶる
-    if(me.contact==='block'&&me.move.rek&&Math.random()<0.5)pressK(c,'L');
+    if(me.contact==='block'&&me.move.rek&&ai.rkSeen!==me.serial){ai.rkSeen=me.serial;if(Math.random()<0.5)pressK(c,me.move.rekb||'L')}
     if(ai.fwdT>0){ai.fwdT--;h[toward]=true}
     return}
   if(me.state==='dash'){if(dist<120&&op.state==='hitstun')pressK(c,'L');else if(dist<70&&Math.random()<ai.aggr*0.3)pressK(c,'L');return}
@@ -1225,7 +1245,7 @@ function startDemo(){const r=G.trial.r,ev=(r.demoBy&&r.demoBy[G.p[0].char])||r.d
 function stopDemo(msg){G.demo=null;trialReset();if(msg)popText(msg,500,265,'#ffd23f',40)}
 function trialHit(m,ct,inCombo,air){
   // H*=差し返し（相手の攻撃中に強）、末尾^=空中の相手に当てる（対空）
-  const t=G.trial,st=t.r.steps,ok=k=>k==='H*'?m.id==='H'&&!!ct:k==='dH*'?m.id==='dH'&&!!ct:k.endsWith('^')?m.id===k.slice(0,-1)&&air:m.id===k;
+  const t=G.trial,st=t.r.steps,ok=k=>k==='H*'?m.id==='H'&&!!ct:k==='dH*'?m.id==='dH'&&!!ct:k.endsWith('^')?m.id===k.slice(0,-1)&&air:(m.as||m.id)===k;   // as=トライアルでは同じボタンの技として数える（連突き＝弱 など）
   if(!inCombo){t.idx=(st[0]==='S'&&t.sDone)||(st[0]==='DUCK'&&t.duckOk)?1:0;t.fail=false}
   if(t.fail||t.idx>=st.length)return;
   if(ok(st[t.idx])){if(++t.idx===st.length){if(!G.demo)t.success++;t.doneDmg=G.p[1].comboDmg+0;t.best=Math.max(t.best,t.doneDmg);popText(G.demo?'お手本 成功':'成功！',500,265,'#7dffa0',44);sfx('ok')}}
@@ -1951,6 +1971,9 @@ const PZ_GRAP={
   throwP :[4,62, 0,94, -4,106, 30,124, 20,122, 28,0, -26,0],
 };
 // ランサー：槍を両手で前に構える。槍は「後ろの手→前の手」の向きに描く
+Object.assign(PZ_SAMURAI,{
+  LL1:[-4,60, -6,94, -6,106, -8,116, -16,108, 18,0, -24,0], LL:[12,58, 28,88, 32,99, 90,72, 60,76, 38,0, -18,0],
+  SL21:[6,54, 16,86, 18,97, 46,44, 30,52, 30,0, -20,0], SL2:[18,54, 34,84, 38,95, 92,112, 76,104, 44,0, -14,0]});
 const PZ_LANCER={
   stance :[0,62, 4,96, 6,108, 34,84, 8,82, 20,0, -22,0],
   crouch :[-2,32, 8,60, 12,71, 34,54, 8,52, 22,0, -22,0],
@@ -1966,6 +1989,8 @@ const PZ_LANCER={
   LL :[14,60, 30,92, 34,104, 74,96, 44,90, 40,0, -14,0],
   SKL1:[-8,56, -6,88, -6,100, 16,84, -10,82, 14,0, -26,0],
   SKL:[26,54, 44,82, 50,92, 92,82, 60,82, 52,0, -10,0],
+  LN21:[2,62, 6,96, 8,108, 30,86, 4,84, 22,0, -20,0], LN2:[12,60, 26,92, 29,104, 74,88, 42,86, 34,0, -16,0],
+  LN31:[-8,60, -10,94, -10,106, 10,88, -16,86, 14,0, -26,0], LN3:[28,52, 46,80, 52,90, 96,84, 62,82, 56,0, -8,0],
 };
 // 陰陽師：狩衣（長い上着）と烏帽子。護符を投げる
 const PZ_ONMYO={
@@ -2024,7 +2049,7 @@ Object.assign(PZ_BOXER,{
   fH1:[-2,40, 4,70, 6,80, 14,50, 18,74, 22,0, -22,0], fH:[6,70, 14,104, 16,116, 40,150, 20,100, 26,8, -18,0],
   T1:[0,56, 6,86, 8,98, 22,92, 16,96, 20,0, -22,0], T:[6,50, 18,80, 22,92, 70,62, 18,92, 30,0, -20,0]});
 // ===== 女性キャラのポーズ =====
-Object.assign(PZ,{MK1:PZ.L,MK2:PZ.L,MK3:PZ.H,DP1:PZ.crouch,DP:PZ.uH,R1:PZ.L,R2:PZ.L,R3:PZ.H});   // 他キャラに無い技の予備
+Object.assign(PZ,{MK1:PZ.L,MK2:PZ.L,MK3:PZ.H,DP1:PZ.crouch,DP:PZ.uH,R1:PZ.L,R2:PZ.L,R3:PZ.H,SL2:PZ.H,LN2:PZ.L,LN3:PZ.H,ML2:PZ.dH});   // 他キャラに無い技の予備
 const PZ_KUNO={
   stance:[0,56, 8,88, 12,100, 26,86, 16,80, 22,0, -22,0], crouch:[-2,30, 8,56, 12,67, 26,58, 16,52, 24,0, -22,0],
   L:[6,56, 20,86, 24,98, 78,84, 12,80, 28,0, -18,0], H1:[0,58, -4,88, -6,100, 12,86, 0,80, 26,40, -16,0], H:[10,60, -2,90, -6,102, 10,90, -10,86, 92,96, -12,0],
@@ -2038,6 +2063,7 @@ const PZ_MIKO={
   dL:[-2,32, 8,60, 12,71, 48,24, 22,44, 24,0, -22,0], dH:[8,28, 16,54, 18,64, 70,6, 34,24, 36,0, -22,0],
   fH1:[-6,62, -10,96, -10,108, 4,96, -18,92, 14,0, -26,0], fH:[16,60, 32,90, 36,102, 92,86, 56,88, 46,0, -16,0],
   T1:[0,60, -6,94, -6,106, -20,110, 10,104, 18,0, -20,0], T:[6,58, 16,90, 18,102, 70,60, 40,80, 30,0, -18,0],
+  ML21:[-2,62, -6,96, -6,108, -14,104, 8,100, 18,0, -22,0], ML2:[10,54, 20,84, 22,96, 76,14, 40,38, 36,0, -18,0],
   MK1:[4,60, 12,92, 14,104, 66,100, 30,96, 26,0, -18,0], MK2:[2,58, 8,90, 10,102, 64,60, 34,76, 22,0, -22,0], MK3:[8,64, 10,100, 10,112, 50,150, 30,130, 24,0, -18,0]};
 const PZ_KICK={
   stance:[0,64, 5,98, 7,110, 22,100, 12,94, 18,0, -20,0],
@@ -2046,7 +2072,8 @@ const PZ_KICK={
   dL:[-4,30, -2,58, -2,69, 16,64, 4,58, 72,8, -22,0], dH:[16,24, 0,46, -4,56, 14,6, -6,8, 114,10, -12,0],
   fH1:[0,70, -4,104, -6,116, 14,104, -8,100, 30,120, -18,0], fH:[10,64, -2,96, -6,108, 12,98, -10,94, 76,70, -14,0],
   T1:[0,64, -4,98, -6,110, 12,100, -6,96, 30,40, -18,0], T:[6,70, -10,100, -16,110, 6,100, -16,96, 64,140, -10,0],
-  DP1:[-2,36, 8,64, 12,75, 24,60, 12,56, 22,0, -22,0], DP:[4,90, -2,124, -4,136, 20,140, 0,120, 50,170, -10,60]};
+  DP1:[-2,36, 8,64, 12,75, 24,60, 12,56, 22,0, -22,0], DP:[4,90, -2,124, -4,136, 20,140, 0,120, 50,170, -10,60],
+  dH1:[-6,24, -16,44, -20,54, 12,6, -14,8, -96,10, 10,0]};   // 回転足払い：後ろへ振りかぶった足を前へ
 const PZ_TWIN={
   stance:[0,62, 6,96, 9,108, 26,92, 18,96, 18,0, -20,0],
   L:[6,62, 18,94, 22,106, 78,92, 14,94, 28,0, -16,0], H1:[-2,62, -4,96, -4,108, 10,118, -6,112, 16,0, -22,0], H:[16,58, 30,88, 34,100, 86,70, 60,96, 40,0, -16,0],
@@ -2054,6 +2081,8 @@ const PZ_TWIN={
   fH1:[-4,58, 0,90, 2,102, -6,110, -10,104, 18,0, -24,0], fH:[20,56, 36,84, 42,94, 90,104, 88,64, 48,0, -14,0],
   T1:[0,62, 6,96, 8,108, 20,80, 30,100, 18,0, -20,0], T:[10,60, 24,92, 28,104, 60,120, 84,84, 30,0, -18,0],
   R1:[10,60, 26,90, 30,102, 86,100, 30,80, 34,0, -16,0], R2:[12,60, 26,90, 30,102, 40,80, 86,96, 36,0, -16,0], R3:[16,62, 30,94, 32,106, 88,122, 84,110, 40,0, -14,0]};
+Object.assign(PZ_NINJA,{dH1:[-4,22, -14,40, -18,50, 12,4, -12,6, -92,8, 8,0]});   // 水面蹴り
+Object.assign(PZ_KUNO,{dH1:[-4,22, -14,42, -18,52, 12,4, -12,6, -90,10, 8,0]});    // 旋風払い
 // キャラごとのモーション（通常技の性能は共通。見た目・動き・スキルが違う）
 const CH={
   lancer:{name:'ランサー',desc:'槍の使い手',pz:{...PZ,...PZ_LANCER},bob:0.08,flip:false,look:'lancer'},
@@ -2366,6 +2395,9 @@ function drawFighter(f){
   const {headY}=d3?{headY:GROUND-f.y-f._p3[5]*(CH[f.char].sc||1)}:drawHuman(f);
   if(big){f.trail.push({p:f.dp.slice(),x:f.x});if(f.trail.length>3)f.trail.shift()}else f.trail.length=0;
   drawSwoosh(f);
+  if(f.state==='attack'&&f.move.spin&&f.mt>f.move.s*0.5&&f.mt<=f.move.s+f.move.a+3){const u=Math.min(1,(f.mt-f.move.s*0.5)/(f.move.s*0.5+f.move.a)),cx=f.x,cy=GROUND-8,a=f.move.reach;   // 回転足払いの軌跡
+    ctx.save();ctx.strokeStyle=`rgba(255,255,255,${0.75*(1-Math.max(0,u-0.7)/0.3)})`;ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();
+    const a0=Math.PI,a1=Math.PI-u*Math.PI;ctx.ellipse(cx,cy,a,16,0,f.face>0?a1:Math.PI-a0,f.face>0?a0:Math.PI-a1);ctx.stroke();ctx.restore()}
   if(f.state==='iaiSlash'&&f.t<9){const cx=f.x+f.face*40,cy=GROUND-f.y-70;ctx.strokeStyle=`rgba(230,220,255,${1-f.t/9})`;ctx.lineWidth=8;ctx.lineCap='round';   // 居合の斬撃
     ctx.beginPath();if(f.face>0)ctx.arc(cx,cy,80,-1.1,0.9);else ctx.arc(cx,cy,80,Math.PI-0.9,Math.PI+1.1);ctx.stroke()}
   if(f.state==='iai'&&f.t<IAI.len){ctx.strokeStyle='#c7a6ff88';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,GROUND-f.y-56,62+Math.sin(frame*0.4)*3,0,7);ctx.stroke()}   // 構え中
@@ -2520,7 +2552,8 @@ function r3Init(){const T=THREE;
   const hemi=new T.HemisphereLight('#c8d4ff','#5a4030',0.9);sc.add(hemi);
   const key=new T.DirectionalLight('#fff0dc',2.4);key.position.set(260,820,620);key.target.position.set(500,0,0);sc.add(key.target);key.castShadow=true;
   Object.assign(key.shadow.camera,{left:-700,right:700,top:500,bottom:-300,near:100,far:2200});key.shadow.mapSize.set(2048,2048);key.shadow.bias=-0.0006;key.shadow.radius=4;sc.add(key);
-  const rim=new T.DirectionalLight('#8ab0ff',1.3);rim.position.set(600,300,-700);sc.add(rim);Object.assign(R3,{hemi,key,rim});
+  const rim=new T.DirectionalLight('#8ab0ff',1.3);rim.position.set(600,300,-700);sc.add(rim);
+  const fill=new T.DirectionalLight('#ffffff',0);sc.add(fill);sc.add(fill.target);Object.assign(R3,{hemi,key,rim,fill,lift:0});   // 正面からの補助光：暗いステージでもキャラが見えるように
   {const M=o=>new T.MeshStandardMaterial(o);
   // 画面端の柱：黄色と黒のしま
   const haz=r3Tex(32,700,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#f0eadc');gr.addColorStop(1,'#a09480');g.fillStyle=gr;g.fillRect(0,0,w,h);for(let i=0;i<3;i++){g.fillStyle=i%2?'#1b1b1b':'#ffd23f';g.fillRect(0,h-12-i*12,w,12)}});
@@ -2631,7 +2664,9 @@ function r3Stage(id){if(!R3.ST)R3.ST={};const def=R3ST[id]||R3ST.dojo;id=R3ST[id
   R3.ST[id].gp.visible=true;
   R3.sc.background=r3Tex(4,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);def.sky.forEach((c,i)=>gr.addColorStop(i/Math.max(1,def.sky.length-1),c));g.fillStyle=gr;g.fillRect(0,0,w,h)});
   R3.sc.fog.color.set(def.fog);R3.hemi.color.set(def.hemi[0]);R3.hemi.groundColor.set(def.hemi[1]);R3.hemi.intensity=def.hemi[2];
-  R3.key.color.set(def.key[0]);R3.key.intensity=def.key[1];R3.rim.color.set(def.rim[0]);R3.rim.intensity=def.rim[1]}
+  R3.key.color.set(def.key[0]);R3.key.intensity=def.key[1];R3.rim.color.set(def.rim[0]);R3.rim.intensity=def.rim[1];
+  const dk=Math.max(0,Math.min(1.5,3.3-def.key[1]-def.hemi[2]));   // 暗さ：0（明るい）〜1.5（ネオンなど）
+  R3.fill.intensity=0.25+dk*1.05;R3.rim.intensity=def.rim[1]*(1+dk*0.35);R3.lift=dk*0.09}
 
 // 人形：球と太さの変わる円柱を組み合わせる。ポーズ（14個の数字）は2Dと同じものを使う。キャラごとに頭・武器・服を付け替える
 const R3PAL={gi:()=>PAL,ninja:()=>NPAL,knight:()=>KPAL,berserk:()=>BPAL,samurai:()=>SPAL,wrestler:()=>GPAL,lancer:()=>LPAL,mystic:()=>MPAL,boxer:()=>XPAL,kunoichi:()=>FKPAL,miko:()=>FMPAL,kicker:()=>FCPAL,twin:()=>FTPAL};
@@ -2742,6 +2777,8 @@ function r3Render(cm){if(!r3Act())return;const{s,ox,wy}=view,w=innerWidth,h=inne
   const live=G.mode!=='menu';
   G.p.forEach((f,i)=>{const ch=f.char||'fighter';let P=R3.F[i];if(!P||P.ch!==ch){if(P){R3.sc.remove(P.g);P.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});for(const k in P.m)P.m[k].dispose()}P=R3.F[i]=r3Fighter(ch)}r3Pose(P,f,f._p3||finalPose(f).p)});
   r3Stage(G.stage);const stk=R3.ST&&R3.ST[R3.cur];if(stk&&stk.upd)stk.upd(frame);
+  {const mx=G.p.length?(G.p[0].x+G.p[1].x)/2:500;R3.fill.position.set(mx-120,GROUND-yc+260,D+200);R3.fill.target.position.set(mx,90,0);R3.fill.target.updateMatrixWorld()}
+  for(const P of R3.F)if(P&&P.lift!==R3.lift){P.lift=R3.lift;for(const k in P.m){const q=P.m[k];if(q.emissive&&k!=='eye'){q.emissive.copy(q.color);q.emissiveIntensity=R3.lift}}}   // 暗いステージではキャラを少しだけ自発光
   R3.rd.render(R3.sc,cam)}
 function applyR3(){for(const b of document.querySelectorAll('[data-r3]'))b.classList.toggle('sel',(b.dataset.r3==='1')===R3.on);
   if(R3.cv3)R3.cv3.style.display=r3Act()?'block':'none';if(R3.on&&!R3.ready)r3Load()}
