@@ -1,0 +1,6 @@
+<!-- WebGL ビルドで、コードから名前で探して使う入力モジュールが削られないようにする -->
+<linker>
+  <assembly fullname="Unity.InputSystem" ignoreIfMissing="1">
+    <type fullname="UnityEngine.InputSystem.UI.InputSystemUIInputModule" preserve="all"/>
+  </assembly>
+</linker>
