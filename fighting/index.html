@@ -687,7 +687,7 @@ function grab(f,o,kind){f.state='throwing';f.t=0;f.gk=kind;f.move=null;o.state='
   G.hitstop=Math.max(G.hitstop,6);burst((f.x+o.x)/2,GROUND-80,'#ffffff',6);sfxC(f,'grab')}
 const isVs=()=>G.mode==='vs'||G.mode==='net';   // 体力・タイマー・ラウンドがある試合
 function koCheck(att,def){if(def.hp<=0&&isVs()){def.ko=true;def.state='airhit';def.vy=10;def.vx=att.face*4;def.y=Math.max(def.y,0.01);
-    G.phase='ko';G.phaseT=0;G.slow=50;G.hitstop=Math.max(G.hitstop,20);sfxC(def,'ko');
+    G.phase='ko';G.phaseT=0;G.slow=50;G.zoom={t:frame,x:def.x,y:GROUND-def.y-60,k:1.6,d:45};G.hitstop=Math.max(G.hitstop,20);sfxC(def,'ko');
     G.koFx={c:att.char,x:def.x,y:GROUND-def.y-60,ax:att.x,t:frame};const kw=KOW[att.char]||KOW.fighter;popText(kw[0],def.x+att.face*70,GROUND-def.y-10,kw[1],80);
     if(att.char==='berserker')G.shake=Math.max(G.shake,22)}}
 function finishThrow(f,o){
@@ -957,7 +957,7 @@ function resolve(att,def,m,pre){
   }
   if(m.nm&&(!label||label==='ダウン!'||label==='打ち上げ!'))label=m.nm+'!';
   if(m.eff==='down')G.adv={att,def,a:null,d:null};else if(def.state!=='hitstun')G.adv=null;
-  G.hitstop=Math.max(G.hitstop,stop);G.shake=Math.max(G.shake,m.heavy?(ct?10:6):2);
+  G.hitstop=Math.max(G.hitstop,stop);G.shake=Math.max(G.shake,m.heavy?(ct?10:6):2);if(m.heavy||ct)G.zoom={t:frame,x:hx,y:hy,k:ct?1:0.6,d:10};   // カメラの寄り（表示だけ）
   hitFx(att,hx,hy,m.heavy,ct);
   {const n=def.state==='wall'&&pre.state!=='wall'?'wall':ct||att.pow?'counter':m.eff==='down'?'down':m.heavy?'hitH':'hitL';if(n==='counter'){sfx('bell');sfxC(att,'hitH')}else{sfxC(att,n);if(n==='down')sfxC(att,m.heavy?'hitH':'hitL')}}if(def.state==='airhit'&&(m.eff==='launch'||label==='浮かせ!'))sfx('launch');
   if(label)popText(label,hx,hy-50,ct?'#ffd23f':'#fff',30);
@@ -1393,7 +1393,7 @@ function startMatch(mode){
 }
 function startRound(){
   const[a,b]=G.p;resetFighter(a,330,1);resetFighter(b,670,-1);
-  G.koFx=null;G.timer=ROUND_TIME;G.phase=isVs()?'intro':'fight';G.phaseT=0;G.fx=[];G.texts=[];G.adv=null;G.advText=null;G.hist=[];G.slow=0;
+  G.koFx=null;G.zoom=null;G.timer=ROUND_TIME;G.phase=isVs()?'intro':'fight';G.phaseT=0;G.fx=[];G.texts=[];G.adv=null;G.advText=null;G.hist=[];G.slow=0;
 }
 function roundOver(){
   const[a,b]=G.p;let w=a.hp>b.hp?0:b.hp>a.hp?1:-1;
@@ -2101,12 +2101,13 @@ const FCPAL=[{gi:'#26324a',giD:'#18202f',giL:'#4a5a7a',top:'#3aa0ff',band:'#3aa0
 const FTPAL=[{gi:'#4a5a7a',giD:'#2e3a52',giL:'#8a9ac0',band:'#3aa0ff',belt:'#3aa0ff',hair:'#d8c8a0',tab:'#3aa0ff'},{gi:'#7a4a5a',giD:'#52303a',giL:'#c08a9a',band:'#ff4a3d',belt:'#ff4a3d',hair:'#c0c4cc',tab:'#ff4a3d'}];   // 双剣士
 const NPAL=[{gi:'#2a2e38',giD:'#181b22',giL:'#4a5262',band:'#3aa0ff',hair:'#14161b',belt:'#3aa0ff'},{gi:'#2e2a2c',giD:'#1b1819',giL:'#57494c',band:'#ff4a3d',hair:'#14161b',belt:'#ff4a3d'}];
 function drawHuman(f,ov){
-  let p=ov?ov.p:poseOf(f);
-  if(!ov){   // 動きの補間（表示だけ）：ポーズが急に切り替わらないよう前の形から寄せる
+  let p=ov?ov.p:poseOf(f);const rl=(f.char||'fighter')==='fighter';let rag=false;   // rl：リアル寄りの描き方（試作：ファイター）
+  if(!ov&&rl){if(f.ko){const rp=ragPose(f,p);if(rp){p=rp;rag=true}}else if(f.rag)f.rag=null}
+  if(!ov&&!rag){   // 動きの補間（表示だけ）：ポーズが急に切り替わらないよう前の形から寄せる
     if(f.dp&&f.dp.length===p.length&&f.dpT===frame-1&&f.state!=='airhit'){const k=f.state==='attack'?0.62:f.state==='hitstun'||f.state==='blockstun'?0.7:0.42;p=f.dp.map((v,i)=>v+(p[i]-v)*k)}
     f.dp=p.slice();f.dpT=frame}
   // 吹っ飛び中は腰を中心に回転
-  if(f.state==='airhit')p=rotP(p,0.6+Math.atan2(-f.vy,6)*0.5+(f.ko?frame*0.15:0));
+  if(f.state==='airhit'&&!rag)p=rotP(p,0.6+Math.atan2(-f.vy,6)*0.5+(f.ko?frame*0.15:0));
   const C=CH[f.char||'fighter'],look=C.look,sc=C.sc||1,th=C.th||1,nin=look==='ninja',kn=look==='knight',bz=look==='berserk',sm=look==='samurai',gr=look==='wrestler',ln=look==='lancer',my=look==='mystic',bx=look==='boxer',ku=look==='kunoichi',mk=look==='miko',kk=look==='kicker',tw=look==='twin',fem=ku||mk||kk||tw;
   const X=ov?ov.x:f.x,S=(x,y)=>[X+f.face*x*sc,GROUND-f.y-y*sc],w=f.flash>0,pal0=(nin?NPAL:kn?KPAL:bz?BPAL:sm?SPAL:gr?GPAL:ln?LPAL:my?MPAL:bx?XPAL:ku?FKPAL:mk?FMPAL:kk?FCPAL:tw?FTPAL:PAL)[f.idx],skn=skinOf(f),pal=skn&&skn.pal?{...pal0,...skn.pal}:pal0,ex=(skn&&skn.ex)||{};
   // 影
@@ -2119,14 +2120,21 @@ function drawHuman(f,ov){
   const dot=(a,r,col)=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(a[0],a[1],r*Math.sqrt(th)+O/2,0,7);ctx.fill()};
   const top=K(w?'#fff':pal.top||pal.gi),body=bz||bx?skin:sm||kk?top:gi,hand=kn?giL:skin;   // バーサーカーは上半身裸、ナイトは籠手
   const poly=(pts,col)=>{ctx.fillStyle=col;ctx.strokeStyle=col;ctx.lineWidth=O||0.01;ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.fill();if(O)ctx.stroke()};
+  const tl=(a,b,w0,wm,w1,col,sh=1)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;   // 太さが変わる手足（筋肉のふくらみ・陰影つき）
+    const P=(t,wd,sd)=>[a[0]+dx*t+nx*sd*wd*th/2,a[1]+dy*t+ny*sd*wd*th/2];
+    poly([P(0,w0,1),P(0.42,wm,1),P(1,w1,1),P(1,w1,-1),P(0.42,wm,-1),P(0,w0,-1)],col);
+    for(const[q,wd]of[[a,w0],[b,w1]]){ctx.fillStyle=col;ctx.beginPath();ctx.arc(q[0],q[1],wd*th/2+O/2,0,7);ctx.fill()}
+    if(pass&&!w&&sh){const sd=ny>=0?1:-1,g0=P(0.42,wm,-sd),g1=P(0.42,wm,sd),g=ctx.createLinearGradient(g0[0],g0[1],g1[0],g1[1]);   // 円柱の陰影：上が明るく下が暗い
+      g.addColorStop(0,'#ffffff38');g.addColorStop(0.3,'#ffffff08');g.addColorStop(0.55,'#00000000');g.addColorStop(1,'#00000066');
+      ctx.fillStyle=g;ctx.beginPath();[P(0,w0,1),P(0.42,wm,1),P(1,w1,1),P(1,w1,-1),P(0.42,wm,-1),P(0,w0,-1)].forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.fill()}};
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   const cH=charged(f,'H'),cL=charged(f,'L');
   if(!pass&&(cH||cL)){ctx.shadowColor=cH?'#ff9a3d':'#7fd8ff';ctx.shadowBlur=18+Math.sin(frame/3)*8}
   const [hx,hy,cx,cy,qx,qy]=p;
   const leg=(fx,fy,off,col,sk)=>{const r=ik(hx+off,hy,fx,fy,35,35,1),hip=S(hx+off,hy),k=S(r.jx,r.jy),a=S(r.ex,r.ey);
-    seg(hip,k,16,col);seg(k,a,12,bx?sk:col);if(pass&&col===gi&&!bx){ctx.globalAlpha*=0.55;seg(S(hx+off+3,hy-2),S(r.jx+3,r.jy),3.5,giL);ctx.globalAlpha/=0.55}seg(a,S(r.ex+9,r.ey-1),7,nin||kn?giD:bx?K(w?'#fff':'#1d1f26'):sk)};
+    if(rl){tl(hip,k,19,17.5,13,col);tl(k,a,13,12.5,14.5,col);if(pass&&!w)seg(S((r.jx+r.ex)/2+2,(r.jy+r.ey)/2+4),S(r.ex+3,r.ey+5),1.5,'#00000030')}else{seg(hip,k,16,col);seg(k,a,12,bx?sk:col)}if(pass&&col===gi&&!bx&&!rl){ctx.globalAlpha*=0.55;seg(S(hx+off+3,hy-2),S(r.jx+3,r.jy),3.5,giL);ctx.globalAlpha/=0.55}if(rl)tl(S(r.ex-2,r.ey+1),S(r.ex+11,r.ey-2),9,8,5.5,sk);else seg(a,S(r.ex+9,r.ey-1),7,nin||kn?giD:bx?K(w?'#fff':'#1d1f26'):sk)};
   const arm=(tx,ty,off,col,sk)=>{const r=ik(cx+off,cy-3,tx,ty,27,27,-1),sh=S(cx+off,cy-3),e=S(r.jx,r.jy),h=S(r.ex,r.ey);
-    const ac=bz||gr||bx||kk?sk:sm?(col===gi?top:K(w?'#ddd':'#bdb6a8')):col;seg(sh,e,12,ac);seg(e,h,9,nin||kn?col:sk);dot(h,bx?10:6.5,bx?K(w?'#fff':(col===gi?pal.glove:pal.glove)):kn?(col===gi?giL:giD):sk);if(bx&&pass)dot(S(r.ex-2,r.ey+3),3,'#ffffff44');if(pass&&col===gi&&!bz&&!gr&&!sm)seg(S(cx+off+1,cy-1),e,3,giL);
+    const ac=bz||gr||bx||kk?sk:sm?(col===gi?top:K(w?'#ddd':'#bdb6a8')):col;if(rl){tl(sh,e,15,14,12,ac);tl(e,h,10.5,11,7.5,sk);tl(e,[e[0]+(h[0]-e[0])*0.4,e[1]+(h[1]-e[1])*0.4],12.5,13,14,ac,0)}else{seg(sh,e,12,ac);seg(e,h,9,nin||kn?col:sk)}dot(h,bx?10:rl?7.5:6.5,bx?K(w?'#fff':(col===gi?pal.glove:pal.glove)):kn?(col===gi?giL:giD):sk);if(bx&&pass)dot(S(r.ex-2,r.ey+3),3,'#ffffff44');if(pass&&col===gi&&!bz&&!gr&&!sm)seg(S(cx+off+1,cy-1),e,3,giL);
     if(tw){const dx=r.ex-r.jx,dy=r.ey-r.jy,L=Math.hypot(dx,dy)||1;seg(h,S(r.ex+dx/L*46,r.ey+dy/L*46),4,K(w?'#fff':'#dfe6ee'));if(pass){seg(h,S(r.ex+dx/L*7,r.ey+dy/L*7),5,'#3a2a20');seg(S(r.ex+dx/L*10,r.ey+dy/L*10),S(r.ex+dx/L*44,r.ey+dy/L*44),1.5,'#ffffffaa')}}   // 二刀
     if(bz&&pass)seg(S((cx+r.jx)/2+off,(cy+r.jy)/2),S((cx+r.jx)/2+off+2,(cy+r.jy)/2-4),3,K(pal.band))};   // 腕の戦化粧
   const shield=()=>{const c=S(p[8]+3,p[9]),hgt=32*sc,wd=20*sc;ctx.fillStyle=K(w?'#fff':pal.tab);ctx.strokeStyle=K(w?'#ddd':pal.giL);ctx.lineWidth=4+O;
@@ -2145,7 +2153,10 @@ function drawHuman(f,ov){
   // 胴体（肩幅→腰幅の台形）
   const vx=cx-hx,vy=cy-hy,vl=Math.hypot(vx,vy)||1,nx=-vy/vl*(fem?0.86:1),ny=vx/vl*(fem?0.86:1);
   poly([S(hx+nx*11,hy+ny*11),S(hx-nx*11,hy-ny*11),S(hx-nx*13-vx*0.38,hy-ny*13-vy*0.38),S(hx+nx*13-vx*0.38,hy+ny*13-vy*0.38)],giD);   // 道着の裾
-  poly([S(cx+nx*14,cy+ny*14),S(cx-nx*14,cy-ny*14),S(hx-nx*10,hy-ny*10),S(hx+nx*10,hy+ny*10)],body);
+  {const cw=rl?16.5:14,hw=rl?11:10;poly([S(cx+nx*cw,cy+ny*cw),S(cx-nx*cw,cy-ny*cw),S(hx-nx*hw,hy-ny*hw),S(hx+nx*hw,hy+ny*hw)],body)}
+  if(rl&&pass&&!w){poly([S(cx+nx*11,cy+ny*11),S(cx+nx*1,cy+ny*1),S(cx-vx*0.42+nx*8,cy-vy*0.42+ny*8)],skin);   // 道着の合わせから見える胸
+    ctx.globalAlpha*=0.35;seg(S(cx-vx*0.12+nx*4,cy-vy*0.12+ny*4),S(cx-vx*0.3+nx*9,cy-vy*0.3+ny*9),1.5,skinD);ctx.globalAlpha/=0.35;
+    ctx.globalAlpha*=0.25;for(const t of[0.3,0.55,0.8])seg(S(cx-vx*t-nx*12,cy-vy*t-ny*12),S(cx-vx*(t+0.12)-nx*4,cy-vy*(t+0.12)-ny*4),1.5,'#000');ctx.globalAlpha/=0.25}   // 道着のしわ
   if(pass){ctx.globalAlpha*=0.28;poly([S(cx-nx*14,cy-ny*14),S(cx-nx*4,cy-ny*4),S(hx-nx*3,hy-ny*3),S(hx-nx*10,hy-ny*10)],'#000');ctx.globalAlpha/=0.28}   // 背中側の陰
   if(kn)poly([S(cx+nx*8-vx*0.1,cy+ny*8-vy*0.1),S(cx-nx*8-vx*0.1,cy-ny*8-vy*0.1),S(hx-nx*9-vx*0.3,hy-ny*9-vy*0.3),S(hx+nx*9-vx*0.3,hy+ny*9-vy*0.3)],K(w?'#fff':pal.tab));   // 陣営色の陣羽織
   if(bx){poly([S(hx+nx*12,hy+ny*12),S(hx-nx*12,hy-ny*12),S(hx-nx*13-vx*0.3,hy-ny*13-vy*0.3),S(hx+nx*13-vx*0.3,hy+ny*13-vy*0.3)],gi);if(pass)seg(S(cx+nx*6-vx*0.3,cy+ny*6-vy*0.3),S(cx-nx*6-vx*0.3,cy-ny*6-vy*0.3),3,skinD)}   // トランクス・胸
@@ -2216,12 +2227,14 @@ function drawHuman(f,ov){
     seg(S(cx-6,cy+3),S(cx+6,cy+3),6,sc);
     if(pass){seg(S(qx+1,qy+2),S(qx+10,qy+2),4,w?'#fff':'#e8b48c');dot(S(qx+7,qy+2),1.4,'#111')}
   }else{
-    hd=S(qx,qy);seg(S(cx,cy),hd,9,skin);dot(hd,10,skin);
+    hd=S(qx,qy);if(rl)tl(S(cx,cy),hd,12,10,9,skin,0);else seg(S(cx,cy),hd,9,skin);dot(hd,10,skin);
+    if(rl&&pass&&!w){const g=ctx.createLinearGradient(hd[0]+f.face*10,hd[1]-10,hd[0]-f.face*10,hd[1]+10);g.addColorStop(0,'#ffffff30');g.addColorStop(0.5,'#00000000');g.addColorStop(1,'#00000055');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hd[0],hd[1],10,0,7);ctx.fill();dot(S(qx-3,qy),2.6,skinD)}   // 顔の陰影・耳
     ctx.fillStyle=K(w?'#fff':pal.hair);ctx.beginPath();ctx.arc(hd[0],hd[1],10.5,f.face>0?Math.PI*0.85:-Math.PI*0.15,f.face>0?Math.PI*2.05:Math.PI*1.05);ctx.fill();
     const band=K(w?'#fff':pal.band),bx=S(qx-10,qy+4),tail=Math.sin(frame*0.25+f.idx)*3;
+    if(rl){const hr=K(w?'#fff':pal.hair);poly([S(qx-11,qy+3),S(qx-6,qy+15),S(qx-3,qy+9),S(qx+2,qy+15),S(qx+4,qy+9),S(qx+9,qy+13),S(qx+10,qy+4)],hr)}   // 逆立った髪
     seg(S(qx-10,qy+4),S(qx+10,qy+4),3,band);
     seg(bx,S(qx-24,qy-1+tail),2.5,band);seg(bx,S(qx-21,qy-7+tail*0.6),2.5,band);
-    if(pass){dot(S(qx+6,qy),1.6,'#1a1a1a');seg(S(qx+3,qy+3),S(qx+8,qy+3.5),1.5,'#1a1a1a')}
+    if(pass){dot(S(qx+6,qy),1.6,'#1a1a1a');seg(S(qx+3,qy+3),S(qx+8,qy+3.5),1.5,'#1a1a1a');if(rl){seg(S(qx+9,qy-1),S(qx+10.5,qy-4),1.4,skinD)}}   // 鼻
   }
   if(pass&&ex.trim&&!w){seg(S(cx-7,cy-1),S(hx+2,hy+12),2.5,ex.trim);seg(S(hx-10,hy+6),S(hx+10,hy+6),3,ex.trim)}   // 金の縁取り
   if(ex.mask&&hd){const m=S(qx+5,qy+1);dot(m,7.5,K(w?'#fff':'#f6f2ea'));poly([S(qx-1,qy+8),S(qx+3,qy+17),S(qx+7,qy+8)],K(w?'#fff':'#f6f2ea'));   // 狐面
@@ -2240,6 +2253,24 @@ function drawHuman(f,ov){
   }
   return{headY:hd[1]};
 }
+// ===== ラグドール（KOされた体を物理で崩す：表示だけ・試合の判定には影響しない） =====
+// 腰・胸・頭・両手・両足の7点を重力と長さの制約で動かし、描画用のポーズに戻す
+function ragPose(f,p){const sc=CH[f.char||'fighter'].sc||1;
+  if(!f.rag){const P=[];for(let i=0;i<14;i+=2)P.push({x:f.x+f.face*p[i]*sc,y:f.y+p[i+1]*sc});
+    const vx=f.vx||0,vy=f.vy||8;P.forEach((q,i)=>{const kx=[1,1.7,2.4,1.5,1.5,0.1,0.2][i],ky=[1,0.9,0.75,1,1,1.45,1.35][i];q.px=q.x-vx*kx;q.py=q.y-vy*ky});   // 頭は後ろへ、足は上へ：後ろに回りながら倒れる
+    const d=(a,b)=>Math.hypot(P[a].x-P[b].x,P[a].y-P[b].y);f.rag={P,t:sim,L1:d(0,1),L2:d(1,2)}}
+  const R=f.rag,P=R.P;let n=0;
+  while(R.t<sim&&n++<8){R.t++;
+    for(let i=0;i<7;i++){const q=P[i],vx=(q.x-q.px)*0.99,vy=(q.y-q.py)*0.99;q.px=q.x;q.py=q.y;q.x+=vx;q.y+=vy-0.62}
+    for(let it=0;it<5;it++){
+      const link=(a,b,mn,mx,wa)=>{const A=P[a],B=P[b],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy)||0.01,t=L<mn?mn:L>mx?mx:L;if(t===L)return;const k=(L-t)/L;A.x+=dx*k*wa;A.y+=dy*k*wa;B.x-=dx*k*(1-wa);B.y-=dy*k*(1-wa)};
+      link(0,1,R.L1,R.L1,0.5);link(1,2,R.L2,R.L2,0.35);link(0,2,(R.L1+R.L2)*0.82,R.L1+R.L2,0.5);
+      link(1,3,16,52,0.2);link(1,4,16,52,0.2);link(0,5,26,68,0.25);link(0,6,26,68,0.25);
+      for(let i=0;i<7;i++){const q=P[i],r=i===2?10:i===0?9:i===1?10:4;
+        if(q.y<r){const vx=q.x-q.px;q.y=r;if(q.py<r+0.01)q.py=r;else q.py=r+(q.py-r)*-0.25;q.px=q.x-vx*0.72}
+        if(q.x<WALL_L+6){q.x=WALL_L+6}else if(q.x>WALL_R-6){q.x=WALL_R-6}}}
+    P[0].x+=(f.x-P[0].x)*0.03}
+  const out=[];for(const q of P)out.push((q.x-f.x)*f.face/sc,(q.y-f.y)/sc);return out}
 // 技の軌跡：手足の先から当たり判定の先端まで
 function drawSwoosh(f){
   if(f.state!=='attack'||phaseOf(f)!=='active')return;
@@ -2387,6 +2418,8 @@ function draw(){
   ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#14161b';ctx.fillRect(0,0,cv.width,cv.height);
   const sx=G.shake?(Math.random()-.5)*G.shake:0,sy=G.shake?(Math.random()-.5)*G.shake:0;
   ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+sx*s),dpr*(wy+sy*s));
+  if(G.zoom&&G.mode!=='menu'){const z=G.zoom,t=frame-z.t,e=t<0?0:t<4?t/4:Math.exp(-(t-4)/z.d),k=1+z.k*0.07*e;   // 強打・KOでカメラが寄る
+    if(e<0.01)G.zoom=null;else{const zx=Math.max(W*0.3,Math.min(W*0.7,z.x)),zy=Math.max(H*0.35,Math.min(GROUND,z.y));ctx.translate(zx,zy);ctx.scale(k,k);ctx.translate(-zx,-zy)}}
   drawStage();
   if(G.mode!=='menu'){
     const[a,b]=G.p;const order=a.state==='attack'?[b,a]:[a,b];for(const f of order)drawFighter(f);
