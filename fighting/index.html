@@ -1648,7 +1648,9 @@ for(const ev of['gesturestart','gesturechange','gestureend','selectstart','dblcl
 // 両方の端末が同じ入力列で同じ計算をする。入力は D フレーム遅らせて使い、その間に相手へ届ける。
 // 相手の入力が届いていないフレームは進めずに待つ（止まる）。30フレームごとに状態のチェック値を比べて「同期ずれ」を検出。
 const netErr=e=>({network:'通信サーバーにつながりません。電波のいい所でもう一度ためしてね','server-error':'通信サーバーが混んでいます。少し待ってためしてね','browser-incompatible':'このブラウザはオンライン対戦に対応していません','webrtc':'相手と直接つながれませんでした。両方 Wi-Fi にしてためしてね'}[e&&e.type]||'エラー：'+((e&&e.type)||'接続できませんでした')+'。もう一度ためしてね');
-const NET={ver:'sashikaeshi-2',pfx:'sashikaeshi-fighter-',peer:null,conn:null,tx:null,role:null,side:0,D:4,my:[],rem:[],simT:0,sendT:0,pend:0,stall:0,rtt:0,sum:{},rsum:{},desync:false,started:false,pings:[]};
+// 対戦バージョン：ゲーム本体（このscript）の中身から自動で作る。1文字でも違えば別バージョン扱い
+function netVer(){if(!netVer.v){const el=[...document.scripts].find(x=>!x.src);netVer.v=sha256((el?el.textContent:'')).slice(0,8)}return netVer.v}
+const NET={pfx:'sashikaeshi-fighter-',peer:null,conn:null,tx:null,role:null,side:0,D:4,my:[],rem:[],simT:0,sendT:0,pend:0,stall:0,rtt:0,sum:{},rsum:{},desync:false,started:false,pings:[]};
 const PB={L:128,H:256,S:512,T:1024};
 function localPress(k){if(G.mode==='net')NET.pend|=PB[k];else pressK(G.p[0].ctrl,k)}
 function sampleLocal(){let b=0;
@@ -1680,9 +1682,9 @@ function netRecv(o){
   if(o.t==='c'){NET.rsum[o.n]=o.v;netCheck(o.n);return}
   if(o.t==='p'){netSend({t:'q',s:o.s});return}
   if(o.t==='q'){const r=performance.now()-o.s;NET.pings.push(r);NET.rtt=NET.rtt?NET.rtt*0.8+r*0.2:r;if(NET.role==='host'&&!NET.started&&NET.pings.length>=5)netHostStart();return}
-  if(o.t==='hello'){if(o.ver!==NET.ver){netSend({t:'bad'});netStatus('バージョンが違います。両方ともページを再読み込みしてね');return}NET.guestChar=o.char;NET.guestRate=o.rate||1500;NET.guestSkin=o.skin||null;
+  if(o.t==='hello'){if(o.ver!==netVer()){netSend({t:'bad',ver:netVer()});netStatus(verMsg(o.ver));return}NET.guestChar=o.char;NET.guestRate=o.rate||1500;NET.guestSkin=o.skin||null;
     for(let i=0;i<5;i++)setTimeout(()=>netSend({t:'p',s:performance.now()}),i*120);return}
-  if(o.t==='bad'){netStatus('バージョンが違います。両方ともページを再読み込みしてね');return}
+  if(o.t==='bad'){netStatus(verMsg(o.ver));return}
   if(o.t==='start'){NET.sess=o.sess||0;NET.rates=o.rates||[1500,1500];NET.skins=o.skins||[null,null];netBegin(o.D,o.stage,o.chars,1);return}
   if(o.t==='nc'){if(NET.role==='host'&&CH[o.c]){NET.guestChar=o.c;NET.guestSkin=o.skin||null;netHostStart()}return}   // 相手がキャラを変えた：新しい組み合わせでやり直す
   if(o.t==='bye'){netLeave('相手が対戦をやめました');return}
@@ -1701,6 +1703,7 @@ function netBegin(D,stage,chars,side){
 }
 function netRematch(){hide('post');const[a,b]=G.p;G.wins=[0,0];G.round=1;a.gauge=b.gauge=0;startRound()}
 function netStatus(t){document.getElementById('onStat').textContent=t}
+function verMsg(v){return 'ゲームのバージョンが違うので対戦できません（自分 '+netVer()+' / 相手 '+(v||'不明')+'）。両方とも最新版に更新（ページ再読み込み・アプリ更新）してね'}
 function netClose(){NET.started=false;try{NET.conn&&NET.conn.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}NET.conn=NET.peer=NET.tx=null;clearInterval(setInterval.netPing)}
 function netLeave(msg){if(NET.started)netSend({t:'bye'});netClose();G.netMenu=false;hide('pmenu');
   if(G.mode==='net'){G.mode='menu';applyChars();show('menu');if(msg)alert(msg)}else if(msg)netStatus(msg)}
@@ -1721,11 +1724,11 @@ function netJoin(code){if(!/^[0-9]{4}$/.test(code)){netStatus('部屋番号は4�
   loadPeer().then(()=>{const peer=new Peer(undefined,{debug:0});NET.peer=peer;
     peer.on('open',()=>{const conn=peer.connect(NET.pfx+code,{reliable:true,serialization:'json'});
       setTimeout(()=>{if(NET.peer===peer&&!NET.conn)netStatus('つながりませんでした。番号を確かめるか、両方 Wi-Fi にしてもう一度ためしてね')},15000);
-      conn.on('open',()=>{netStatus('つながりました！準備中…');netUse(conn);netSend({t:'hello',ver:NET.ver,char:G.chars[0],rate:RK.rate,skin:skinOwned(G.chars[0],SKIN.sel[G.chars[0]])?SKIN.sel[G.chars[0]]:null})})});
+      conn.on('open',()=>{netStatus('つながりました！準備中…');netUse(conn);netSend({t:'hello',ver:netVer(),char:G.chars[0],rate:RK.rate,skin:skinOwned(G.chars[0],SKIN.sel[G.chars[0]])?SKIN.sel[G.chars[0]]:null})})});
     peer.on('error',e=>netStatus(e.type==='peer-unavailable'?'その番号の部屋が見つかりません。番号を確かめてね':netErr(e)));
   }).catch(()=>netStatus('通信の部品を読み込めませんでした。ネットにつながっているか確認してね'))}
 function showOnline(){hide('menu');show('online');document.getElementById('onHome').style.display='';document.getElementById('onWait').style.display='none';
-  document.getElementById('onChar').textContent=CH[G.chars[0]].name;netStatus('部屋を作るか、友達の部屋番号を入力してね')}
+  document.getElementById('onChar').textContent=CH[G.chars[0]].name;netStatus('部屋を作るか、友達の部屋番号を入力してね（バージョン '+netVer()+'）')}
 document.getElementById('goOnline').onclick=showOnline;
 document.getElementById('onHost').onclick=netHost;
 document.getElementById('onJoin').onclick=()=>netJoin(document.getElementById('onCode').value.trim());
@@ -2969,7 +2972,7 @@ function loop(now){
   draw();musWatch();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-window.__G=G;window.__R3=R3;window.__SKIN=SKIN;window.__SKINS=SKINS;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__MUS=MUS;window.__TRACKS=TRACKS;window.__musStep=musStep;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
+window.__G=G;window.__netVer=netVer;window.__R3=R3;window.__SKIN=SKIN;window.__SKINS=SKINS;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__MUS=MUS;window.__TRACKS=TRACKS;window.__musStep=musStep;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
 }
 </script>
 </body>
