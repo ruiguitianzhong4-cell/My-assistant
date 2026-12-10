@@ -1478,7 +1478,7 @@ function shopDraw(c,k){const cv2=document.getElementById('shCv');if(!cv2)return;
     const f={...G.p[0],char:ch,idx:0,x:80,y:0,face:1,flash:0,state:'idle',dp:null,trail:[],ko:false,buff:0,rage:0,shield:0,pow:0,_fxTry:[t,k],_eShk:1};
     ctx.save();ctx.setTransform(1,0,0,1,0,0);const sv=ctx.getImageData(0,0,240,270);ctx.clearRect(0,0,240,270);
     ctx.setTransform(1.5,0,0,1.5,0,-(GROUND-170)*1.5);
-    if(t==='entr'){drawEntrBack(f,k,n%70);const e=entState(k,n%70);if(e.a>0){ctx.globalAlpha=e.a;f.y=e.dy;drawHuman(f);ctx.globalAlpha=1}f.y=0;drawEntr(f,k,n%70)}
+    if(t==='entr'){const e=entState(k,n%70);if(e.a>0){ctx.globalAlpha=e.a;f.y=e.dy;drawHuman(f);ctx.globalAlpha=1}f.y=0;drawEntr(f,k,n%70)}
     else{f.x=80+Math.sin(n*0.06)*45;f.face=Math.cos(n*0.06)>=0?1:-1;f._sx=shopDraw.sx;stepTrack(f,k,shopDraw.st,n);shopDraw.sx=f._sx;drawSteps(shopDraw.st,n);drawHuman(f)}
     ctx.setTransform(1,0,0,1,0,0);g2.clearRect(0,0,240,270);g2.drawImage(cv,0,0,240,270,0,0,240,270);ctx.putImageData(sv,0,0);ctx.restore();return}
   const f={...G.p[0],char:c,idx:0,x:80,y:0,face:1,flash:0,state:'idle',dp:null,trail:[],ko:false,buff:0,rage:0,shield:0,pow:0,_skinTry:k};
@@ -1539,7 +1539,6 @@ function drawPhantom(P){P=P||G.phx;if(!P)return;const t=frame-P.t,d=P.big?80:34;
   if(P.k==='dragon')phDragon(t,u,P.col);else if(P.k==='phoenix')phPhoenix(t,u,P.col);else{ctx.scale(P.face,1);phKanji(t,u,P.col,P.kj||'闘')}
   ctx.restore()}
 // 入場演出：ラウンド開始の t=0〜58 フレーム（ROUND表示の間）に出る。a=体の見え方 dy=高さのずらし（表示だけ）
-const ENT_KJ={rai:'雷',sakura:'桜',kemuri:'煙',honoo:'炎'};
 function entState(k,t){if(!k||t>=60)return{a:1,dy:0};const cl=v=>Math.max(0,Math.min(1,v));
   if(k==='rai')return t<10?{a:0,dy:0}:t<17?{a:1,dy:(17-t)*(17-t)*10}:{a:1,dy:0};
   if(k==='sakura')return{a:cl((t-19)/6),dy:0};
@@ -1556,9 +1555,6 @@ function puff(x,y,r,al,c0,c1){const g=ctx.createRadialGradient(x,y-r*0.2,r*0.1,x
 function flame(x,gy,w,h,t,sd,al){   // 炎1本（外の赤→中の橙→芯の黄を重ねる）
   for(const[k,c]of[[1,`rgba(255,60,10,${0.55*al})`],[0.72,`rgba(255,140,30,${0.7*al})`],[0.42,`rgba(255,235,150,${0.9*al})`]]){const ww=w*k,hh=h*(0.55+k*0.45),sw=Math.sin(t*0.35+sd)*ww*0.5;
     ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(x-ww,gy);ctx.bezierCurveTo(x-ww*1.1,gy-hh*0.45,x-ww*0.3+sw,gy-hh*0.7,x+sw*1.4,gy-hh);ctx.bezierCurveTo(x+ww*0.3+sw,gy-hh*0.7,x+ww*1.1,gy-hh*0.45,x+ww,gy);ctx.fill()}}
-function drawEntrBack(f,k,t){if(!k||t<22||t>=60)return;const u=(t-22)/38,sc=u<0.1?1.6-u/0.1*0.6:1,al=(u<0.7?1:(1-u)/0.3)*0.6,col=FXI.entr[k].col;   // キャラの背後に大きな文字
-  ctx.save();ctx.globalAlpha=al;ctx.translate(f.x,GROUND-110);ctx.scale(sc,sc);ctx.font='900 170px "Hiragino Mincho ProN","Yu Mincho",serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.shadowColor=col;ctx.shadowBlur=30;ctx.fillStyle=col;ctx.fillText(ENT_KJ[k],0,0);ctx.shadowBlur=0;ctx.globalAlpha=al*0.5;ctx.fillStyle='#fff';ctx.fillText(ENT_KJ[k],0,0);ctx.restore()}
 function drawEntr(f,k,t){if(!k||t>=60)return;const x=f.x,gy=GROUND,col=FXI.entr[k].col;ctx.save();
   if(k==='rai'){
     if(t<26){const dk=t<12?t/12:1-(t-12)/14;ctx.fillStyle=`rgba(4,6,24,${0.55*dk})`;ctx.fillRect(-300,-300,W+600,H+600)}   // 空が暗くなる
@@ -2837,7 +2833,6 @@ function draw(){
     const[a,b]=G.p;const order=a.state==='attack'?[b,a]:[a,b];
     if(!G.steps)G.steps=[];for(const f of G.p)stepTrack(f,fxSel(f,'step'),G.steps,frame);drawSteps(G.steps,frame);
     const et=G.phase==='intro'?G.phaseT:99;
-    for(const f of G.p)drawEntrBack(f,fxSel(f,'entr'),et);
     for(const f of order){const e=entState(fxSel(f,'entr'),et);f._hide=e.a<=0.02;if(f._hide)continue;const y0=f.y;
       ctx.save();ctx.globalAlpha=e.a;try{f.y=y0+e.dy;drawFighter(f)}finally{f.y=y0;ctx.restore()}f._dy=e.dy}
     for(const f of G.p)drawEntr(f,fxSel(f,'entr'),et);
