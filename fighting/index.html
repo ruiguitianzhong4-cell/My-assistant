@@ -293,8 +293,8 @@ const STATS={
     info:'体力1100・防御型。歩きとジャンプは遅い。<b>スキル シールドチャージ</b>（ゲージ½）：5秒間、ボタンを押さなくても<b>自動でガード</b>（上下とも）。地上の攻撃は<b>弾き</b>、相手がよろけたところに強で差し返せる。<b>パッシブ 鉄壁</b>：強攻撃をガードしたときの削りダメージを受けない。ガードでゲージがよく溜まる。'},
   berserker:{hp:1050,walkF:3.4,walkB:2.7,jvx:4.8,jvy:16.5,grav:0.95,cost:100,col:'#ff6a3d',skill:'狂戦士化',passive:'豪腕',
     info:'体力1050・高火力型。<b>スキル 狂戦士化</b>（ゲージ全部）：8秒間、攻撃力+30%。攻撃中・移動中に殴られても<b>のけぞらない</b>（ダメージ半分、0.5秒に1回）。気にせず殴り返せる。<b>パッシブ 豪腕</b>：強始動コンボのダメージ補正がゆるい。食らうとゲージがよく溜まる。'},
-  samurai:{hp:1000,walkF:3.6,walkB:2.9,jvx:5,jvy:17,grav:0.9,cost:34,col:'#c7a6ff',skill:'居合の構え',passive:'見切り',
-    info:'体力1000・カウンター型。<b>スキル 居合の構え</b>（ゲージ⅓）：約0.7秒構え、その間に攻撃されると<b>自動で斬り返す</b>（相手はくずれ＝差し返し）。投げには負ける。<b>パッシブ 見切り</b>：差し返し・カウンターのダメージが1.2倍→1.35倍。'},
+  samurai:{hp:1000,walkF:3.6,walkB:2.9,jvx:5,jvy:17,grav:0.9,cost:50,col:'#c7a6ff',skill:'居合の構え',passive:'見切り',
+    info:'体力1000・カウンター型。<b>スキル 居合の構え</b>（ゲージ½）：約0.7秒構え、その間に攻撃されると<b>自動で斬り返す</b>（相手はくずれ＝差し返し）。投げには負ける。<b>パッシブ 見切り</b>：差し返し・カウンターのダメージが1.2倍→1.35倍。'},
   grappler:{hp:1150,walkF:3.0,walkB:2.5,jvx:4.2,jvy:16,grav:0.95,cost:50,col:'#ffd23f',skill:'つかみかかり',passive:'怪力',
     info:'体力1150・投げ型。<b>スキル つかみかかり</b>（ゲージ½）：前に飛びついてつかむ。<b>ガード中でもつかめて、投げ抜けできない</b>。外すと大きなスキ。<b>パッシブ 怪力</b>：投げのダメージ1.4倍・つかめる距離が長い。投げるとゲージがよく溜まる。'},
 };
@@ -320,7 +320,7 @@ Object.assign(STATS,{
 });
 const st=f=>STATS[f.char||'fighter'],ph=f=>STATS[f.stc||f.char||'fighter'];   // ph=動きの性能（練習のダミーはファイター固定）
 const GMAX=100;
-const THROW={s:5,a:2,r:22,range:92,tech:10,anim:26,dmg:110,lvx:3.5,techKb:17},GRAB={len:12,dist:130,range:72,r:30,dmg:170},IAI={len:42,rec:16,dmg:110,slash:18};   // 投げ／つかみかかり／居合
+const THROW={s:5,a:2,r:22,range:92,tech:10,anim:26,dmg:110,lvx:3.5,techKb:17},GRAB={len:12,dist:130,range:72,r:30,dmg:145},IAI={len:42,rec:16,dmg:110,slash:18};   // 投げ／つかみかかり／居合
 const WAKE={delay:24,roll:22,back:120,fwd:150,end:8};   // 起き上がりの選択：遅らせ起き／後ろ受け身／前転（相手をくぐる）
 const SHIELD={time:300,stagger:32},RAGE={time:480,dmg:1.3,armor:0.5,cd:30},CHIP=0.1;   // シールドチャージ／狂戦士化／削り
 const BREAK={s:12,time:240,dmg:1.2,guard:14};    // ブレイクチャージ：s=溜め時間 time=効果時間
@@ -1040,7 +1040,7 @@ const hit=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
 
 const nearWall=(f,dir)=>dir>0?f.x>=WALL_R-FW/2-WALL.zone:f.x<=WALL_L+FW/2+WALL.zone;
 function iaiCounter(sam,v,hx,hy){   // 居合：構え中に攻撃されたら自動で斬り返す
-  sam.state='iaiSlash';sam.t=0;sam.invuln=IAI.slash+4;sam.gauge=Math.min(GMAX,sam.gauge+12);
+  sam.state='iaiSlash';sam.t=0;sam.invuln=IAI.slash+4;sam.gauge=Math.min(GMAX,sam.gauge+4);
   const dmg=IAI.dmg;v.hp=Math.max(0,v.hp-dmg);v.comboHits=1;v.comboDmg=dmg;v.comboHeavy=true;v.lastCombo=null;v.comboShow=90;v.flash=6;v.wallUsed=false;v.move=null;
   if(v.y>0){v.state='airhit';v.juggle=1;v.vy=10;v.vx=sam.face*1}else{v.state='crumple';v.stun=EASE.crumple;v.kb=sam.face*LAUNCH.crumpleKb}
   G.hitstop=Math.max(G.hitstop,16);G.shake=Math.max(G.shake,12);burst(hx,hy,'#c7a6ff',18);sfx('iai');popText('居合!',hx,hy-50,'#c7a6ff',34);
@@ -2605,7 +2605,7 @@ const WINP={
   miko:[0,64, 2,98, 3,110, 16,118, 8,90, 12,0, -12,0],                 // 薙刀を立てる
   kicker:[0,64, 2,98, 2,110, 14,130, -8,96, 60,100, -14,0],            // 足を高く上げて決める
   twin:[0,62, 2,96, 3,108, 40,80, -30,80, 18,0, -18,0],                // 二刀を広げる
-  rikishi:[0,50, 0,84, 2,96, 30,60, -30,60, 40,70, -30,0],            // 四股を踏む
+  rikishi:[0,56, -4,90, -8,102, 52,122, -22,70, 26,0, -26,0],         // 拳をぐっと突き上げる（シンプルに）
 };
 const WINQ={rikishi:'土俵が狭すぎたな',kunoichi:'花のように散りなさい',miko:'祓い清めて差し上げました',kicker:'私の脚、見えたかしら？',twin:'二本の刃からは逃げられない',lancer:'この間合い、近づけまい',onmyoji:'札一枚で十分でしたね',boxer:'もう一ラウンドやるかい？',fighter:'まだまだ修行が足りないな',ninja:'影は追えぬ',knight:'騎士の誇りにかけて',berserker:'もっと骨のあるやつを連れてこい！',samurai:'抜くまでもなかったか',grappler:'つかまえたら終わりだ！'};
 const KOW={rikishi:['押','#e8c07a'],kunoichi:['散','#ff5fa8'],miko:['祓','#ff8fa8'],kicker:['蹴','#b6ff5a'],twin:['双','#a0a8ff'],lancer:['貫','#8fe0b8'],onmyoji:['封','#c9a6ff'],boxer:['沈','#ff8a6a'],fighter:['撃','#ffb347'],ninja:['滅','#7df0ff'],knight:['征','#fff0b0'],berserker:['砕','#ff4a2a'],samurai:['斬','#e6dcff'],grappler:['圧','#ffd27a']};
