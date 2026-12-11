@@ -1629,7 +1629,7 @@ function shopDraw(c,k){const cv2=document.getElementById('shCv');if(!cv2)return;
   g2.clearRect(0,0,240,270);g2.drawImage(im,0,0)}
 function openShop(c,k){const s=SKINS[c][k],k2=k;G.shopItem=[c,k];
   document.getElementById('shTitle').textContent=CH[c].name+'「'+s.nm+'」 '+s.price+'円';
-  const pk=Object.keys(PACK_TXT).find(k=>PACKS[k].includes(c+'.'+k2));document.getElementById('shDesc').textContent=s.desc+(s.ex&&s.ex.ph?' 専用演出つき：攻撃中に光る・大技で'+(s.ex.ph==='kanji'?'「'+s.ex.kj+'」の文字':PH_NM[s.ex.ph])+'が現れる・専用KO演出。':'')+'（'+(pk?PACK_TXT[pk]+'、':'')+'全14着セットなら400円）';
+  const pk=Object.keys(PACK_TXT).find(k=>PACKS[k].includes(c+'.'+k2));document.getElementById('shDesc').textContent=s.desc+(s.ex&&s.ex.ph?' 専用演出つき：攻撃中に光る・専用KO演出。':'')+'（'+(pk?PACK_TXT[pk]+'、':'')+'全14着セットなら400円）';
   const a=document.getElementById('shBuy');if(SHOP_URL){a.href=SHOP_URL;a.textContent='購入ページへ';a.style.opacity=1;a.style.pointerEvents=''}else{a.removeAttribute('href');a.textContent='販売準備中';a.style.opacity=0.5;a.style.pointerEvents='none'}
   shopOpen(()=>shopDraw(c,k))}
 function shopOpen(fn){const a=document.getElementById('shBuy');if(SHOP_URL){a.href=SHOP_URL;a.textContent='購入ページへ';a.style.opacity=1;a.style.pointerEvents=''}else{a.removeAttribute('href');a.textContent='販売準備中';a.style.opacity=0.5;a.style.pointerEvents='none'}
@@ -1776,11 +1776,12 @@ function phKanji(t,u,col,kj){const k=1.6-0.6*Math.min(1,u*4);ctx.scale(k,k);   /
   ctx.font='900 170px "Hiragino Mincho ProN","Yu Mincho",serif';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.lineWidth=14;ctx.strokeStyle='#000000aa';ctx.strokeText(kj,0,0);ctx.fillStyle=col;ctx.fillText(kj,0,0);
   ctx.fillStyle=col;for(let i=0;i<9;i++){const a=rnd(i)*7,r=90+rnd(i+9)*60;ctx.beginPath();ctx.arc(Math.cos(a)*r,Math.sin(a)*r*0.7,3+rnd(i+3)*7,0,7);ctx.fill()}}   // 墨の飛び散り
-function drawPhantom(P){P=P||G.phx;if(!P)return;const t=frame-P.t,d=P.big?80:34;if(t<0||t>d){if(P===G.phx&&t>d)G.phx=null;return}
+function drawPhantom(P){P=P||G.phx;if(!P)return;if(P.k==='kanji'){if(P===G.phx)G.phx=null;return}   // 文字の幻影は出さない
+const t=frame-P.t,d=P.big?80:34;if(t<0||t>d){if(P===G.phx&&t>d)G.phx=null;return}
   const u=t/d,al=(t<4?t/4:u>0.6?(1-u)/0.4:1)*(r3Act()?0.75:0.6);ctx.save();ctx.globalAlpha=al;
-  const g=ctx.createRadialGradient(P.x,P.y,10,P.x,P.y,P.big?260:170);g.addColorStop(0,P.col+'88');g.addColorStop(1,P.col+'00');ctx.fillStyle=g;ctx.fillRect(P.x-300,P.y-300,600,600);   // 後光
-  const sc=P.big?1.35:1;ctx.globalCompositeOperation='lighter';
-  if(P.k!=='kanji'){const m=ctx.getTransform(),q=Math.max(0.5,Math.min(1.5,Math.hypot(m.a,m.b))),W2=1100,H2=720,ox=550,oy=450,fn=P.k==='ryu'?phRyu:P.k==='dragon'?phWyvern:P.k==='byakko'?phTiger:P.k==='kyubi'?phFox:phPhoenix;
+  const g=ctx.createRadialGradient(P.x,P.y,10,P.x,P.y,P.big?220:150);g.addColorStop(0,P.col+'88');g.addColorStop(1,P.col+'00');ctx.fillStyle=g;ctx.fillRect(P.x-300,P.y-300,600,600);   // 後光
+  const sc=P.big?1.1:0.85;ctx.globalCompositeOperation='lighter';
+  if(P.k!=='kanji'){const m=ctx.getTransform(),q=Math.max(0.5,Math.min(1,Math.hypot(m.a,m.b))),W2=900,H2=600,ox=450,oy=360,fn=P.k==='ryu'?phRyu:P.k==='dragon'?phWyvern:P.k==='byakko'?phTiger:P.k==='kyubi'?phFox:phPhoenix;
     const c=phOff(Math.round(W2*q),Math.round(H2*q),()=>{ctx.setTransform(q*P.face*sc,0,0,q*sc,ox*q,oy*q);ctx.lineCap='round';ctx.lineJoin='round';fn(t,u,P.col)});
     ctx.drawImage(c,P.x+P.face*10-ox,P.y-20-oy,W2,H2);ctx.restore();return}
   ctx.translate(P.x+P.face*(P.k==='kanji'?-20:10),P.y-(P.k==='kanji'?60:20));ctx.scale(P.face*sc,sc);
@@ -1893,9 +1894,8 @@ function drawSteps(L,now){ctx.save();for(let j=L.length-1;j>=0;j--){const m=L[j]
 function drawKoSp(){const k=G.koSp;if(!k)return;const t=frame-k.t;if(t>120){G.koSp=null;return}const u=t/120;ctx.save();   // 専用KO演出
   ctx.fillStyle=k.col;ctx.globalAlpha=t<6?0.5:0.35*(1-u);ctx.fillRect(-400,-200,W+800,H+400);   // 画面が衣装の色に光る
   ctx.globalAlpha=0.5*(1-u);ctx.globalCompositeOperation='lighter';ctx.translate(k.x,k.y);ctx.rotate(t*0.01);   // 光の筋
-  for(let i=0;i<14;i++){ctx.rotate(Math.PI*2/14);ctx.fillStyle=k.col;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(900,-30);ctx.lineTo(900,30);ctx.fill()}
-  ctx.restore();ctx.save();ctx.globalAlpha=Math.min(1,t/6)*(1-Math.max(0,u-0.7)/0.3);ctx.translate(W/2,150);const z=1+Math.max(0,1-t/10)*0.8;ctx.scale(z,z);   // 衣装名の金文字
-  ctx.font='900 34px system-ui';ctx.textAlign='center';ctx.lineWidth=7;ctx.strokeStyle='#000';ctx.strokeText('― '+k.nm+' ―',0,0);ctx.fillStyle=k.col;ctx.fillText('― '+k.nm+' ―',0,0);ctx.restore()}
+  for(let i=0;i<10;i++){ctx.rotate(Math.PI*2/10);ctx.fillStyle=k.col;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(900,-30);ctx.lineTo(900,30);ctx.fill()}
+  ctx.restore()}
 
 // ===== ランクマッチ =====
 // CPU段位戦：勝つとポイント、100で昇級・昇段。段位（初段〜）は負けが込むと降段。CPUは段位が上がるほど強くなる
@@ -2873,14 +2873,14 @@ function drawHuman(f,ov){
       ctx.fillStyle=g;ctx.beginPath();[P(0,w0,1),P(0.42,wm,1),P(1,w1,1),P(1,w1,-1),P(0.42,wm,-1),P(0,w0,-1)].forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.fill()}};
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   const cH=charged(f,'H'),cL=charged(f,'L');
-  {const ex=!pass&&f.state==='attack'&&fxOf(f);if(ex){ctx.shadowColor=ex.glow;ctx.shadowBlur=22+Math.sin(frame*0.7)*8}}   // 有料衣装：攻撃中に光る
-  if(!pass&&(cH||cL)){ctx.shadowColor=cH?'#ff9a3d':'#7fd8ff';ctx.shadowBlur=18+Math.sin(frame/3)*8}
   const [hx,hy,cx,cy,qx,qy]=p;
+  if(!pass&&!ov){const ex=f.state==='attack'&&fxOf(f),gc=cH?'#ff9a3d':cL?'#7fd8ff':ex?ex.glow:null;if(gc){const c=S((hx+cx)/2,(hy+cy)/2+4),r=64+Math.sin(frame*0.5)*5,g=ctx.createRadialGradient(c[0],c[1],6,c[0],c[1],r);   // 攻撃中・溜め中の光（軽い描き方）
+    g.addColorStop(0,gc+'aa');g.addColorStop(1,gc+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(c[0],c[1],r,0,7);ctx.fill()}}
   const leg=(fx,fy,off,col,sk)=>{const r=ik(hx+off,hy,fx,fy,35,35,1),hip=S(hx+off,hy),k=S(r.jx,r.jy),a=S(r.ex,r.ey);
     if(rl){tl(hip,k,19,17.5,13,col);bx?tl(k,a,12,13,9,sk):tl(k,a,13,12.5,kn?13:14.5,col);if(pass&&!w)seg(S((r.jx+r.ex)/2+2,(r.jy+r.ey)/2+4),S(r.ex+3,r.ey+5),1.5,'#00000030')}else{seg(hip,k,16,col);seg(k,a,12,bx?sk:col)}if(pass&&col===gi&&!bx&&!rl){ctx.globalAlpha*=0.55;seg(S(hx+off+3,hy-2),S(r.jx+3,r.jy),3.5,giL);ctx.globalAlpha/=0.55}if(rl)tl(S(r.ex-2,r.ey+1),S(r.ex+11,r.ey-2),bx?10:9,bx?9:8,bx?7:5.5,nin||kn?giD:bx?K(w?'#fff':'#1d1f26'):sk);else seg(a,S(r.ex+9,r.ey-1),7,nin||kn?giD:bx?K(w?'#fff':'#1d1f26'):sk)};
   const arm=(tx,ty,off,col,sk)=>{const r=ik(cx+off,cy-3,tx,ty,27,27,-1),sh=S(cx+off,cy-3),e=S(r.jx,r.jy),h=S(r.ex,r.ey);
     const ac=bz||gr||bx||kk?sk:sm?(col===gi?top:K(w?'#ddd':'#bdb6a8')):col;if(rl){tl(sh,e,15,14,12,ac);tl(e,h,10.5,11,7.5,nin||kn?col:sk);if(look==='gi'||su)tl(e,[e[0]+(h[0]-e[0])*(su?0.3:0.4),e[1]+(h[1]-e[1])*(su?0.3:0.4)],su?15:12.5,su?16:13,su?18:14,ac,0)}else{seg(sh,e,12,ac);seg(e,h,9,nin||kn?col:sk)}dot(h,bx?10:rl?7.5:6.5,bx?K(w?'#fff':(col===gi?pal.glove:pal.glove)):kn?(col===gi?giL:giD):sk);if(bx&&pass)dot(S(r.ex-2,r.ey+3),3,'#ffffff44');if(pass&&col===gi&&!bz&&!gr&&!sm)seg(S(cx+off+1,cy-1),e,3,giL);
-    if(tw){const dx=r.ex-r.jx,dy=r.ey-r.jy,L=Math.hypot(dx,dy)||1;seg(h,S(r.ex+dx/L*46,r.ey+dy/L*46),4,K(w?'#fff':'#dfe6ee'));if(pass){seg(h,S(r.ex+dx/L*7,r.ey+dy/L*7),5,'#3a2a20');seg(S(r.ex+dx/L*10,r.ey+dy/L*10),S(r.ex+dx/L*44,r.ey+dy/L*44),1.5,'#ffffffaa');if(ex.gear==='souryu'&&!w){ctx.save();ctx.shadowColor='#ff2a4a';ctx.shadowBlur=12;seg(S(r.ex+dx/L*10,r.ey+dy/L*10),S(r.ex+dx/L*46,r.ey+dy/L*46),2.5,'#ff4a6a');ctx.restore();dot(S(r.ex+dx/L*8,r.ey+dy/L*8),3,'#d8b450')}}}   // 二刀
+    if(tw){const dx=r.ex-r.jx,dy=r.ey-r.jy,L=Math.hypot(dx,dy)||1;seg(h,S(r.ex+dx/L*46,r.ey+dy/L*46),4,K(w?'#fff':'#dfe6ee'));if(pass){seg(h,S(r.ex+dx/L*7,r.ey+dy/L*7),5,'#3a2a20');seg(S(r.ex+dx/L*10,r.ey+dy/L*10),S(r.ex+dx/L*44,r.ey+dy/L*44),1.5,'#ffffffaa');if(ex.gear==='souryu'&&!w){ctx.save();seg(S(r.ex+dx/L*10,r.ey+dy/L*10),S(r.ex+dx/L*46,r.ey+dy/L*46),6,'#ff2a4a40');seg(S(r.ex+dx/L*10,r.ey+dy/L*10),S(r.ex+dx/L*46,r.ey+dy/L*46),2.5,'#ff4a6a');ctx.restore();dot(S(r.ex+dx/L*8,r.ey+dy/L*8),3,'#d8b450')}}}   // 二刀
     if(bz&&pass)seg(S((cx+r.jx)/2+off,(cy+r.jy)/2),S((cx+r.jx)/2+off+2,(cy+r.jy)/2-4),3,K(pal.band))};   // 腕の戦化粧
   const shield=()=>{const c=S(p[8]+3,p[9]),hgt=32*sc,wd=20*sc;ctx.fillStyle=K(w?'#fff':pal.tab);ctx.strokeStyle=K(w?'#ddd':pal.giL);ctx.lineWidth=4+O;
     ctx.beginPath();ctx.moveTo(c[0]-wd/2,c[1]-hgt/2);ctx.lineTo(c[0]+wd/2,c[1]-hgt/2);ctx.lineTo(c[0]+wd/2,c[1]+hgt*0.15);ctx.quadraticCurveTo(c[0],c[1]+hgt*0.6,c[0]-wd/2,c[1]+hgt*0.15);ctx.closePath();ctx.fill();ctx.stroke();
@@ -2898,7 +2898,7 @@ function drawHuman(f,ov){
     ctx.strokeStyle=K(w?'#fff':'#f6f1e6');ctx.lineWidth=10+O;ctx.beginPath();ctx.moveTo(...b0);ctx.quadraticCurveTo(...m,...t);ctx.stroke();dot(t,6,K(w?'#fff':'#f6f1e6'));if(pass&&!w){dot(t,4,'#e8b84a')}}}
   if(gear==='scarf'){const nk=S(cx-2,cy+2),sc2=K(w?'#fff':pal.band),pts=[[0,0]];for(let i=1;i<=4;i++)pts.push([-i*17,Math.sin(frame*0.22-i*0.9+f.idx)*(2+i*2)+2]);   // 長いマフラー
     for(let i=1;i<pts.length;i++)seg(S(cx-2+pts[i-1][0],cy+2+pts[i-1][1]),S(cx-2+pts[i][0],cy+2+pts[i][1]),7-i,sc2)}
-  if(gear==='tsuki'&&pass&&!w){const o=S(qx-16,qy-12),d=f.face,R2=20,pts=[];ctx.save();ctx.globalAlpha*=0.85;ctx.shadowColor='#c8d4ff';ctx.shadowBlur=8;   // 背中の三日月
+  if(gear==='tsuki'&&pass&&!w){const o=S(qx-16,qy-12),d=f.face,R2=20,pts=[];ctx.save();ctx.globalAlpha*=0.85;   // 背中の三日月
     for(let i=0;i<=16;i++){const a=0.8+i/16*(Math.PI*2-1.6);pts.push([o[0]+Math.cos(a)*R2*d,o[1]-Math.sin(a)*R2])}
     for(let i=16;i>=0;i--){const a=0.8+i/16*(Math.PI*2-1.6);pts.push([o[0]+d*9+Math.cos(a)*R2*0.8*d,o[1]-Math.sin(a)*R2*0.8])}
     ctx.fillStyle='#e8eeff';ctx.beginPath();pts.forEach((q,i)=>i?ctx.lineTo(...q):ctx.moveTo(...q));ctx.closePath();ctx.fill();ctx.restore()}
@@ -3030,7 +3030,7 @@ function drawHuman(f,ov){
   if(gear==='wing'){const wg=K(w?'#fff':'#f8f8ff');for(let i=0;i<4;i++){const wv=Math.sin(frame*0.15+f.idx)*2;seg(S(qx-3,qy+8),S(qx-12-i*5,qy+26-i*4+wv),5-i*0.6,wg)}   // 兜の白い翼
     if(pass&&!w)dot(S(qx-3,qy+8),3,'#d8b450')}
   if(gear==='oni'){const hn=K(w?'#fff':'#5a0e0e');for(const d of[-3,4]){seg(S(qx+d,qy+9),S(qx+d+3,qy+19),5,hn);seg(S(qx+d+3,qy+19),S(qx+d+1,qy+27),3,hn)}   // 額の鬼の角・赤く光る目
-    if(pass&&!w){ctx.save();ctx.shadowColor='#ff2a2a';ctx.shadowBlur=10;dot(S(qx+6,qy+1),2.4,'#ff3a2a');ctx.restore()}}
+    if(pass&&!w){dot(S(qx+6,qy+1),3.4,'#ff3a2a55');dot(S(qx+6,qy+1),2.2,'#ff5a3a')}}
   if(rl&&pass&&!w&&look!=='gi'&&hd){const g=ctx.createLinearGradient(hd[0]+f.face*10,hd[1]-10,hd[0]-f.face*10,hd[1]+10);g.addColorStop(0,'#ffffff26');g.addColorStop(0.5,'#00000000');g.addColorStop(1,'#00000048');ctx.fillStyle=g;ctx.beginPath();ctx.arc(hd[0],hd[1],10.5,0,7);ctx.fill()}   // 頭の陰影
   if(pass&&ex.trim&&!w){seg(S(cx-7,cy-1),S(hx+2,hy+12),2.5,ex.trim);seg(S(hx-10,hy+6),S(hx+10,hy+6),3,ex.trim)}   // 金の縁取り
   if(ex.mask&&hd){const m=S(qx+5,qy+1);dot(m,7.5,K(w?'#fff':'#f6f2ea'));poly([S(qx-1,qy+8),S(qx+3,qy+17),S(qx+7,qy+8)],K(w?'#fff':'#f6f2ea'));   // 狐面
@@ -3045,7 +3045,7 @@ function drawHuman(f,ov){
       poly([S(tp[0]+nx3*6,tp[1]+ny3*6),S(c[0]+nx3*9+dx*8,c[1]+ny3*9+dy*8),S(...t3),S(c[0]-nx3*9+dx*8,c[1]-ny3*9+dy*8),S(tp[0]-nx3*6,tp[1]-ny3*6)],bl);
       for(const sd of[1,-1])poly([S(c[0]+nx3*5*sd-dx*4,c[1]+ny3*5*sd-dy*4),S(c[0]+nx3*28*sd+dx*12,c[1]+ny3*28*sd+dy*12),S(c[0]+nx3*7*sd+dx*6,c[1]+ny3*7*sd+dy*6)],bl);   // 左右の枝刃
       seg(S(tp[0]-dx*2,tp[1]-dy*2),S(tp[0]-dx*14,tp[1]-dy*14),8,gd);
-      if(pass&&!w){ctx.save();ctx.globalCompositeOperation='lighter';ctx.shadowColor=pal.band;ctx.shadowBlur=16;seg(S(c[0],c[1]),S(t3[0]-dx*4,t3[1]-dy*4),2,'#bff4ff');if((frame+f.idx*7)%40<10){const r0=frame*0.7;let q=[c[0]+dx*10,c[1]+dy*10];for(let i=0;i<4;i++){const q2=[q[0]+dx*6+Math.sin(r0+i*2.1)*7,q[1]+dy*6+Math.cos(r0*1.3+i)*7];seg(S(...q),S(...q2),1.3,'#e8fbff');q=q2}}ctx.restore();
+      if(pass&&!w){ctx.save();ctx.globalCompositeOperation='lighter';seg(S(c[0],c[1]),S(t3[0]-dx*4,t3[1]-dy*4),5,pal.band+'55');seg(S(c[0],c[1]),S(t3[0]-dx*4,t3[1]-dy*4),2,'#bff4ff');if((frame+f.idx*7)%40<10){const r0=frame*0.7;let q=[c[0]+dx*10,c[1]+dy*10];for(let i=0;i<4;i++){const q2=[q[0]+dx*6+Math.sin(r0+i*2.1)*7,q[1]+dy*6+Math.cos(r0*1.3+i)*7];seg(S(...q),S(...q2),1.3,'#e8fbff');q=q2}}ctx.restore();
         const wv=Math.sin(frame*0.2+f.idx)*4;for(let i=0;i<3;i++)seg(S(tp[0]-dx*12,tp[1]-dy*12),S(tp[0]-dx*20+nx3*(i-1)*3,tp[1]-dy*20-14-i*2+wv),2.2,'#d8263a')}}}
   // 手前の腕
   arm(p[6],p[7],3,gi,skin);
@@ -3054,8 +3054,8 @@ function drawHuman(f,ov){
     poly([S(o[0]-uy*9,o[1]+ux*9),S(o[0]+uy*9,o[1]-ux*9),S(q2[0]+uy*10,q2[1]-ux*10),S(q2[0]-uy*10,q2[1]+ux*10)],ar);
     if(pass&&!w)for(const t of[0.35,0.7])seg(S(o[0]+ux*17*t-uy*9,o[1]+uy*17*t+ux*9),S(o[0]+ux*17*t+uy*9,o[1]+uy*17*t-ux*9),1.5,pal.band)}
   if(gear==='fuda'&&pass&&!w){for(let i=0;i<3;i++){const a=frame*0.05+i*2.09+f.idx,c=S((hx+cx)/2+Math.cos(a)*34,(hy+cy)/2+18+Math.sin(a*2)*6);   // まわりを舞う護符
-    ctx.save();ctx.translate(c[0],c[1]);ctx.rotate(Math.sin(a)*0.4);ctx.globalAlpha*=Math.sin(a)>0?1:0.55;ctx.shadowColor='#ffb070';ctx.shadowBlur=8;ctx.fillStyle='#f6eed8';ctx.fillRect(-4.5,-8,9,16);
-    ctx.shadowBlur=0;ctx.strokeStyle='#d8263a';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(0,5);ctx.moveTo(-2.5,-2);ctx.lineTo(2.5,-2);ctx.moveTo(-2.5,2);ctx.lineTo(2.5,2);ctx.stroke();ctx.restore()}}
+    ctx.save();ctx.translate(c[0],c[1]);ctx.rotate(Math.sin(a)*0.4);ctx.globalAlpha*=Math.sin(a)>0?1:0.55;ctx.fillStyle='#f6eed8';ctx.fillRect(-4.5,-8,9,16);
+    ctx.strokeStyle='#d8263a';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(0,-5);ctx.lineTo(0,5);ctx.moveTo(-2.5,-2);ctx.lineTo(2.5,-2);ctx.moveTo(-2.5,2);ctx.lineTo(2.5,2);ctx.stroke();ctx.restore()}}
   if(sm&&f.state==='iaiSlash'){const h=S(p[6],p[7]),tp=S(p[6]+70,p[7]+(f.t<10?6:-30*Math.min(1,(f.t-10)/8)));seg(h,tp,4,K(w?'#fff':'#dfe6ee'));if(pass)seg(h,S(p[6]+10,p[7]+1),5,'#1b1b22')}   // 抜き身
   ctx.restore();
   }
