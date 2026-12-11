@@ -102,6 +102,10 @@ button.tile.sel{border-color:var(--flash);background:#ffd23f2a;box-shadow:0 0 12
 button.tile.clr::after{content:'★';position:absolute;top:1px;right:4px;color:#ff9a3c;font-size:13px;text-shadow:0 0 2px #000}
 #chDesc{font-size:12.5px;line-height:1.6;opacity:.85;text-align:left;margin:8px 2px 0;max-height:96px;overflow:auto}
 @media (max-height:460px){.homeL{flex-basis:260px}#progBox .xb{width:90px}.chL{flex-basis:150px}#chPv,#drPv{width:130px;height:146px}#chName,#drName{font-size:19px}.logo{font-size:56px}#pgTitle .tag{margin-bottom:16px}button.mode{min-height:52px}button.mode.big{min-height:60px}button.mode.big b{font-size:19px}#chDesc{max-height:64px}}
+#pad{transform:translate(var(--px,0px),calc(-1 * var(--py,0px))) scale(var(--bs,1));transform-origin:left bottom}
+#btns{transform:translate(calc(-1 * var(--bx,0px)),calc(-1 * var(--by,0px))) scale(var(--bs,1));transform-origin:right bottom}
+body.uiPv .ui{z-index:7;opacity:.6;pointer-events:none}
+.sl{display:flex;align-items:center;gap:10px;justify-content:center;margin:6px 0;font-size:14px}.sl span{width:9em;text-align:right;opacity:.85}.sl input{width:min(320px,50vw);accent-color:var(--flash)}.sl b{width:3em;text-align:left}
 #rot{display:none}
 @media (max-height:460px){h1{font-size:30px}.sub{margin-bottom:6px;font-size:13px}.lbl{margin-top:6px}.row{margin:6px 0}.help{font-size:12px;line-height:1.55;margin-top:8px}button.m{min-height:44px}
   #pad{width:150px;height:150px}#pad i{width:46px;height:46px}#pad .u,#pad .d{left:52px}#pad .l,#pad .r{top:52px}
@@ -179,6 +183,17 @@ button.tile.clr::after{content:'★';position:absolute;top:1px;right:4px;color:#
   <div class="row" id="stRow"><button class="m" data-st="auto">キャラに合わせる</button><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="hall">古城の大広間</button><button class="m" data-st="volcano">火山</button><button class="m" data-st="castle">月下の天守</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="grass">風の草原</button><button class="m" data-st="heian">朧月の都</button><button class="m" data-st="neon">ネオン街</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="shrine">桜の社</button><button class="m" data-st="roof">夕焼けの屋上</button><button class="m" data-st="snow">雪の山寺</button></div>
   <div class="lbl">BGM（押すと試聴）</div>
   <div class="row" id="bgmRow"><button class="m" data-bgm="auto">ステージに合わせる</button><button class="m" data-bgm="nekketsu">熱血</button><button class="m" data-bgm="kage">影</button><button class="m" data-bgm="kishi">騎士</button><button class="m" data-bgm="gekito">激闘</button><button class="m" data-bgm="wafu">和風</button><button class="m" data-bgm="ring">リング</button><button class="m" data-bgm="sogen">草原</button><button class="m" data-bgm="shukumei">宿命</button><button class="m" data-bgm="neon">ネオン</button><button class="m" data-bgm="aishu">哀愁</button><button class="m" data-bgm="sakura">桜</button><button class="m" data-bgm="beat">ビート</button><button class="m" data-bgm="shisso">疾走</button><button class="m" data-bgm="off">なし</button></div>
+  <div class="lbl">音量</div>
+  <div class="sl"><span>BGM</span><input type="range" min="0" max="100" step="5" data-opt="bgm"><b></b></div>
+  <div class="sl"><span>効果音</span><input type="range" min="0" max="100" step="5" data-opt="se"><b></b></div>
+  <div class="lbl">ボタンの大きさ（画面の端に見本が出ます）</div>
+  <div class="row"><button class="m" data-bs="0.85">小</button><button class="m" data-bs="1">ふつう</button><button class="m" data-bs="1.2">大</button><button class="m" data-bs="1.4">特大</button></div>
+  <div class="lbl">ボタンの位置</div>
+  <div class="sl"><span>十字キー 内側へ</span><input type="range" min="0" max="200" step="5" data-opt="px"><b></b></div>
+  <div class="sl"><span>十字キー 上へ</span><input type="range" min="0" max="200" step="5" data-opt="py"><b></b></div>
+  <div class="sl"><span>攻撃ボタン 内側へ</span><input type="range" min="0" max="200" step="5" data-opt="bx"><b></b></div>
+  <div class="sl"><span>攻撃ボタン 上へ</span><input type="range" min="0" max="200" step="5" data-opt="by"><b></b></div>
+  <div class="row"><button class="m" id="optReset">ボタンを元に戻す</button></div>
   <div class="lbl">技名・状況の文字（浮かせ・足払い・カウンター など）</div>
   <div class="row"><button class="m" data-lbl="1">表示する</button><button class="m" data-lbl="0">表示しない</button></div>
   <div class="help" id="sndStat" style="margin-top:4px"></div>
@@ -442,7 +457,8 @@ const LAUNCH={vy:15,vx:0.8,rec:10,crumpleKb:-8,hlVy:14,hlVx:0.3,hlRec:8};   // �
 const SND={ac:null,out:null,noise:null,on:true};
 try{SND.on=localStorage.getItem('sashikaeshi.sound')!=='off'}catch(e){}
 function sndInit(){if(SND.ac)return;const A=window.AudioContext||window.webkitAudioContext;if(!A)return;
-  const ac=new A(),out=ac.createGain();out.gain.value=0.55;out.connect(ac.destination);
+  const ac=new A(),out=ac.createGain();out.gain.value=0.55*OPT.se/100;out.connect(ac.destination);   // out＝効果音の出口
+  const bgm=ac.createGain();bgm.gain.value=OPT.bgm/100;bgm.connect(ac.destination);SND.bgm=bgm;   // BGMの出口
   const nb=ac.createBuffer(1,ac.sampleRate*0.5,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   Object.assign(SND,{ac,out,noise:nb})}
 function tone(f0,f1,dur,type,vol,delay=0){const ac=SND.ac,t=ac.currentTime+delay,o=ac.createOscillator(),g=ac.createGain();o.type=type;
@@ -766,7 +782,7 @@ function musPump(){const ac=SND.ac,T=TRACKS[MUS.cur];if(!ac||!T)return;const sp=
   // 0.4秒先まで予約しておく（画面の描画が重くてタイマーが遅れても音が途切れにくい）
   let k=0;while(MUS.t0<ac.currentTime+0.4&&k++<64){const bar=Math.floor(MUS.step/16),st=MUS.step%16;if(MUS.t0>ac.currentTime-0.02){try{musStep(T,bar,st,MUS.t0)}catch(e){MUS.err=(MUS.err||0)+1}}else MUS.miss=(MUS.miss||0)+1;MUS.t0+=sp;MUS.step++}}
 function musPlay(id){const ac=SND.ac;if(!ac)return;
-  if(!MUS.gain){MUS.gain=ac.createGain();MUS.gain.gain.value=0.0001;MUS.gain.connect(SND.out);const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/n*2-1;c[i]=Math.tanh(x*3)}MUS.curve=c}
+  if(!MUS.gain){MUS.gain=ac.createGain();MUS.gain.gain.value=0.0001;MUS.gain.connect(SND.bgm||SND.out);const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/n*2-1;c[i]=Math.tanh(x*3)}MUS.curve=c}
   if(MUS.cur===id)return;const g=MUS.gain.gain,now=ac.currentTime;
   g.cancelScheduledValues(now);g.setValueAtTime(Math.max(0.0001,g.value),now);
   if(!id){g.exponentialRampToValueAtTime(0.0001,now+0.4);MUS.cur=null;MUS.tv=null;return}
@@ -1462,8 +1478,11 @@ function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s
 // ▼＋強で相手を浮かせる技の名前（蹴りでないキャラは、使っている武器・動きに合わせる）
 const TRIP_NM={lancer:'足薙ぎ',miko:'脛斬り',twin:'双刃払い',onmyoji:'払い手',boxer:'足元打ち',rikishi:'足取り'};
 // 設定：技名・状況の文字（浮かせ・足払い・カウンターなど）を出すか
-const OPT={lbl:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem('sashikaeshi.opt')||'{}'))}catch(e){}
+const OPT={lbl:true,bgm:100,se:100,bs:1,px:0,py:0,bx:0,by:0};try{Object.assign(OPT,JSON.parse(localStorage.getItem('sashikaeshi.opt')||'{}'))}catch(e){}
 function saveOpt(){try{localStorage.setItem('sashikaeshi.opt',JSON.stringify(OPT))}catch(e){}}
+// ボタンの大きさ・位置と音量をすぐ反映
+function applyOpt(){const r=document.documentElement.style;r.setProperty('--bs',OPT.bs);for(const k of['px','py','bx','by'])r.setProperty('--'+k,OPT[k]+'px');
+  if(SND.ac){const t=SND.ac.currentTime;SND.out.gain.setTargetAtTime(0.55*OPT.se/100,t,0.03);if(SND.bgm)SND.bgm.gain.setTargetAtTime(OPT.bgm/100,t,0.03)}}
 function popText(t,x,y,col,size){if(!OPT.lbl&&isVs()&&size<60&&!G.tut)return;G.texts.push({t,x,y,col,size,l:55})}
 
 // ===== 衣装（色違い・別衣装）と購入コード =====
@@ -3320,7 +3339,7 @@ const CH_TAG={fighter:['王道バランス。迷ったらこれ',1],ninja:['速�
   onmyoji:['護符で遠くから攻める術師',3],boxer:['ダッキングと連打で運ぶ',2],kunoichi:['クナイと二段跳びの曲者',3],miko:['舞うような技で崩す',2],
   kicker:['回転足払いと蹴りの連携',2],twin:['二刀の手数で攻め続ける',2]};
 const FLOW_T={arc:'勝ち抜き：キャラを選ぶ',cpu:'CPU対戦：あなたのキャラ',rank:'段位戦：キャラを選ぶ',online:'オンライン対戦：キャラを選ぶ',dress:'きせかえ'};
-function nav(p){NAV.pg=p;{const cd=document.querySelector('#menu .card');if(cd)cd.scrollTop=0}for(const el of document.querySelectorAll('#menu .pg'))el.style.display=el.dataset.pg===p?'':'none';
+function nav(p){NAV.pg=p;document.body.classList.toggle('uiPv',p==='settings');{const cd=document.querySelector('#menu .card');if(cd)cd.scrollTop=0}for(const el of document.querySelectorAll('#menu .pg'))el.style.display=el.dataset.pg===p?'':'none';
   clearInterval(NAV.pvT);NAV.pvT=null;
   if(p==='home'){showProg();showRank()}
   if(p==='chsel'){tilesDraw();chselShow()}
@@ -3371,7 +3390,13 @@ document.getElementById('goPractice').onclick=()=>nav('practice');
 document.getElementById('goDress').onclick=()=>nav('dress');
 document.getElementById('goSettings').onclick=()=>nav('settings');
 document.getElementById('chOk').onclick=chOk;
-function optShow(){for(const b of document.querySelectorAll('[data-lbl]'))b.classList.toggle('sel',(b.dataset.lbl==='1')===OPT.lbl)}
+function optShow(){for(const b of document.querySelectorAll('[data-lbl]'))b.classList.toggle('sel',(b.dataset.lbl==='1')===OPT.lbl);
+  for(const b of document.querySelectorAll('[data-bs]'))b.classList.toggle('sel',+b.dataset.bs===OPT.bs);
+  for(const i of document.querySelectorAll('[data-opt]')){i.value=OPT[i.dataset.opt];i.nextElementSibling.textContent=OPT[i.dataset.opt]}}
+for(const i of document.querySelectorAll('[data-opt]'))i.oninput=()=>{OPT[i.dataset.opt]=+i.value;i.nextElementSibling.textContent=i.value;applyOpt();saveOpt();if(i.dataset.opt==='se')sfx('hitL')};
+for(const b of document.querySelectorAll('[data-bs]'))b.onclick=()=>{OPT.bs=+b.dataset.bs;applyOpt();saveOpt();optShow()};
+document.getElementById('optReset').onclick=()=>{Object.assign(OPT,{bs:1,px:0,py:0,bx:0,by:0});applyOpt();saveOpt();optShow()};
+applyOpt();
 for(const b of document.querySelectorAll('[data-lbl]'))b.onclick=()=>{OPT.lbl=b.dataset.lbl==='1';saveOpt();optShow()};
 for(const b of document.querySelectorAll('button.tile'))b.addEventListener('click',()=>{if(NAV.pg==='chsel')chselShow()});
 for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{G.cpuLevel=+b.dataset.cpu;chselShow()};
