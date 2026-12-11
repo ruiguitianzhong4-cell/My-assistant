@@ -191,8 +191,8 @@ body.kgOn #kg{display:flex}
  <div class="pg" data-pg="settings" style="display:none">
   <div class="hd"><button class="m back" data-back>◀ もどる</button><b>設定</b><span></span></div>
   <div class="lbl">操作タイプ</div>
-  <div class="row"><button class="m" data-cs="modern">モダン</button><button class="m" data-cs="classic">クラシック</button></div>
-  <div class="help">モダン：今までどおり。ボタン長押しや派生で簡単にコンボがつながる。<br>クラシック：<b>弱→強</b>・<b>強→強</b>をすばやく押すと、キャラごとの必殺技が出る（技はキャラ選択の説明に）。操作は難しいが、<b>与えるダメージが1.1倍</b>。</div>
+  <div class="row"><button class="m" data-cs="modern">サクット</button><button class="m" data-cs="classic">ガツン</button></div>
+  <div class="help"><b>サクット</b>：ボタン長押しや派生で、簡単にコンボがつながる。<br><b>ガツン</b>：<b>弱→強</b>・<b>強→強</b>をすばやく押すと、キャラごとの必殺技「ガツン技」が出る（技はキャラ選択の説明に）。操作は難しいが、<b>与えるダメージが1.1倍</b>。<br>対戦中は体力ゲージの下に、おたがいの操作タイプが表示される。</div>
   <div class="lbl">表示</div>
   <div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D（試作）</button></div>
   <div class="lbl">ステージ（「キャラに合わせる」＝相手キャラのホーム）</div>
@@ -464,9 +464,9 @@ const SIG_DS={samurai:'弱長押しの「一の太刀」が当たるかガード
   knight:'ガード中に強で「盾返し」（ゲージ½）。盾で突き返して押し戻す',berserker:'強長押しも出始めは<b>のけぞらない</b>',twin:'ジャンプ弱が当たるかガードされたら、もう一度弱で「空中双閃」',
   kicker:'下強が「回転足払い」。体を回して遠くまで刈る',ninja:'下強が「水面蹴り」。回転して足元を刈る',kunoichi:'下強が「旋風払い」。回転して足元を刈る'};
 for(const c in SIG)for(const k in SIG[c])MOVESET[c][k]={...(MOVESET[c][k]||{}),...SIG[c][k]};
-// ===== クラシック操作の技：弱→強（素早く）＝CL1、強→強（素早く）＝CL2。CLa〜CLc は連続技の続きの段 =====
+// ===== ガツン操作の技：弱→強（素早く）＝CL1、強→強（素早く）＝CL2。CLa〜CLc は連続技の続きの段 =====
 // pose=見た目に使う構え（キャラごとの既存ポーズを流用） pj=飛び道具の設定 cg=こま投げ（ダメージ・技名）
-const CLW={L:7,H:9},CLS_DMG=1.1;   // 何フレーム以内に2回目を押せば成立するか／クラシックのダメージ倍率
+const CLW={L:7,H:9},CLS_DMG=1.1,DMGK={lancer:0.93,knight:0.94,berserker:0.93,grappler:0.93};   // DMGK：キャラごとの火力の微調整   // 何フレーム以内に2回目を押せば成立するか／ガツンのダメージ倍率
 for(const k of['CL1','CL2','CLa','CLb','CLc'])MOVES[k]={id:k,s:10,a:4,r:20,dmg:100,reach:90,y0:50,y1:100,hs:26,bs:14,push:10,stop:10,lvl:'mid',heavy:true,cls:true};
 const HIT2={a:3,r:2,hs:22,bs:12,push:3,stop:5,heavy:false};   // 連続技の途中の段
 const CLASSIC={
@@ -518,7 +518,7 @@ const MV={};for(const c in MOVESET){MV[c]={};for(const id in MOVES)MV[c][id]={..
 const mvOf=f=>MV[f.stc||f.char||'fighter'];
 const BTN={L:'弱',H:'強'};
 for(const c in SIG_DS)STATS[c].info+='<br><b>特徴技</b> '+SIG_DS[c]+'。';
-for(const c in CLASSIC){const S=CLASSIC[c];STATS[c].info+='<br><b>クラシック技</b> 弱→強をすばやく「'+S.CL1.nm+'」：'+S.CL1.ds+'。 強→強をすばやく「'+S.CL2.nm+'」：'+S.CL2.ds+'。'}
+for(const c in CLASSIC){const S=CLASSIC[c];STATS[c].info+='<br><b>ガツン技</b>（操作タイプ「ガツン」） 弱→強をすばやく「'+S.CL1.nm+'」：'+S.CL1.ds+'。 強→強をすばやく「'+S.CL2.nm+'」：'+S.CL2.ds+'。'}
 for(const c in SPECIAL){const S=SPECIAL[c];STATS[c].info+='<br><b>専用技</b> 前＋強「'+S.fH.nm+'」：'+S.fH.ds+'。 <b>派生</b> 強のすぐ後に'+BTN[S.T.tb]+'「'+S.T.nm+'」：'+S.T.ds+'（1コンボ1回）。'}
 const FREE=['idle','walk','crouch','guard'];
 const AA={vy:13,vx:0.4,rec:8};   // 上＋強の空中ヒット
@@ -925,7 +925,7 @@ function koCheck(att,def){if(def.hp<=0&&isVs()){def.ko=true;def.state='airhit';d
     if(att.char==='berserker')G.shake=Math.max(G.shake,22);
     {const ex=fxOf(att);if(ex){G.koSp={t:frame,x:def.x,y:GROUND-def.y-60,col:ex.glow,nm:ex.nm||skinOf(att).nm};G.phx=null;phantom(att,true);G.phx.x=def.x}}}}
 function finishThrow(f,o){
-  const gr=f.char==='grappler',cg=f.gk==='cmd'&&f.cg,dmg=cg?Math.round(cg.dmg*(f.cls&&!f.cpu?CLS_DMG:1)*(f.rage>0?RAGE.dmg:1)):Math.round((f.gk==='cmd'?CMDG.dmg:f.gk==='grab'?GRAB.dmg:THROW.dmg)*(gr?1.4:f.char==='rikishi'?1.3:1)*(f.rage>0?RAGE.dmg:1));
+  const gr=f.char==='grappler',cg=f.gk==='cmd'&&f.cg,dmg=Math.round((cg?cg.dmg*(f.cls&&!f.cpu?CLS_DMG:1):(f.gk==='cmd'?CMDG.dmg:f.gk==='grab'?GRAB.dmg:THROW.dmg)*(gr?1.4:f.char==='rikishi'?1.3:1))*(f.rage>0?RAGE.dmg:1)*(DMGK[f.char]||1));
   o.hp=Math.max(0,o.hp-dmg);o.comboHits=1;o.comboDmg=dmg;o.comboHeavy=true;o.lastCombo=null;o.comboShow=90;o.flash=6;progEv(f,'throw');
   o.state='airhit';o.juggle=JUGGLE_MAX;o.y=0.01;o.vy=7;o.vx=f.face*THROW.lvx;toNeutral(f);
   f.gauge=Math.min(GMAX,f.gauge+(gr?20:10));o.gauge=Math.min(GMAX,o.gauge+dmg*0.05);
@@ -968,7 +968,7 @@ function startMove(f,id,cancel){
   if(id==='L'||id==='dL')f.chain++;
   const mv=mvOf(f)[id];
   f.mSim=sim;
-  if(mv.cgrab){f.state='cgrab';f.t=0;f.move=null;f.crouching=false;f.cg=mv.cg;f.serial=++G.serial;sfxC(f,'kiai');return}   // クラシック：つかみ投げ
+  if(mv.cgrab){f.state='cgrab';f.t=0;f.move=null;f.crouching=false;f.cg=mv.cg;f.serial=++G.serial;sfxC(f,'kiai');return}   // ガツン：つかみ投げ
   if(mv.proj){f.state='cast';f.castP=mv.pj||null;f.move=null;f.t=0;f.crouching=false;f.serial=++G.serial;return}   // 陰陽師の派生：護符
   if(mv.inv)f.invuln=mv.inv;   // 昇天脚：出始め無敵
   f.pow=false;if(mv.heavy&&f.buff>0){f.pow=true;f.buff=0}   // ブレイクチャージ中の強攻撃
@@ -1014,7 +1014,7 @@ function stepFighter(f){
       if(!f.airUsed){const m=takePress(c);if(m){startMove(f,'j'+m);f.airUsed=true}}break;
     case 'attack':{
       f.mt++;const m=f.move;
-      if(f.cls&&!f.contact&&(m.id==='L'||m.id==='H')&&f.mt<=CLW[m.id]&&sim-c.press.H<=CLW[m.id]&&c.press.H>=f.mSim-(m.id==='L'?3:0)){c.press.H=-99;if(c.ch.H.t>0)c.ch.H.src='move';startMove(f,m.id==='L'?'CL1':'CL2',true);break}   // クラシック：弱→強／強→強をすばやく
+      if(f.cls&&!f.contact&&(m.id==='L'||m.id==='H')&&f.mt<=CLW[m.id]&&sim-c.press.H<=CLW[m.id]&&c.press.H>=f.mSim-(m.id==='L'?3:0)){c.press.H=-99;if(c.ch.H.t>0)c.ch.H.src='move';startMove(f,m.id==='L'?'CL1':'CL2',true);break}   // ガツン：弱→強／強→強をすばやく
       if(m.slide&&f.mt>=3&&f.mt<=m.s+m.a&&!f.contact)f.x+=f.face*m.slide;   // スライディングは前に滑る
       if(m.next&&f.mt>=m.s+m.a+m.r){startMove(f,m.next,true);break}   // 破魔の舞：自動で次の段
       if(m.rek&&f.contact&&f.mt>m.s){const p=peekPress(c);if(p===(m.rekb||'L')&&(!m.rekUp||c.h.up)){takePress(c);startMove(f,m.rek,true);break}}   // 乱れ斬り：弱で次の段
@@ -1154,7 +1154,7 @@ function resolve(att,def,m,pre){
   const base=def.comboHeavy?1.0:0.8,min=gw?0.55:tw?0.45:def.comboHeavy?0.4:0.3,dec=gw?0.06:tw?0.07:0.1;
   const guts=att.char==='fighter'?1+0.25*Math.max(0,1-att.hp/st(att).hp):1;   // 闘志：体力が減るほど攻撃力アップ
   const tip=att.char==='lancer'&&!m.air&&m.id!=='SKL'&&Math.abs(att.x-def.x)>=FW+m.reach*0.7;   // 穂先
-  const scale=(tip?TIP:1)*Math.max(min,base-dec*def.comboHits)*(ct?(att.char==='samurai'?1.35:1.2):1)*(att.pow?BREAK.dmg:1)*(att.rage>0?RAGE.dmg:1)*guts*(att.cls&&!att.cpu?CLS_DMG:1);
+  const scale=(tip?TIP:1)*Math.max(min,base-dec*def.comboHits)*(ct?(att.char==='samurai'?1.35:1.2):1)*(att.pow?BREAK.dmg:1)*(att.rage>0?RAGE.dmg:1)*guts*(att.cls&&!att.cpu?CLS_DMG:1)*(DMGK[att.char]||1);
   const dmg=Math.round(m.dmg*scale);
   if(G.stat){const k=(att.real||att).char+':'+m.id+(ct?'*':'');G.stat[k]=(G.stat[k]||0)+dmg}   // テスト用の集計
   def.hp=Math.max(0,def.hp-dmg);def.comboHits++;def.comboDmg+=dmg;def.comboShow=90;def.flash=6;if(def.comboHits===4)progEv(att,'combo4');
@@ -1274,7 +1274,7 @@ function aiStep(ai,me,op){
   const toward=op.x>me.x?'right':'left',away=toward==='right'?'left':'right';
   const dist=Math.abs(op.x-me.x),p=G.hist[Math.max(0,G.hist.length-1-ai.delay)]?.[op.idx]||snap(op);
   if(me.state==='attack'){
-    if(ai.plan&&ai.plan.k==='cl'){const pl=ai.plan;if(++pl.t>=3){pressK(c,'H');ai.plan={k:'wait'};ai.planT=14}return}   // クラシック技の2回目
+    if(ai.plan&&ai.plan.k==='cl'){const pl=ai.plan;if(++pl.t>=3){pressK(c,'H');ai.plan={k:'wait'};ai.planT=14}return}   // ガツン技の2回目
     if(ai.upT>0){ai.upT--;h.up=true}
     if(me.contact==='hit'&&ai.confirmed!==me.serial){ai.confirmed=me.serial;
       if(me.move.id==='H'&&!op.tcTaken&&Math.random()<ai.confirm*0.55){const tc=mvOf(me).T;if(!tc.proj||!G.proj.some(q=>q.o===me.idx))pressK(c,tc.tb)}   // 派生
@@ -1307,7 +1307,7 @@ function aiStep(ai,me,op){
   // 対空：飛び込んでくる相手に▲＋弱／強
   const opAir=op.state==='jump'||(op.state==='attack'&&op.move.air);
   if(FREE.includes(me.state)&&opAir&&op.vy<0&&op.y<140&&dist<120&&ai.aaSeen!==op.jumpId){ai.aaSeen=op.jumpId;
-    if(me.cls&&CLAA[me.char]&&Math.random()<ai.aa*0.5){ai.plan={k:'cl',b:CLAA[me.char],t:0};ai.planT=4;return}   // クラシックの無敵対空
+    if(me.cls&&CLAA[me.char]&&Math.random()<ai.aa*0.5){ai.plan={k:'cl',b:CLAA[me.char],t:0};ai.planT=4;return}   // ガツンの無敵対空
     if(Math.random()<ai.aa){h.up=true;pressK(c,Math.random()<.55?'L':'H');return}}
   // 自分のコンボの続き（ヒット確認）
   if(FREE.includes(me.state)){
@@ -1345,8 +1345,8 @@ function aiStep(ai,me,op){
     else if(me.gauge>=st(me).cost&&me.char==='boxer'&&r<0.1&&dist>100&&dist<230)ai.plan={k:'skill'};
     else if(me.gauge>=st(me).cost&&me.char==='kunoichi'&&r<0.2&&dist>170&&!G.proj.some(q=>q.o===me.idx))ai.plan={k:'skill'};
     else if(me.gauge>=st(me).cost&&me.char==='twin'&&r<0.1&&dist>90&&dist<170)ai.plan={k:'skill'};
-    else if(me.cls&&r<0.3&&(CLFAR[me.char]==='L'&&dist>200&&!G.proj.some(q=>q.o===me.idx)||me.char==='lancer'&&dist>150&&dist<230)&&Math.random()<0.5)ai.plan={k:'cl',b:'L',t:0};   // クラシック技（遠距離）
-    else if(me.cls&&dist<140&&r<0.12+ai.aggr*0.1)ai.plan={k:'cl',b:Math.random()<0.5?'L':'H',t:0};   // クラシック技（近距離）
+    else if(me.cls&&r<0.3&&(CLFAR[me.char]==='L'&&dist>200&&!G.proj.some(q=>q.o===me.idx)||me.char==='lancer'&&dist>150&&dist<230)&&Math.random()<0.5)ai.plan={k:'cl',b:'L',t:0};   // ガツン技（遠距離）
+    else if(me.cls&&dist<140&&r<0.12+ai.aggr*0.1)ai.plan={k:'cl',b:Math.random()<0.5?'L':'H',t:0};   // ガツン技（近距離）
     else if(me.char==='kunoichi'&&dist>180&&r<0.05)ai.plan={k:'jump',d:toward,dj:true};
     else if(me.char==='miko'&&dist>130&&dist<220&&r<0.3)ai.plan={k:'atk',b:'H',low:Math.random()<.3};   // 薙刀の間合い
     else if(me.char==='lancer'&&dist>110&&dist<200&&r<0.35)ai.plan={k:'atk',b:'H',low:Math.random()<.3};   // 槍の間合いで突く
@@ -1563,7 +1563,7 @@ function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s
 const TRIP_NM={lancer:'足薙ぎ',miko:'脛斬り',twin:'双刃払い',onmyoji:'払い手',boxer:'足元打ち',rikishi:'足取り'};
 // 設定：技名・状況の文字（浮かせ・足払い・カウンターなど）を出すか
 const OPT={cs:'modern',ui:'auto',kg:'auto',lbl:true,bgm:100,se:100,bs:1,px:0,py:0,bx:0,by:0};try{Object.assign(OPT,JSON.parse(localStorage.getItem('sashikaeshi.opt')||'{}'))}catch(e){}
-function kgText(){const e=document.getElementById('kgCl');if(!e)return;const f=G.p&&G.p[0],S=f&&CLASSIC[f.char];e.textContent=f&&f.cls&&S?'クラシック：J→K「'+S.CL1.nm+'」・K→K「'+S.CL2.nm+'」':''}
+function kgText(){const e=document.getElementById('kgCl');if(!e)return;const f=G.p&&G.p[0],S=f&&CLASSIC[f.char];e.textContent=f&&f.cls&&S?'ガツン技：J→K「'+S.CL1.nm+'」・K→K「'+S.CL2.nm+'」':''}
 function saveOpt(){try{localStorage.setItem('sashikaeshi.opt',JSON.stringify(OPT))}catch(e){}}
 // ボタンの大きさ・位置と音量をすぐ反映
 function applyOpt(){const r=document.documentElement.style;r.setProperty('--bs',OPT.bs);for(const k of['px','py','bx','by'])r.setProperty('--'+k,OPT[k]+'px');
@@ -3109,11 +3109,18 @@ function drawHuman(f,ov){
   if(ex.mask&&hd){const m=S(qx+5,qy+1);dot(m,7.5,K(w?'#fff':'#f6f2ea'));poly([S(qx-1,qy+8),S(qx+3,qy+17),S(qx+7,qy+8)],K(w?'#fff':'#f6f2ea'));   // 狐面
     if(pass&&!w){seg(S(qx+3,qy+3),S(qx+9,qy+4),2,'#d8263a');seg(S(qx+10,qy-2),S(qx+12,qy-4),2,'#d8263a');dot(S(qx+11,qy-1),1.4,'#1a1a1a')}}
   if(ex.kasa&&hd){poly([S(qx-22,qy+5),S(qx+22,qy+5),S(qx,qy+20)],K(w?'#fff':'#c9a86a'));if(pass&&!w){seg(S(qx-14,qy+9),S(qx+14,qy+9),1.5,'#8a6a3a');seg(S(qx-7,qy+14),S(qx+7,qy+14),1.5,'#8a6a3a')}}   // 編み笠
-  if(ln||mk){const a0=[p[8],p[9]],a1=[p[6],p[7]];let dx=a1[0]-a0[0],dy=a1[1]-a0[1],L=Math.hypot(dx,dy);if(L<8){dx=1;dy=0;L=1}dx/=L;dy/=L;   // 槍：後ろの手→前の手の向き
-    const tipL=f.state==='attack'&&phaseOf(f)!=='startup'?78:62,tp=[a1[0]+dx*tipL,a1[1]+dy*tipL],bt=[a0[0]-dx*34,a0[1]-dy*34];
-    seg(S(...bt),S(...tp),5,K(w?'#fff':mk?'#2a1c1c':'#7a5232'));
-    const t2=[tp[0]+dx*(mk?30:20),tp[1]+dy*(mk?30:20)],nx2=-dy*6,ny2=dx*6;if(mk)poly([S(tp[0]+nx2*0.6,tp[1]+ny2*0.6),S(tp[0]+dx*16+nx2*1.6,tp[1]+dy*16+ny2*1.6),S(...t2),S(tp[0]-nx2*0.6,tp[1]-ny2*0.6)],K(w?'#fff':'#e8eef4'));else poly([S(tp[0]+nx2,tp[1]+ny2),S(...t2),S(tp[0]-nx2,tp[1]-ny2)],K(w?'#fff':'#dfe6ee'));   // 薙刀は反った長い刃
-    if(pass)seg(S(tp[0]-dx*4,tp[1]-dy*4),S(tp[0]-dx*10,tp[1]-dy*10),4,pal.band);
+  if(ln||mk){const W=poleW(f,p,mk),{dx,dy,tp,bt}=W;   // 槍・薙刀：後ろの手→前の手の向き（地面に埋まらないように）
+    seg(S(...bt),S(...tp),mk?4.5:5,K(w?'#fff':mk?'#2a1c1c':'#7a5232'));
+    const nx2=-dy*6,ny2=dx*6;
+    if(mk){const nx=-dy,ny=dx,pt=(u,v)=>{const a=u*W.bl,b=v+0.0065*a*a;return S(tp[0]+dx*a+nx*b,tp[1]+dy*a+ny*b)};   // 薙刀：反りのある幅広の刃
+      const e=[],k=[];for(let i=0;i<=8;i++){const u=i/8;e.push(pt(u,-4.5*(1-Math.pow(u,3))));k.push(pt(u,4.5*(1-Math.pow(u,1.6))))}
+      poly([...e,...k.reverse()],K(w?'#fff':'#e8eef4'));if(pass&&!w){ctx.strokeStyle='#ffffffcc';ctx.lineWidth=1.2;ctx.beginPath();for(let i=0;i<=8;i++){const q=pt(i/8,-2*(1-i/8));i?ctx.lineTo(...q):ctx.moveTo(...q)}ctx.stroke()}   // 刃文
+      seg(S(tp[0]-nx*6,tp[1]-ny*6),S(tp[0]+nx*7,tp[1]+ny*7),3.5,K(w?'#fff':'#c9a040'));   // 鍔
+      if(pass){seg(S(tp[0]-dx*2,tp[1]-dy*2),S(tp[0]-dx*12,tp[1]-dy*12),5.5,'#b0242a');   // 赤い柄巻き
+        const wv=Math.sin(frame*0.18+f.idx)*3;seg(S(tp[0]-dx*10,tp[1]-dy*10),S(tp[0]-dx*16+wv,tp[1]-dy*16-16),2.2,'#d8263a');dot(S(tp[0]-dx*16+wv,tp[1]-dy*16-17),2.6,'#d8263a');   // 房
+        seg(S(bt[0]+dx*2,bt[1]+dy*2),S(bt[0]+dx*8,bt[1]+dy*8),5.5,'#c9a040')}}   // 石突きの金具
+    else{const t2=[tp[0]+dx*W.bl,tp[1]+dy*W.bl];poly([S(tp[0]+nx2,tp[1]+ny2),S(...t2),S(tp[0]-nx2,tp[1]-ny2)],K(w?'#fff':'#dfe6ee'));
+    if(pass)seg(S(tp[0]-dx*4,tp[1]-dy*4),S(tp[0]-dx*10,tp[1]-dy*10),4,pal.band)}
     if(gear==='jumonji'){const gd=K(w?'#fff':'#e8c060'),bl=K(w?'#fff':'#eef6ff'),t3=[tp[0]+dx*46,tp[1]+dy*46],c=[tp[0]+dx*10,tp[1]+dy*10],nx3=-dy,ny3=dx;   // 黄金の十文字槍
       poly([S(tp[0]+nx3*6,tp[1]+ny3*6),S(c[0]+nx3*9+dx*8,c[1]+ny3*9+dy*8),S(...t3),S(c[0]-nx3*9+dx*8,c[1]-ny3*9+dy*8),S(tp[0]-nx3*6,tp[1]-ny3*6)],bl);
       for(const sd of[1,-1])poly([S(c[0]+nx3*5*sd-dx*4,c[1]+ny3*5*sd-dy*4),S(c[0]+nx3*28*sd+dx*12,c[1]+ny3*28*sd+dy*12),S(c[0]+nx3*7*sd+dx*6,c[1]+ny3*7*sd+dy*6)],bl);   // 左右の枝刃
@@ -3202,7 +3209,7 @@ function drawFighter(f){
   if(f.state==='attack'&&f.move.fx==='pillar'&&f.mt>f.move.s-8&&f.mt<=f.move.s+f.move.a+8){const m=f.move,u=(f.mt-(m.s-8))/(m.a+16),o=G.p[1-f.idx],cx=f.x+f.face*Math.max(80,Math.min(FW/2+m.reach-30,Math.abs(o.x-f.x))),w=70*Math.min(1,u*3),al=Math.min(1,(1-u)*3);   // 封魔陣の光の柱
     ctx.save();const g=ctx.createLinearGradient(cx-w,0,cx+w,0),pc=f.idx?'255,140,170':'180,150,255';g.addColorStop(0,`rgba(${pc},0)`);g.addColorStop(0.5,`rgba(${pc},${0.55*al})`);g.addColorStop(1,`rgba(${pc},0)`);
     ctx.fillStyle=g;ctx.fillRect(cx-w,GROUND-m.y1-20,w*2,m.y1+20);ctx.strokeStyle=`rgba(255,255,255,${0.7*al})`;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(cx,GROUND-4,w,10,0,0,7);ctx.stroke();ctx.restore()}
-  if(f.state==='attack'&&f.move.cls&&f.mt<=6){const r=20+f.mt*9;ctx.save();ctx.strokeStyle=`rgba(255,230,140,${0.8-f.mt*0.12})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,GROUND-f.y-70,r,0,7);ctx.stroke();ctx.restore()}   // クラシック技の出始め
+  if(f.state==='attack'&&f.move.cls&&f.mt<=6){const r=20+f.mt*9;ctx.save();ctx.strokeStyle=`rgba(255,230,140,${0.8-f.mt*0.12})`;ctx.lineWidth=4;ctx.beginPath();ctx.arc(f.x,GROUND-f.y-70,r,0,7);ctx.stroke();ctx.restore()}   // ガツン技の出始め
   if(f.state==='iaiSlash'&&f.t<9){const cx=f.x+f.face*40,cy=GROUND-f.y-70;ctx.strokeStyle=`rgba(230,220,255,${1-f.t/9})`;ctx.lineWidth=8;ctx.lineCap='round';   // 居合の斬撃
     ctx.beginPath();if(f.face>0)ctx.arc(cx,cy,80,-1.1,0.9);else ctx.arc(cx,cy,80,Math.PI-0.9,Math.PI+1.1);ctx.stroke()}
   if(f.state==='iai'&&f.t<IAI.len){ctx.strokeStyle='#c7a6ff88';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,GROUND-f.y-56,62+Math.sin(frame*0.4)*3,0,7);ctx.stroke()}   // 構え中
@@ -3242,7 +3249,9 @@ function drawHUD(){
     rect(bx(hw),25,hw,20,hg);rect(bx(hw),25,hw,4,'#ffffff55');
     rect(i?x+bw-6:x,25,6,20,f.color);   // 端に陣営色
     ctx.fillStyle='#fff';ctx.font='800 15px system-ui';ctx.textAlign=i?'right':'left';
-    ctx.fillText((G.mode==='net'?(i===NET.side?'あなた':'あいて'):i?(G.mode==='vs'?'CPU':'ダミー'):'あなた')+'・'+CH[f.char||'fighter'].name,i?x+bw:x,68);
+    {const nm=(G.mode==='net'?(i===NET.side?'あなた':'あいて'):i?(G.mode==='vs'?'CPU':'ダミー'):'あなた')+'・'+CH[f.char||'fighter'].name;ctx.fillText(nm,i?x+bw:x,68);
+      if(G.mode!=='train'||i===0){const tw=ctx.measureText(nm).width,lb=f.cls?'ガツン':'サクット';ctx.font='800 13px system-ui';const bw2=ctx.measureText(lb).width+14,bx2=i?x+bw-tw-8-bw2:x+tw+8;   // 操作タイプの札
+        ctx.fillStyle=f.cls?'#ff7a3a':'#3ab0ff';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx2,54,bw2,18,8):ctx.rect(bx2,54,bw2,18);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(lb,bx2+bw2/2,68);ctx.font='800 15px system-ui';ctx.textAlign=i?'right':'left'}}
     {const gw=210,gx=i?x+bw-gw:x,S=st(f),ready=f.gauge>=S.cost;   // スキルゲージ（区切り＝1回分）
       rect(gx-2,76,gw+4,12,'#000a');const fw=gw*f.gauge/GMAX;rect(i?gx+gw-fw:gx,78,fw,8,ready?S.col:S.col+'77');
       for(let v=S.cost;v<GMAX;v+=S.cost)rect(gx+gw*v/GMAX-1,78,2,8,'#000c');
@@ -3534,7 +3543,18 @@ function r3Fighter(ch){const T=R3.T,g=new T.Group();R3.sc.add(g);const look=CH[c
   if(ln)chain(1,2.6,2,m.hair,(p)=>[[p[4]-12,p[5]-2],[p[4]-18,p[5]-14]]);
   if(nin||ku)chain(2,nin?2.8:2.2,1.8,m.band,(p,sw,gy,wv,wv2)=>[[p[2]-2,p[3]+2],[p[2]-30,p[3]+4+wv],[p[2]-52,p[3]-2+wv2]]);
   // 武器
-  if(ln||mk){q.shaft=cyl(2.3,2.3,mk?m.dark:m.shaft,10);q.tip=add(new T.ConeGeometry(mk?4.5:5,mk?30:20,mk?3:8),m.blade);if(mk)q.tip.scale.z=0.35}
+  if(ln){q.shaft=cyl(2.3,2.3,m.shaft,10);q.tip=add(new T.ConeGeometry(5,20,8),m.blade)}
+  if(mk){q.shaft=cyl(2.1,2.1,m.dark,10);const ng=new T.Group();g.add(ng);q.nag=ng;   // 薙刀：反りのある幅広の刃・鍔・赤い柄巻き・房
+    const sh=new T.Shape(),N=12,BL=40,cv=a=>0.0065*a*a;sh.moveTo(0,-4.5);
+    for(let i=1;i<=N;i++){const u=i/N,a=u*BL;sh.lineTo(a,cv(a)-4.5*(1-Math.pow(u,3)))}
+    for(let i=N;i>=0;i--){const u=i/N,a=u*BL;sh.lineTo(a,cv(a)+4.5*(1-Math.pow(u,1.6)))}
+    const bg=new T.ExtrudeGeometry(sh,{depth:1.6,bevelEnabled:true,bevelThickness:0.5,bevelSize:0.6,bevelSegments:1,curveSegments:4});bg.translate(0,0,-0.8);
+    const steel=new T.MeshStandardMaterial({color:'#f2f6fa',metalness:0.35,roughness:0.25,emissive:'#3a4048'}),gold=new T.MeshStandardMaterial({color:'#c9a040',metalness:0.8,roughness:0.35}),red=new T.MeshStandardMaterial({color:'#b0242a',roughness:0.6});
+    add(bg,steel,ng);
+    const tb=add(new T.CylinderGeometry(6.5,6.5,2,18),gold,ng);tb.rotation.z=Math.PI/2;   // 鍔
+    const wr=add(new T.CylinderGeometry(2.9,2.9,11,10),red,ng);wr.rotation.z=Math.PI/2;wr.position.x=-7;   // 柄巻き
+    const fs=add(new T.CylinderGeometry(0.9,0.9,14,6),red,ng);fs.position.set(-11,-7,0);q.fusa=fs;const fb=add(new T.SphereGeometry(2.4,8,6),red,ng);fb.position.set(-11,-14,0);q.fusaB=fb;   // 房
+    q.ishi=add(new T.CylinderGeometry(2.8,2.4,1,10),gold)}   // 石突き
   if(kn){q.shield=add(new T.CylinderGeometry(15,15,3.5,24),m.tab);q.boss=add(new T.SphereGeometry(4,10,8),m.band)}
   if(sm){q.sheath=cyl(2.6,2.4,m.sheath,10);q.hilt=cyl(2,2,m.dark,8);q.kat=cyl(1.4,0.9,m.blade,8)}
   if(tw)for(const s of['F','B']){q['sw'+s]=cyl(1.6,1.1,m.blade,8);q['hd'+s]=cyl(2.2,2.2,m.shaft,8)}
@@ -3544,6 +3564,12 @@ function r3Fighter(ch){const T=R3.T,g=new T.Group();R3.sc.add(g);const look=CH[c
   q.mask=add(new T.SphereGeometry(8,14,10),new T.MeshStandardMaterial({color:'#f6f2ea',roughness:0.5}),head);q.mask.position.set(5,1,0);q.mask.scale.set(0.6,1,1);
   q.cape=add(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:'#1c1c26',roughness:0.9}));
   return P}
+function poleW(f,p,mk){   // 長柄武器の向き・穂先・石突き（ポーズ座標）。穂先と石突きが地面より下に行かないように向きを起こす
+  const a0=[p[8],p[9]],a1=[p[6],p[7]];let dx=a1[0]-a0[0],dy=a1[1]-a0[1],L=Math.hypot(dx,dy);if(L<8){dx=1;dy=0;L=1}dx/=L;dy/=L;
+  const tipL=f.state==='attack'&&phaseOf(f)!=='startup'?78:62,bl=mk?40:20,gy=9-(f.y||0),reach=tipL+bl;
+  if(a1[1]+dy*reach<gy){const ny=Math.min(0.95,Math.max(-0.95,(gy-a1[1])/reach));dx=Math.sign(dx||1)*Math.sqrt(1-ny*ny);dy=ny}
+  let btL=34;if(dy>0&&a0[1]-dy*btL<gy)btL=Math.max(6,(a0[1]-gy)/dy);
+  return{dx,dy,bl,tp:[a1[0]+dx*tipL,a1[1]+dy*tipL],bt:[a0[0]-dx*btL,a0[1]-dy*btL]}}
 function r3Seg(o,ax,ay,az,bx,by,bz){const T=R3.T,dx=bx-ax,dy=by-ay,dz=bz-az,L=Math.hypot(dx,dy,dz)||0.01;o.position.set((ax+bx)/2,(ay+by)/2,(az+bz)/2);
   o.quaternion.setFromUnitVectors(r3Seg.up||(r3Seg.up=new T.Vector3(0,1,0)),(r3Seg.d||(r3Seg.d=new T.Vector3())).set(dx/L,dy/L,dz/L));o.scale.set(1,L,1)}
 const r3Dark=(c,k)=>{const n=parseInt(c.slice(1,7),16);return'#'+[16,8,0].map(s=>Math.round(((n>>s)&255)*k).toString(16).padStart(2,'0')).join('')};
@@ -3576,9 +3602,11 @@ function r3Pose(P,f,p){const q=P.parts,F=P.flags,C=CH[f.char||'fighter'],sc=C.sc
   const sw=Math.sin(frame*0.2+f.idx)*4,wv=Math.sin(frame*0.2+f.idx)*5,wv2=Math.sin(frame*0.2+f.idx+1.2)*6,gy=-f.y/sc+3;
   for(const c of P.chains){const pts=c.fn(p,sw,gy,wv,wv2);c.segs.forEach((o,i)=>r3Seg(o,pts[i][0],pts[i][1],-5,pts[i+1][0],pts[i+1][1],-5))}
   // 武器
-  if(q.shaft){let dx=p[6]-p[8],dy=p[7]-p[9],Ln=Math.hypot(dx,dy);if(Ln<8){dx=1;dy=0;Ln=1}dx/=Ln;dy/=Ln;
-    const tipL=f.state==='attack'&&phaseOf(f)!=='startup'?78:62,tp=[p[6]+dx*tipL,p[7]+dy*tipL],bt=[p[8]-dx*34,p[9]-dy*34],bl=F.mk?30:20;
-    r3Seg(q.shaft,bt[0],bt[1],2,tp[0],tp[1],2);r3Seg(q.tip,tp[0],tp[1],2,tp[0]+dx*bl,tp[1]+dy*bl,2);q.tip.scale.set(1,1,F.mk?0.35:1)}
+  if(q.shaft){const W=poleW(f,p,F.mk),{dx,dy,tp,bt}=W;
+    r3Seg(q.shaft,bt[0],bt[1],2,tp[0],tp[1],2);
+    if(q.tip)r3Seg(q.tip,tp[0],tp[1],2,tp[0]+dx*W.bl,tp[1]+dy*W.bl,2);
+    if(q.nag){q.nag.position.set(tp[0],tp[1],2);q.nag.rotation.set(0,0,Math.atan2(dy,dx));const r=-Math.atan2(dy,dx)+Math.sin(frame*0.18+f.idx)*0.25;q.fusa.rotation.z=r;q.fusa.position.set(-10+7*Math.sin(r),-7*Math.cos(r),0);q.fusaB.position.set(-10+15*Math.sin(r),-15*Math.cos(r),0);
+      r3Seg(q.ishi,bt[0],bt[1],2,bt[0]+dx*7,bt[1]+dy*7,2)}}
   if(q.shield){const fr=p[8]>p[2]-4,a=arms.B;q.shield.position.set(p[8]+3,p[9],fr?18:-18);q.shield.position.set(p[8]+6,p[9],fr?10:-10);q.shield.rotation.set(0,0,Math.PI/2);q.shield.scale.set(1.15,1,0.8);q.boss.position.set(p[8]+8.5,p[9],fr?10:-10)}
   if(q.sheath){if(f.state==='iaiSlash'){q.sheath.visible=true;r3Seg(q.sheath,hx+14,hy+8,12,hx-40,hy-10,12);q.hilt.visible=false;q.kat.visible=true;
       const tx=p[6]+70,ty=p[7]+(f.t<10?6:-30*Math.min(1,(f.t-10)/8));r3Seg(q.kat,p[6],p[7],12,tx,ty,12)}
