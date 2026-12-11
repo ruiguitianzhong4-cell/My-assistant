@@ -179,6 +179,9 @@ button.tile.clr::after{content:'★';position:absolute;top:1px;right:4px;color:#
   <div class="row" id="stRow"><button class="m" data-st="auto">キャラに合わせる</button><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="hall">古城の大広間</button><button class="m" data-st="volcano">火山</button><button class="m" data-st="castle">月下の天守</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="grass">風の草原</button><button class="m" data-st="heian">朧月の都</button><button class="m" data-st="neon">ネオン街</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="shrine">桜の社</button><button class="m" data-st="roof">夕焼けの屋上</button><button class="m" data-st="snow">雪の山寺</button></div>
   <div class="lbl">BGM（押すと試聴）</div>
   <div class="row" id="bgmRow"><button class="m" data-bgm="auto">ステージに合わせる</button><button class="m" data-bgm="nekketsu">熱血</button><button class="m" data-bgm="kage">影</button><button class="m" data-bgm="kishi">騎士</button><button class="m" data-bgm="gekito">激闘</button><button class="m" data-bgm="wafu">和風</button><button class="m" data-bgm="ring">リング</button><button class="m" data-bgm="sogen">草原</button><button class="m" data-bgm="shukumei">宿命</button><button class="m" data-bgm="neon">ネオン</button><button class="m" data-bgm="aishu">哀愁</button><button class="m" data-bgm="sakura">桜</button><button class="m" data-bgm="beat">ビート</button><button class="m" data-bgm="shisso">疾走</button><button class="m" data-bgm="off">なし</button></div>
+  <div class="lbl">技名・状況の文字（浮かせ・足払い・カウンター など）</div>
+  <div class="row"><button class="m" data-lbl="1">表示する</button><button class="m" data-lbl="0">表示しない</button></div>
+  <div class="help" id="sndStat" style="margin-top:4px"></div>
   <div class="lbl">操作説明</div>
   <div class="help">
     弱→弱→強 は誰でも繋がる基本コンボ。<br>
@@ -759,8 +762,9 @@ function musStep(T,bar,st,t){const sp=60/T.bpm/4,last=bar%8===7,ch=T.chords[bar%
   for(const k in dr)if(dr[k][st]==='x')DRUM[k](t);
   if(T.crash&&bar%8===0&&st===0)DRUM.c(t)}
 function musPump(){const ac=SND.ac,T=TRACKS[MUS.cur];if(!ac||!T)return;const sp=60/T.bpm/4;MUS.pumpAt=performance.now();
-  if(MUS.t0<ac.currentTime-0.5)MUS.t0=ac.currentTime+0.05;   // 長く止まっていたら、まとめて鳴らさず今から再開
-  while(MUS.t0<ac.currentTime+0.18){const bar=Math.floor(MUS.step/16),st=MUS.step%16;if(MUS.t0>ac.currentTime-0.05)musStep(T,bar,st,MUS.t0);MUS.t0+=sp;MUS.step++}}
+  if(MUS.t0<ac.currentTime-0.5){MUS.t0=ac.currentTime+0.05;MUS.late=(MUS.late||0)+1}   // 長く止まっていたら、まとめて鳴らさず今から再開
+  // 0.4秒先まで予約しておく（画面の描画が重くてタイマーが遅れても音が途切れにくい）
+  let k=0;while(MUS.t0<ac.currentTime+0.4&&k++<64){const bar=Math.floor(MUS.step/16),st=MUS.step%16;if(MUS.t0>ac.currentTime-0.02){try{musStep(T,bar,st,MUS.t0)}catch(e){MUS.err=(MUS.err||0)+1}}else MUS.miss=(MUS.miss||0)+1;MUS.t0+=sp;MUS.step++}}
 function musPlay(id){const ac=SND.ac;if(!ac)return;
   if(!MUS.gain){MUS.gain=ac.createGain();MUS.gain.gain.value=0.0001;MUS.gain.connect(SND.out);const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/n*2-1;c[i]=Math.tanh(x*3)}MUS.curve=c}
   if(MUS.cur===id)return;const g=MUS.gain.gain,now=ac.currentTime;
@@ -774,7 +778,7 @@ function musKeep(){const ac=SND.ac;if(!ac||!MUS.cur)return;const n=performance.n
   if(MUS.timer&&n-(MUS.pumpAt||n)>1500){clearInterval(MUS.timer);MUS.timer=setInterval(musPump,25)}   // タイマーが止まっていたら掛け直す
   if(!MUS.timer)MUS.timer=setInterval(musPump,25)}
 function musWant(){if(!MUS.on||!SND.ac)return null;
-  if(G.mode==='menu')return MUS.preview;
+  if(G.mode==='menu')return MUS.preview||(MUS.sel==='auto'?'nekketsu':MUS.sel);   // メニューでも曲を流す（無音の時間をなくす）
   const sel=MUS.sel==='auto'?STAGE_BGM[G.stage]||'wafu':MUS.sel;return sel}
 function musWatch(){const w=musWant();if(w!==MUS.cur)musPlay(w);
   if(MUS.gain&&MUS.cur&&SND.ac){const tv=(G.phase==='match'||G.paused||G.netMenu?0.45:1)*MUS.vol*(TRACKS[MUS.cur].g||1);if(MUS.tv!==tv&&!MUS.fading){const g=MUS.gain.gain,now=SND.ac.currentTime;g.cancelScheduledValues(now);g.setValueAtTime(Math.max(0.0001,g.value),now);g.setTargetAtTime(tv,now,0.3);MUS.tv=tv}}
@@ -1100,7 +1104,7 @@ function resolve(att,def,m,pre){
   }else if(m.eff==='crumple'||(m.heavy&&(ct||att.pow))){
     def.state='crumple';def.stun=EASE.crumple;def.kb=att.face*LAUNCH.crumpleKb;label=m.eff==='crumple'&&!ct?(m.nm||'くずれ')+'!':ct==='PUNISH'?'差し返し!':ct?'カウンター!':'ブレイク!';stop+=4;
   }else if(m.id==='dH'||m.trip){                                 // 下強：足払いで相手が浮く（追撃可能）
-    def.state='airhit';def.juggle=1;def.vy=TRIP.vy;def.vx=att.face*TRIP.vx;def.y=0.01;label='足払い!';
+    def.state='airhit';def.juggle=1;def.vy=TRIP.vy;def.vx=att.face*TRIP.vx;def.y=0.01;label=(m.nm||TRIP_NM[att.char]||'足払い')+'!';progEv(att,'sweep');
     att.mt=Math.max(att.mt,m.s+m.a+m.r-TRIP.rec);
   }else if(pre.state==='crumple'){
     def.stun=Math.max(def.stun,26);
@@ -1455,7 +1459,12 @@ function hitFx(att,x,y,heavy,ct){const c=att.char,f=att.face,big=heavy?1:0.6;
   }}
 function dust(x,n){for(let i=0;i<n;i++){const a=Math.PI+Math.random()*Math.PI,s=1+Math.random()*3;G.fx.push({x:x+(Math.random()-0.5)*30,y:GROUND-4,vx:Math.cos(a)*s*1.6,vy:Math.sin(a)*s*0.5-0.4,l:16+Math.random()*12,col:'#c8b8a088'})}}
 function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s=2+Math.random()*7;G.fx.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:14+Math.random()*10,col})}}
-function popText(t,x,y,col,size){G.texts.push({t,x,y,col,size,l:55})}
+// ▼＋強で相手を浮かせる技の名前（蹴りでないキャラは、使っている武器・動きに合わせる）
+const TRIP_NM={lancer:'足薙ぎ',miko:'脛斬り',twin:'双刃払い',onmyoji:'払い手',boxer:'足元打ち',rikishi:'足取り'};
+// 設定：技名・状況の文字（浮かせ・足払い・カウンターなど）を出すか
+const OPT={lbl:true};try{Object.assign(OPT,JSON.parse(localStorage.getItem('sashikaeshi.opt')||'{}'))}catch(e){}
+function saveOpt(){try{localStorage.setItem('sashikaeshi.opt',JSON.stringify(OPT))}catch(e){}}
+function popText(t,x,y,col,size){if(!OPT.lbl&&isVs()&&size<60&&!G.tut)return;G.texts.push({t,x,y,col,size,l:55})}
 
 // ===== 衣装（色違い・別衣装）と購入コード =====
 // 無料の色違い＋有料の別衣装。購入はお店（BOOTH等）で行い、届いたコードを入力すると解放（コードの元の文字列はリポジトリに置かず、ハッシュだけ持つ）
@@ -1555,15 +1564,16 @@ function openFx(t,k){const it=FXI[t][k];G.shopItem=['@'+t,k];
   document.getElementById('shDesc').textContent=it.desc+' 全キャラで使えます。（'+PACK_TXT.fx+'）';
   shopOpen(()=>shopDraw('@'+t,k))}
 let shopT=null;
+function shopTf(ch){const k=(CH[ch].sc||1)>1.05?0.95:1;ctx.setTransform(k,0,0,k,(PV_X[ch]||84)-80*k,258-GROUND*k)}
 function shopDraw(c,k){const cv2=document.getElementById('shCv');if(!cv2)return;const g2=cv2.getContext('2d');
   if(c[0]==='@'){const t=c.slice(1),n=shopDraw.n=(shopDraw.n||0)+1,ch=G.chars[0];
     const f={...G.p[0],char:ch,idx:0,x:80,y:0,face:1,flash:0,state:'idle',dp:null,trail:[],ko:false,buff:0,rage:0,shield:0,pow:0,_fxTry:[t,k],_eShk:1};
-    const im=offDraw(240,270,()=>{ctx.setTransform(1.5,0,0,1.5,0,-(GROUND-170)*1.5);
+    const im=offDraw(240,270,()=>{shopTf(ch);
     if(t==='entr'){const e=entState(k,n%70);if(e.a>0){ctx.globalAlpha=e.a;f.y=e.dy;drawHuman(f);ctx.globalAlpha=1}f.y=0;drawEntr(f,k,n%70)}
     else{f.x=80+Math.sin(n*0.06)*45;f.face=Math.cos(n*0.06)>=0?1:-1;f._sx=shopDraw.sx;stepTrack(f,k,shopDraw.st,n);shopDraw.sx=f._sx;drawSteps(shopDraw.st,n);drawHuman(f)}});
     g2.clearRect(0,0,240,270);g2.drawImage(im,0,0);return}
   const f={...G.p[0],char:c,idx:0,x:80,y:0,face:1,flash:0,state:'idle',dp:null,trail:[],ko:false,buff:0,rage:0,shield:0,pow:0,_skinTry:k};
-  const im=offDraw(240,270,()=>{ctx.setTransform(1.5,0,0,1.5,0,-(GROUND-170)*1.5);{const ex=SKINS[c][k].ex;if(ex&&ex.ph){ctx.save();ctx.translate(80,GROUND-60);ctx.scale(0.55,0.55);ctx.translate(-80,-(GROUND-60));shopDraw.n=(shopDraw.n||0)+1;drawPhantom({t:frame-shopDraw.n%40,x:80,y:GROUND-70,face:1,k:ex.ph,col:ex.glow,kj:ex.kj,big:false});ctx.restore()}}skinFx(f);drawHuman(f)});
+  const im=offDraw(240,270,()=>{shopTf(c);{const ex=SKINS[c][k].ex;if(ex&&ex.ph){ctx.save();ctx.translate(80,GROUND-60);ctx.scale(0.55,0.55);ctx.translate(-80,-(GROUND-60));shopDraw.n=(shopDraw.n||0)+1;drawPhantom({t:frame-shopDraw.n%40,x:80,y:GROUND-70,face:1,k:ex.ph,col:ex.glow,kj:ex.kj,big:false});ctx.restore()}}skinFx(f);drawHuman(f)});
   g2.clearRect(0,0,240,270);g2.drawImage(im,0,0)}
 function openShop(c,k){const s=SKINS[c][k],k2=k;G.shopItem=[c,k];
   document.getElementById('shTitle').textContent=CH[c].name+'「'+s.nm+'」 '+s.price+'円';
@@ -1774,7 +1784,7 @@ for(const c in SKINS)for(const k in LVSK)SKINS[c][k]={...LVSK[k]};   // 全キ�
 const progMe=()=>G.mode==='net'?NET.side:0;
 const progOn=()=>(G.mode==='vs'||G.mode==='net')&&!G.demo;
 // --- 今日のミッション（日付で決まる3つ） ---
-const MIS_POOL=[{id:'win3',t:'3回勝つ',ev:'win',n:3},{id:'winc',t:'#で1回勝つ',ev:'win',n:1,ch:1},{id:'sweep',t:'足払いを5回当てる',ev:'sweep',n:5},
+const MIS_POOL=[{id:'win3',t:'3回勝つ',ev:'win',n:3},{id:'winc',t:'#で1回勝つ',ev:'win',n:1,ch:1},{id:'sweep',t:'▼＋強（足払いなど）を5回当てる',ev:'sweep',n:5},
   {id:'punish',t:'差し返しを3回決める',ev:'punish',n:3},{id:'counter',t:'カウンターを5回取る',ev:'counter',n:5},{id:'launch',t:'浮かせを3回決める',ev:'launch',n:3},
   {id:'throw',t:'投げを3回決める',ev:'throw',n:3},{id:'combo',t:'4ヒット以上のコンボを2回',ev:'combo4',n:2},{id:'skill',t:'スキルを5回使う',ev:'skill',n:5},
   {id:'arc',t:'勝ち抜きモードで3人抜く',ev:'arcwin',n:3},{id:'perfect',t:'ノーダメージでラウンドを取る',ev:'perfect',n:1},{id:'rank',t:'段位戦で1回勝つ',ev:'rankwin',n:1}];
@@ -1790,7 +1800,7 @@ function progEv(f,ev){if(!progOn()||!f||f.idx!==progMe())return;const M=misToday
     if(m.c>=d.n){toast('ミッション達成！「'+misText(m)+'」 +150EXP','#7dffa0');gainXp(150)}}
   if(!M.bonus&&M.list.every(m=>m.c>=misDef(m.id).n)){M.bonus=true;toast('今日のミッション全部達成！ +250EXP','#ffd23f');gainXp(250)}
   if(ch)saveProg()}
-function progHit(att,label,ct){if(label==='足払い!')progEv(att,'sweep');if(ct==='PUNISH')progEv(att,'punish');else if(ct)progEv(att,'counter');
+function progHit(att,label,ct){if(ct==='PUNISH')progEv(att,'punish');else if(ct)progEv(att,'counter');
   if(label==='浮かせ!'||label==='打ち上げ!')progEv(att,'launch')}
 // --- 経験値とレベル ---
 function gainXp(n){PROG.xp+=n;const l0=PROG.lv;while(PROG.xp>=lvNeed(PROG.lv)){PROG.xp-=lvNeed(PROG.lv);PROG.lv++}
@@ -3300,7 +3310,7 @@ let last=performance.now(),acc=0;
 function loop(now){
   acc+=Math.min(100,now-last);last=now;
   while(acc>=1000/60){acc-=1000/60;if(G.mode==='net')netTick();else if(G.mode!=='menu'&&!G.paused)update()}
-  draw();musWatch();requestAnimationFrame(loop);
+  draw();musWatch();if(MUS.cur)musPump();requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 // ===== メニューの画面切り替え：タイトル → モード選択 → キャラ選択 → 対戦 =====
@@ -3315,6 +3325,8 @@ function nav(p){NAV.pg=p;{const cd=document.querySelector('#menu .card');if(cd)c
   if(p==='home'){showProg();showRank()}
   if(p==='chsel'){tilesDraw();chselShow()}
   if(p==='dress')dressShow();
+  if(p==='settings'){optShow();const up=()=>{if(NAV.pg!=='settings')return;const ac=SND.ac,el=document.getElementById('sndStat');
+    el.textContent='BGMの状態：'+(ac?{running:'再生中',suspended:'停止中',interrupted:'中断中',closed:'終了'}[ac.state]||ac.state:'まだ鳴っていません')+(MUS.cur?'（'+MUS.cur+'）':'')+'　遅れ '+(MUS.late||0)+'回・取りこぼし '+(MUS.miss||0)+'・エラー '+(MUS.err||0)};up();NAV.pvT=setInterval(up,1000)}
   if(p==='title')document.getElementById('titleLv').textContent='Lv '+PROG.lv+'　称号「'+titleOf(PROG.lv)+'」'}
 function flowGo(f){NAV.flow=f;NAV.side=0;nav('chsel')}
 // キャラの絵（メインの画面を一瞬借りて描き、小さいキャンバスに写す）
@@ -3322,10 +3334,11 @@ function pvDraw(cv2,o){const g2=cv2.getContext('2d'),w=cv2.width,h=cv2.height;
   const f={...G.p[o.idx||0],char:o.ch,idx:o.idx||0,x:80,y:0,face:o.face||1,flash:0,state:o.state||'idle',move:o.move||null,mt:o.mt||0,dp:null,trail:[],ko:false,buff:0,rage:0,shield:0,pow:0,crouching:false,_skinTry:o.skin||'def',_fxTry:['x',null]};
   const im=offDraw(w,h,()=>{ctx.setTransform(o.s,0,0,o.s,o.tx,o.ty);if(o.aura)skinFx(f);drawHuman(f)});
   g2.clearRect(0,0,w,h);g2.drawImage(im,0,0)}
+const PV_X={lancer:46,miko:46,twin:66,rikishi:104,berserker:96,grappler:92,knight:80};   // 大きな絵での立ち位置（長い武器は左寄せ）
 const pvBig=(cv2,ch,idx,skin,n)=>{const mv=MV[ch]&&MV[ch].H,cyc=n%90,atk=mv&&cyc>=50&&cyc<50+mv.s+mv.a+mv.r;   // 立ち→ときどき強攻撃
-  pvDraw(cv2,{ch,idx,skin,s:1.5,tx:0,ty:-(GROUND-170)*1.5,aura:1,state:atk?'attack':'idle',move:atk?mv:null,mt:atk?cyc-50:0})};
+  const sc=(CH[ch].sc||1)>1.05?0.95:1,px=PV_X[ch]||84;pvDraw(cv2,{ch,idx,skin,s:sc,tx:px-80*sc,ty:258-GROUND*sc,aura:1,state:atk?'attack':'idle',move:atk?mv:null,mt:atk?cyc-50:0})};
 function tilesDraw(){for(const b of document.querySelectorAll('button.tile')){const[i,c]=b.dataset.ch.split(':'),cv2=b.querySelector('canvas'),sc=CH[c].sc||1;
-  pvDraw(cv2,{ch:c,idx:+i,skin:+i===0&&skinOwned(c,SKIN.sel[c])?SKIN.sel[c]:'def',s:1.35/sc,tx:-(80-44*sc)*1.35/sc,ty:-(GROUND-150*sc)*1.35/sc})}}
+  pvDraw(cv2,{ch:c,idx:+i,skin:+i===0&&skinOwned(c,SKIN.sel[c])?SKIN.sel[c]:'def',s:0.66/sc,tx:(c==='lancer'||c==='miko'?38:52)-80*0.66/sc,ty:116-GROUND*0.66/sc})}}
 function chselShow(){const side=NAV.side,c=G.chars[side];
   document.getElementById('chTitle').textContent=side===1?'CPU対戦：あいてのキャラ':FLOW_T[NAV.flow]||'キャラを選ぶ';
   document.getElementById('chGrid0').style.display=side===0?'':'none';document.getElementById('chGrid1').style.display=side===1?'':'none';
@@ -3358,10 +3371,12 @@ document.getElementById('goPractice').onclick=()=>nav('practice');
 document.getElementById('goDress').onclick=()=>nav('dress');
 document.getElementById('goSettings').onclick=()=>nav('settings');
 document.getElementById('chOk').onclick=chOk;
+function optShow(){for(const b of document.querySelectorAll('[data-lbl]'))b.classList.toggle('sel',(b.dataset.lbl==='1')===OPT.lbl)}
+for(const b of document.querySelectorAll('[data-lbl]'))b.onclick=()=>{OPT.lbl=b.dataset.lbl==='1';saveOpt();optShow()};
 for(const b of document.querySelectorAll('button.tile'))b.addEventListener('click',()=>{if(NAV.pg==='chsel')chselShow()});
 for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{G.cpuLevel=+b.dataset.cpu;chselShow()};
 misToday();showProg();nav('title');setTimeout(tilesDraw,50);
-window.__nav=nav;window.__NAV=NAV;window.__PROG=PROG;window.__arcStart=arcStart;window.__progEv=progEv;window.__gainXp=gainXp;window.__showProg=showProg;window.__G=G;window.__netVer=netVer;window.__redeem=redeem;window.__skinOwned=skinOwned;window.__fxOwned=fxOwned;window.__openFx=openFx;window.__closeShop=closeShop;window.__startMatch=startMatch;window.__R3=R3;window.__SKIN=SKIN;window.__SKINS=SKINS;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__MUS=MUS;window.__TRACKS=TRACKS;window.__musStep=musStep;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
+window.__nav=nav;window.__musStepT=(id,b,s,t)=>musStep(TRACKS[id],b,s,t);window.__pvDraw=pvDraw;window.__NAV=NAV;window.__PROG=PROG;window.__arcStart=arcStart;window.__progEv=progEv;window.__gainXp=gainXp;window.__showProg=showProg;window.__G=G;window.__netVer=netVer;window.__redeem=redeem;window.__skinOwned=skinOwned;window.__fxOwned=fxOwned;window.__openFx=openFx;window.__closeShop=closeShop;window.__startMatch=startMatch;window.__R3=R3;window.__SKIN=SKIN;window.__SKINS=SKINS;window.__TRIALS=TRIALS;window.__startTrial=startTrial;window.__startDemo=startDemo;window.__MOVES=MOVES;window.__MV=MV;window.__L=LAUNCH;window.__step=update;window.__press=k=>pressK(G.p[0].ctrl,k);window.__startTut=startTutorial;window.__tutStep=tutStep;window.__TUT=TUT;window.__key=key;window.__CSFX=CSFX;window.__draw=draw;window.__MUS=MUS;window.__TRACKS=TRACKS;window.__musStep=musStep;window.__NET=NET;window.__netRecv=netRecv;window.__netBegin=netBegin;window.__netHostStart=netHostStart;window.__mkAI=mkAI;window.__STAGES=STAGES;window.__SFX=SFX;window.__SND=SND;
 }
 </script>
 </body>
