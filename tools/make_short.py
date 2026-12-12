@@ -31,17 +31,17 @@ def static(text, size, color, y, border="black", bw=10):
             f":borderw={bw}:bordercolor={border}:x=(w-tw)/2:y={y}")
 
 caps = [
-    cap("5HITコンボ！", 4.0, 7.2, 120, "yellow", 1500),
-    cap("まだまだ続く…！", 10.3, 13.3, 100, "white", 1500, border="0x1a3cff"),
-    cap("9HIT!!", 13.4, 16.0, 150, "yellow", 1500, border="red"),
-    cap("トドメの一撃…", 16.4, KO-0.05, 100, "white", 1500),
-    cap("決まったーー!!", KO, 21.6, 135, "white", 1500, border="red", bw=14),
-    cap("完全勝利", 22.0, D, 170, "0xFFD700", 1500, border="0x8B0000", bw=14),
+    cap("5HITコンボ！", 4.0, 7.2, 120, "yellow", 1420),
+    cap("まだまだ続く…！", 10.3, 13.3, 100, "white", 1420, border="0x1a3cff"),
+    cap("9HIT!!", 13.4, 16.0, 150, "yellow", 1420, border="red"),
+    cap("トドメの一撃…", 16.4, KO-0.05, 100, "white", 1420),
+    cap("決まったーー!!", KO, 21.6, 135, "white", 1420, border="red", bw=14),
+    cap("完全勝利", 22.0, D, 170, "0xFFD700", 1420, border="0x8B0000", bw=14),
 ]
 top = [static("自作の格ゲーで", 88, "white", 300),
        static("CPUをボコボコにした", 96, "yellow", 410, border="red", bw=12)]
 slow = (f"drawtext=fontfile={FONT}:text='SLOW':fontsize=54:fontcolor=white:box=1:boxcolor=red@0.85"
-        f":boxborderw=12:x=w-tw-60:y=600:enable='between(t,17.4,19.8)'")
+        f":boxborderw=12:x=w-tw-40:y=575:enable='between(t,17.4,19.8)'")
 flash = f"drawbox=x=0:y=0:w=iw:h=ih:color=white@0.85:t=fill:enable='between(t,{KO},{KO+0.07})'"
 flash2 = f"drawbox=x=0:y=0:w=iw:h=ih:color=white@0.4:t=fill:enable='between(t,{KO+0.07},{KO+0.14})'"
 
@@ -51,9 +51,9 @@ fc = f"""
 [vb]trim=25.3:26.5,setpts=(PTS-STARTPTS)*2[b1];
 [vc]trim=26.5:31.2,setpts=PTS-STARTPTS[c1];
 [a1][b1][c1]concat=n=3:v=1:a=0,fps=30,split[g1][g2];
-[g1]{pan},scale=2160:1620,{zp},setsar=1[panel];
+[g1]scale=1080:608,setsar=1[panel];
 [g2]scale=-2:1920,crop=1080:1920,boxblur=28:3,eq=brightness=-0.12:saturation=1.3[bg];
-[bg][panel]overlay=0:555,
+[bg][panel]overlay=0:656,
 {",".join(top)},{slow},{",".join(caps)},{flash},{flash2}[v0];
 color=c=red:s=1080x14:r=30[bar];
 [v0][bar]overlay=x='-w+w*t/{D}':y=H-h:shortest=1,format=yuv420p[v];
