@@ -217,6 +217,9 @@ body.kgOn #kg{display:flex}
   <div class="row"><button class="m" data-ui="show">表示する</button><button class="m" data-ui="auto">キーボードを使ったら隠す</button><button class="m" data-ui="hide">隠す</button></div>
   <div class="lbl">キー操作の説明（試合中、左下に表示。配信向け）</div>
   <div class="row"><button class="m" data-kg="show">表示する</button><button class="m" data-kg="auto">キーボードを使ったら表示</button><button class="m" data-kg="hide">表示しない</button></div>
+  <div class="lbl">配信向けの画面</div>
+  <div class="row"><button class="m" data-strm="0">ふつう</button><button class="m" data-strm="1">配信向け</button></div>
+  <div class="help">配信すると画面がぼやけたりブロック状に崩れたりするときに。画面の揺れとカメラの寄りを控えめにし、手前をぼやけて横切る粒（ほこり・花びら・雨など）を消す。</div>
   <div class="lbl">音の安定（配信向け）</div>
   <div class="row"><button class="m" data-snd="std">標準</button><button class="m" data-snd="stable">安定（配信向け）</button></div>
   <div class="help">配信ソフトを使うと音がブツブツ途切れたり割れたりするときは「安定」に。音の準備を多めにするので、効果音がほんの少し遅れて聞こえる。</div>
@@ -1642,7 +1645,7 @@ function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s
 // ▼＋強で相手を浮かせる技の名前（蹴りでないキャラは、使っている武器・動きに合わせる）
 const TRIP_NM={lancer:'足薙ぎ',miko:'脛斬り',twin:'双刃払い',onmyoji:'払い手',boxer:'足元打ち',rikishi:'足取り'};
 // 設定：技名・状況の文字（浮かせ・足払い・カウンターなど）を出すか
-const OPT={snd:'std',cs:'modern',ui:'auto',kg:'auto',lbl:true,bgm:100,se:100,bs:1,px:0,py:0,bx:0,by:0};try{Object.assign(OPT,JSON.parse(localStorage.getItem('sashikaeshi.opt')||'{}'))}catch(e){}
+const OPT={strm:false,snd:'std',cs:'modern',ui:'auto',kg:'auto',lbl:true,bgm:100,se:100,bs:1,px:0,py:0,bx:0,by:0};try{Object.assign(OPT,JSON.parse(localStorage.getItem('sashikaeshi.opt')||'{}'))}catch(e){}
 function kgText(){const e=document.getElementById('kgCl');if(!e)return;const f=G.p&&G.p[0],S=f&&CLASSIC[f.char];e.textContent=f&&f.cls&&S?'ガツン技：J→K「'+S.CL1.nm+'」・K→K「'+S.CL2.nm+'」':''}
 function saveOpt(){try{localStorage.setItem('sashikaeshi.opt',JSON.stringify(OPT))}catch(e){}}
 // ボタンの大きさ・位置と音量をすぐ反映
@@ -2641,7 +2644,7 @@ const STG_DEPTH={dojo:{haze:'#2b2a33',fg:'dust',col:'#ffe8c0'},bamboo:{haze:'#17
   arena:{haze:'#1c1a2a',fg:'ember',col:'#ffb040'},snow:{haze:'#c9d4e6',fg:'snow',col:'#ffffff'},castle:{haze:'#28304e',fg:'leaf',col:'#c85a3a'},
   hall:{haze:'#2c2a30',fg:'dust',col:'#ffe0a0'},volcano:{haze:'#a02a10',fg:'ember',col:'#ff8a2a'},grass:{haze:'#d8ecf8',fg:'leaf',col:'#7ab850'},
   heian:{haze:'#463062',fg:'firefly',col:'#a8c8ff'},neon:{haze:'#24103a',fg:'rain',col:'#8ab0ff'},shrine:{haze:'#f8d8e0',fg:'petal',col:'#ffb8d0'},roof:{haze:'#ffc070',fg:'dust',col:'#fff0c0'}};
-function drawFg(){const st=STG_DEPTH[G.stage]||STG_DEPTH.dojo,px=-BG.x*2.2;   // 手前（カメラの近く）をぼやけて横切るもの：奥の背景と逆向きに大きく動く
+function drawFg(){if(OPT.strm)return;const st=STG_DEPTH[G.stage]||STG_DEPTH.dojo,px=-BG.x*2.2;   // 手前（カメラの近く）をぼやけて横切るもの：奥の背景と逆向きに大きく動く
   ctx.save();for(let i=0;i<9;i++){const sp=0.4+rnd(i+50)*0.6,r=st.fg==='rain'?0:10+rnd(i+60)*16;
     let x=((rnd(i+70)*1400+frame*sp*(st.fg==='rain'?3:st.fg==='snow'?0.5:0.8)+px)%1400+1400)%1400-200,y;
     if(st.fg==='ember'||st.fg==='firefly')y=H-((rnd(i+80)*700+frame*sp*0.7)%700);else y=((rnd(i+80)*700+frame*sp*(st.fg==='rain'?14:1.1))%700)-80;
@@ -3408,11 +3411,11 @@ function drawFx(){ctx.save();ctx.lineCap='round';
 function draw(){
   const{s,ox,oy,wy,dpr}=view;
   const r3=r3Act();ctx.setTransform(1,0,0,1,0,0);if(r3)ctx.clearRect(0,0,cv.width,cv.height);else{ctx.fillStyle='#14161b';ctx.fillRect(0,0,cv.width,cv.height)}
-  const sx=G.shake?(Math.random()-.5)*G.shake:0,sy=G.shake?(Math.random()-.5)*G.shake:0;
+  const shk=G.shake*(OPT.strm?0.3:1),sx=shk?(Math.random()-.5)*shk:0,sy=shk?(Math.random()-.5)*shk:0;   // 配信向けは揺れを控えめに（画面全体が動くと配信の画質が落ちやすい）
   if(r3){const mid=G.mode!=='menu'?(G.p[0].x+G.p[1].x)/2:W/2;R3.pan+=((mid-W/2)*0.12-R3.pan)*0.08}   // 3Dではカメラが2人を少し追う
   const px=r3?R3.pan:0,cm={k:1,zx:0,zy:0,sx:sx-px,sy};
   ctx.setTransform(dpr*s,0,0,dpr*s,dpr*(ox+(sx-px)*s),dpr*(wy+sy*s));
-  BG.k=1;if(G.zoom&&G.mode!=='menu'){const z=G.zoom,t=frame-z.t,e=t<0?0:t<4?t/4:Math.exp(-(t-4)/z.d),k=1+z.k*0.07*e;   // 強打・KOでカメラが寄る
+  BG.k=1;if(G.zoom&&G.mode!=='menu'){const z=G.zoom,t=frame-z.t,e=t<0?0:t<4?t/4:Math.exp(-(t-4)/z.d),k=1+z.k*0.07*e*(OPT.strm?0.5:1);   // 強打・KOでカメラが寄る
     BG.k=k;if(e<0.01)G.zoom=null;else{const zx=Math.max(W*0.3,Math.min(W*0.7,z.x)),zy=Math.max(H*0.35,Math.min(GROUND,z.y));ctx.translate(zx,zy);ctx.scale(k,k);ctx.translate(-zx,-zy);Object.assign(cm,{k,zx,zy})}}
   if(!r3)drawStage();
   if(G.mode!=='menu'){
@@ -3816,7 +3819,7 @@ document.getElementById('goPractice').onclick=()=>nav('practice');
 document.getElementById('goDress').onclick=()=>nav('dress');
 document.getElementById('goSettings').onclick=()=>nav('settings');
 document.getElementById('chOk').onclick=chOk;
-function optShow(){for(const k of['ui','kg','cs','snd'])for(const b of document.querySelectorAll('[data-'+k+']'))b.classList.toggle('sel',b.dataset[k]===OPT[k]);for(const b of document.querySelectorAll('[data-lbl]'))b.classList.toggle('sel',(b.dataset.lbl==='1')===OPT.lbl);
+function optShow(){for(const k of['ui','kg','cs','snd'])for(const b of document.querySelectorAll('[data-'+k+']'))b.classList.toggle('sel',b.dataset[k]===OPT[k]);for(const b of document.querySelectorAll('[data-lbl]'))b.classList.toggle('sel',(b.dataset.lbl==='1')===OPT.lbl);for(const b of document.querySelectorAll('[data-strm]'))b.classList.toggle('sel',(b.dataset.strm==='1')===OPT.strm);
   for(const b of document.querySelectorAll('[data-bs]'))b.classList.toggle('sel',+b.dataset.bs===OPT.bs);
   for(const i of document.querySelectorAll('[data-opt]')){i.value=OPT[i.dataset.opt];i.nextElementSibling.textContent=OPT[i.dataset.opt]}}
 for(const i of document.querySelectorAll('[data-opt]'))i.oninput=()=>{OPT[i.dataset.opt]=+i.value;i.nextElementSibling.textContent=i.value;applyOpt();saveOpt();if(i.dataset.opt==='se')sfx('hitL')};
@@ -3825,6 +3828,7 @@ document.getElementById('optReset').onclick=()=>{Object.assign(OPT,{bs:1,px:0,py
 applyOpt();
 for(const k of['ui','kg','cs','snd'])for(const b of document.querySelectorAll('[data-'+k+']'))b.onclick=()=>{const was=OPT[k];OPT[k]=b.dataset[k];saveOpt();optShow();uiMode();kgText();if(k==='snd'&&was!==OPT.snd&&SND.ac&&confirm('音の設定を変えるには、ページを読み込み直します。今すぐ読み込み直しますか？'))location.reload()};
 for(const b of document.querySelectorAll('[data-lbl]'))b.onclick=()=>{OPT.lbl=b.dataset.lbl==='1';saveOpt();optShow()};
+for(const b of document.querySelectorAll('[data-strm]'))b.onclick=()=>{OPT.strm=b.dataset.strm==='1';saveOpt();optShow()};
 for(const b of document.querySelectorAll('button.tile'))b.addEventListener('click',()=>{if(NAV.pg==='chsel')chselShow()});
 for(const b of document.querySelectorAll('[data-cpu]'))b.onclick=()=>{G.cpuLevel=+b.dataset.cpu;chselShow()};
 misToday();showProg();nav('title');setTimeout(tilesDraw,50);
