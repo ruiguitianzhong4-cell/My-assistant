@@ -68,6 +68,7 @@
   #dBtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
   #dBtns button{min-width:0;font-size:15px;padding:10px 14px}
   .row{display:flex;gap:8px}
+  #title .row button{white-space:nowrap;padding:10px 12px}
   #prep{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));gap:10px}
   #prepList{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
   .tool.none{opacity:.45}
@@ -86,6 +87,27 @@
   .tool button.on{background:#2e7d4f}
   .tool button.off{background:#ffffff1a;border:1px solid #fff3}
   #oMode{font-size:12px;padding:3px 10px;border-radius:20px;background:#ffffff14}
+  #coinShop,#rank{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));gap:10px;z-index:22}
+  #packList{width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+  .pack{display:flex;align-items:center;gap:12px;background:#ffffff0b;border:1px solid #fff2;border-radius:12px;padding:12px;text-align:left}
+  .pack.best{border-color:#ffd86b;background:#ffd86b10}
+  .pack .pc{font-size:22px;font-weight:700;color:#ffd86b;flex:1}
+  .pack .pb{font-size:12px;color:#7fd69b;display:block;font-weight:400}
+  .pack button{min-width:96px;font-size:16px;padding:10px 12px}
+  .coinPlus{min-width:0;padding:2px 9px;font-size:13px;border-radius:9px;background:#a07818;margin-left:4px;vertical-align:middle}
+  #rkList{width:100%;max-width:520px;display:flex;flex-direction:column;gap:3px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
+  .rk{display:flex;gap:10px;align-items:center;padding:7px 12px;border-radius:9px;background:#ffffff08;font-size:15px}
+  .rk .no{width:34px;text-align:right;font-weight:700;opacity:.8}
+  .rk .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rk .sc{font-variant-numeric:tabular-nums}
+  .rk.me{background:#ffd86b22;color:#ffd86b}
+  .rk.top1 .no{color:#ffd86b}.rk.top2 .no{color:#d8dde6}.rk.top3 .no{color:#d89a6a}
+  #rkMe{font-size:14px;color:#ffd86b;min-height:1em}
+  #nameBox{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:26;font-family:-apple-system,sans-serif}
+  #nameBox .box{background:#1b1e2e;border-radius:16px;padding:20px;width:290px;display:flex;flex-direction:column;gap:10px;text-align:center}
+  #nameBox input{font-size:18px;padding:10px;border-radius:10px;border:1px solid #fff4;background:#0d0f1a;color:#fff;text-align:center}
+  #nameBox button{min-width:0}
+  #oRank{font-size:14px;color:#9fd0ff}
   #buy{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:25;font-family:-apple-system,sans-serif}
   #buy .box{background:#1b1e2e;border-radius:16px;padding:20px;max-width:320px;display:flex;flex-direction:column;gap:10px;text-align:center}
   #buy .box button{min-width:0}
@@ -108,14 +130,14 @@
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
   <div id="stLock"></div>
-  <div class="stat"><span class="rank" id="tRank"></span>　この場所の最高記録 <span id="tBest">0</span><br>所持 <span id="tCoin">0</span> 銭</div>
+  <div class="stat"><span class="rank" id="tRank"></span>　この場所の最高記録 <span id="tBest">0</span><br>所持 <span id="tCoin">0</span> 銭<button class="coinPlus" data-coin>＋</button></div>
   <button id="bStart">始める</button>
-  <div class="row"><button id="bShop" class="small">装い（着物・兜・鎧…）</button><button id="bTools" class="small">道具屋</button></div>
+  <div class="row"><button id="bShop" class="small">👘 装い</button><button id="bTools" class="small">🧰 道具屋</button><button id="bRank" class="small">🏆 ランキング</button></div>
   <button id="bAdCoin" class="small" style="background:#a0781833;border-color:#ffd86b66;color:#ffd86b"></button>
 </div>
 
 <div id="tools" class="ov" hidden>
-  <div id="toolsHead" style="display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">道具屋</h2><div class="stat">所持 <span id="tlCoin">0</span> 銭</div><button id="bToolsBack" class="small">もどる</button></div>
+  <div id="toolsHead" style="display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">道具屋</h2><div class="stat">所持 <span id="tlCoin">0</span> 銭<button class="coinPlus" data-coin>＋</button></div><button id="bToolsBack" class="small">もどる</button></div>
   <div class="stat" style="font-size:12px;max-width:520px">ここでは道具を買うだけ。使う道具は、ゲームを始める前の「出陣の準備」で選びます。</div>
   <button id="bAdTool" class="rev">▶ 広告を見て道具を1つもらう（1日1回）</button>
   <div id="toolList"></div>
@@ -140,14 +162,15 @@
   <div id="oUnlock" hidden></div>
   <div id="oHint"></div>
   <div id="oCoin"></div>
+  <div id="oRank"></div>
   <button id="bRevive" class="rev">▶ 広告を見て復活（ライフ3つ）</button>
   <button id="bDouble" class="gold">▶ 広告を見て銭を2倍</button>
   <button id="bRetry">もう一度</button>
-  <button id="bTitle" class="ghost">タイトルへ</button>
+  <div class="row"><button id="bTitle" class="ghost" style="min-width:0">タイトルへ</button><button id="bORank" class="ghost" style="min-width:0">ランキング</button></div>
 </div>
 
 <div id="shop" class="ov" hidden>
-  <div id="shopHead"><h2>装い</h2><div class="stat">所持 <span id="sCoin">0</span> 銭</div><button id="bShopBack" class="small">もどる</button></div>
+  <div id="shopHead"><h2>装い</h2><div class="stat">所持 <span id="sCoin">0</span> 銭<button class="coinPlus" data-coin>＋</button></div><button id="bShopBack" class="small">もどる</button></div>
   <canvas id="pv"></canvas>
   <div class="tabs" id="tabs"></div>
   <div id="items"></div>
@@ -155,6 +178,22 @@
 </div>
 
 <div id="buy" hidden><div class="box"><div id="buyMsg"></div><div style="font-size:12px;opacity:.6">試作のため、実際の課金はありません</div><button id="buyOk" class="gold">購入する</button><button id="buyNo" class="ghost">やめる</button></div></div>
+<div id="coinShop" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">銭を買う</h2><div class="stat">所持 <span id="csCoin">0</span> 銭</div><button id="bCoinBack" class="small">もどる</button></div>
+  <div class="stat" style="font-size:12px;opacity:.75;max-width:500px">銭は装いの解放と道具に使えます。大きいパックほどお得。</div>
+  <div id="packList"></div>
+</div>
+<div id="rank" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><button id="bRankBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">ランキング</h2><button id="bRankName" class="small" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:10px 10px">名前</button></div>
+  <div class="seg" id="rkDiff"></div>
+  <div class="seg" id="rkMode"></div>
+  <div class="seg" id="rkPeriod"></div>
+  <div id="rkNote" class="stat" style="font-size:12px;opacity:.7;max-width:500px"></div>
+  <div id="rkList"></div>
+  <div id="rkMe"></div>
+  <div class="stat" style="font-size:11px;opacity:.5">試作：ランキングはこの端末の中だけ。ほかの名前は仮の相手です（本番では Firebase で全員と競う）</div>
+</div>
+<div id="nameBox" hidden><div class="box"><div>ランキングに出す名前</div><input id="nameIn" maxlength="12" autocomplete="off"><div style="font-size:12px;opacity:.6">12文字まで</div><button id="nameOk">決める</button><button id="nameNo" class="ghost">やめる</button></div></div>
 <div id="toast" hidden></div>
 <div id="ad" hidden><div id="adLabel"></div><div id="adCount"></div><div style="opacity:.5;font-size:13px">（試作：本番では AdMob の広告に置き換え）</div></div>
 <button id="mute" aria-label="音">🔊</button>
@@ -208,7 +247,8 @@ const nextRank = s => RANKS.find(x => x[0] > s);
 
 // ---------- 装備 ----------
 // 解放のしかたは2種類（＋課金限定）
-//   req あり：条件を満たすか、coin の銭を払えば解放（yen があれば課金でも今すぐ解放）
+//   req あり：条件を満たすか、coin の銭を払えば解放
+//   （課金は「銭パック」で銭を買う形。装いを直接お金で売らない）
 //   req なし・coin だけ：銭でしか解放できない「銭限定」
 // req: ['best', n]=最高記録 / ['total', n]=累計見切り回数 / ['boss', n]=ボス撃破数 / ['iap']=課金限定
 const SLOTS = [
@@ -218,83 +258,83 @@ const SLOTS = [
 const ITEMS = {
   color: [
     { id: 'shiro',    name: '白装束', col: '#f1ead8', acc: '#c0392b' },
-    { id: 'beni',     name: '紅',     col: '#e58a78', acc: '#f1ead8', req: ['best', 2000],   coin: 200,  yen: 120 },
-    { id: 'ai',       name: '藍',     col: '#7d9be0', acc: '#e8d070', req: ['total', 30],    coin: 300,  yen: 120 },
-    { id: 'sumi',     name: '墨',     col: '#8a8aa0', acc: '#c0392b', req: ['best', 8000],   coin: 600,  yen: 120 },
-    { id: 'sakura',   name: '桜',     col: '#f2b8cc', acc: '#8a3a5a', req: ['total', 150],   coin: 800,  yen: 120 },
-    { id: 'wakatake', name: '若竹',   col: '#93c98e', acc: '#2e5e3a', req: ['best', 15000],  coin: 1000, yen: 120 },
-    { id: 'shikon',   name: '紫紺',   col: '#a58ad8', acc: '#f1ead8', req: ['total', 400],   coin: 1500, yen: 250 },
-    { id: 'kin',      name: '金',     col: '#e8c45a', acc: '#7a1f1f', req: ['best', 40000],  coin: 3000, yen: 250 },
-    { id: 'niji',     name: '虹',     col: 'rainbow', acc: '#ffffff', req: ['total', 1000],  coin: 6000, yen: 370 },
+    { id: 'beni',     name: '紅',     col: '#e58a78', acc: '#f1ead8', req: ['best', 2000],   coin: 200 },
+    { id: 'ai',       name: '藍',     col: '#7d9be0', acc: '#e8d070', req: ['total', 30],    coin: 300 },
+    { id: 'sumi',     name: '墨',     col: '#8a8aa0', acc: '#c0392b', req: ['best', 8000],   coin: 600 },
+    { id: 'sakura',   name: '桜',     col: '#f2b8cc', acc: '#8a3a5a', req: ['total', 150],   coin: 800 },
+    { id: 'wakatake', name: '若竹',   col: '#93c98e', acc: '#2e5e3a', req: ['best', 15000],  coin: 1000 },
+    { id: 'shikon',   name: '紫紺',   col: '#a58ad8', acc: '#f1ead8', req: ['total', 400],   coin: 1500 },
+    { id: 'kin',      name: '金',     col: '#e8c45a', acc: '#7a1f1f', req: ['best', 40000],  coin: 3000 },
+    { id: 'niji',     name: '虹',     col: 'rainbow', acc: '#ffffff', req: ['total', 1000],  coin: 6000 },
     { id: 'akane',    name: '茜',     col: '#ea8a5a', acc: '#3a1a10', coin: 400 },
     { id: 'asagi',    name: '浅葱',   col: '#7cc8c8', acc: '#1f4a5a', coin: 900 },
   ],
   kabuto: [
     { id: 'none',       name: 'なし' },
-    { id: 'hachimaki',  name: '鉢巻',       req: ['total', 10],    coin: 50,   yen: 120 },
-    { id: 'kasa',       name: '笠',         req: ['best', 3000],   coin: 150,  yen: 120 },
-    { id: 'hachigane',  name: '鉢金',       req: ['total', 80],    coin: 300,  yen: 120 },
-    { id: 'tsuno',      name: '鬼の角',     req: ['boss', 1],      coin: 600,  yen: 120 },
-    { id: 'kitsune',    name: '狐面',       req: ['total', 300],   coin: 800,  yen: 250 },
-    { id: 'kabuto',     name: '三日月の兜', req: ['best', 12000],  coin: 1200, yen: 250 },
-    { id: 'kinmaedate', name: '金の前立て', req: ['best', 60000],  coin: 5000, yen: 370 },
+    { id: 'hachimaki',  name: '鉢巻',       req: ['total', 10],    coin: 50 },
+    { id: 'kasa',       name: '笠',         req: ['best', 3000],   coin: 150 },
+    { id: 'hachigane',  name: '鉢金',       req: ['total', 80],    coin: 300 },
+    { id: 'tsuno',      name: '鬼の角',     req: ['boss', 1],      coin: 600 },
+    { id: 'kitsune',    name: '狐面',       req: ['total', 300],   coin: 800 },
+    { id: 'kabuto',     name: '三日月の兜', req: ['best', 12000],  coin: 1200 },
+    { id: 'kinmaedate', name: '金の前立て', req: ['best', 60000],  coin: 5000 },
     { id: 'jingasa',    name: '陣笠',       coin: 400 },
     { id: 'tengu',      name: '天狗面',     coin: 1200 },
     { id: 'nabe',       name: '鍋',         coin: 300 },
-    { id: 'chonmage',   name: 'ちょんまげ', req: ['total', 50],    coin: 400,  yen: 120 },
+    { id: 'chonmage',   name: 'ちょんまげ', req: ['total', 50],    coin: 400 },
     { id: 'hyottoko',   name: 'ひょっとこ', coin: 900 },
     { id: 'afro',       name: 'アフロ',     coin: 1800 },
   ],
   yoroi: [
     { id: 'none',      name: 'なし' },
-    { id: 'munaate',   name: '胸当て',   req: ['total', 20],   coin: 100,  yen: 120 },
-    { id: 'dou',       name: '黒漆の胴', req: ['best', 5000],  coin: 400,  yen: 120 },
-    { id: 'oosode',    name: '大鎧',     req: ['total', 200],  coin: 700,  yen: 250 },
-    { id: 'akazonae',  name: '赤備え',   req: ['best', 25000], coin: 1500, yen: 250 },
-    { id: 'ougon',     name: '黄金の鎧', req: ['best', 80000], coin: 6000, yen: 370 },
+    { id: 'munaate',   name: '胸当て',   req: ['total', 20],   coin: 100 },
+    { id: 'dou',       name: '黒漆の胴', req: ['best', 5000],  coin: 400 },
+    { id: 'oosode',    name: '大鎧',     req: ['total', 200],  coin: 700 },
+    { id: 'akazonae',  name: '赤備え',   req: ['best', 25000], coin: 1500 },
+    { id: 'ougon',     name: '黄金の鎧', req: ['best', 80000], coin: 6000 },
     { id: 'kusari',    name: '鎖帷子',   coin: 500 },
     { id: 'jinbaori',  name: '陣羽織',   coin: 1300 },
   ],
   back: [
     { id: 'none',     name: 'なし' },
-    { id: 'mant',     name: '外套',       req: ['best', 2500],   coin: 200,  yen: 120 },
-    { id: 'hata',     name: '旗指物',     req: ['total', 60],    coin: 300,  yen: 120 },
-    { id: 'hane',     name: '白い羽',     req: ['best', 10000],  coin: 900,  yen: 250 },
-    { id: 'kurobane', name: '黒い翼',     req: ['total', 500],   coin: 1500, yen: 250 },
-    { id: 'honoo',    name: '炎の輪',     req: ['best', 50000],  coin: 5000, yen: 370 },
-    { id: 'hagoromo', name: '天女の羽衣', req: ['iap'],          yen: 370 },
+    { id: 'mant',     name: '外套',       req: ['best', 2500],   coin: 200 },
+    { id: 'hata',     name: '旗指物',     req: ['total', 60],    coin: 300 },
+    { id: 'hane',     name: '白い羽',     req: ['best', 10000],  coin: 900 },
+    { id: 'kurobane', name: '黒い翼',     req: ['total', 500],   coin: 1500 },
+    { id: 'honoo',    name: '炎の輪',     req: ['best', 50000],  coin: 5000 },
+    { id: 'hagoromo', name: '天女の羽衣', coin: 10000 },
     { id: 'seoi',     name: '背負い太刀', coin: 500 },
     { id: 'chou',     name: '蝶の羽',     coin: 1500 },
     { id: 'koinobori', name: '鯉のぼり',  coin: 2000 },
   ],
   buki: [   // 武器の形。刃のある武器には「刃の色」も反映される
     { id: 'katana',   name: '刀',     wpn: 'katana' },
-    { id: 'bokuto',   name: '木刀',   wpn: 'bokuto',   req: ['total', 25],   coin: 150,  yen: 120 },
-    { id: 'yari',     name: '槍',     wpn: 'yari',     req: ['best', 4000],  coin: 400,  yen: 120 },
-    { id: 'naginata', name: '薙刀',   wpn: 'naginata', req: ['total', 200],  coin: 800,  yen: 120 },
-    { id: 'nito',     name: '二刀流', wpn: 'nito',     req: ['boss', 3],     coin: 1200, yen: 250 },
+    { id: 'bokuto',   name: '木刀',   wpn: 'bokuto',   req: ['total', 25],   coin: 150 },
+    { id: 'yari',     name: '槍',     wpn: 'yari',     req: ['best', 4000],  coin: 400 },
+    { id: 'naginata', name: '薙刀',   wpn: 'naginata', req: ['total', 200],  coin: 800 },
+    { id: 'nito',     name: '二刀流', wpn: 'nito',     req: ['boss', 3],     coin: 1200 },
     { id: 'kanabo',   name: '金棒',   wpn: 'kanabo',   coin: 1500 },
     { id: 'kai',      name: '櫂',     wpn: 'kai',      coin: 1000 },
     { id: 'negi',     name: 'ネギ',   wpn: 'negi',     coin: 600 },
   ],
   blade: [
     { id: 'tamahagane', name: '玉鋼',   col: '#e6edf5' },
-    { id: 'akaba',      name: '赤刃',   col: '#ff8a7a', req: ['total', 40],     coin: 150,  yen: 120 },
-    { id: 'aoba',       name: '青刃',   col: '#8fc8ff', req: ['best', 6000],    coin: 400,  yen: 120 },
-    { id: 'kinba',      name: '金刃',   col: '#ffd86b', req: ['total', 250],    coin: 900,  yen: 120 },
-    { id: 'kuroba',     name: '黒刃',   col: '#4a4a5c', req: ['best', 20000],   coin: 1200, yen: 250 },
-    { id: 'youtou',     name: '妖刀',   col: '#c08aff', glow: 1, req: ['total', 800],   coin: 3000, yen: 250 },
-    { id: 'hikari',     name: '光の刃', col: '#ffffff', glow: 1.6, req: ['best', 120000], coin: 8000, yen: 370 },
+    { id: 'akaba',      name: '赤刃',   col: '#ff8a7a', req: ['total', 40],     coin: 150 },
+    { id: 'aoba',       name: '青刃',   col: '#8fc8ff', req: ['best', 6000],    coin: 400 },
+    { id: 'kinba',      name: '金刃',   col: '#ffd86b', req: ['total', 250],    coin: 900 },
+    { id: 'kuroba',     name: '黒刃',   col: '#4a4a5c', req: ['best', 20000],   coin: 1200 },
+    { id: 'youtou',     name: '妖刀',   col: '#c08aff', glow: 1, req: ['total', 800],   coin: 3000 },
+    { id: 'hikari',     name: '光の刃', col: '#ffffff', glow: 1.6, req: ['best', 120000], coin: 8000 },
     { id: 'sakuraba',   name: '桜刃',   col: '#ffb0cc', coin: 400 },
     { id: 'hisui',      name: '翡翠',   col: '#6fe0a8', glow: 1, coin: 1500 },
   ],
   effect: [
     { id: 'kin',    name: '金の閃き', trail: '#ffd86b', part: 'spark', pcol: '#ffd86b' },
-    { id: 'sakura', name: '桜吹雪',   trail: '#ffc0d8', part: 'petal', pcol: '#ffb0cc', req: ['best', 4000],   coin: 300,  yen: 120 },
-    { id: 'rai',    name: '雷',       trail: '#9fd8ff', part: 'bolt',  pcol: '#cfeeff', req: ['total', 120],   coin: 600,  yen: 120 },
-    { id: 'sumi',   name: '墨しぶき', trail: '#15151c', part: 'ink',   pcol: '#0b0b10', req: ['best', 18000],  coin: 1200, yen: 250 },
-    { id: 'honoo',  name: '炎',       trail: '#ff9a3c', part: 'fire',  pcol: '#ffb040', req: ['total', 600],   coin: 1500, yen: 250 },
-    { id: 'niji',   name: '虹',       trail: 'rainbow', part: 'rainbow', req: ['best', 100000], coin: 8000, yen: 370 },
+    { id: 'sakura', name: '桜吹雪',   trail: '#ffc0d8', part: 'petal', pcol: '#ffb0cc', req: ['best', 4000],   coin: 300 },
+    { id: 'rai',    name: '雷',       trail: '#9fd8ff', part: 'bolt',  pcol: '#cfeeff', req: ['total', 120],   coin: 600 },
+    { id: 'sumi',   name: '墨しぶき', trail: '#15151c', part: 'ink',   pcol: '#0b0b10', req: ['best', 18000],  coin: 1200 },
+    { id: 'honoo',  name: '炎',       trail: '#ff9a3c', part: 'fire',  pcol: '#ffb040', req: ['total', 600],   coin: 1500 },
+    { id: 'niji',   name: '虹',       trail: 'rainbow', part: 'rainbow', req: ['best', 100000], coin: 8000 },
     { id: 'momiji', name: '紅葉',     trail: '#ff9a4a', part: 'petal', pcol: '#ff7a2a', coin: 600 },
     { id: 'hotaru', name: '蛍',       trail: '#b8ffb0', part: 'firefly', pcol: '#c8ff7a', coin: 1200 },
     { id: 'fubuki', name: '紙吹雪',   trail: '#ffffff', part: 'confetti', coin: 1000 },
@@ -317,6 +357,7 @@ const store = {
   get toolSel() { return J('mikiri.toolSel', {}); }, set toolSel(v) { LS.setItem('mikiri.toolSel', JSON.stringify(v)); },
   get bestsPure() { return J('mikiri.bestsPure', {}); }, set bestsPure(v) { LS.setItem('mikiri.bestsPure', JSON.stringify(v)); },
   get diff() { return LS.getItem('mikiri.diff') || 'normal'; }, set diff(v) { LS.setItem('mikiri.diff', v); },
+  get name() { return LS.getItem('mikiri.name') || '名無しの剣士'; },
   get stageIx() { return +LS.getItem('mikiri.stage') || 0; }, set stageIx(v) { LS.setItem('mikiri.stage', v); },
 };
 (function migrate() {   // 前の版（着物だけのショップ）から引き継ぐ
@@ -346,7 +387,7 @@ const TOOLS = [
 ];
 function statVal(k) { const s = store.stats; return k === 'best' ? store.bestAll : k === 'total' ? s.counters : k === 'boss' ? s.bosses : 0; }
 function reqLabel(r) { return r[0] === 'best' ? `最高記録 ${fmt(r[1])}` : r[0] === 'total' ? `累計見切り ${fmt(r[1])}回` : r[0] === 'boss' ? `ボスを${r[1]}体倒す` : '課金限定'; }
-const isFree = it => !it.req && !it.coin && !it.yen;
+const isFree = it => !it.req && !it.coin;
 const coinOnly = it => !it.req && !!it.coin;
 const hasCond = it => it.req && it.req[0] !== 'iap';
 function isUnlocked(slot, it) {
@@ -395,13 +436,114 @@ const Ads = {         // 本番：Capacitor + AdMob に置き換える
 const Shop = {        // 本番：App Store / Google Play の課金に置き換える
   buy(label, yen) {
     return new Promise(res => {
-      $('buyMsg').textContent = `「${label}」を ¥${yen} で今すぐ解放しますか？`;
+      $('buyMsg').textContent = `「${label}」を ¥${yen.toLocaleString()} で購入しますか？`;
       $('buy').hidden = false;
       $('buyOk').onclick = () => { $('buy').hidden = true; res(true); };
       $('buyNo').onclick = () => { $('buy').hidden = true; res(false); };
     });
   }
 };
+// 銭パック：大きいほどお得（本番はストアの価格帯に合わせる）
+const COIN_PACKS = [
+  { id: 'coin_s',   yen: 120,  coin: 500 },
+  { id: 'coin_m',   yen: 370,  coin: 1700 },
+  { id: 'coin_l',   yen: 730,  coin: 3600 },
+  { id: 'coin_xl',  yen: 1500, coin: 8000 },
+  { id: 'coin_xxl', yen: 3000, coin: 17500 },
+];
+const PER_YEN = COIN_PACKS[0].coin / COIN_PACKS[0].yen;
+let coinShopBack = null;
+function openCoinShop(after) { audio(); coinShopBack = after || null; renderCoinShop(); $('coinShop').hidden = false; Analytics.track('coinshop_open'); }
+function renderCoinShop() {
+  $('csCoin').textContent = fmt(store.coins);
+  const box = $('packList'); box.innerHTML = '';
+  COIN_PACKS.forEach((pk, i) => {
+    const bonus = Math.round((pk.coin / (pk.yen * PER_YEN) - 1) * 100);
+    const d = document.createElement('div'); d.className = 'pack' + (i === COIN_PACKS.length - 2 ? ' best' : '');
+    d.innerHTML = `<div style="font-size:28px">${['🪙', '💰', '💰', '👛', '🏯'][i]}</div><div class="pc">${fmt(pk.coin)} 銭<span class="pb">${bonus > 0 ? `${bonus}% お得` : '　'}${i === COIN_PACKS.length - 2 ? '　いちばん人気' : ''}</span></div>`;
+    const b = document.createElement('button'); b.className = 'gold'; b.textContent = `¥${pk.yen.toLocaleString()}`;
+    b.onclick = async () => {
+      if (!await Shop.buy(`${fmt(pk.coin)} 銭`, pk.yen)) return;
+      store.coins = store.coins + pk.coin; SFX.unlock(); toast(`+${fmt(pk.coin)} 銭`);
+      Analytics.track('iap', { id: pk.id, yen: pk.yen }); renderCoinShop();
+    };
+    d.appendChild(b); box.appendChild(d);
+  });
+}
+$('bCoinBack').onclick = () => { $('coinShop').hidden = true; if (coinShopBack) coinShopBack(); };
+document.querySelectorAll('[data-coin]').forEach(b => b.onclick = () => openCoinShop(() => {
+  if (!$('shop').hidden) renderShop(); else if (!$('tools').hidden) renderTools(); else renderTitle();
+}));
+
+// ---------- ランキング ----------
+// 本番：Firebase（Firestore）に置き換える。ここは同じ形の「ダミー」（この端末の中だけ＋仮の相手）
+// 表：難易度 × 真剣勝負/道具あり × 全期間/今週。真剣勝負の記録は「道具あり」にも載る
+function weekId(d = new Date()) { const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return `${m.getFullYear()}-${m.getMonth() + 1}-${m.getDate()}`; }
+const Rank = {
+  _db() { return J('mikiri.rankDb', {}); },
+  _save(db) { LS.setItem('mikiri.rankDb', JSON.stringify(db)); },
+  key(diff, mode, period) { return `${diff}.${mode}.${period === 'week' ? 'w' + weekId() : 'all'}`; },
+  async submit(score, pure, diff) {   // 自分の最高点だけ残す
+    if (score <= 0) return;
+    const db = this._db();
+    for (const mode of pure ? ['pure', 'items'] : ['items']) for (const per of ['all', 'week']) {
+      const k = this.key(diff, mode, per); if ((db[k] || 0) < score) db[k] = score;
+    }
+    this._save(db); Analytics.track('rank_submit', { score, pure, diff });
+  },
+  _rivals(k, diff, mode, period) {    // 仮の相手（毎回同じになるよう、表ごとに決まった乱数）
+    let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const r = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const NAMES = ['月影', 'さすらい人', 'ムサシ', 'こじろう', '竹光', 'くノ一', '夜叉丸', 'はやて', '一閃', '流れ者', '雪月花', '鬼斬り', 'たぬき侍', 'ねこ丸', '柳生', 'まさむね', '居合道', 'しのぶ', '紅蓮', '朧'];
+    const base = { easy: 7000, normal: 11000, hard: 16000 }[diff] * (mode === 'items' ? 1.25 : 1) * (period === 'week' ? .6 : 1);
+    return NAMES.map(n => ({ name: n, score: Math.round(base * Math.pow(r(), 1.6) * 3 / 10) * 10 + 200, rival: true }));
+  },
+  async top(diff, mode, period) {
+    const k = this.key(diff, mode, period), mine = this._db()[k] || 0;
+    const list = this._rivals(k, diff, mode, period);
+    if (mine) list.push({ name: store.name, score: mine, me: true });
+    list.sort((a, b) => b.score - a.score);
+    return list.map((e, i) => ({ ...e, no: i + 1 }));
+  },
+  async myRank(diff, mode, period) { const l = await this.top(diff, mode, period), m = l.find(e => e.me); return m ? m.no : null; },
+};
+let rkSel = { diff: 'normal', mode: 'pure', period: 'week' }, rankBack = null;
+function openRank(back) {
+  audio(); rankBack = back || null; rkSel.diff = G.diff;
+  $('rank').hidden = false; renderRank();
+  if (!LS.getItem('mikiri.name')) askName();
+}
+async function renderRank() {
+  const seg = (id, opts, key) => {
+    const el = $(id); el.innerHTML = '';
+    for (const [v, label] of opts) { const b = document.createElement('button'); b.textContent = label; b.className = rkSel[key] === v ? 'on' : ''; b.onclick = () => { rkSel[key] = v; renderRank(); }; el.appendChild(b); }
+  };
+  seg('rkDiff', Object.entries(DIFFS).map(([k, d]) => [k, d.name]), 'diff');
+  seg('rkMode', [['pure', '真剣勝負'], ['items', '道具あり']], 'mode');
+  seg('rkPeriod', [['week', '今週'], ['all', '全期間']], 'period');
+  $('rkNote').textContent = rkSel.mode === 'pure' ? '道具・復活なしの記録だけ' : '道具・広告での復活ありの記録（真剣勝負の記録も入る）';
+  $('bRankName').textContent = `✎ ${store.name}`;
+  const list = await Rank.top(rkSel.diff, rkSel.mode, rkSel.period), box = $('rkList'); box.innerHTML = '';
+  list.slice(0, 50).forEach(e => {
+    const d = document.createElement('div'); d.className = 'rk' + (e.me ? ' me' : '') + (e.no <= 3 ? ' top' + e.no : '');
+    d.innerHTML = `<span class="no">${e.no}</span><span class="nm"></span><span class="sc">${fmt(e.score)}</span>`;
+    d.querySelector('.nm').textContent = e.name; box.appendChild(d);
+  });
+  const me = list.find(e => e.me);
+  $('rkMe').textContent = me ? `あなた：${me.no}位（${fmt(me.score)}）` : 'まだ記録がない。遊ぶと自動で載ります';
+}
+function askName() {
+  $('nameIn').value = LS.getItem('mikiri.name') || ''; $('nameBox').hidden = false; setTimeout(() => $('nameIn').focus(), 50);
+}
+$('nameOk').onclick = () => {
+  const v = $('nameIn').value.replace(/\s+/g, ' ').trim().slice(0, 12);
+  if (v) LS.setItem('mikiri.name', v);
+  $('nameBox').hidden = true; if (!$('rank').hidden) renderRank();
+};
+$('nameNo').onclick = () => { $('nameBox').hidden = true; };
+$('bRankName').onclick = askName;
+$('bRankBack').onclick = () => { $('rank').hidden = true; if (rankBack) rankBack(); };
+
 let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 1800); }
 
@@ -856,6 +998,8 @@ $('bAdTool').onclick = async () => {
 let toolsFrom = 'title';   // 道具屋をどこから開いたか
 function openTools(from) { audio(); toolsFrom = from; renderTools(); $('title').hidden = true; $('prep').hidden = true; $('tools').hidden = false; }
 $('bTools').onclick = () => openTools('title');
+$('bRank').onclick = () => { $('title').hidden = true; openRank(toTitle); };
+$('bORank').onclick = () => openRank(null);
 $('bToolsBack').onclick = () => { $('tools').hidden = true; if (toolsFrom === 'prep') openPrep(); else toTitle(); };
 
 // ---------- 出陣の準備：始める前に、使う道具を選ぶ ----------
@@ -923,8 +1067,16 @@ function showOver() {
   if (G.score > (b[key] || 0)) { b[key] = G.score; store.bests = b; }
   if (G.score > store.bestAll) store.bestAll = G.score;
   if (G.pure) { const bp = store.bestsPure; if (G.score > (bp[key] || 0)) { bp[key] = G.score; store.bestsPure = bp; } }
+  Rank.submit(G.score, G.pure, G.diff).then(showOverRank);
   renderOver();
   Analytics.track('run_end', { score: G.score, stage: G.stage, reason: G.reason, revived: G.revived, pure: G.pure, map: ST().id, diff: G.diff });
+}
+async function showOverRank() {
+  $('oRank').textContent = '';
+  if (G.score <= 0) return;
+  const mode = G.pure ? 'pure' : 'items';
+  const w = await Rank.myRank(G.diff, mode, 'week'), a = await Rank.myRank(G.diff, mode, 'all');
+  if (w) $('oRank').textContent = `ランキング：今週 ${w}位 ／ 全期間 ${a}位`;
 }
 function settle() {   // 銭は「もう復活しない」と決まったときに一度だけ渡す
   if (G.settled) return;
@@ -1008,6 +1160,7 @@ $('bQuit').onclick = () => {
   if (G.pure) { const bp = store.bestsPure; if (G.score > (bp[key] || 0)) { bp[key] = G.score; store.bestsPure = bp; } }
   settle();
   if (G.earned > 0) toast(`+${G.earned} 銭`);
+  Rank.submit(G.score, G.pure, G.diff);
   Analytics.track('run_quit', { score: G.score, stage: G.stage });
   fx = []; toTitle();
 };
@@ -1071,10 +1224,9 @@ function renderDetail() {
     };
     btns.appendChild(b);
   }
-  if (it.yen) {
-    const b = document.createElement('button');
-    b.textContent = `¥${it.yen} で今すぐ解放`;
-    b.onclick = async () => { if (await Shop.buy(it.name, it.yen)) grant(it, 'iap'); };
+  if (it.coin && store.coins < it.coin) {
+    const b = document.createElement('button'); b.className = 'small';
+    b.textContent = '銭を買う'; b.onclick = () => openCoinShop(renderShop);
     btns.appendChild(b);
   }
 }
@@ -1829,7 +1981,7 @@ function drawBlizzard(t) {
   cx.restore();
 }
 function frame(now) {
-  muteBtn.hidden = !($('shop').hidden && $('tools').hidden && $('over').hidden && $('prep').hidden);
+  muteBtn.hidden = !($('shop').hidden && $('tools').hidden && $('over').hidden && $('prep').hidden && $('coinShop').hidden && $('rank').hidden);
   pauseBtn.hidden = G.mode !== 'play';
   const dtReal = Math.min(50, now - lastReal);
   if (now > slowUntil) ts = 1;
@@ -1879,7 +2031,7 @@ if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定で
   if (q.has('diff')) G.diff = q.get('diff');
   start();
 }
-window.__mikiri = { G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
+window.__mikiri = { Rank, COIN_PACKS, G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
 </script>
 </body>
 </html>
