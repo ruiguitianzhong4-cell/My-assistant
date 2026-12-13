@@ -68,7 +68,10 @@
   #dBtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
   #dBtns button{min-width:0;font-size:15px;padding:10px 14px}
   .row{display:flex;gap:8px}
-  #tSel{font-size:13px;color:#7fd69b;min-height:1em}
+  #prep{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));gap:10px}
+  #prepList{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
+  .tool.none{opacity:.45}
+  #bGo{font-size:22px;letter-spacing:.3em}
   #tools{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px 12px;gap:10px}
   #toolList{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
   .tool{display:flex;align-items:center;gap:10px;background:#ffffff0b;border:1px solid #fff2;border-radius:12px;padding:10px;text-align:left}
@@ -107,16 +110,24 @@
   <div id="stLock"></div>
   <div class="stat"><span class="rank" id="tRank"></span>　この場所の最高記録 <span id="tBest">0</span><br>所持 <span id="tCoin">0</span> 銭</div>
   <button id="bStart">始める</button>
-  <div class="row"><button id="bShop" class="small">装い（着物・兜・鎧…）</button><button id="bTools" class="small">道具</button></div>
-  <div id="tSel"></div>
+  <div class="row"><button id="bShop" class="small">装い（着物・兜・鎧…）</button><button id="bTools" class="small">道具屋</button></div>
   <button id="bAdCoin" class="small" style="background:#a0781833;border-color:#ffd86b66;color:#ffd86b"></button>
 </div>
 
 <div id="tools" class="ov" hidden>
-  <div id="toolsHead" style="display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">道具</h2><div class="stat">所持 <span id="tlCoin">0</span> 銭</div><button id="bToolsBack" class="small">もどる</button></div>
-  <div class="stat" style="font-size:12px;max-width:520px">「使う」にした道具は、次のプレイの始めに1つ減ります（身代わり人形だけは、実際に使ったときに減ります）。<br>道具や復活を使った記録は「道具あり」、使わない記録は「真剣勝負」として分けて残ります。</div>
+  <div id="toolsHead" style="display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">道具屋</h2><div class="stat">所持 <span id="tlCoin">0</span> 銭</div><button id="bToolsBack" class="small">もどる</button></div>
+  <div class="stat" style="font-size:12px;max-width:520px">ここでは道具を買うだけ。使う道具は、ゲームを始める前の「出陣の準備」で選びます。</div>
   <button id="bAdTool" class="rev">▶ 広告を見て道具を1つもらう（1日1回）</button>
   <div id="toolList"></div>
+</div>
+
+<div id="prep" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between"><button id="bPrepBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">出陣の準備</h2><button id="bPrepShop" class="small">道具屋</button></div>
+  <div id="prepWhere" class="stat" style="font-size:14px"></div>
+  <div class="stat" style="font-size:12px;max-width:520px;opacity:.75">使う道具をえらぶ。道具を使うと「道具あり」の記録になる。使わなければ「真剣勝負」の記録。</div>
+  <div id="prepList"></div>
+  <div id="prepMode" style="font-size:13px"></div>
+  <button id="bGo">出陣</button>
 </div>
 
 <div id="over" class="ov" hidden>
@@ -318,7 +329,7 @@ const bestKey = (st, df) => `${st}.${df}`;
 const TOOLS = [
   { id: 'migawari', ic: '🎎', name: '身代わり人形', desc: 'ライフが尽きたとき、1回だけ全回復して立ち上がる（復活）', coin: 300 },
   { id: 'mamori',   ic: '⛩️', name: '守り札',       desc: 'ライフが1つ増えて、4つで始まる', coin: 200 },
-  { id: 'juzu',     ic: '📿', name: '数珠',         desc: 'タップの判定が少し広くなる', coin: 250 },
+  { id: 'juzu',     ic: '📿', name: '数珠',         desc: '少し早すぎ・少し遅すぎのタップも「良し」にしてくれる。「見事」も少し出やすい。助けられたときは 📿 が出る', coin: 250 },
   { id: 'kou',      ic: '🕯️', name: '時の香',       desc: '最初の7戦、敵の動きが少しゆっくりになる', coin: 150 },
   { id: 'shingan',  ic: '👁️', name: '心眼の札',     desc: 'フェイントや偽の光が来る構えのとき、敵の頭上に「！」が出る', coin: 250 },
   { id: 'zeni',     ic: '💰', name: '銭袋',         desc: 'このプレイでもらえる銭が1.5倍になる', coin: 100 },
@@ -690,7 +701,12 @@ function tap() {
     if (E.feint === 'hold' && t > E.t0 + E.raiseDur) return fail('溜めに釣られた', true);
     return fail('早い！', true);
   }
-  if (dt <= win('late')) counter(Math.abs(dt) <= win('perfect'), dt);
+  if (dt <= win('late')) {
+    const perfect = Math.abs(dt) <= win('perfect');
+    // 数珠がなかったら失敗・ただの「良し」だったか
+    G.juzuSave = G.tools.juzu ? (dt < -D().early || dt > D().late ? 'save' : perfect && Math.abs(dt) > D().perfect ? 'perfect' : '') : '';
+    counter(perfect, dt);
+  }
 }
 
 function counter(perfect, d) {
@@ -707,6 +723,11 @@ function counter(perfect, d) {
   const x = (PX + EX + E.off) / 2 + .3 * u, y = GY - 1.75 * u;
   hitFx(fx, x, y, perfect, PEFF, u);
   pop(perfect ? '見事！' : '良し', x, y - 1.3 * u, perfect ? '#ffd86b' : '#f1ead8', u * (perfect ? .85 : .6), 800);
+  if (G.juzuSave) {
+    G.juzuSaves = (G.juzuSaves || 0) + 1;
+    pop(G.juzuSave === 'save' ? `📿 数珠で間に合った（${d < 0 ? '早すぎ' : '遅すぎ'}だった）` : '📿 数珠で「見事」に', W / 2, GY + (H - GY) * .3, '#b9f0c8', u * .4, 1300);
+    G.juzuSave = '';
+  }
   if (E.hp <= 0) {
     G.score += Math.round(500 * (1 + lap) * (E.def.boss ? 3 : 1) * df.score * ST().mult);
     pop('撃破', EX + E.off, GY - 3.2 * u, '#e0624f', u * .7, 1000);
@@ -752,7 +773,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyJ') {
     e.preventDefault();
-    if (G.mode === 'title' && !$('title').hidden) tryStart(); else if (G.mode === 'pause') resume(); else tap();
+    if (G.mode === 'title' && !$('title').hidden) tryStart(); else if (!$('prep').hidden) $('bGo').click(); else if (G.mode === 'pause') resume(); else tap();
   }
   if (e.code === 'Escape' || e.code === 'KeyP') { if (G.mode === 'play') pause(); else if (G.mode === 'pause') resume();
   }
@@ -774,9 +795,6 @@ function renderTitle() {
   $('tRank').textContent = rankOf(store.bestAll)[1];
   $('tBest').textContent = fmt(store.bests[bestKey(st.id, G.diff)] || 0);
   $('tCoin').textContent = fmt(store.coins);
-  const tcnt = store.tools, tsel = store.toolSel;
-  const using = TOOLS.filter(t => tsel[t.id] && tcnt[t.id] > 0).map(t => t.name);
-  $('tSel').textContent = using.length ? `使う道具：${using.join('・')}` : '';
   renderAdCoin();
 }
 // 広告を見て少しだけ銭をもらう（1日3回まで）
@@ -803,10 +821,10 @@ function renderTools() {
   const today = new Date().toDateString(), used = LS.getItem('mikiri.adToolDay') === today;
   $('bAdTool').disabled = used;
   $('bAdTool').textContent = used ? '広告でもらえるのは1日1回（また明日）' : '▶ 広告を見て道具を1つもらう（1日1回）';
-  const cnt = store.tools, sel = store.toolSel, box = $('toolList'); box.innerHTML = '';
+  const cnt = store.tools, box = $('toolList'); box.innerHTML = '';
   for (const t of TOOLS) {
-    const n = cnt[t.id] || 0, on = !!sel[t.id] && n > 0;
-    const d = document.createElement('div'); d.className = 'tool' + (on ? ' use' : '');
+    const n = cnt[t.id] || 0;
+    const d = document.createElement('div'); d.className = 'tool';
     d.innerHTML = `<div class="ic">${t.ic}</div><div class="tx"><div class="tn">${t.name}　<span class="tc">×${n}</span></div><div class="td">${t.desc}</div></div><div class="bt"></div>`;
     const bt = d.querySelector('.bt');
     const b1 = document.createElement('button'); b1.className = 'gold'; b1.textContent = `${t.coin}銭で買う`;
@@ -815,9 +833,7 @@ function renderTools() {
       store.coins = store.coins - t.coin; const c = store.tools; c[t.id] = (c[t.id] || 0) + 1; store.tools = c;
       SFX.coin(); Analytics.track('tool_buy', { id: t.id }); renderTools();
     };
-    const b2 = document.createElement('button'); b2.className = on ? 'on' : 'off'; b2.textContent = on ? '使う ✓' : '使わない'; b2.disabled = n <= 0;
-    b2.onclick = () => { const s2 = store.toolSel; s2[t.id] = !on; store.toolSel = s2; renderTools(); };
-    bt.append(b1, b2); box.appendChild(d);
+    bt.append(b1); box.appendChild(d);
   }
 }
 $('bAdTool').onclick = async () => {
@@ -827,11 +843,40 @@ $('bAdTool').onclick = async () => {
   const t = TOOLS[Math.floor(Math.random() * TOOLS.length)], c = store.tools; c[t.id] = (c[t.id] || 0) + 1; store.tools = c;
   SFX.unlock(); toast(`「${t.name}」をもらった`); renderTools();
 };
-$('bTools').onclick = () => { audio(); renderTools(); $('title').hidden = true; $('tools').hidden = false; };
-$('bToolsBack').onclick = () => { $('tools').hidden = true; toTitle(); };
+let toolsFrom = 'title';   // 道具屋をどこから開いたか
+function openTools(from) { audio(); toolsFrom = from; renderTools(); $('title').hidden = true; $('prep').hidden = true; $('tools').hidden = false; }
+$('bTools').onclick = () => openTools('title');
+$('bToolsBack').onclick = () => { $('tools').hidden = true; if (toolsFrom === 'prep') openPrep(); else toTitle(); };
+
+// ---------- 出陣の準備：始める前に、使う道具を選ぶ ----------
+function openPrep() {
+  audio(); G.mode = 'title';
+  $('title').hidden = true; $('over').hidden = true; $('tools').hidden = true; $('prep').hidden = false;
+  renderPrep();
+}
+function renderPrep() {
+  $('prepWhere').textContent = `${ST().name}（得点 ×${ST().mult}）・${D().name}`;
+  const cnt = store.tools, sel = store.toolSel, box = $('prepList'); box.innerHTML = '';
+  for (const t of TOOLS) {
+    const n = cnt[t.id] || 0, on = !!sel[t.id] && n > 0;
+    const d = document.createElement('div'); d.className = 'tool' + (on ? ' use' : '') + (n ? '' : ' none');
+    d.innerHTML = `<div class="ic">${t.ic}</div><div class="tx"><div class="tn">${t.name}　<span class="tc">×${n}</span></div><div class="td">${t.desc}</div></div><div class="bt"></div>`;
+    const b = document.createElement('button');
+    if (n) { b.className = on ? 'on' : 'off'; b.textContent = on ? '使う ✓' : '使わない'; b.onclick = () => { const s2 = store.toolSel; s2[t.id] = !on; store.toolSel = s2; renderPrep(); }; }
+    else { b.className = 'off'; b.textContent = '持っていない'; b.disabled = true; }
+    d.querySelector('.bt').append(b); box.appendChild(d);
+  }
+  const using = TOOLS.filter(t => sel[t.id] && cnt[t.id] > 0);
+  const pure = !using.some(t => t.id !== 'migawari');
+  $('prepMode').textContent = pure ? '真剣勝負の記録になる' + (using.length ? '（身代わり人形は、使ったときだけ「道具あり」）' : '') : `道具ありの記録になる（${using.map(t => t.ic).join('')}）`;
+  $('prepMode').style.color = pure ? '#ffd86b' : '#9fd0ff';
+}
+$('bPrepBack').onclick = () => { $('prep').hidden = true; toTitle(); };
+$('bPrepShop').onclick = () => openTools('prep');
+$('bGo').onclick = () => { $('prep').hidden = true; start(); };
 $('stPrev').onclick = () => { G.stageIx = store.stageIx = (G.stageIx + STAGES.length - 1) % STAGES.length; renderTitle(); };
 $('stNext').onclick = () => { G.stageIx = store.stageIx = (G.stageIx + 1) % STAGES.length; renderTitle(); };
-function tryStart() { if (store.bestAll >= ST().need) start(); }
+function tryStart() { if (store.bestAll >= ST().need) openPrep(); }
 $('bStart').onclick = tryStart;
 function toTitle() {
   G.mode = 'title'; E = null; P.state = 'stand';
@@ -842,7 +887,7 @@ function toTitle() {
 // ---------- 1プレイの流れ ----------
 function start() {
   audio(); refreshLook();
-  Object.assign(G, { mode: 'play', score: 0, stage: 0, chain: 0, maxChain: 0, counters: 0, bosses: 0, lives: MAX_LIFE, revived: false, doubled: false, earned: 0, settled: false });
+  Object.assign(G, { juzuSaves: 0, mode: 'play', score: 0, stage: 0, chain: 0, maxChain: 0, counters: 0, bosses: 0, lives: MAX_LIFE, revived: false, doubled: false, earned: 0, settled: false });
   const cnt = store.tools, sel = store.toolSel; G.tools = {};
   for (const t of TOOLS) if (sel[t.id] && (cnt[t.id] || 0) > 0) {
     G.tools[t.id] = true;
@@ -890,6 +935,7 @@ function renderOver() {
   const newBest = G.score > G.startBest && G.score > 0;
   const rankUp = rankOf(store.bestAll)[0] > rankOf(G.startBestAll)[0];
   let info = `第${G.stage + 1}戦まで ／ 見切り ${G.counters}回 ／ 最大連続「見事」 ${G.maxChain}<br>`;
+  if (G.tools.juzu) info += `<span style="color:#b9f0c8">📿 数珠に助けられた回数 ${G.juzuSaves || 0}</span><br>`;
   info += `段位 <b style="color:#ffd86b">${rankOf(store.bestAll)[1]}</b>`;
   const nr = nextRank(store.bestAll);
   if (nr) info += `（${nr[1]}まであと ${fmt(nr[0] - store.bestAll)}）`;
@@ -960,7 +1006,7 @@ function leaveOver() { settle(); $('over').hidden = true; G.unlockSfx = false; }
 $('bRetry').onclick = async () => {
   leaveOver();
   if (G.overs >= 3 && G.overs % 3 === 0) await Ads.interstitial();   // 3回に1回
-  start();
+  openPrep();   // 選んだ道具はそのまま残っているので「出陣」を押すだけ
 };
 $('bTitle').onclick = () => { leaveOver(); toTitle(); };
 
@@ -1679,6 +1725,11 @@ function drawGuide(t) {
   const x = PX + .3 * u, y = GY - 1.6 * u;
   const p = clamp((t - E.t0) / (E.tI - E.t0), 0, 1.1);
   cx.save(); cx.globalAlpha = g * .8; cx.lineWidth = 3;
+  const dur = E.tI - E.t0, rAt = ms => Math.max(2, lerp(3 * u, .55 * u, (dur + ms) / dur));   // その時刻に白い輪がある半径
+  const r0 = rAt(-win('early')), r1 = rAt(win('late'));
+  cx.globalAlpha = g * (G.tools.juzu ? .45 : .25); cx.lineWidth = r0 - r1; cx.strokeStyle = G.tools.juzu ? '#b9f0c8' : '#ffd86b';
+  cx.beginPath(); cx.arc(x, y, (r0 + r1) / 2, 0, 7); cx.stroke();   // タップしてよい帯
+  cx.globalAlpha = g * .8; cx.lineWidth = 3;
   cx.strokeStyle = '#ffd86b'; cx.beginPath(); cx.arc(x, y, .55 * u, 0, 7); cx.stroke();
   cx.strokeStyle = '#ffffff'; cx.beginPath(); cx.arc(x, y, Math.max(2, lerp(3 * u, .55 * u, p)), 0, 7); cx.stroke();
   cx.restore();
@@ -1698,6 +1749,8 @@ function drawHUD() {
     cx.fillText(`${G.chain}連「見事」${G.chain >= 5 ? '　×' + (1 + Math.floor(G.chain / 5) * .5) : ''}`, W / 2, top + u * 1.05);
   }
   for (let i = 0; i < G.maxLife; i++) heart(u * .55 + i * u * .6, top + u * .4, u * .32, i < G.lives);
+  const icons = TOOLS.filter(t => G.tools[t.id] && !(t.id === 'migawari' && G.migawariUsed)).map(t => t.ic).join('');
+  if (icons) { cx.textAlign = 'left'; cx.font = `${Math.round(u * .32)}px sans-serif`; cx.globalAlpha = .85; cx.fillText(icons, u * .25, top + u * .85); cx.globalAlpha = 1; cx.textAlign = 'center'; }
   cx.textAlign = 'right'; cx.fillStyle = '#f1ead888'; cx.font = `${Math.round(u * .3)}px ${FONT}`;
   cx.fillText(`${ST().name}・${D().name}`, W - u * .4, top + u * .25);
   if (E && E.state !== 'die') {
@@ -1734,7 +1787,7 @@ function drawBlizzard(t) {
   cx.restore();
 }
 function frame(now) {
-  muteBtn.hidden = !($('shop').hidden && $('tools').hidden && $('over').hidden);
+  muteBtn.hidden = !($('shop').hidden && $('tools').hidden && $('over').hidden && $('prep').hidden);
   pauseBtn.hidden = G.mode !== 'play';
   const dtReal = Math.min(50, now - lastReal);
   if (now > slowUntil) ts = 1;
@@ -1784,7 +1837,7 @@ if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定で
   if (q.has('diff')) G.diff = q.get('diff');
   start();
 }
-window.__mikiri = { G, get E() { return E; }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
+window.__mikiri = { G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
 </script>
 </body>
 </html>
