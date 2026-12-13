@@ -19,7 +19,7 @@
   #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
   .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;box-sizing:border-box}
   #title{background:linear-gradient(#0d0f1add,#0d0f1aaa 55%,#0d0f1add);gap:10px}
-  #title h1{font-size:min(22vw,130px);margin:0;letter-spacing:.08em;text-shadow:0 0 30px #ffd86b55;line-height:1.1}
+  #title h1{font-size:min(22vw,130px);margin:34px 0 0;letter-spacing:.08em;text-shadow:0 0 30px #ffd86b55;line-height:1.1}
   .sub{margin:-6px 0 2px;opacity:.8;letter-spacing:.3em}
   .how{font-size:13px;line-height:1.8;opacity:.85;font-family:-apple-system,sans-serif}
   .how b{color:#ffd86b} .how i{color:#8fc8ff;font-style:normal;font-weight:700}
@@ -99,7 +99,7 @@
   .pack .pc{font-size:22px;font-weight:700;color:#ffd86b;flex:1}
   .pack .pb{font-size:12px;color:#7fd69b;display:block;font-weight:400}
   .pack button{min-width:96px;font-size:16px;padding:10px 12px}
-  .coinPlus{min-width:0;padding:2px 9px;font-size:13px;border-radius:9px;background:#a07818;margin-left:4px;vertical-align:middle}
+  .coinPlus{min-width:0;padding:3px 10px;font-size:13px;border-radius:9px;background:#a07818;margin-left:6px;vertical-align:middle;white-space:nowrap;box-shadow:0 0 0 1px #ffd86b66}
   #rkList{width:100%;max-width:520px;display:flex;flex-direction:column;gap:3px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
   .rk{display:flex;gap:10px;align-items:center;padding:7px 12px;border-radius:9px;background:#ffffff08;font-size:15px}
   .rk .no{width:34px;text-align:right;font-weight:700;opacity:.8}
@@ -119,6 +119,17 @@
   #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:10px;font-family:-apple-system,sans-serif;z-index:40;pointer-events:none;white-space:nowrap}
   #ad{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:-apple-system,sans-serif;z-index:30}
   #adCount{font-size:48px}
+  .coinBar{display:flex;align-items:center;gap:2px;color:#ffd86b;font-size:14px}
+  #bHelp{position:fixed;left:calc(10px + env(safe-area-inset-left));top:calc(10px + env(safe-area-inset-top));min-width:0;padding:7px 12px;font-size:14px;background:#ffffff1a;border:1px solid #fff3;border-radius:20px;z-index:6}
+  #help{background:#0d0f1af5;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));gap:8px;z-index:24}
+  #helpBody{width:100%;max-width:540px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0;text-align:left;line-height:1.65;font-size:14px}
+  #helpBody h3{font-size:17px;color:#ffd86b;margin:18px 0 6px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+  #helpBody .hb{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+  #helpBody .hb b{flex:none;min-width:88px;background:#ffffff14;border:1px solid #fff2;border-radius:8px;padding:2px 8px;text-align:center;font-size:13px}
+  #helpBody .note{font-size:12px;opacity:.7}
+  #helpTabs{display:flex;gap:4px;width:100%;max-width:540px}
+  #helpTabs button{flex:1;min-width:0;padding:8px 4px;font-size:13px;background:#ffffff10;border:1px solid #fff2;border-radius:10px}
+  #helpTabs button.on{background:#ffd86b22;border-color:#ffd86b;color:#ffd86b}
   #pause{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));min-width:0;padding:8px 12px;font-size:18px;background:#ffffff14;z-index:5}
   #pauseOv{background:#0d0f1ad8;font-family:-apple-system,sans-serif;gap:12px;z-index:12}
   #mute{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));min-width:0;padding:8px 12px;font-size:18px;background:#ffffff14;z-index:5}
@@ -127,23 +138,31 @@
 <body>
 <canvas id="cv"></canvas><div id="safe"></div>
 
+<button id="bHelp">？ 遊び方</button>
+<div id="help" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:540px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">遊び方</h2><button id="bHelpClose" class="small">とじる</button></div>
+  <div id="helpTabs"></div>
+  <div id="helpBody"></div>
+  <button id="bHelpOk">わかった</button>
+</div>
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213b</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213c</div>
   <div class="how">刃が<b>金色に光ったら一拍</b>。斬りかかられる瞬間にタップ。<br><i>青い光</i>は偽物。引く・踏み込む・溜めるフェイントに注意。ライフは3つ。</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
   <div id="stLock"></div>
-  <div class="stat"><span class="rank" id="tRank"></span>　この場所の最高記録 <span id="tBest">0</span><br>所持 <span id="tCoin">0</span> 銭<button class="coinPlus" data-coin>＋</button></div>
+  <div class="stat"><span class="rank" id="tRank"></span>　この場所の最高記録 <span id="tBest">0</span><br>所持 <span id="tCoin">0</span> 銭<button class="coinPlus" data-coin>💰 銭を買う</button></div>
   <button id="bStart">始める</button>
   <div class="row"><button id="bShop" class="small">👘 装い</button><button id="bTools" class="small">🧰 道具屋</button><button id="bRank" class="small">🏆 ランキング</button></div>
   <button id="bAdCoin" class="small" style="background:#a0781833;border-color:#ffd86b66;color:#ffd86b"></button>
 </div>
 
 <div id="tools" class="ov" hidden>
-  <div id="toolsHead" style="display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">道具屋</h2><div class="stat">所持 <span id="tlCoin">0</span> 銭<button class="coinPlus" data-coin>＋</button></div><button id="bToolsBack" class="small">もどる</button></div>
+  <div id="toolsHead" style="display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">道具屋</h2><button id="bToolsBack" class="small">もどる</button></div>
+  <div class="stat coinBar">所持 <span id="tlCoin">0</span> 銭<button class="coinPlus" data-coin>💰 銭を買う</button></div>
   <div class="stat" style="font-size:12px;max-width:520px">ここでは道具を買うだけ。使う道具は、ゲームを始める前の「出陣の準備」で選びます。</div>
   <button id="bAdTool" class="rev">▶ 広告を見て道具を1つもらう（1日1回）</button>
   <div id="toolList"></div>
@@ -176,7 +195,7 @@
 </div>
 
 <div id="shop" class="ov" hidden>
-  <div id="shopHead"><h2>装い</h2><div class="stat">所持 <span id="sCoin">0</span> 銭<button class="coinPlus" data-coin>＋</button></div><button id="bShopBack" class="small">もどる</button></div>
+  <div id="shopHead"><h2>装い</h2><div class="stat coinBar">所持 <span id="sCoin">0</span> 銭<button class="coinPlus" data-coin>💰 銭を買う</button></div><button id="bShopBack" class="small">もどる</button></div>
   <canvas id="pv"></canvas>
   <div class="tabs" id="tabs"></div>
   <div id="items"></div>
@@ -186,7 +205,7 @@
 <div id="buy" hidden><div class="box"><div id="buyMsg"></div><div style="font-size:12px;opacity:.6">試作のため、実際の課金はありません</div><button id="buyOk" class="gold">購入する</button><button id="buyNo" class="ghost">やめる</button></div></div>
 <div id="coinShop" class="ov" hidden>
   <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">銭を買う</h2><div class="stat">所持 <span id="csCoin">0</span> 銭</div><button id="bCoinBack" class="small">もどる</button></div>
-  <div class="stat" style="font-size:12px;opacity:.75;max-width:500px">銭は装いの解放と道具に使えます。大きいパックほどお得。</div>
+  <div class="stat" style="font-size:12px;opacity:.75;max-width:500px">銭は「装い」の解放と「道具」に使えます。大きいパックほどお得。<br>銭は遊んでもたまるので、買わなくても全部遊べます。</div>
   <div id="packList"></div>
 </div>
 <div id="rank" class="ov" hidden>
@@ -465,6 +484,81 @@ const COIN_PACKS = [
 ];
 const PER_YEN = COIN_PACKS[0].coin / COIN_PACKS[0].yen;
 let coinShopBack = null;
+// ---------- 遊び方（はじめての人向けの説明） ----------
+const HELP = [
+  ['遊び方', `
+    <h3>ルールはひとつ：斬られる瞬間にタップ</h3>
+    敵が刀を構えると、刃が<b style="color:#ffd86b">金色にキラッと光ります</b>。光ってから<b>一拍</b>おいて斬りかかってくるので、<b>斬られる瞬間</b>に画面のどこでもタップ。うまく合えば敵を斬り返せます。
+    <div class="hb"><b style="color:#ffd86b">見事！</b><span>ぴったりのタイミング。高得点。続けると得点が増える（5回ごとに倍率アップ）</span></div>
+    <div class="hb"><b>良し</b><span>少しずれたけど間に合った</span></div>
+    <div class="hb"><b style="color:#e0624f">早い／遅い</b><span>ライフが1つ減る。3つなくなると終わり</span></div>
+    <h3>だましに注意</h3>
+    <div class="hb"><b style="color:#9fd0ff">青い光</b><span>偽物。つられてタップしないこと。本物は金色</span></div>
+    <div class="hb"><b>引く</b><span>構えてから下がる。斬ってこない</span></div>
+    <div class="hb"><b>踏み込む</b><span>途中まで踏み込んで止まり、そのあとすぐ本命が来る</span></div>
+    <div class="hb"><b>溜める</b><span>いつもより長く構えてから斬ってくる</span></div>
+    <div class="hb"><b>連撃</b><span>1回斬り返したあと、すぐもう一撃来ることがある</span></div>
+    <h3>敵とボス</h3>
+    敵の頭の上の◆が体力。0にすると撃破。7戦目ごとにボスが出て、倒すとライフが1つ回復。周回するごとに敵が速くなります。
+    <p class="note">最初の何戦かは、白い輪が金の輪に重なる瞬間を目安にできます（初級は長めに出る）。</p>`],
+  ['ボタン', `
+    <h3>タイトル画面</h3>
+    <div class="hb"><b>初級/中級/上級</b><span>難しさ。上級ほど判定がきびしく、得点も高い</span></div>
+    <div class="hb"><b>◀ ステージ ▶</b><span>戦う場所。場所ごとに特性があり、先の場所ほど得点の倍率が高い。最高記録で解放</span></div>
+    <div class="hb"><b>始める</b><span>「出陣の準備」へ。使う道具を選んで「出陣」</span></div>
+    <div class="hb"><b>👘 装い</b><span>見た目を変える（着物・兜・鎧・背中・武器・刃の色・演出）。強さは変わらない</span></div>
+    <div class="hb"><b>🧰 道具屋</b><span>道具を銭で買う</span></div>
+    <div class="hb"><b>🏆 ランキング</b><span>ほかの人と記録を競う</span></div>
+    <div class="hb"><b>💰 銭を買う</b><span>お金で銭を買う（下の「銭と課金」を見てね）</span></div>
+    <div class="hb"><b>▶ 広告で+50銭</b><span>広告を見ると少し銭がもらえる（1日3回）</span></div>
+    <h3>プレイ中</h3>
+    <div class="hb"><b>⏸（左下）</b><span>一時停止。「やめてタイトルへ」でも記録と銭は残る</span></div>
+    <div class="hb"><b>🔊（右下）</b><span>押すたびに 🔊BGMと効果音 → 🔉効果音だけ → 🔇音なし</span></div>
+    <h3>終わったあと</h3>
+    <div class="hb"><b>▶ 広告で復活</b><span>1回だけ、ライフ3つで続きから</span></div>
+    <div class="hb"><b>▶ 広告で銭2倍</b><span>そのプレイでもらった銭が2倍</span></div>`],
+  ['銭と課金', `
+    <h3>銭（ぜに）</h3>
+    ゲームの中のお金。<b>遊ぶとたまります</b>（100点ごとに1銭）。使い道は2つ。
+    <div class="hb"><b>👘 装い</b><span>見た目のアイテムを解放。条件（最高記録・見切りの回数・ボス撃破）を満たしても解放できるものと、銭でしか手に入らない「銭限定」がある</span></div>
+    <div class="hb"><b>🧰 道具</b><span>1回のプレイで使い切るお助けアイテム</span></div>
+    <h3>銭のふやし方</h3>
+    <div class="hb"><b>遊ぶ</b><span>100点ごとに1銭。銭袋（道具）で1.5倍</span></div>
+    <div class="hb"><b>広告を見る</b><span>終わったあとに銭2倍／タイトルで+50銭（1日3回）／道具屋で道具1つ（1日1回）</span></div>
+    <div class="hb"><b>💰 銭を買う</b><span>お金で銭を買える（¥120〜）。大きいパックほどお得。<b style="background:none;border:0;padding:0;min-width:0">買わなくても全部遊べます</b></span></div>
+    <p class="note">「💰 銭を買う」ボタンは、タイトル・装い・道具屋の所持銭の横にあります。</p>
+    <h3>道具</h3>
+    <div class="hb"><b>🎎 身代わり人形</b><span>ライフが尽きたとき1回だけ復活</span></div>
+    <div class="hb"><b>⛩️ 守り札</b><span>ライフ4つで始まる</span></div>
+    <div class="hb"><b>📿 数珠</b><span>タイミングの判定が少しゆるくなる</span></div>
+    <div class="hb"><b>🕯️ 時の香</b><span>最初の7戦、敵が少しゆっくり</span></div>
+    <div class="hb"><b>👁️ 心眼の札</b><span>だましが来るとき、敵の頭に「！」</span></div>
+    <div class="hb"><b>💰 銭袋</b><span>もらえる銭が1.5倍</span></div>`],
+  ['記録', `
+    <h3>真剣勝負と道具あり</h3>
+    記録は2種類に分けて残ります。
+    <div class="hb"><b style="color:#ffd86b">真剣勝負</b><span>道具も、広告での復活も使わなかった記録。腕だけの勝負</span></div>
+    <div class="hb"><b style="color:#9fd0ff">道具あり</b><span>道具や復活を使った記録。真剣勝負の記録もこちらに載る</span></div>
+    <h3>ランキング</h3>
+    難易度ごと・真剣勝負/道具あり・今週/全期間で順位が出ます。遊び終わると自動で載ります。名前はランキング画面の右上で変えられます。
+    <h3>段位</h3>
+    全部の中の最高記録で段位が上がります（初段 2,000点 〜 十段 200,000点）。段位でステージや装いが解放されます。`],
+];
+let helpTab = 0;
+function openHelp(tab) {
+  audio(); helpTab = tab || 0; $('help').hidden = false; renderHelp();
+}
+function renderHelp() {
+  const tabs = $('helpTabs'); tabs.innerHTML = '';
+  HELP.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = name; b.className = i === helpTab ? 'on' : ''; b.onclick = () => { helpTab = i; renderHelp(); }; tabs.appendChild(b); });
+  $('helpBody').innerHTML = HELP[helpTab][1]; $('helpBody').scrollTop = 0;
+  $('bHelpOk').textContent = helpTab < HELP.length - 1 ? `次へ：${HELP[helpTab + 1][0]}` : 'わかった';
+}
+function closeHelp() { $('help').hidden = true; LS.setItem('mikiri.helpSeen', '1'); }
+$('bHelp').onclick = () => openHelp(0);
+$('bHelpClose').onclick = closeHelp;
+$('bHelpOk').onclick = () => { if (helpTab < HELP.length - 1) { helpTab++; renderHelp(); } else closeHelp(); };
+
 function openCoinShop(after) { audio(); coinShopBack = after || null; renderCoinShop(); $('coinShop').hidden = false; Analytics.track('coinshop_open'); }
 function renderCoinShop() {
   $('csCoin').textContent = fmt(store.coins);
@@ -2141,8 +2235,9 @@ function drawBlizzard(t) {
   cx.restore();
 }
 function frame(now) {
-  muteBtn.hidden = !($('shop').hidden && $('tools').hidden && $('over').hidden && $('prep').hidden && $('coinShop').hidden && $('rank').hidden);
+  muteBtn.hidden = !($('shop').hidden && $('tools').hidden && $('over').hidden && $('prep').hidden && $('coinShop').hidden && $('rank').hidden && $('help').hidden);
   pauseBtn.hidden = G.mode !== 'play';
+  $('bHelp').hidden = $('title').hidden || !$('help').hidden;
   const dtReal = Math.min(50, now - lastReal);
   if (now > slowUntil) ts = 1;
   const dt = G.mode === 'pause' ? 0 : dtReal * ts;
@@ -2184,6 +2279,7 @@ function frame(now) {
 }
 
 toTitle();
+if (!LS.getItem('mikiri.helpSeen') && !AUTO) openHelp(0);   // はじめての人には遊び方を見せる
 requestAnimationFrame(frame);
 if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定できる
   const q = new URLSearchParams(location.search);
@@ -2200,6 +2296,7 @@ if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定で
     if (!$('ad').hidden) return;                                   // 広告中は何もしない
     if (!$('nameBox').hidden) { if (!$('nameNo').hidden) $('nameNo').click(); return; }
     if (!$('buy').hidden) return $('buyNo').click();
+    if (!$('help').hidden) return closeHelp();
     if (!$('coinShop').hidden) return $('bCoinBack').click();
     if (!$('rank').hidden) return $('bRankBack').click();
     if (G.mode === 'play') return pause();
