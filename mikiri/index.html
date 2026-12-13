@@ -140,7 +140,7 @@
   <div id="oUnlock" hidden></div>
   <div id="oHint"></div>
   <div id="oCoin"></div>
-  <button id="bRevive" class="rev">▶ 広告を見て復活（ライフ全回復）</button>
+  <button id="bRevive" class="rev">▶ 広告を見て復活（ライフ3つ）</button>
   <button id="bDouble" class="gold">▶ 広告を見て銭を2倍</button>
   <button id="bRetry">もう一度</button>
   <button id="bTitle" class="ghost">タイトルへ</button>
@@ -961,7 +961,7 @@ function renderOver() {
 $('bRevive').onclick = async () => {
   $('bRevive').disabled = true;
   await Ads.rewarded('revive');
-  G.revived = true; G.pure = false; G.lives = G.maxLife; $('over').hidden = true;
+  G.revived = true; G.pure = false; G.lives = MAX_LIFE; $('over').hidden = true;
   P.state = 'stand'; E.off = .9 * u; E.pose = { ...sty().idle }; toIdle(2);
   G.mode = 'play';
   pop('復活', W / 2, H * .3, '#7fd69b', u * .8, 1000);
