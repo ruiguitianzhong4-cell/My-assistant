@@ -49,7 +49,7 @@
   #shopHead h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;margin:0;font-size:26px}
   #pv{position:static;width:min(92vw,360px);height:170px;border-radius:14px;background:#151827}
   .tabs{display:flex;gap:4px;width:100%;max-width:560px;overflow-x:auto}
-  .tabs button{min-width:0;flex:1;padding:8px 6px;font-size:14px;background:#ffffff10;border:1px solid #fff2;border-radius:10px;white-space:nowrap}
+  .tabs button{min-width:0;flex:1;padding:8px 4px;font-size:13px;background:#ffffff10;border:1px solid #fff2;border-radius:10px;white-space:nowrap}
   .tabs button.on{background:#ffd86b22;border-color:#ffd86b;color:#ffd86b}
   #items{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;align-content:start;padding-bottom:6px}
   .card{background:#ffffff0b;border:1px solid #fff2;border-radius:12px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;position:relative}
@@ -213,7 +213,7 @@ const nextRank = s => RANKS.find(x => x[0] > s);
 // req: ['best', n]=最高記録 / ['total', n]=累計見切り回数 / ['boss', n]=ボス撃破数 / ['iap']=課金限定
 const SLOTS = [
   { id: 'color',  name: '着物' }, { id: 'kabuto', name: '兜' }, { id: 'yoroi', name: '鎧' },
-  { id: 'back',   name: '背中' }, { id: 'blade',  name: '刀' }, { id: 'effect', name: '演出' },
+  { id: 'back',   name: '背中' }, { id: 'buki',   name: '武器' }, { id: 'blade',  name: '刃の色' }, { id: 'effect', name: '演出' },
 ];
 const ITEMS = {
   color: [
@@ -267,6 +267,16 @@ const ITEMS = {
     { id: 'chou',     name: '蝶の羽',     coin: 1500 },
     { id: 'koinobori', name: '鯉のぼり',  coin: 2000 },
   ],
+  buki: [   // 武器の形。刃のある武器には「刃の色」も反映される
+    { id: 'katana',   name: '刀',     wpn: 'katana' },
+    { id: 'bokuto',   name: '木刀',   wpn: 'bokuto',   req: ['total', 25],   coin: 150,  yen: 120 },
+    { id: 'yari',     name: '槍',     wpn: 'yari',     req: ['best', 4000],  coin: 400,  yen: 120 },
+    { id: 'naginata', name: '薙刀',   wpn: 'naginata', req: ['total', 200],  coin: 800,  yen: 120 },
+    { id: 'nito',     name: '二刀流', wpn: 'nito',     req: ['boss', 3],     coin: 1200, yen: 250 },
+    { id: 'kanabo',   name: '金棒',   wpn: 'kanabo',   coin: 1500 },
+    { id: 'kai',      name: '櫂',     wpn: 'kai',      coin: 1000 },
+    { id: 'negi',     name: 'ネギ',   wpn: 'negi',     coin: 600 },
+  ],
   blade: [
     { id: 'tamahagane', name: '玉鋼',   col: '#e6edf5' },
     { id: 'akaba',      name: '赤刃',   col: '#ff8a7a', req: ['total', 40],     coin: 150,  yen: 120 },
@@ -301,7 +311,7 @@ const store = {
   get bests() { return J('mikiri.bests', {}); }, set bests(v) { LS.setItem('mikiri.bests', JSON.stringify(v)); },
   get bestAll() { return +LS.getItem('mikiri.bestAll') || 0; }, set bestAll(v) { LS.setItem('mikiri.bestAll', v); },
   get unlocked() { return J('mikiri.unlocked', []); }, set unlocked(v) { LS.setItem('mikiri.unlocked', JSON.stringify(v)); },
-  get equip() { return { color: 'shiro', kabuto: 'none', yoroi: 'none', back: 'none', blade: 'tamahagane', effect: 'kin', ...J('mikiri.equip', {}) }; },
+  get equip() { return { color: 'shiro', kabuto: 'none', yoroi: 'none', back: 'none', buki: 'katana', blade: 'tamahagane', effect: 'kin', ...J('mikiri.equip', {}) }; },
   set equip(v) { LS.setItem('mikiri.equip', JSON.stringify(v)); },
   get tools() { return J('mikiri.tools', {}); }, set tools(v) { LS.setItem('mikiri.tools', JSON.stringify(v)); },
   get toolSel() { return J('mikiri.toolSel', {}); }, set toolSel(v) { LS.setItem('mikiri.toolSel', JSON.stringify(v)); },
@@ -327,7 +337,7 @@ const bestKey = (st, df) => `${st}.${df}`;
 
 // ---------- 道具（1回ごとに使い切り。銭か広告で手に入る。課金では売らない） ----------
 const TOOLS = [
-  { id: 'migawari', ic: '🎎', name: '身代わり人形', desc: 'ライフが尽きたとき、1回だけ全回復して立ち上がる（復活）', coin: 300 },
+  { id: 'migawari', ic: '🎎', name: '身代わり人形', desc: 'ライフが尽きたとき、1回だけライフ3つで立ち上がる（復活）', coin: 300 },
   { id: 'mamori',   ic: '⛩️', name: '守り札',       desc: 'ライフが1つ増えて、4つで始まる', coin: 200 },
   { id: 'juzu',     ic: '📿', name: '数珠',         desc: '少し早すぎ・少し遅すぎのタップも「良し」にしてくれる。「見事」も少し出やすい。助けられたときは 📿 が出る', coin: 250 },
   { id: 'kou',      ic: '🕯️', name: '時の香',       desc: '最初の7戦、敵の動きが少しゆっくりになる', coin: 150 },
@@ -356,7 +366,7 @@ function nextGoal() {
 }
 function lookOfEquip(eq) {
   const c = itemOf('color', eq.color), b = itemOf('blade', eq.blade);
-  return { col: c.col, acc: c.acc, wpn: 'katana', size: 1, eq: { kabuto: eq.kabuto, yoroi: eq.yoroi, back: eq.back }, blade: b };
+  return { col: c.col, acc: c.acc, wpn: itemOf('buki', eq.buki).wpn, size: 1, eq: { kabuto: eq.kabuto, yoroi: eq.yoroi, back: eq.back }, blade: b };
 }
 
 // ---------- 計測・広告（本番では差し替える部分） ----------
@@ -755,7 +765,7 @@ function playerHit() {
     G.migawariUsed = true; G.pure = false;
     const c = store.tools; c.migawari = Math.max(0, (c.migawari || 0) - 1); store.tools = c;
     if (!c.migawari) { const s = store.toolSel; s.migawari = false; store.toolSel = s; }
-    G.lives = G.maxLife; P.state = 'hurt'; P.t0 = gt; slow(400, .2);
+    G.lives = MAX_LIFE; P.state = 'hurt'; P.t0 = gt; slow(400, .2);
     pop('身代わり人形！', W / 2, H * .37, '#7fd69b', u * .7, 1400); setTimeout(() => SFX.unlock(), 200);
     Analytics.track('tool_use', { id: 'migawari' });
     return;
@@ -1079,14 +1089,14 @@ function withStage(c, uu, gy, fn) { const s = { u, GY }; ctxSwap(c, () => { u = 
 function drawCard(pc, slot, it) {
   const c2 = pc.getContext('2d');
   const eq = { ...store.equip, [slot]: it.id };
-  withStage(c2, 34, 132, () => {
+  withStage(c2, slot === 'buki' ? 26 : 34, 132, () => {
     if (slot === 'effect') {
       fighter(44, 1, { ...PSTAND, off: 0 }, lookOfEquip(eq), 0, 1, 0);
       const fl = []; hitFx(fl, 84, 70, true, it, 34);
       for (const p of fl) { p.life = p.max * .7; if (p.vx !== undefined) { p.x += p.vx * 90; p.y += p.vy * 90; } }
       drawFXList(fl);
     } else {
-      fighter(slot === 'back' ? 70 : 56, 1, { ...PSTAND, off: 0 }, lookOfEquip(eq), 0, 1, 0);
+      fighter(slot === 'back' ? 70 : slot === 'buki' ? 40 : 56, 1, { ...PSTAND, off: 0 }, lookOfEquip(eq), 0, 1, 0);
     }
   });
 }
@@ -1391,22 +1401,46 @@ function star(x, y, a, L, core, outer) {
 function weapon(ax, ay, a, w, L, glint, fakeGlint, blade) {
   const dx = Math.cos(a), dy = Math.sin(a);
   let len = 1.35 * L, lw = .07 * L, col = (blade && blade.col) || '#e6edf5';
+  const edge = col;   // 刃の色
   if (w === 'yari') { len = 2.1 * L; lw = .06 * L; col = '#a07c4a'; }
+  if (w === 'naginata') { len = 1.75 * L; lw = .06 * L; col = '#5a3a22'; }
   if (w === 'tanto') len = .85 * L;
   if (w === 'kanabo') { len = 1.5 * L; lw = .2 * L; col = '#4a3c30'; }
-  const back = w === 'yari' ? .9 : .25;
+  if (w === 'bokuto') { col = '#c49a62'; lw = .08 * L; }
+  if (w === 'kai') { len = 1.6 * L; lw = .07 * L; col = '#9a7448'; }
+  if (w === 'negi') { len = 1.2 * L; lw = .09 * L; col = '#f4f1e6'; }
+  const back = w === 'yari' || w === 'naginata' ? .9 : w === 'kai' ? .5 : .25;
   const tx = ax + dx * len, ty = ay + dy * len;
-  const glow = blade && blade.glow && w !== 'yari' && w !== 'kanabo';
+  const glow = blade && blade.glow && !['yari', 'kanabo', 'bokuto', 'kai', 'negi', 'naginata'].includes(w);
   if (glow) { CX.shadowColor = col; CX.shadowBlur = L * .35 * blade.glow; }
   CX.strokeStyle = col; CX.lineWidth = lw;
   line(ax - dx * back * L, ay - dy * back * L, tx, ty);
   if (w === 'nito') { const b = a + .7; line(ax, ay, ax + Math.cos(b) * L, ay + Math.sin(b) * L); }
   CX.shadowBlur = 0;
   let gx = tx, gy = ty;
+  const nxp = -dy, nyp = dx;   // 刃に直角な向き
   if (w === 'yari') {
     gx = tx + dx * .35 * L; gy = ty + dy * .35 * L;
-    CX.fillStyle = '#e6edf5'; CX.beginPath();
+    CX.fillStyle = edge; CX.beginPath();
     CX.moveTo(gx, gy); CX.lineTo(tx - dy * .08 * L, ty + dx * .08 * L); CX.lineTo(tx + dy * .08 * L, ty - dx * .08 * L); CX.fill();
+  } else if (w === 'naginata') {   // 反った長い刃
+    gx = tx + dx * .75 * L + nxp * .14 * L; gy = ty + dy * .75 * L + nyp * .14 * L;
+    if (blade && blade.glow) { CX.shadowColor = edge; CX.shadowBlur = L * .3 * blade.glow; }
+    CX.fillStyle = edge; CX.beginPath(); CX.moveTo(tx + nxp * .06 * L, ty + nyp * .06 * L);
+    CX.quadraticCurveTo(tx + dx * .45 * L + nxp * .02 * L, ty + dy * .45 * L + nyp * .02 * L, gx, gy);
+    CX.quadraticCurveTo(tx + dx * .4 * L - nxp * .1 * L, ty + dy * .4 * L - nyp * .1 * L, tx - nxp * .06 * L, ty - nyp * .06 * L); CX.closePath(); CX.fill();
+    CX.shadowBlur = 0;
+    CX.strokeStyle = '#c9a040'; CX.lineWidth = .05 * L; line(tx - nxp * .08 * L, ty - nyp * .08 * L, tx + nxp * .08 * L, ty + nyp * .08 * L);
+  } else if (w === 'kai') {        // 櫂：先が平たい
+    CX.fillStyle = col; CX.beginPath();
+    CX.moveTo(tx - dx * .5 * L + nxp * .04 * L, ty - dy * .5 * L + nyp * .04 * L);
+    CX.lineTo(tx + nxp * .13 * L, ty + nyp * .13 * L); CX.lineTo(tx + dx * .12 * L, ty + dy * .12 * L);
+    CX.lineTo(tx - nxp * .13 * L, ty - nyp * .13 * L); CX.lineTo(tx - dx * .5 * L - nxp * .04 * L, ty - dy * .5 * L - nyp * .04 * L); CX.closePath(); CX.fill();
+  } else if (w === 'negi') {       // ネギ：白いところから緑の葉
+    CX.strokeStyle = '#5aa84a'; CX.lineWidth = .08 * L; line(ax + dx * .55 * L, ay + dy * .55 * L, tx, ty);
+    CX.lineWidth = .05 * L; line(ax + dx * .9 * L, ay + dy * .9 * L, tx + dx * .15 * L + nxp * .2 * L, ty + dy * .15 * L + nyp * .2 * L);
+    CX.strokeStyle = '#d8d2b8'; CX.lineWidth = .025 * L;   // ひげ根
+    for (const k of [-1, 0, 1]) line(ax - dx * .25 * L, ay - dy * .25 * L, ax - dx * .38 * L + nxp * k * .07 * L, ay - dy * .38 * L + nyp * k * .07 * L);
   } else if (w !== 'kanabo') {
     CX.strokeStyle = '#222'; CX.lineWidth = .05 * L;
     line(ax - dy * .12 * L, ay + dx * .12 * L, ax + dy * .12 * L, ay - dx * .12 * L);
@@ -1485,11 +1519,19 @@ function drawBack(id, nx, ny, hipY, L, t) {
     });
   } else if (id === 'seoi') {
     // 背負い太刀：鞘を斜めに背負う。柄が肩の上から出る
-    const x0 = nx - .5 * L, y0 = hipY + .2 * L, x1 = nx + .1 * L, y1 = ny - .3 * L;
-    CX.strokeStyle = '#1a1a22'; CX.lineWidth = .09 * L; line(x0, y0, x1, y1);
+    // 体からはみ出すように長く斜めに。鞘は朱塗りで、暗い背景でも見える
+    const x0 = nx - 1.0 * L, y0 = hipY + .45 * L, x1 = nx + .2 * L, y1 = ny - .45 * L;
     const dx = (x1 - x0), dy = (y1 - y0), d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
-    CX.strokeStyle = '#c9a040'; CX.lineWidth = .05 * L; line(x1 - uy * .1 * L, y1 + ux * .1 * L, x1 + uy * .1 * L, y1 - ux * .1 * L);
-    CX.strokeStyle = '#e8e0c8'; CX.lineWidth = .07 * L; line(x1, y1, x1 + ux * .32 * L, y1 + uy * .32 * L);
+    CX.lineCap = 'round';
+    CX.strokeStyle = '#3a1a14'; CX.lineWidth = .14 * L; line(x0, y0, x1, y1);   // ふち
+    CX.strokeStyle = '#b8402e'; CX.lineWidth = .1 * L; line(x0, y0, x1, y1);    // 朱鞘
+    CX.strokeStyle = '#d8b04a'; CX.lineWidth = .1 * L; line(x0, y0, x0 + ux * .1 * L, y0 + uy * .1 * L);   // こじり
+    CX.strokeStyle = '#d8b04a'; CX.lineWidth = .06 * L; line(x1 - uy * .14 * L, y1 + ux * .14 * L, x1 + uy * .14 * L, y1 - ux * .14 * L);   // 鍔
+    CX.strokeStyle = '#f1ead8'; CX.lineWidth = .08 * L; line(x1, y1, x1 + ux * .42 * L, y1 + uy * .42 * L);   // 柄
+    CX.strokeStyle = '#2a2a35'; CX.lineWidth = .02 * L;
+    for (let i = 1; i <= 3; i++) { const f = i * .1; line(x1 + ux * f * L - uy * .04 * L, y1 + uy * f * L + ux * .04 * L, x1 + ux * (f + .05) * L + uy * .04 * L, y1 + uy * (f + .05) * L - ux * .04 * L); }
+    // 肩ひも
+    CX.strokeStyle = '#3a2a1a'; CX.lineWidth = .04 * L; line(nx + .12 * L, ny + .1 * L, nx - .2 * L, hipY - .1 * L);
   } else if (id === 'honoo') {
     const hx = nx - .05 * L, hy = ny - .3 * L, r = .62 * L, rot = t * .002;
     CX.shadowColor = '#ff7a2a'; CX.shadowBlur = L * .4;
