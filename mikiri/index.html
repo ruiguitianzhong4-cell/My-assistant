@@ -195,7 +195,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213j</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213k</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
@@ -293,6 +293,7 @@
   <div style="font-size:17px;font-weight:700">音量</div>
   <div class="vr"><b>BGM</b><input type="range" id="volBgm" min="0" max="10" step="1"><span id="volBgmN"></span></div>
   <div class="vr"><b>効果音</b><input type="range" id="volSe" min="0" max="10" step="1"><span id="volSeN"></span></div>
+  <div class="vr"><b>曲</b><div class="seg" id="trackSel" style="flex:1"></div></div>
   <div style="font-size:12px;opacity:.65">0にするとその音は消えます。iPhoneは本体の音量ボタンでも変わります</div>
   <button id="sndOk">とじる</button>
 </div></div>
@@ -384,6 +385,8 @@ const ITEMS = {
     { id: 'niji',     name: '虹',     col: 'rainbow', acc: '#ffffff', req: ['total', 1000],  coin: 6000 },
     { id: 'akane',    name: '茜',     col: '#ea8a5a', acc: '#3a1a10', coin: 400 },
     { id: 'asagi',    name: '浅葱',   col: '#7cc8c8', acc: '#1f4a5a', coin: 900 },
+    { id: 'yamabuki', name: '山吹',   col: '#f0c040', acc: '#7a3a10', coin: 300 },
+    { id: 'gin',      name: '銀',     col: '#cfd8e4', acc: '#3a4a6a', coin: 2500 },
   ],
   kabuto: [
     { id: 'none',       name: 'なし' },
@@ -400,6 +403,11 @@ const ITEMS = {
     { id: 'chonmage',   name: 'ちょんまげ', req: ['total', 50],    coin: 400 },
     { id: 'hyottoko',   name: 'ひょっとこ', coin: 900 },
     { id: 'afro',       name: 'アフロ',     coin: 1800 },
+    { id: 'nekomimi',   name: '猫耳',       coin: 800 },
+    { id: 'yakan',      name: 'やかん',     coin: 500 },
+    { id: 'kingyo',     name: '金魚鉢',     coin: 1500 },
+    { id: 'hannya',     name: '般若面',     coin: 2500 },
+    { id: 'oukan',      name: '王冠',       coin: 3000 },
   ],
   yoroi: [
     { id: 'none',      name: 'なし' },
@@ -410,6 +418,8 @@ const ITEMS = {
     { id: 'ougon',     name: '黄金の鎧', req: ['best', 80000], coin: 6000 },
     { id: 'kusari',    name: '鎖帷子',   coin: 500 },
     { id: 'jinbaori',  name: '陣羽織',   coin: 1300 },
+    { id: 'haragake',  name: '金太郎の腹掛け', coin: 700 },
+    { id: 'tasuki',    name: '本日の主役',   coin: 900 },
   ],
   back: [
     { id: 'none',     name: 'なし' },
@@ -422,6 +432,9 @@ const ITEMS = {
     { id: 'seoi',     name: '背負い太刀', coin: 500 },
     { id: 'chou',     name: '蝶の羽',     coin: 1500 },
     { id: 'koinobori', name: '鯉のぼり',  coin: 2000 },
+    { id: 'kame',     name: '亀の甲羅',   coin: 900 },
+    { id: 'sensu',    name: '大扇',       coin: 1200 },
+    { id: 'raijin',   name: '雷神の太鼓', coin: 3500 },
   ],
   buki: [   // 武器の形。刃のある武器には「武器の色」も反映される
     { id: 'katana',   name: '刀',     wpn: 'katana' },
@@ -432,6 +445,9 @@ const ITEMS = {
     { id: 'kanabo',   name: '金棒',   wpn: 'kanabo',   coin: 1500 },
     { id: 'kai',      name: '櫂',     wpn: 'kai',      coin: 1000 },
     { id: 'negi',     name: 'ネギ',   wpn: 'negi',     coin: 600 },
+    { id: 'harisen',  name: 'ハリセン', wpn: 'harisen', coin: 800 },
+    { id: 'pan',      name: 'フライパン', wpn: 'pan',   coin: 900 },
+    { id: 'bangasa',  name: '番傘',   wpn: 'bangasa',  coin: 1500 },
   ],
   blade: [
     { id: 'tamahagane', name: '玉鋼',   col: '#e6edf5' },
@@ -1040,9 +1056,18 @@ const BGMCONF = {
           bass: [0, _, 0, _, 0, _, 1, _, 0, _, 0, _, -4, _, -5, -4],
           riffs: [[0, _, 0, 7, _, 8, 7, _, 5, _, 5, 1, 0, _, _, _], [12, _, 8, 7, _, 8, 7, 5, 1, _, 1, 0, _, 1, 5, _], [0, 0, 7, _, 0, 0, 8, _, 0, 0, 7, 5, 1, _, 0, _]] },
 };
+// 疾風（はやて）：音量画面で選べる、かっこいい系の曲。和音の流れ（i → VI → VII → i）に沿って三味線が決まったフレーズを弾く
+BGMCONF.hayate = { root: 146.83, scale: [0, 2, 3, 5, 7, 8, 10], bpm: 148, dens: .5, lead: 'shami', fixed: true, vol: 1.1, drone: .08,
+  taiko: 'X..oX.o.X.oXX.oo', click: '....x.......x...',
+  chords: [[0, 0], [-4, 1], [-2, 1], [0, 0]],                  // [根音, 0=短調 1=長調]
+  bassPat: 'R.R.RoR.R.R.RoRo',
+  riffs: [[12, _, 10, 12, _, 7, _, 10, 12, _, 15, _, 14, 12, 10, _],
+          [10, _, 8, 10, _, 5, _, 8, 10, _, 12, _, 10, 8, 5, _],
+          [7, _, 7, 10, _, 12, _, 14, 15, _, 14, 12, _, 10, _, _],
+          [12, _, _, 10, 12, _, 15, _, 14, 12, 10, 7, _, 3, 5, 7]] };
 const BGM = {
   bus: null, drone: null, next: 0, step: 0,
-  conf() { return BGMCONF[(G.mode === 'title' ? STAGES[G.stageIx] : ST()).theme]; },
+  conf() { return VOL.track === 'hayate' ? BGMCONF.hayate : BGMCONF[(G.mode === 'title' ? STAGES[G.stageIx] : ST()).theme]; },
   tick() {
     if (!ac || ac.state !== 'running') return;
     if (!this.bus) { this.bus = ac.createGain(); this.bus.gain.value = 0; this.bus.connect(ac.destination); }
@@ -1065,6 +1090,15 @@ const BGM = {
     else if (boss && b % 4 === 0) this.taiko(t, .6);             // ボス戦は太鼓が増える
     if (c.click && c.click[b] === 'x') this.click(t);
     if (c.bass && c.bass[b] !== null) this.bass(t, this.hz(c, c.bass[b], .5), spb * 1.6);
+    if (c.fixed) {                                                // 決まったフレーズの曲（疾風）
+      const [root, maj] = c.chords[bar % c.chords.length], bp = c.bassPat[b];
+      if (bp !== '.') this.bass(t, this.hz(c, root + (bp === 'o' ? 12 : 0), .5), spb * 1.7);
+      if (b === 0) this.pad(t, [0, maj ? 4 : 3, 7].map(k => this.hz(c, root + k, 1)), spb * 15);
+      const r = c.riffs[bar % c.riffs.length][b];
+      if (r !== null) this.shami(t, this.hz(c, r, 1), bar % 8 >= 4 ? 1 : .85);
+      if (bar % 8 >= 4 && r !== null && b % 4 === 0) this.shami(t, this.hz(c, r, 2), .35);   // 後半は1オクターブ上を重ねる
+      return;
+    }
     if (c.lead === 'shami') {                                     // 三味線：型どおりに刻む（ときどき崩す）
       const r = c.riffs[(bar >> 1) % c.riffs.length][b];
       if (r !== null && Math.random() < .92) this.shami(t, this.hz(c, r, Math.random() < .12 ? 2 : 1));
@@ -1114,6 +1148,12 @@ const BGM = {
       const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f * m;
       this.env(g, t, v, .004, 2.2 / m + .3); o.connect(g).connect(this.bus); o.start(t); o.stop(t + 2.6);
     }
+  },
+  pad(t, fs, dur) {      // 和音：のこぎり波をこもらせて、ゆっくり消える
+    const g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(500, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + .04); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    lp.connect(g).connect(this.bus);
+    for (const f of fs) for (const d of [-4, 4]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(lp); o.start(t); o.stop(t + dur + .05); }
   },
   bass(t, f, dur) {      // 低音：鬼ヶ島の土台
     const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
@@ -1743,7 +1783,15 @@ function openSnd() {
   $('volBgm').value = VOL.bgm; $('volSe').value = VOL.se; showVol();
   $('sndBox').hidden = false;
 }
-function showVol() { $('volBgmN').textContent = VOL.bgm; $('volSeN').textContent = VOL.se; setMuteIcon(); }
+function showVol() {
+  $('volBgmN').textContent = VOL.bgm; $('volSeN').textContent = VOL.se; setMuteIcon();
+  const ts = $('trackSel'); ts.innerHTML = '';
+  for (const [k, n] of [['stage', 'ステージの曲'], ['hayate', '疾風']]) {
+    const b = document.createElement('button'); b.textContent = n; b.className = (VOL.track || 'stage') === k ? 'on' : '';
+    b.style.flex = '1'; b.style.padding = '8px 6px'; b.style.fontSize = '14px';
+    b.onclick = () => { VOL.track = k; BGM.cur = null; saveVol(); }; ts.appendChild(b);
+  }
+}
 function saveVol() { muted = VOL.se === 0; LS.setItem('mikiri.vol', JSON.stringify(VOL)); showVol(); }
 $('volBgm').oninput = e => { VOL.bgm = +e.target.value; saveVol(); };
 $('volSe').oninput = e => { VOL.se = +e.target.value; saveVol(); };
@@ -2100,9 +2148,12 @@ function weapon(ax, ay, a, w, L, glint, fakeGlint, blade) {
   if (w === 'bokuto') { col = tint('#c49a62', .6); lw = .08 * L; }
   if (w === 'kai') { len = 1.6 * L; lw = .07 * L; col = tint('#9a7448', .55); }
   if (w === 'negi') { len = 1.2 * L; lw = .09 * L; col = '#f4f1e6'; }
+  if (w === 'harisen') { len = .45 * L; lw = .08 * L; col = '#c0392b'; }
+  if (w === 'pan') { len = .6 * L; lw = .08 * L; col = '#3a2a1a'; }
+  if (w === 'bangasa') { len = 1.45 * L; lw = .04 * L; col = '#6a4a2a'; }
   const back = w === 'yari' || w === 'naginata' ? .9 : w === 'kai' ? .5 : .25;
   const tx = ax + dx * len, ty = ay + dy * len;
-  const glow = blade && blade.glow && (!['yari', 'kanabo', 'bokuto', 'kai', 'negi', 'naginata'].includes(w) || (tinted && w !== 'yari' && w !== 'naginata' && w !== 'negi'));
+  const glow = blade && blade.glow && (!['yari', 'kanabo', 'bokuto', 'kai', 'negi', 'naginata', 'harisen', 'pan', 'bangasa'].includes(w) || (tinted && w !== 'yari' && w !== 'naginata' && w !== 'negi'));
   if (glow) { CX.shadowColor = col; CX.shadowBlur = L * .35 * blade.glow; }
   CX.strokeStyle = col; CX.lineWidth = lw;
   line(ax - dx * back * L, ay - dy * back * L, tx, ty);
@@ -2134,6 +2185,30 @@ function weapon(ax, ay, a, w, L, glint, fakeGlint, blade) {
     CX.strokeStyle = '#d8d2b8'; CX.lineWidth = .025 * L;   // ひげ根
     CX.shadowBlur = 0;
     for (const k of [-1, 0, 1]) line(ax - dx * .25 * L, ay - dy * .25 * L, ax - dx * .38 * L + nxp * k * .07 * L, ay - dy * .38 * L + nyp * k * .07 * L);
+  } else if (w === 'harisen') {    // ハリセン：じゃばらの紙
+    const P = len2 => [ax + dx * len2 * L, ay + dy * len2 * L];
+    const [x0, y0] = P(.4), [x1, y1] = P(1.35);
+    CX.fillStyle = tint('#fbf7ea', .45); CX.beginPath();
+    CX.moveTo(x0 + nxp * .04 * L, y0 + nyp * .04 * L); CX.lineTo(x1 + nxp * .2 * L, y1 + nyp * .2 * L);
+    CX.lineTo(x1 - nxp * .2 * L, y1 - nyp * .2 * L); CX.lineTo(x0 - nxp * .04 * L, y0 - nyp * .04 * L); CX.closePath(); CX.fill();
+    CX.strokeStyle = '#c8c0a8'; CX.lineWidth = .015 * L;
+    for (let k = 1; k < 6; k++) { const f = k / 6; line(x0 + (x1 - x0) * .05, y0 + (y1 - y0) * .05, x1 + nxp * (f - .5) * .4 * L, y1 + nyp * (f - .5) * .4 * L); }
+    gx = x1; gy = y1;
+  } else if (w === 'pan') {        // フライパン
+    const px = tx + dx * .3 * L, py = ty + dy * .3 * L;
+    CX.fillStyle = '#2a2a30'; CX.beginPath(); CX.arc(px, py, .32 * L, 0, 7); CX.fill();
+    CX.strokeStyle = '#6a6a78'; CX.lineWidth = .04 * L; CX.stroke();
+    CX.fillStyle = '#ffffff18'; CX.beginPath(); CX.arc(px - .08 * L, py - .08 * L, .14 * L, 0, 7); CX.fill();
+    gx = px + dx * .3 * L; gy = py + dy * .3 * L;
+  } else if (w === 'bangasa') {    // 番傘：たたんだ和傘
+    const P = f => [ax + dx * f * L, ay + dy * f * L];
+    const [x0, y0] = P(.35), [x1, y1] = P(1.35);
+    CX.fillStyle = tint('#b8322a', .7); CX.beginPath();
+    CX.moveTo(x0 + nxp * .05 * L, y0 + nyp * .05 * L); CX.quadraticCurveTo(x0 + (x1 - x0) * .4 + nxp * .14 * L, y0 + (y1 - y0) * .4 + nyp * .14 * L, x1, y1);
+    CX.quadraticCurveTo(x0 + (x1 - x0) * .4 - nxp * .14 * L, y0 + (y1 - y0) * .4 - nyp * .14 * L, x0 - nxp * .05 * L, y0 - nyp * .05 * L); CX.closePath(); CX.fill();
+    CX.strokeStyle = '#f1ead8'; CX.lineWidth = .02 * L; line(x0 + (x1 - x0) * .3 + nxp * .1 * L, y0 + (y1 - y0) * .3 + nyp * .1 * L, x0 + (x1 - x0) * .3 - nxp * .1 * L, y0 + (y1 - y0) * .3 - nyp * .1 * L);
+    CX.strokeStyle = '#2a1a1a'; CX.lineWidth = .05 * L; line(x1, y1, x1 + dx * .12 * L, y1 + dy * .12 * L);
+    gx = x1; gy = y1;
   } else if (w !== 'kanabo') {
     CX.strokeStyle = '#222'; CX.lineWidth = .05 * L;
     line(ax - dy * .12 * L, ay + dx * .12 * L, ax + dy * .12 * L, ay - dx * .12 * L);
@@ -2210,6 +2285,38 @@ function drawBack(id, nx, ny, hipY, L, t) {
       CX.fillStyle = '#fff'; CX.beginPath(); CX.arc(x0 - h * .35, y0 - h * .05, h * .2, 0, 7); CX.fill();
       CX.fillStyle = '#111'; CX.beginPath(); CX.arc(x0 - h * .35, y0 - h * .05, h * .09, 0, 7); CX.fill();
     });
+  } else if (id === 'kame') {        // 亀の甲羅
+    const cx0 = nx - .38 * L, cy0 = (ny + hipY) / 2 + .05 * L;
+    CX.save(); CX.translate(cx0, cy0); CX.rotate(-.15);
+    CX.fillStyle = '#c8b070'; CX.beginPath(); CX.ellipse(0, 0, .4 * L, .66 * L, 0, 0, 7); CX.fill();
+    CX.fillStyle = '#4e7a3e'; CX.beginPath(); CX.ellipse(-.02 * L, 0, .34 * L, .6 * L, 0, 0, 7); CX.fill();
+    CX.strokeStyle = '#2e4a24'; CX.lineWidth = .03 * L;
+    const hex = (x, y, s) => { CX.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; CX.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s * 1.1); } CX.closePath(); CX.stroke(); };
+    hex(-.02 * L, 0, .13 * L); hex(-.02 * L, -.3 * L, .12 * L); hex(-.02 * L, .3 * L, .12 * L);
+    CX.restore();
+  } else if (id === 'sensu') {       // 大きな扇：頭の後ろに開く
+    const cx0 = nx - .15 * L, cy0 = ny + .15 * L, R = 1.05 * L, a0 = -2.75, a1 = -1.05, n = 10;
+    for (let i = 0; i < n; i++) {
+      const p0 = a0 + (a1 - a0) * i / n, p1 = a0 + (a1 - a0) * (i + 1) / n;
+      CX.fillStyle = i % 2 ? '#e8c45a' : '#c0392b';
+      CX.beginPath(); CX.moveTo(cx0 + Math.cos(p0) * R * .3, cy0 + Math.sin(p0) * R * .3); CX.lineTo(cx0 + Math.cos(p0) * R, cy0 + Math.sin(p0) * R);
+      CX.lineTo(cx0 + Math.cos(p1) * R, cy0 + Math.sin(p1) * R); CX.lineTo(cx0 + Math.cos(p1) * R * .3, cy0 + Math.sin(p1) * R * .3); CX.closePath(); CX.fill();
+    }
+    CX.fillStyle = '#fff4d8'; CX.beginPath(); CX.arc(cx0 + Math.cos(-1.9) * R * .68, cy0 + Math.sin(-1.9) * R * .68, .14 * L, 0, 7); CX.fill();   // 日の丸
+    CX.fillStyle = '#c0392b'; CX.beginPath(); CX.arc(cx0 + Math.cos(-1.9) * R * .68, cy0 + Math.sin(-1.9) * R * .68, .09 * L, 0, 7); CX.fill();
+    CX.strokeStyle = '#3a2a1a'; CX.lineWidth = .025 * L;
+    for (let i = 0; i <= n; i++) { const p = a0 + (a1 - a0) * i / n; line(cx0, cy0, cx0 + Math.cos(p) * R * .32, cy0 + Math.sin(p) * R * .32); }
+  } else if (id === 'raijin') {      // 雷神の太鼓：輪につながった小太鼓が背中で回る
+    const hx = nx - .3 * L, hy = ny - .2 * L, R = .78 * L, rot = t * .0008;
+    CX.strokeStyle = '#8a5a2a'; CX.lineWidth = .06 * L; CX.beginPath(); CX.arc(hx, hy, R, 0, 7); CX.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = rot + i * Math.PI / 4, x = hx + Math.cos(a) * R, y = hy + Math.sin(a) * R;
+      CX.fillStyle = '#b8402e'; CX.beginPath(); CX.arc(x, y, .17 * L, 0, 7); CX.fill();
+      CX.strokeStyle = '#e8c45a'; CX.lineWidth = .03 * L; CX.stroke();
+      CX.fillStyle = '#f1ead8'; CX.beginPath(); CX.arc(x, y, .1 * L, 0, 7); CX.fill();
+      CX.fillStyle = '#b8402e'; CX.beginPath(); CX.arc(x + .025 * L, y - .02 * L, .035 * L, 0, 7); CX.fill();   // 巴っぽい点
+    }
+    if (Math.sin(t * .004) > .97) { CX.strokeStyle = '#ffe680'; CX.lineWidth = .05 * L; CX.beginPath(); CX.moveTo(hx - R * 1.1, hy - R * .9); CX.lineTo(hx - R * .8, hy - R * .4); CX.lineTo(hx - R * 1.05, hy - R * .35); CX.lineTo(hx - R * .7, hy + .1 * L); CX.stroke(); }   // ときどき稲妻
   } else if (id === 'seoi') {
     // 背負い太刀：鞘を斜めに背負う。柄が肩の上から出る
     // 体からはみ出すように長く斜めに。鞘は朱塗りで、暗い背景でも見える
@@ -2250,6 +2357,8 @@ const ARMOR = {
   akazonae: { base: '#a8322a', lace: '#f0c868', rim: '#4a120c', kind: 'dou', kusazuri: true, sode: true },
   ougon:    { base: '#d8b04a', lace: '#8a2a1a', rim: '#6a4a10', kind: 'dou', kusazuri: true, sode: true, glow: true },
   jinbaori: { base: '#9a1f2a', lace: '#f0c868', rim: '#f0c868', kind: 'haori' },
+  haragake: { base: '#d8342a', lace: '#ffffff', rim: '#7a1410', kind: 'haragake' },
+  tasuki:   { base: '#ffffff', lace: '#d8342a', rim: '#d8a030', kind: 'tasuki' },
 };
 function douPath(L) {
   CX.beginPath(); CX.moveTo(-.2 * L, -.93 * L); CX.lineTo(.17 * L, -.93 * L);
@@ -2267,6 +2376,21 @@ function drawArmor(id, L) {
     CX.strokeStyle = A.rim; CX.lineWidth = L * .035; CX.stroke();
     CX.fillStyle = A.lace; CX.beginPath(); CX.arc(-.17 * L, -.55 * L, .09 * L, 0, 7); CX.fill();
     CX.fillStyle = A.base; CX.beginPath(); CX.arc(-.17 * L, -.55 * L, .045 * L, 0, 7); CX.fill();
+  } else if (A.kind === 'haragake') { // 金太郎の腹掛け：赤いひし形に「金」
+    CX.fillStyle = A.base; CX.beginPath();
+    CX.moveTo(.04 * L, -.9 * L); CX.lineTo(.3 * L, -.55 * L); CX.lineTo(.06 * L, -.12 * L); CX.lineTo(-.16 * L, -.55 * L); CX.closePath(); CX.fill();
+    CX.strokeStyle = A.rim; CX.lineWidth = L * .03; CX.stroke();
+    CX.strokeStyle = '#2a1a1a'; CX.lineWidth = L * .03; line(.04 * L, -.9 * L, -.12 * L, -1.0 * L);   // ひも
+    CX.fillStyle = '#fff'; CX.beginPath(); CX.arc(.07 * L, -.55 * L, .12 * L, 0, 7); CX.fill();
+    CX.fillStyle = A.base; CX.font = `bold ${Math.round(.17 * L)}px ${FONT}`; CX.textAlign = 'center'; CX.textBaseline = 'middle';
+    CX.save(); CX.translate(.07 * L, -.54 * L); CX.scale(Math.sign(CX.getTransform().a) || 1, 1); CX.fillText('金', 0, 0); CX.restore();
+  } else if (A.kind === 'tasuki') {  // 「本日の主役」たすき：肩から腰へ斜めに
+    CX.save(); CX.translate(-.02 * L, -.55 * L); CX.rotate(-1.05);
+    CX.fillStyle = A.rim; CX.fillRect(-.5 * L, -.1 * L, 1 * L, .2 * L);
+    CX.fillStyle = A.base; CX.fillRect(-.5 * L, -.08 * L, 1 * L, .16 * L);
+    CX.fillStyle = A.lace; CX.font = `bold ${Math.round(.11 * L)}px ${FONT}`; CX.textAlign = 'center'; CX.textBaseline = 'middle';
+    CX.scale(Math.sign(CX.getTransform().a) || 1, 1); CX.fillText('本日の主役', 0, .01 * L);
+    CX.restore();
   } else if (A.kind === 'muna') {    // 胸当て：胸だけを覆う板と、肩ひも
     CX.fillStyle = A.base; CX.beginPath();
     CX.moveTo(-.1 * L, -.9 * L); CX.lineTo(.16 * L, -.9 * L); CX.quadraticCurveTo(.3 * L, -.7 * L, .21 * L, -.5 * L); CX.lineTo(-.06 * L, -.5 * L); CX.closePath(); CX.fill();
@@ -2383,6 +2507,47 @@ function drawHead(id, r, t) {
     CX.fillStyle = '#3a5a9a';   // 豆しぼりの手ぬぐい
     CX.beginPath(); CX.arc(-r * .05, -r * .05, r * 1.1, Math.PI * .6, Math.PI * 1.62); CX.lineTo(-r * .1, -r * .2); CX.fill();
     CX.fillStyle = '#f1ead8'; for (const [dx, dy] of [[-.6, -.5], [-.35, -.85], [-.8, .1], [-.55, -.1], [-.85, -.3]]) { CX.beginPath(); CX.arc(r * dx, r * dy, r * .07, 0, 7); CX.fill(); }
+  } else if (id === 'nekomimi') {   // 猫耳：ちょこんと2つ
+    for (const [bx, sc] of [[-r * .55, .9], [r * .3, 1]]) {
+      CX.fillStyle = '#d8a060'; CX.strokeStyle = '#5a3a20'; CX.lineWidth = r * .06; CX.beginPath(); CX.moveTo(bx - r * .38 * sc, -r * .72); CX.lineTo(bx + r * .05, -r * 1.75 * sc); CX.lineTo(bx + r * .4 * sc, -r * .78); CX.closePath(); CX.fill(); CX.stroke();
+      CX.fillStyle = '#f2a8b8'; CX.beginPath(); CX.moveTo(bx - r * .2 * sc, -r * .82); CX.lineTo(bx + r * .04, -r * 1.48 * sc); CX.lineTo(bx + r * .22 * sc, -r * .85); CX.closePath(); CX.fill();
+    }
+  } else if (id === 'yakan') {      // やかん：頭にのせて、口から湯気
+    CX.fillStyle = '#c8ccd4'; CX.strokeStyle = '#7a808a'; CX.lineWidth = r * .07;
+    CX.beginPath(); CX.ellipse(0, -r * 1.25, r * .95, r * .6, 0, 0, 7); CX.fill(); CX.stroke();
+    CX.fillStyle = '#9aa0aa'; CX.fillRect(-r * .95, -r * 1.0, r * 1.9, r * .16);
+    CX.strokeStyle = '#c8ccd4'; CX.lineWidth = r * .22; line(r * .7, -r * 1.2, r * 1.55, -r * 1.7);   // 口
+    CX.strokeStyle = '#3a2a1a'; CX.lineWidth = r * .13; CX.beginPath(); CX.arc(0, -r * 1.75, r * .55, Math.PI * 1.1, Math.PI * 1.9); CX.stroke();   // 取っ手
+    CX.fillStyle = '#eef3f8';   // 湯気
+    for (let i = 0; i < 3; i++) { const k = ((t * .0012) + i / 3) % 1; CX.globalAlpha = (1 - k) * .8; CX.beginPath(); CX.arc(r * (1.65 + k * .5), -r * (1.85 + k * 1.3), r * (.15 + k * .2), 0, 7); CX.fill(); }
+    CX.globalAlpha = 1;
+  } else if (id === 'kingyo') {     // 金魚鉢：頭ごと水の中。金魚が泳ぐ
+    CX.fillStyle = '#7fc8ff30'; CX.beginPath(); CX.arc(r * .1, -r * .15, r * 1.6, 0, 7); CX.fill();
+    CX.strokeStyle = '#cfeeffcc'; CX.lineWidth = r * .1; CX.beginPath(); CX.arc(r * .1, -r * .15, r * 1.6, 0, 7); CX.stroke();
+    CX.strokeStyle = '#cfeeff66'; CX.lineWidth = r * .08; line(-r * 1.2, -r * 1.0, r * 1.4, -r * 1.0);   // 水面
+    CX.fillStyle = '#ffffffaa'; CX.beginPath(); CX.ellipse(-r * .7, -r * 1.05, r * .18, r * .4, .5, 0, 7); CX.fill();   // 光
+    const fx0 = r * .1 + Math.cos(t * .0015) * r * .9, fy0 = -r * .3 + Math.sin(t * .003) * r * .4, fd = -Math.sin(t * .0015) >= 0 ? 1 : -1;
+    CX.fillStyle = '#ff7a3a'; CX.beginPath(); CX.ellipse(fx0, fy0, r * .3, r * .17, 0, 0, 7); CX.fill();
+    CX.beginPath(); CX.moveTo(fx0 - fd * r * .25, fy0); CX.lineTo(fx0 - fd * r * .55, fy0 - r * .2); CX.lineTo(fx0 - fd * r * .55, fy0 + r * .2); CX.fill();
+    CX.fillStyle = '#ffffffaa'; for (let i = 0; i < 2; i++) { const k = ((t * .0009) + i / 2) % 1; CX.beginPath(); CX.arc(fx0 + fd * r * .3, fy0 - k * r * .8, r * .07, 0, 7); CX.fill(); }
+  } else if (id === 'hannya') {     // 般若面：角と金の目、裂けた口
+    CX.fillStyle = '#efe6d4';
+    CX.beginPath(); CX.ellipse(r * .42, r * .05, r * .72, r * .9, 0, 0, 7); CX.fill();
+    CX.fillStyle = '#e8cc70';
+    for (const [bx, s] of [[r * .05, -1], [r * .7, 1]]) { CX.beginPath(); CX.moveTo(bx - r * .15, -r * .7); CX.lineTo(bx + r * .15, -r * .75); CX.quadraticCurveTo(bx + s * r * .15 + r * .3, -r * 1.7, bx + s * r * .65, -r * 2.05); CX.closePath(); CX.fill(); }
+    CX.fillStyle = '#e0b030'; CX.beginPath(); CX.ellipse(r * .78, -r * .22, r * .16, r * .1, -.3, 0, 7); CX.fill();
+    CX.fillStyle = '#111'; CX.beginPath(); CX.arc(r * .82, -r * .22, r * .06, 0, 7); CX.fill();
+    CX.strokeStyle = '#3a1010'; CX.lineWidth = r * .08; line(r * .55, -r * .45, r * 1.0, -r * .32);   // 怒った眉
+    CX.fillStyle = '#8a1a1a'; CX.beginPath(); CX.moveTo(r * .45, r * .35); CX.quadraticCurveTo(r * .85, r * .75, r * 1.12, r * .3); CX.quadraticCurveTo(r * .8, r * .48, r * .45, r * .35); CX.fill();
+    CX.fillStyle = '#fff'; CX.fillRect(r * .62, r * .4, r * .08, r * .14); CX.fillRect(r * .9, r * .36, r * .08, r * .14);   // 牙
+  } else if (id === 'oukan') {      // 王冠
+    CX.shadowColor = '#ffd86b'; CX.shadowBlur = r * .6;
+    CX.fillStyle = '#e8c040'; CX.beginPath(); CX.moveTo(-r * .85, -r * .7);
+    [[-.85, -1.55], [-.45, -1.05], [0, -1.75], [.45, -1.05], [.85, -1.55], [.85, -.7]].forEach(([x, y]) => CX.lineTo(r * x, r * y));
+    CX.closePath(); CX.fill(); CX.shadowBlur = 0;
+    CX.strokeStyle = '#a07818'; CX.lineWidth = r * .06; CX.stroke();
+    for (const [x, c] of [[-.45, '#c0392b'], [0, '#3a7ad8'], [.45, '#2e9a5a']]) { CX.fillStyle = c; CX.beginPath(); CX.arc(r * x, -r * .88, r * .11, 0, 7); CX.fill(); }
+    for (const x of [-.85, 0, .85]) { CX.fillStyle = '#fff4c8'; CX.beginPath(); CX.arc(r * x, x ? -r * 1.6 : -r * 1.8, r * .09, 0, 7); CX.fill(); }
   } else if (id === 'nabe') {
     CX.fillStyle = '#8a8f98'; CX.strokeStyle = '#5a5f68'; CX.lineWidth = r * .08;
     CX.beginPath(); CX.moveTo(-r * 1.05, -r * .3); CX.lineTo(-r * .9, -r * 1.15); CX.lineTo(r * .9, -r * 1.15); CX.lineTo(r * 1.05, -r * .3); CX.closePath(); CX.fill(); CX.stroke();
