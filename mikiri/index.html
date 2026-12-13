@@ -118,6 +118,27 @@
   .ttc .ts{font-size:12px;white-space:nowrap;opacity:.85}
   #rkWho{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
   #rkWho button{min-width:0;padding:7px 12px;font-size:14px}
+  #sndBox{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:27;font-family:-apple-system,sans-serif}
+  #sndBox .box{background:#1b1e2e;border-radius:16px;padding:20px;width:300px;display:flex;flex-direction:column;gap:14px;text-align:center}
+  #sndBox .vr{display:flex;align-items:center;gap:10px;font-size:15px}
+  #sndBox .vr b{width:64px;text-align:left;font-weight:600}
+  #sndBox input[type=range]{flex:1;accent-color:#ffd86b;height:28px}
+  #sndBox .vr span{width:24px;text-align:right;font-variant-numeric:tabular-nums}
+  #sndBox button{min-width:0}
+  #foes{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));gap:10px;z-index:23}
+  #foeList{width:100%;max-width:540px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
+  .foe{display:flex;gap:10px;padding:8px 10px 10px 4px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff14;text-align:left}
+  .foe.boss{border-color:#e0624f88;background:#e0624f12}
+  .foe canvas{width:84px;height:112px;flex:none}
+  .foe .fi{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;min-width:0}
+  .foe .fn{font-size:17px;font-weight:700}
+  .foe .fn small{font-size:11px;color:#e0624f;border:1px solid #e0624f;border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:2px}
+  .foe .tags{display:flex;flex-wrap:wrap;gap:4px}
+  .foe .tags span{font-size:11px;padding:1px 7px;border-radius:7px;background:#ffffff14}
+  .foe .tags .w{background:#c0392b44;color:#ffb0a0}
+  .foe .tip{color:#ffd86b;font-size:12.5px}
+  @media (max-height:760px){ #title{gap:7px} #title h1{font-size:min(17vw,92px);margin-top:40px} #title .how{font-size:12px;line-height:1.5} #title .sub{margin-top:-4px} }
+  #bFoes{min-width:0;padding:4px 12px;font-size:13px;border-radius:9px;background:#ffffff14;box-shadow:0 0 0 1px #ffffff33}
   #bTitles{min-width:0;padding:3px 10px;font-size:13px;border-radius:9px;background:#ffffff14;box-shadow:0 0 0 1px #ffffff33;margin-top:4px}
   .rk.me{background:#ffd86b22;color:#ffd86b}
   .rk.top1 .no{color:#ffd86b}.rk.top2 .no{color:#d8dde6}.rk.top3 .no{color:#d89a6a}
@@ -162,11 +183,12 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213d</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213e</div>
   <div class="how">刃が<b>金色に光ったら一拍</b>。斬りかかられる瞬間にタップ。<br><i>青い光</i>は偽物。引く・踏み込む・溜めるフェイントに注意。ライフは3つ。</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
+  <button id="bFoes">👹 出てくる敵と対策</button>
   <div id="stLock"></div>
   <div class="stat"><span class="rank" id="tRank"></span>　この場所の最高記録 <span id="tBest">0</span><br>所持 <span id="tCoin">0</span> 銭<button class="coinPlus" data-coin>💰 銭を買う</button><br><button id="bTitles">🎖 称号</button></div>
   <button id="bStart">始める</button>
@@ -185,6 +207,7 @@
 <div id="prep" class="ov" hidden>
   <div style="display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between"><button id="bPrepBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">出陣の準備</h2><button id="bPrepShop" class="small">道具屋</button></div>
   <div id="prepWhere" class="stat" style="font-size:14px"></div>
+  <button id="bPrepFoes" class="ghost" style="min-width:0;padding:6px 14px;font-size:14px">👹 この場所の敵と対策</button>
   <div class="stat" style="font-size:12px;max-width:520px;opacity:.75">使う道具をえらぶ。道具を使うと「道具あり」の記録になる。使わなければ「真剣勝負」の記録。</div>
   <div id="prepList"></div>
   <div id="prepMode" style="font-size:13px"></div>
@@ -239,6 +262,19 @@
   <div class="stat" style="font-size:12px;opacity:.75;max-width:500px">手に入れた称号をタップすると、ランキングで名前の前に出ます。</div>
   <div id="ttList"></div>
 </div>
+<div id="sndBox" hidden><div class="box">
+  <div style="font-size:17px;font-weight:700">音量</div>
+  <div class="vr"><b>BGM</b><input type="range" id="volBgm" min="0" max="10" step="1"><span id="volBgmN"></span></div>
+  <div class="vr"><b>効果音</b><input type="range" id="volSe" min="0" max="10" step="1"><span id="volSeN"></span></div>
+  <div style="font-size:12px;opacity:.65">0にするとその音は消えます。iPhoneは本体の音量ボタンでも変わります</div>
+  <button id="sndOk">とじる</button>
+</div></div>
+<div id="foes" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:540px;align-items:center;justify-content:space-between"><button id="bFoesBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:24px">敵と対策</h2><span style="width:72px"></span></div>
+  <div class="tabs" id="foeTabs"></div>
+  <div id="foeNote" class="stat" style="font-size:12px;opacity:.8;max-width:520px"></div>
+  <div id="foeList"></div>
+</div>
 <div id="toast" hidden></div>
 <div id="ad" hidden><div id="adLabel"></div><div id="adCount"></div><div style="opacity:.5;font-size:13px">（試作：本番では AdMob の広告に置き換え）</div></div>
 <button id="mute" aria-label="音">🔊</button>
@@ -247,6 +283,7 @@
   <h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:30px;margin:0">一時停止</h2>
   <button id="bResume">続ける</button>
   <button id="bQuit" class="ghost">やめてタイトルへ</button>
+  <button id="bPauseSnd" class="ghost" style="min-width:0;padding:8px 16px">🔊 音量</button>
   <div class="stat" style="font-size:12px;opacity:.7">やめても、ここまでの点数の記録と銭は残ります</div>
 </div>
 
@@ -533,7 +570,8 @@ const HELP = [
     <div class="hb"><b>▶ 広告で+50銭</b><span>広告を見ると少し銭がもらえる（1日3回）</span></div>
     <h3>プレイ中</h3>
     <div class="hb"><b>⏸（左下）</b><span>一時停止。「やめてタイトルへ」でも記録と銭は残る</span></div>
-    <div class="hb"><b>🔊（右下）</b><span>押すたびに 🔊BGMと効果音 → 🔉効果音だけ → 🔇音なし</span></div>
+    <div class="hb"><b>🔊（右下）</b><span>BGMと効果音の音量を別々に変えられる（遊んでいる途中に押すと一時停止）</span></div>
+    <div class="hb"><b>👹 出てくる敵と対策</b><span>ステージ名の下。その場所に出る敵の特徴と、どう戦えばいいか</span></div>
     <h3>終わったあと</h3>
     <div class="hb"><b>▶ 広告で復活</b><span>1回だけ、ライフ3つで続きから</span></div>
     <div class="hb"><b>▶ 広告で銭2倍</b><span>そのプレイでもらった銭が2倍</span></div>`],
@@ -907,8 +945,15 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = fals
 
 // ---------- 音（WebAudio で合成。素材ファイル不要） ----------
 // 音の設定：all=BGMと効果音 / se=効果音だけ / off=なし
-let soundMode = LS.getItem('mikiri.sound') || (LS.getItem('mikiri.mute') === '1' ? 'off' : 'all');
-let ac = null, muted = soundMode === 'off', noiseBuf = null;
+// 音量：BGM と効果音を 0〜10 で別々に。前の版の設定（all/se/off）から引き継ぐ
+const VOL = J('mikiri.vol', null) || (m => ({ bgm: m === 'all' ? 7 : 0, se: m === 'off' ? 0 : 8 }))(LS.getItem('mikiri.sound') || (LS.getItem('mikiri.mute') === '1' ? 'off' : 'all'));
+const bgmGain = () => .2 * Math.pow(VOL.bgm / 10, 1.5);     // 7 で前の版の約1.7倍
+const seGain = () => 1.4 * Math.pow(VOL.se / 10, 1.5);      // 8 で前の版と同じ
+let ac = null, muted = VOL.se === 0, noiseBuf = null, seBus = null;
+function seOut() {
+  if (!seBus) { seBus = ac.createGain(); seBus.connect(ac.destination); }
+  seBus.gain.value = seGain(); return seBus;
+}
 // iPhone 対策：消音スイッチの影響を受けにくくし、「中断」から戻ったら再開する
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
 function audio() {
@@ -926,7 +971,7 @@ function tone(f, d, type = 'sine', v = .2, f2) {
   o.type = type; o.frequency.setValueAtTime(f, t);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d + .02);
+  o.connect(g).connect(seOut()); o.start(t); o.stop(t + d + .02);
 }
 function noise(d, v, type, f1, f2) {
   if (!ac || muted) return;
@@ -939,7 +984,7 @@ function noise(d, v, type, f1, f2) {
   s.buffer = noiseBuf; f.type = type; f.Q.value = 1.5;
   f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-  s.connect(f).connect(g).connect(ac.destination); s.start(t); s.stop(t + d + .02);
+  s.connect(f).connect(g).connect(seOut()); s.start(t); s.stop(t + d + .02);
 }
 const SFX = {
   clang(p) { tone(p ? 2400 : 1800, .5, 'triangle', .25); tone(p ? 3700 : 2900, .35, 'sine', .12); tone(p ? 1250 : 1100, .25, 'square', .05); noise(.12, .35, 'highpass', 4000, 8000); },
@@ -967,14 +1012,14 @@ const BGMCONF = {
           riffs: [[0, _, 0, 7, _, 8, 7, _, 5, _, 5, 1, 0, _, _, _], [12, _, 8, 7, _, 8, 7, 5, 1, _, 1, 0, _, 1, 5, _], [0, 0, 7, _, 0, 0, 8, _, 0, 0, 7, 5, 1, _, 0, _]] },
 };
 const BGM = {
-  bus: null, drone: null, next: 0, step: 0, vol: .07,
+  bus: null, drone: null, next: 0, step: 0,
   conf() { return BGMCONF[(G.mode === 'title' ? STAGES[G.stageIx] : ST()).theme]; },
   tick() {
     if (!ac || ac.state !== 'running') return;
     if (!this.bus) { this.bus = ac.createGain(); this.bus.gain.value = 0; this.bus.connect(ac.destination); }
     const c = this.conf();
-    const on = soundMode === 'all' && !document.hidden && $('ad').hidden;
-    this.bus.gain.setTargetAtTime(on ? this.vol * (c.vol || 1) * (G.mode === 'pause' ? .5 : 1) : 0, ac.currentTime, .4);
+    const on = VOL.bgm > 0 && !document.hidden && $('ad').hidden;
+    this.bus.gain.setTargetAtTime(on ? bgmGain() * (c.vol || 1) * (G.mode === 'pause' ? .5 : 1) : 0, ac.currentTime, .4);
     if (!on) { this.next = 0; return; }
     if (c !== this.cur) { this.cur = c; this.step = 0; }   // ステージが変わったら曲の頭から
     this.ensureDrone(c);
@@ -1648,14 +1693,73 @@ $('bShop').addEventListener('click', () => { audio(); shopSlot = 'color'; shopSe
 $('bShopBack').onclick = () => { $('shop').hidden = true; pvFx = []; toTitle(); };
 
 const muteBtn = $('mute');
-const setMuteIcon = () => muteBtn.textContent = { all: '🔊', se: '🔉', off: '🔇' }[soundMode];
+const setMuteIcon = () => muteBtn.textContent = !VOL.bgm && !VOL.se ? '🔇' : !VOL.bgm ? '🔉' : '🔊';
+function openSnd() {
+  audio();
+  $('volBgm').value = VOL.bgm; $('volSe').value = VOL.se; showVol();
+  $('sndBox').hidden = false;
+}
+function showVol() { $('volBgmN').textContent = VOL.bgm; $('volSeN').textContent = VOL.se; setMuteIcon(); }
+function saveVol() { muted = VOL.se === 0; LS.setItem('mikiri.vol', JSON.stringify(VOL)); showVol(); }
+$('volBgm').oninput = e => { VOL.bgm = +e.target.value; saveVol(); };
+$('volSe').oninput = e => { VOL.se = +e.target.value; saveVol(); };
+$('volSe').onchange = () => SFX.clang(true);   // 指を離したら試しに鳴らす
+$('sndOk').onclick = () => { $('sndBox').hidden = true; Analytics.track('volume', { ...VOL }); };
 muteBtn.addEventListener('pointerdown', e => {
-  e.stopPropagation(); e.preventDefault(); audio();
-  soundMode = { all: 'se', se: 'off', off: 'all' }[soundMode]; muted = soundMode === 'off';
-  LS.setItem('mikiri.sound', soundMode); setMuteIcon();
-  toast({ all: 'BGMと効果音：オン', se: 'BGM：オフ（効果音だけ）', off: '音：すべてオフ' }[soundMode]);
+  e.stopPropagation(); e.preventDefault();
+  if (G.mode === 'play') pause();   // 遊んでいる途中なら止めてから
+  openSnd();
 });
+$('bPauseSnd').onclick = openSnd;
 setMuteIcon();
+
+// ---------- 敵と対策（ステージごとの敵の一覧） ----------
+const FEINT_NAME = { back: '引く', step: '踏み込む', fake: '偽の光', hold: '溜める' };
+const FOE_TIP = {
+  ronin:   'だましなし。「光ってから一拍」のリズムを体で覚える練習相手',
+  yari:    '構えが少し速い。ときどき「引く」ので、光る前に押さない',
+  shinobi: '構えの長さがばらばらで、青い偽の光も使う。金色の光だけを待つ',
+  ootoko:  '構えが長く、よく溜めてくる。光ってもすぐ押さず、振り下ろす瞬間まで我慢',
+  nito:    '2回続けて斬ってくることが多い。1回返したら、すぐ次の光に備える',
+  iai:     '長くじっと待ってから一瞬で抜く。光ったら、ほぼすぐ押す',
+  samurai: '溜めと引きを混ぜてくる。光が出るまで指を動かさない',
+  aooni:   '大きくてゆっくり。溜めと偽の光で早押しを誘ってくる',
+  akaoni:  '鬼なのに速い。連撃も多いので、返したあとも気を抜かない',
+  oni:     'だましを全部使う。迷ったら「金色に光ったか」だけを見る',
+  kagebo:  '偽の光がとても多い。偽の光は「ポーン」と低い音、本物は「キラン」と高い音',
+  shogun:  '連撃がとても多い。溜め・踏み込みのあとも続けて来る',
+  koori:   '居合の速さに偽の光。吹雪で見えないときは「キラン」の音を頼りに',
+  ooni:    '体力が多く、だましも連撃も全部使う。最後の試練。数珠や守り札が役に立つ',
+};
+const speedOf = d => { const w = (d.wind[0] + d.wind[1]) / 2; return d.style === 'iai' ? '抜くのが一瞬' : w < 650 ? '構えが速い' : w < 850 ? '構えがやや速い' : w < 1100 ? '構えはふつう' : '構えがゆっくり'; };
+let foeStage = 0, foesBack = null;
+function openFoes(stIx, back) { audio(); foeStage = stIx; foesBack = back || null; $('foes').hidden = false; renderFoes(); }
+function renderFoes() {
+  const tabs = $('foeTabs'); tabs.innerHTML = '';
+  STAGES.forEach((st, i) => { const b = document.createElement('button'); b.textContent = st.name.replace('月夜の', ''); b.className = i === foeStage ? 'on' : ''; b.onclick = () => { foeStage = i; renderFoes(); }; tabs.appendChild(b); });
+  const st = STAGES[foeStage];
+  $('foeNote').textContent = `${st.trait}。7戦ごとにボスが出て、2周目からは敵が速く・硬くなる`;
+  const box = $('foeList'); box.innerHTML = ''; box.scrollTop = 0;
+  for (const id of [...new Set(st.roster)]) {
+    const d = EN[id], hp = d.hp + (st.hpPlus || 0), card = document.createElement('div');
+    card.className = 'foe' + (d.boss ? ' boss' : '');
+    const tags = [`<span>体力 ${hp}</span>`, `<span>${speedOf(d)}</span>`];
+    if (d.multi >= .35) tags.push('<span class="w">連撃が多い</span>'); else if (d.multi > 0) tags.push('<span class="w">ときどき連撃</span>');
+    if (d.idle[1] >= 1800) tags.push('<span>じっと待つ</span>');
+    const fs = Object.keys(d.feints);
+    tags.push(fs.length ? fs.map(k => `<span class="w">${FEINT_NAME[k]}</span>`).join('') : '<span>だましなし</span>');
+    card.innerHTML = `<canvas width="168" height="224"></canvas><div class="fi"><div class="fn"></div><div class="tags">${tags.join('')}</div><div class="tip"></div></div>`;
+    card.querySelector('.fn').innerHTML = d.name + (d.boss ? '<small>ボス</small>' : '');
+    card.querySelector('.tip').textContent = '対策：' + FOE_TIP[id];
+    box.appendChild(card);
+    const c2 = card.querySelector('canvas').getContext('2d'); c2.scale(2, 2);
+    const uu = 20 / (d.big || 1) * Math.min(1.2, d.big || 1) ;
+    withStage(c2, uu, 106, () => fighter(56, -1, { ...STYLES[d.style].idle, off: 0 }, enemyLook(d), 0, 1, 0));
+  }
+}
+$('bFoes').onclick = () => { $('title').hidden = true; openFoes(G.stageIx, () => toTitle()); };
+$('bPrepFoes').onclick = () => openFoes(G.stageIx);
+$('bFoesBack').onclick = () => { $('foes').hidden = true; if (foesBack) foesBack(); };
 
 // ---------- 演出（斬ったときのエフェクト） ----------
 function pop(text, x, y, col, size, life) { fx.push({ type: 'pop', text, x, y, col, size, life, max: life }); }
@@ -2357,7 +2461,7 @@ function drawBlizzard(t) {
   cx.restore();
 }
 function frame(now) {
-  muteBtn.hidden = !($('shop').hidden && $('tools').hidden && $('over').hidden && $('prep').hidden && $('coinShop').hidden && $('rank').hidden && $('help').hidden);
+  muteBtn.hidden = !($('shop').hidden && $('tools').hidden && $('over').hidden && $('prep').hidden && $('coinShop').hidden && $('rank').hidden && $('help').hidden && $('foes').hidden && $('titles').hidden && $('sndBox').hidden);
   pauseBtn.hidden = G.mode !== 'play';
   $('bHelp').hidden = $('title').hidden || !$('help').hidden;
   const dtReal = Math.min(50, now - lastReal);
@@ -2420,6 +2524,8 @@ if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定で
     if (!$('buy').hidden) return $('buyNo').click();
     if (!$('help').hidden) return closeHelp();
     if (!$('titles').hidden) return $('bTitlesBack').click();
+    if (!$('sndBox').hidden) return $('sndOk').click();
+    if (!$('foes').hidden) return $('bFoesBack').click();
     if (!$('coinShop').hidden) return $('bCoinBack').click();
     if (!$('rank').hidden) return $('bRankBack').click();
     if (G.mode === 'play') return pause();
