@@ -89,6 +89,8 @@
   #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:10px;font-family:-apple-system,sans-serif;z-index:40;pointer-events:none;white-space:nowrap}
   #ad{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:-apple-system,sans-serif;z-index:30}
   #adCount{font-size:48px}
+  #pause{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));min-width:0;padding:8px 12px;font-size:18px;background:#ffffff14;z-index:5}
+  #pauseOv{background:#0d0f1ad8;font-family:-apple-system,sans-serif;gap:12px;z-index:12}
   #mute{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));min-width:0;padding:8px 12px;font-size:18px;background:#ffffff14;z-index:5}
 </style>
 </head>
@@ -107,6 +109,7 @@
   <button id="bStart">始める</button>
   <div class="row"><button id="bShop" class="small">装い（着物・兜・鎧…）</button><button id="bTools" class="small">道具</button></div>
   <div id="tSel"></div>
+  <button id="bAdCoin" class="small" style="background:#a0781833;border-color:#ffd86b66;color:#ffd86b"></button>
 </div>
 
 <div id="tools" class="ov" hidden>
@@ -144,6 +147,13 @@
 <div id="toast" hidden></div>
 <div id="ad" hidden><div id="adLabel"></div><div id="adCount"></div><div style="opacity:.5;font-size:13px">（試作：本番では AdMob の広告に置き換え）</div></div>
 <button id="mute" aria-label="音">🔊</button>
+<button id="pause" aria-label="一時停止" hidden>⏸</button>
+<div id="pauseOv" class="ov" hidden>
+  <h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:30px;margin:0">一時停止</h2>
+  <button id="bResume">続ける</button>
+  <button id="bQuit" class="ghost">やめてタイトルへ</button>
+  <div class="stat" style="font-size:12px;opacity:.7">やめても、ここまでの点数の記録と銭は残ります</div>
+</div>
 
 <script>
 'use strict';
@@ -219,6 +229,10 @@ const ITEMS = {
     { id: 'kinmaedate', name: '金の前立て', req: ['best', 60000],  coin: 5000, yen: 370 },
     { id: 'jingasa',    name: '陣笠',       coin: 400 },
     { id: 'tengu',      name: '天狗面',     coin: 1200 },
+    { id: 'nabe',       name: '鍋',         coin: 300 },
+    { id: 'chonmage',   name: 'ちょんまげ', req: ['total', 50],    coin: 400,  yen: 120 },
+    { id: 'hyottoko',   name: 'ひょっとこ', coin: 900 },
+    { id: 'afro',       name: 'アフロ',     coin: 1800 },
   ],
   yoroi: [
     { id: 'none',      name: 'なし' },
@@ -240,6 +254,7 @@ const ITEMS = {
     { id: 'hagoromo', name: '天女の羽衣', req: ['iap'],          yen: 370 },
     { id: 'seoi',     name: '背負い太刀', coin: 500 },
     { id: 'chou',     name: '蝶の羽',     coin: 1500 },
+    { id: 'koinobori', name: '鯉のぼり',  coin: 2000 },
   ],
   blade: [
     { id: 'tamahagane', name: '玉鋼',   col: '#e6edf5' },
@@ -261,6 +276,7 @@ const ITEMS = {
     { id: 'niji',   name: '虹',       trail: 'rainbow', part: 'rainbow', req: ['best', 100000], coin: 8000, yen: 370 },
     { id: 'momiji', name: '紅葉',     trail: '#ff9a4a', part: 'petal', pcol: '#ff7a2a', coin: 600 },
     { id: 'hotaru', name: '蛍',       trail: '#b8ffb0', part: 'firefly', pcol: '#c8ff7a', coin: 1200 },
+    { id: 'fubuki', name: '紙吹雪',   trail: '#ffffff', part: 'confetti', coin: 1000 },
   ],
 };
 const itemOf = (slot, id) => ITEMS[slot].find(i => i.id === id) || ITEMS[slot][0];
@@ -415,13 +431,19 @@ const SFX = {
   coin() { tone(1600, .12, 'square', .05); setTimeout(() => tone(2400, .2, 'square', .05), 70); },
   unlock() { [1200, 1600, 2000, 2400].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .08), i * 90)); },
 };
-// ---------- BGM（WebAudio で毎回作る。和の音階の琴っぽい音＋低い持続音＋太鼓。音量は小さめ） ----------
+// ---------- BGM（WebAudio で毎回作る。音量は小さめ） ----------
+// ステージごとに楽器・音階・テンポ・太鼓の型が違う
+//   lead: koto=琴 / flute=尺八 / bell=鈴 / shami=三味線（リフを刻む）
+//   taiko/click: 16分割の型（X=強 o=弱 .=なし）  bass: 半音の数（null=休み）
+const _ = null;
 const BGMCONF = {
-  night:  { root: 146.83, scale: [0, 2, 5, 7, 9],  bpm: 68,  dens: .32 },             // 陽音階・おだやか
-  bamboo: { root: 164.81, scale: [0, 1, 5, 7, 8],  bpm: 78,  dens: .38 },             // 都節・あやしげ
-  castle: { root: 130.81, scale: [0, 1, 5, 7, 8],  bpm: 92,  dens: .42, taiko: 1 },   // 太鼓あり
-  snow:   { root: 196.00, scale: [0, 2, 5, 7, 9],  bpm: 58,  dens: .24, high: 1 },    // 高い音・まばら
-  oni:    { root: 116.54, scale: [0, 1, 5, 7, 8],  bpm: 104, dens: .48, taiko: 2 },   // 速く・太鼓多め
+  night:  { root: 146.83, scale: [0, 2, 5, 7, 9], bpm: 70,  dens: .34, lead: 'koto',  taiko: 'X...............', drone: .18 },                // 月夜：陽音階の琴。おだやか
+  bamboo: { root: 164.81, scale: [0, 1, 5, 7, 8], bpm: 64,  dens: .22, lead: 'flute', taiko: '................', click: 'x.......x.......', drone: .2 },   // 竹林：尺八と拍子木。あやしげ
+  castle: { root: 130.81, scale: [0, 1, 5, 7, 8], bpm: 96,  dens: .4,  lead: 'koto',  taiko: 'X...o...X...o.o.', click: '....x.......x...', drone: .14 },   // 城門：行進の太鼓
+  snow:   { root: 196.00, scale: [0, 2, 5, 7, 9], bpm: 54,  dens: .22, lead: 'bell',  taiko: '................', drone: .22 },                // 雪原：鈴がまばらに鳴る。静か
+  oni:    { root: 116.54, scale: [0, 1, 5, 7, 8], bpm: 138, dens: .5,  lead: 'shami', taiko: 'X..oX.o.X..oXooo', click: '..x...x...x...x.', drone: .1, vol: 1.15,   // 鬼ヶ島：速い三味線と太鼓。ハード
+          bass: [0, _, 0, _, 0, _, 1, _, 0, _, 0, _, -4, _, -5, -4],
+          riffs: [[0, _, 0, 7, _, 8, 7, _, 5, _, 5, 1, 0, _, _, _], [12, _, 8, 7, _, 8, 7, 5, 1, _, 1, 0, _, 1, 5, _], [0, 0, 7, _, 0, 0, 8, _, 0, 0, 7, 5, 1, _, 0, _]] },
 };
 const BGM = {
   bus: null, drone: null, next: 0, step: 0, vol: .07,
@@ -429,50 +451,103 @@ const BGM = {
   tick() {
     if (!ac || ac.state !== 'running') return;
     if (!this.bus) { this.bus = ac.createGain(); this.bus.gain.value = 0; this.bus.connect(ac.destination); }
-    const on = soundMode === 'all' && !document.hidden && $('ad').hidden;
-    this.bus.gain.setTargetAtTime(on ? this.vol : 0, ac.currentTime, .4);
-    if (!on) { this.next = 0; return; }
     const c = this.conf();
+    const on = soundMode === 'all' && !document.hidden && $('ad').hidden;
+    this.bus.gain.setTargetAtTime(on ? this.vol * (c.vol || 1) * (G.mode === 'pause' ? .5 : 1) : 0, ac.currentTime, .4);
+    if (!on) { this.next = 0; return; }
+    if (c !== this.cur) { this.cur = c; this.step = 0; }   // ステージが変わったら曲の頭から
     this.ensureDrone(c);
-    const boss = G.mode === 'play' && E && E.def.boss;
-    const spb = 60 / (c.bpm * (boss ? 1.15 : 1)) / 2;   // 8分音符
+    const boss = (G.mode === 'play' || G.mode === 'pause') && E && E.def.boss;
+    const spb = 60 / (c.bpm * (boss ? 1.12 : 1)) / 4;   // 16分音符
     if (this.next < ac.currentTime) this.next = ac.currentTime + .05;
-    while (this.next < ac.currentTime + .35) { this.note(this.next, this.step++, c, boss); this.next += spb; }
+    while (this.next < ac.currentTime + .35) { this.note(this.next, this.step++, c, boss, spb); this.next += spb; }
   },
-  note(t, i, c, boss) {
-    const b = i % 16;
-    if (b === 0 || (c.taiko && b === 8) || (c.taiko === 2 && (b === 6 || b === 14)) || (boss && b % 4 === 0)) this.taiko(t, b === 0 ? 1 : .55);
-    if ((i % 2 === 0 && Math.random() < c.dens) || Math.random() < c.dens * .25) {
-      const deg = c.scale[Math.floor(Math.random() * c.scale.length)];
-      const oct = c.high ? (Math.random() < .5 ? 4 : 2) : (Math.random() < .3 ? 4 : 2);
-      this.pluck(t, c.root * oct / 2 * Math.pow(2, deg / 12));
-      if (Math.random() < .2) this.pluck(t + .09, c.root * oct / 2 * Math.pow(2, (deg + 7) / 12) / (deg + 7 >= 12 ? 2 : 1), .5);
+  hz(c, semi, oct = 1) { return c.root * oct * Math.pow(2, semi / 12); },
+  deg(c) { return c.scale[Math.floor(Math.random() * c.scale.length)]; },
+  note(t, i, c, boss, spb) {
+    const b = i % 16, bar = Math.floor(i / 16), tp = c.taiko[b];
+    if (tp === 'X') this.taiko(t, 1); else if (tp === 'o') this.taiko(t, .5);
+    else if (boss && b % 4 === 0) this.taiko(t, .6);             // ボス戦は太鼓が増える
+    if (c.click && c.click[b] === 'x') this.click(t);
+    if (c.bass && c.bass[b] !== null) this.bass(t, this.hz(c, c.bass[b], .5), spb * 1.6);
+    if (c.lead === 'shami') {                                     // 三味線：型どおりに刻む（ときどき崩す）
+      const r = c.riffs[(bar >> 1) % c.riffs.length][b];
+      if (r !== null && Math.random() < .92) this.shami(t, this.hz(c, r, Math.random() < .12 ? 2 : 1));
+      else if (r === null && Math.random() < .12) this.shami(t, this.hz(c, this.deg(c), 2), .6);
+    } else if (c.lead === 'flute') {                              // 尺八：長い音をゆっくり
+      if (b % 8 === 0 && Math.random() < .6) this.flute(t, this.hz(c, this.deg(c), Math.random() < .3 ? 2 : 1), spb * (6 + Math.random() * 6));
+      if (b % 4 === 2 && Math.random() < c.dens * .5) this.pluck(t, this.hz(c, this.deg(c), 2), .5);
+    } else if (c.lead === 'bell') {                               // 鈴：高い音がまばらに
+      if (b % 2 === 0 && Math.random() < c.dens * .7) this.bell(t, this.hz(c, this.deg(c), Math.random() < .5 ? 4 : 2));
+    } else {                                                      // 琴
+      if (b % 2 === 0 && Math.random() < c.dens) {
+        const d = this.deg(c), oct = Math.random() < .3 ? 2 : 1;
+        this.pluck(t, this.hz(c, d, oct));
+        if (Math.random() < .2) this.pluck(t + spb * 1.5, this.hz(c, d + 7, oct) / (d + 7 >= 12 ? 2 : 1), .5);
+      }
     }
   },
+  env(g, t, peak, a, d) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.001, t + d); },
   pluck(t, f, v = 1) {   // 琴のような、はじいてすぐ消える音
     const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), g2 = ac.createGain(), lp = ac.createBiquadFilter();
     o.type = 'triangle'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2.01; g2.gain.value = .25;
     lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(700, t + 1);
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.55 * v, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + 1.7);
+    this.env(g, t, .55 * v, .006, 1.7);
     o.connect(lp); o2.connect(g2).connect(lp); lp.connect(g).connect(this.bus);
     o.start(t); o2.start(t); o.stop(t + 1.8); o2.stop(t + 1.8);
   },
-  taiko(t, v) {         // 太鼓：低いドン
+  shami(t, f, v = 1) {   // 三味線：硬くて短い、ベンッという音
+    const o = ac.createOscillator(), g = ac.createGain(), bp = ac.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.02, t); o.frequency.exponentialRampToValueAtTime(f, t + .03);
+    bp.type = 'bandpass'; bp.Q.value = 1.4; bp.frequency.setValueAtTime(f * 4, t); bp.frequency.exponentialRampToValueAtTime(f * 1.5, t + .25);
+    this.env(g, t, .42 * v, .003, .32);
+    o.connect(bp).connect(g).connect(this.bus); o.start(t); o.stop(t + .35);
+  },
+  flute(t, f, dur) {     // 尺八：息の音まじりで、ゆれる
+    const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f * .97, t); o.frequency.linearRampToValueAtTime(f, t + .15);
+    lfo.frequency.value = 5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * .012, t + dur * .6);
+    lfo.connect(lg).connect(o.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.32, t + .18); g.gain.setValueAtTime(.32, t + dur * .7); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g).connect(this.bus); o.start(t); lfo.start(t); o.stop(t + dur + .05); lfo.stop(t + dur + .05);
+    const n = ac.createBufferSource(); n.buffer = bgmNoise(); const nf = ac.createBiquadFilter(), ng = ac.createGain();
+    nf.type = 'bandpass'; nf.frequency.value = f * 2; nf.Q.value = 2; this.env(ng, t, .12, .05, .5);
+    n.connect(nf).connect(ng).connect(this.bus); n.start(t); n.stop(t + .55);
+  },
+  bell(t, f) {           // 鈴：澄んだ高い音
+    for (const [m, v] of [[1, .3], [2.76, .12], [5.4, .05]]) {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f * m;
+      this.env(g, t, v, .004, 2.2 / m + .3); o.connect(g).connect(this.bus); o.start(t); o.stop(t + 2.6);
+    }
+  },
+  bass(t, f, dur) {      // 低音：鬼ヶ島の土台
+    const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(250, t + dur);
+    this.env(g, t, .3, .005, dur); o.connect(lp).connect(g).connect(this.bus); o.start(t); o.stop(t + dur + .05);
+  },
+  click(t) {             // 拍子木：カッ
+    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = 1900;
+    this.env(g, t, .12, .001, .06); o.connect(g).connect(this.bus); o.start(t); o.stop(t + .08);
+  },
+  taiko(t, v) {          // 太鼓：低いドン
     const o = ac.createOscillator(), g = ac.createGain();
     o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(48, t + .3);
     g.gain.setValueAtTime(.9 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + .45);
     o.connect(g).connect(this.bus); o.start(t); o.stop(t + .5);
   },
-  ensureDrone(c) {      // ずっと鳴っている低い音
+  ensureDrone(c) {       // ずっと鳴っている低い音
     const f = c.root / 2;
     if (!this.drone) {
       const g = ac.createGain(); g.gain.value = .18; g.connect(this.bus);
       const os = [1, 1.004, 1.5].map((m, i) => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f * m; const og = ac.createGain(); og.gain.value = i === 2 ? .25 : .5; o.connect(og).connect(g); o.start(); return o; });
       this.drone = { g, os };
     }
+    this.drone.g.gain.setTargetAtTime(c.drone ?? .18, ac.currentTime, .8);
     [1, 1.004, 1.5].forEach((m, i) => this.drone.os[i].frequency.setTargetAtTime(f * m, ac.currentTime, .8));
   },
 };
+let _nb = null;
+function bgmNoise() { if (!_nb) { _nb = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate); const d = _nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return _nb; }
 setInterval(() => { try { BGM.tick(); } catch (e) {} }, 100);
 function buzz(p) { if (navigator.vibrate && !muted) try { navigator.vibrate(p); } catch (e) {} }
 
@@ -677,7 +752,9 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyJ') {
     e.preventDefault();
-    if (G.mode === 'title' && !$('title').hidden) tryStart(); else tap();
+    if (G.mode === 'title' && !$('title').hidden) tryStart(); else if (G.mode === 'pause') resume(); else tap();
+  }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (G.mode === 'play') pause(); else if (G.mode === 'pause') resume();
   }
 });
 
@@ -700,7 +777,27 @@ function renderTitle() {
   const tcnt = store.tools, tsel = store.toolSel;
   const using = TOOLS.filter(t => tsel[t.id] && tcnt[t.id] > 0).map(t => t.name);
   $('tSel').textContent = using.length ? `使う道具：${using.join('・')}` : '';
+  renderAdCoin();
 }
+// 広告を見て少しだけ銭をもらう（1日3回まで）
+const AD_COIN = 50, AD_COIN_N = 3;
+function adCoinLeft() {
+  const today = new Date().toDateString(), d = J('mikiri.adCoin', {});
+  return d.day === today ? Math.max(0, AD_COIN_N - d.n) : AD_COIN_N;
+}
+function renderAdCoin() {
+  const n = adCoinLeft(), b = $('bAdCoin');
+  b.disabled = n <= 0;
+  b.textContent = n > 0 ? `▶ 広告を見て +${AD_COIN}銭（今日あと${n}回）` : '広告の銭は今日はおしまい（また明日）';
+}
+$('bAdCoin').onclick = async () => {
+  if (adCoinLeft() <= 0) return;
+  $('bAdCoin').disabled = true; audio();
+  await Ads.rewarded('coin');
+  const today = new Date().toDateString(), d = J('mikiri.adCoin', {});
+  LS.setItem('mikiri.adCoin', JSON.stringify({ day: today, n: (d.day === today ? d.n : 0) + 1 }));
+  store.coins = store.coins + AD_COIN; SFX.coin(); toast(`+${AD_COIN} 銭`); renderTitle();
+};
 function renderTools() {
   $('tlCoin').textContent = fmt(store.coins);
   const today = new Date().toDateString(), used = LS.getItem('mikiri.adToolDay') === today;
@@ -832,6 +929,33 @@ $('bDouble').onclick = async () => {
   $('oCoin').textContent = `+${G.earned} 銭（2倍！）（所持 ${fmt(store.coins)}）`;
   $('bDouble').hidden = true;
 };
+// 一時停止：時間を止める。やめるときは、ここまでの記録と銭を残してタイトルへ
+const pauseBtn = $('pause');
+function pause() {
+  if (G.mode !== 'play') return;
+  G.mode = 'pause'; $('pauseOv').hidden = false; Analytics.track('pause');
+}
+function resume() {
+  if (G.mode !== 'pause') return;
+  $('pauseOv').hidden = true; G.mode = 'play';
+  if (E && E.state === 'wind') { E.state = 'idle'; E.pose = { ...sty().idle }; toIdle(1.2); }   // 構えの途中なら、仕切り直し
+  pop('再開', W / 2, H * .3, '#f1ead8', u * .6, 700);
+}
+pauseBtn.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); audio(); pause(); });
+$('bResume').onclick = resume;
+$('bQuit').onclick = () => {
+  $('pauseOv').hidden = true;
+  G.mode = 'over'; G.revived = true;   // 復活の画面は出さずに終える
+  const key = bestKey(ST().id, G.diff), b = store.bests;
+  if (G.score > (b[key] || 0)) { b[key] = G.score; store.bests = b; }
+  if (G.score > store.bestAll) store.bestAll = G.score;
+  if (G.pure) { const bp = store.bestsPure; if (G.score > (bp[key] || 0)) { bp[key] = G.score; store.bestsPure = bp; } }
+  settle();
+  if (G.earned > 0) toast(`+${G.earned} 銭`);
+  Analytics.track('run_quit', { score: G.score, stage: G.stage });
+  fx = []; toTitle();
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });   // アプリを裏に回したら止める
 function leaveOver() { settle(); $('over').hidden = true; G.unlockSfx = false; }
 $('bRetry').onclick = async () => {
   leaveOver();
@@ -961,6 +1085,7 @@ function hitFx(list, x, y, perfect, eff, uu) {
     if (part === 'spark') list.push({ type: 'spark', ...base });
     else if (part === 'rainbow') list.push({ type: 'spark', ...base, hue: rnd(0, 360) });
     else if (part === 'petal') list.push({ type: 'petal', ...base, vx: base.vx * .6, vy: base.vy * .6, rot: rnd(0, 6), life: rnd(600, 1100), max: 1100, star: eff.id === 'momiji' });
+    else if (part === 'confetti') list.push({ type: 'petal', ...base, vx: base.vx * .7, vy: base.vy * .8 - .1 * k, rot: rnd(0, 6), life: rnd(700, 1200), max: 1200, conf: true, col: `hsl(${Math.floor(rnd(0, 360))},85%,62%)` });
     else if (part === 'firefly') list.push({ type: 'firefly', ...base, vx: base.vx * .3, vy: base.vy * .3 - .03 * k, ph: rnd(0, 6), life: rnd(900, 1600), max: 1600 });
     else if (part === 'ink') list.push({ type: 'ink', ...base, vx: base.vx * .7, r: rnd(.05, .2) * uu, life: rnd(400, 800), max: 800 });
     else if (part === 'fire') list.push({ type: 'fire', ...base, vy: base.vy * .5 - .15 * k, r: rnd(.08, .2) * uu, life: rnd(300, 650), max: 650 });
@@ -995,6 +1120,7 @@ function drawFXList(list) {
       for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.5 : 6, a = p.rot + i * Math.PI / 5; CX.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); }
       CX.closePath(); CX.fill();
     }
+    else if (p.type === 'petal' && p.conf) { CX.save(); CX.translate(p.x, p.y); CX.rotate(p.rot); CX.scale(1, Math.cos(p.rot * 2)); CX.fillStyle = p.col; CX.fillRect(-4, -2.5, 8, 5); CX.restore(); }
     else if (p.type === 'petal') { CX.fillStyle = p.col; CX.beginPath(); CX.ellipse(p.x, p.y, 5, 2.5, p.rot, 0, 7); CX.fill(); }
     else if (p.type === 'firefly') {
       CX.globalAlpha = a * (.45 + .55 * Math.abs(Math.sin(t * .008 + p.ph)));
@@ -1296,6 +1422,21 @@ function drawBack(id, nx, ny, hipY, L, t) {
     };
     CX.save(); CX.translate(.06 * L, -.03 * L); wing(.86, true); CX.restore();   // 奥の羽
     wing(1, false);                                                           // 手前の羽
+  } else if (id === 'koinobori') {
+    // 竿を背負って、鯉が風になびく
+    const px = nx - .35 * L, py = ny - 1.7 * L;
+    CX.strokeStyle = '#6a4a2a'; CX.lineWidth = .05 * L; line(nx - .1 * L, ny + .45 * L, px, py);
+    CX.fillStyle = '#ffd86b'; CX.beginPath(); CX.arc(px, py, .06 * L, 0, 7); CX.fill();
+    [['#2a2a3a', .15, 1], ['#c0392b', .55, .85], ['#3a6ab0', .9, .7]].forEach(([c, off, sc], k) => {
+      const x0 = px + (nx - .1 * L - px) * off * .35, y0 = py + (ny + .45 * L - py) * off * .35, len = .95 * L * sc, h = .26 * L * sc;
+      CX.fillStyle = c; CX.beginPath(); CX.moveTo(x0, y0 - h / 2);
+      for (let j = 0; j <= 8; j++) { const f = j / 8; CX.lineTo(x0 - len * f, y0 - h / 2 * (1 - f * .3) + Math.sin(t * .008 - f * 4 + k) * .07 * L * f); }
+      CX.lineTo(x0 - len - .12 * L, y0 + Math.sin(t * .008 - 4 + k) * .07 * L);
+      for (let j = 8; j >= 0; j--) { const f = j / 8; CX.lineTo(x0 - len * f, y0 + h / 2 * (1 - f * .3) + Math.sin(t * .008 - f * 4 + k) * .07 * L * f); }
+      CX.closePath(); CX.fill();
+      CX.fillStyle = '#fff'; CX.beginPath(); CX.arc(x0 - h * .35, y0 - h * .05, h * .2, 0, 7); CX.fill();
+      CX.fillStyle = '#111'; CX.beginPath(); CX.arc(x0 - h * .35, y0 - h * .05, h * .09, 0, 7); CX.fill();
+    });
   } else if (id === 'seoi') {
     // 背負い太刀：鞘を斜めに背負う。柄が肩の上から出る
     const x0 = nx - .5 * L, y0 = hipY + .2 * L, x1 = nx + .1 * L, y1 = ny - .3 * L;
@@ -1419,6 +1560,54 @@ function drawHead(id, r, t) {
     CX.fillStyle = '#a52a20'; CX.beginPath(); CX.moveTo(r * .9, -r * .15); CX.lineTo(r * 2.2, -r * .3); CX.lineTo(r * .9, r * .2); CX.closePath(); CX.fill();
     CX.strokeStyle = '#f1ead8'; CX.lineWidth = r * .14; line(r * .35, -r * .5, r * .95, -r * .62);
     CX.fillStyle = '#111'; CX.beginPath(); CX.arc(r * .72, -r * .3, r * .09, 0, 7); CX.fill();
+  } else if (id === 'afro') {
+    // アフロ：頭の倍くらいある、もじゃもじゃ
+    const cx0 = -r * .25, cy0 = -r * .75, R = r * 1.75;
+    for (const [c, e] of [['#5a4c44', r * .1], ['#1c1612', 0]]) {   // 暗い背景でも見えるよう、まず明るめのふちを描く
+      CX.fillStyle = c;
+      CX.beginPath(); CX.arc(cx0, cy0, R + e, 0, 7); CX.fill();
+      for (let i = 0; i < 18; i++) {
+        const a = i * Math.PI * 2 / 18;
+        CX.beginPath(); CX.arc(cx0 + Math.cos(a) * R, cy0 + Math.sin(a) * R * .95, r * (.42 + (i % 3) * .06) + e, 0, 7); CX.fill();
+      }
+    }
+    CX.fillStyle = '#3a2e26';   // もじゃもじゃの影
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, d = R * (.35 + (i % 3) * .2); CX.beginPath(); CX.arc(cx0 + Math.cos(a) * d, cy0 + Math.sin(a) * d, r * .18, 0, 7); CX.fill(); }
+    CX.fillStyle = '#e8c45a';   // 刺さった櫛
+    CX.fillRect(cx0 + R * .25, cy0 - R * 1.2, r * .5, r * .16);
+    for (let i = 0; i < 4; i++) CX.fillRect(cx0 + R * .25 + i * r * .13, cy0 - R * 1.2, r * .07, r * .5);
+  } else if (id === 'chonmage') {
+    // ちょんまげ：頭のてっぺんを剃って、まげを前に倒す
+    CX.save(); CX.beginPath(); CX.arc(0, 0, r * 1.01, 0, 7); CX.clip();
+    CX.fillStyle = '#16131a'; CX.fillRect(-r * 1.1, -r * 1.1, r * .9, r * 1.6);          // 後ろ頭の髪
+    CX.fillStyle = '#16131a'; CX.fillRect(-r * 1.1, -r * .45, r * 1.5, r * .22);         // 横の髪
+    CX.fillStyle = '#b9c8d8'; CX.fillRect(-r * .2, -r * 1.1, r * 1.3, r * .65);          // 月代（青く剃ったところ）
+    CX.restore();
+    CX.lineCap = 'round';
+    for (const [c, e] of [['#6a6070', r * .12], ['#16131a', 0]]) {   // ふち → 髪
+      CX.strokeStyle = c;
+      CX.lineWidth = r * .42 + e; line(-r * .55, -r * .95, -r * .2, -r * 1.25);       // まげの根もと
+      CX.lineWidth = r * .3 + e; line(-r * .2, -r * 1.25, r * .75, -r * 1.3);         // 前に倒したまげ
+    }
+    CX.strokeStyle = '#f1ead8'; CX.lineWidth = r * .1; line(-r * .2, -r * 1.42, -r * .2, -r * 1.08);   // 元結い
+  } else if (id === 'hyottoko') {
+    // ひょっとこ面：とがった口、ずれた目、頬かむり
+    CX.fillStyle = '#f6e2c8';
+    CX.beginPath(); CX.ellipse(r * .42, r * .05, r * .68, r * .88, 0, 0, 7); CX.fill();
+    CX.fillStyle = '#e88a8a'; CX.beginPath(); CX.arc(r * .5, r * .38, r * .18, 0, 7); CX.fill();
+    CX.fillStyle = '#f6e2c8'; CX.beginPath(); CX.ellipse(r * 1.2, r * .35, r * .42, r * .24, -.25, 0, 7); CX.fill();   // とがった口
+    CX.fillStyle = '#2a1a1a'; CX.beginPath(); CX.arc(r * 1.55, r * .27, r * .12, 0, 7); CX.fill();
+    CX.beginPath(); CX.arc(r * .62, -r * .28, r * .12, 0, 7); CX.fill();
+    CX.beginPath(); CX.arc(r * .95, -r * .2, r * .07, 0, 7); CX.fill();
+    CX.fillStyle = '#3a5a9a';   // 豆しぼりの手ぬぐい
+    CX.beginPath(); CX.arc(-r * .05, -r * .05, r * 1.1, Math.PI * .6, Math.PI * 1.62); CX.lineTo(-r * .1, -r * .2); CX.fill();
+    CX.fillStyle = '#f1ead8'; for (const [dx, dy] of [[-.6, -.5], [-.35, -.85], [-.8, .1], [-.55, -.1], [-.85, -.3]]) { CX.beginPath(); CX.arc(r * dx, r * dy, r * .07, 0, 7); CX.fill(); }
+  } else if (id === 'nabe') {
+    CX.fillStyle = '#8a8f98'; CX.strokeStyle = '#5a5f68'; CX.lineWidth = r * .08;
+    CX.beginPath(); CX.moveTo(-r * 1.05, -r * .3); CX.lineTo(-r * .9, -r * 1.15); CX.lineTo(r * .9, -r * 1.15); CX.lineTo(r * 1.05, -r * .3); CX.closePath(); CX.fill(); CX.stroke();
+    CX.fillStyle = '#6a6f78'; CX.fillRect(-r * 1.2, -r * .42, r * 2.4, r * .16);
+    CX.strokeStyle = '#3a2a1a'; CX.lineWidth = r * .16; line(r * 1.05, -r * .75, r * 1.9, -r * .95);   // 取っ手
+    CX.fillStyle = '#5a5f68'; CX.beginPath(); CX.arc(0, -r * 1.2, r * .14, 0, 7); CX.fill();
   } else if (id === 'tsuno') {
     CX.fillStyle = '#f1e6c8';
     for (const s of [-1, 1]) {
@@ -1546,9 +1735,10 @@ function drawBlizzard(t) {
 }
 function frame(now) {
   muteBtn.hidden = !($('shop').hidden && $('tools').hidden && $('over').hidden);
+  pauseBtn.hidden = G.mode !== 'play';
   const dtReal = Math.min(50, now - lastReal);
   if (now > slowUntil) ts = 1;
-  const dt = dtReal * ts;
+  const dt = G.mode === 'pause' ? 0 : dtReal * ts;
   lastReal = now; gt += dt;
   update(dt);
 
@@ -1556,7 +1746,7 @@ function frame(now) {
   cx.save();
   if (shake > .3) cx.translate(rnd(-shake, shake), rnd(-shake, shake));
   shake *= Math.pow(.85, dtReal / 16);
-  drawBG(dtReal);
+  drawBG(G.mode === 'pause' ? 0 : dtReal);
   drawGuide(gt);
   const pp = playerPose(gt);
   fighter(PX + pp.off, 1, pp, PLOOK, 0, 1, 0);
@@ -1594,7 +1784,7 @@ if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定で
   if (q.has('diff')) G.diff = q.get('diff');
   start();
 }
-window.__mikiri = { G, get E() { return E; }, start, tap, store, toTitle, TOOLS };
+window.__mikiri = { G, get E() { return E; }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
 </script>
 </body>
 </html>
