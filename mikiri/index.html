@@ -195,7 +195,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213g</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213h</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
@@ -207,7 +207,7 @@
 </div>
 <div id="sheetGear" class="sheet" hidden><div class="sbox">
   <div class="sh"><b>装い・道具</b><span>所持 <span id="gCoin">0</span> 銭</span></div>
-  <button id="bShop" class="sbtn"><i>👘</i><span>装い<small>見た目・武器・刃の色・斬ったときの演出を変える</small></span></button>
+  <button id="bShop" class="sbtn"><i>👘</i><span>装い<small>見た目・武器・武器の色・斬ったときの演出を変える</small></span></button>
   <button id="bTools" class="sbtn"><i>🧰</i><span>道具屋<small>1回のプレイで使うお助け道具を買う</small></span></button>
   <button id="bTitles" class="sbtn"><i>🎖</i><span>称号<small></small></span></button>
   <button class="sbtn" data-coin><i>💰</i><span>銭を買う<small>大きいパックほどお得（買わなくても全部遊べます）</small></span></button>
@@ -369,7 +369,7 @@ const nextRank = s => RANKS.find(x => x[0] > s);
 // req: ['best', n]=最高記録 / ['total', n]=累計見切り回数 / ['boss', n]=ボス撃破数 / ['iap']=課金限定
 const SLOTS = [
   { id: 'color',  name: '着物' }, { id: 'kabuto', name: '兜' }, { id: 'yoroi', name: '鎧' },
-  { id: 'back',   name: '背中' }, { id: 'buki',   name: '武器' }, { id: 'blade',  name: '刃の色' }, { id: 'effect', name: '演出' },
+  { id: 'back',   name: '背中' }, { id: 'buki',   name: '武器' }, { id: 'blade',  name: '武器の色' }, { id: 'effect', name: '演出' },
 ];
 const ITEMS = {
   color: [
@@ -423,7 +423,7 @@ const ITEMS = {
     { id: 'chou',     name: '蝶の羽',     coin: 1500 },
     { id: 'koinobori', name: '鯉のぼり',  coin: 2000 },
   ],
-  buki: [   // 武器の形。刃のある武器には「刃の色」も反映される
+  buki: [   // 武器の形。刃のある武器には「武器の色」も反映される
     { id: 'katana',   name: '刀',     wpn: 'katana' },
     { id: 'bokuto',   name: '木刀',   wpn: 'bokuto',   req: ['total', 25],   coin: 150 },
     { id: 'yari',     name: '槍',     wpn: 'yari',     req: ['best', 4000],  coin: 400 },
@@ -1070,7 +1070,7 @@ const BGM = {
       if (b % 8 === 0 && Math.random() < .6) this.flute(t, this.hz(c, this.deg(c), Math.random() < .3 ? 2 : 1), spb * (6 + Math.random() * 6));
       if (b % 4 === 2 && Math.random() < c.dens * .5) this.pluck(t, this.hz(c, this.deg(c), 2), .5);
     } else if (c.lead === 'bell') {                               // 鈴：高い音がまばらに
-      if (b % 2 === 0 && Math.random() < c.dens * .7) this.bell(t, this.hz(c, this.deg(c), Math.random() < .5 ? 4 : 2));
+      if (b % 2 === 0 && Math.random() < c.dens * .7) this.bell(t, this.hz(c, this.deg(c), Math.random() < .3 ? 2 : 1));
     } else {                                                      // 琴
       if (b % 2 === 0 && Math.random() < c.dens) {
         const d = this.deg(c), oct = Math.random() < .3 ? 2 : 1;
@@ -1107,7 +1107,7 @@ const BGM = {
     n.connect(nf).connect(ng).connect(this.bus); n.start(t); n.stop(t + .55);
   },
   bell(t, f) {           // 鈴：澄んだ高い音
-    for (const [m, v] of [[1, .3], [2.76, .12], [5.4, .05]]) {
+    for (const [m, v] of [[1, .3], [2.76, .08]]) {
       const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f * m;
       this.env(g, t, v, .004, 2.2 / m + .3); o.connect(g).connect(this.bus); o.start(t); o.stop(t + 2.6);
     }
@@ -1117,9 +1117,12 @@ const BGM = {
     o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(250, t + dur);
     this.env(g, t, .3, .005, dur); o.connect(lp).connect(g).connect(this.bus); o.start(t); o.stop(t + dur + .05);
   },
-  click(t) {             // 拍子木：カッ
-    const o = ac.createOscillator(), g = ac.createGain(); o.type = 'square'; o.frequency.value = 1900;
-    this.env(g, t, .12, .001, .06); o.connect(g).connect(this.bus); o.start(t); o.stop(t + .08);
+  click(t) {             // 拍子木：木を打つ「カッ」（高い電子音にしない。刃の光の音とまぎれないように）
+    const n = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = bgmNoise(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 6;
+    this.env(g, t, .5, .001, .05); n.connect(bp).connect(g).connect(this.bus); n.start(t); n.stop(t + .07);
+    const o = ac.createOscillator(), g2 = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(380, t + .04);
+    this.env(g2, t, .1, .001, .05); o.connect(g2).connect(this.bus); o.start(t); o.stop(t + .07);
   },
   taiko(t, v) {          // 太鼓：低いドン
     const o = ac.createOscillator(), g = ac.createGain();
@@ -2068,20 +2071,28 @@ function star(x, y, a, L, core, outer) {
   line(-r, 0, r, 0); line(0, -r, 0, r);
   CX.restore();
 }
+// 2つの色をまぜる（t=0 で a、1 で b）
+function mixCol(a, b, t) {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
 function weapon(ax, ay, a, w, L, glint, fakeGlint, blade) {
   const dx = Math.cos(a), dy = Math.sin(a);
   let len = 1.35 * L, lw = .07 * L, col = (blade && blade.col) || '#e6edf5';
-  const edge = col;   // 刃の色
+  const edge = col;   // 武器の色（武器の色）
+  // 刃のない武器は、武器の色を解放していたら木や葉の色に混ぜる（玉鋼＝ふつうの色のときはそのまま）
+  const tinted = !!(blade && blade.id && blade.id !== 'tamahagane');
+  const tint = (base, t) => tinted ? mixCol(base, edge, t) : base;
   if (w === 'yari') { len = 2.1 * L; lw = .06 * L; col = '#a07c4a'; }
   if (w === 'naginata') { len = 1.75 * L; lw = .06 * L; col = '#5a3a22'; }
   if (w === 'tanto') len = .85 * L;
-  if (w === 'kanabo') { len = 1.5 * L; lw = .2 * L; col = '#4a3c30'; }
-  if (w === 'bokuto') { col = '#c49a62'; lw = .08 * L; }
-  if (w === 'kai') { len = 1.6 * L; lw = .07 * L; col = '#9a7448'; }
+  if (w === 'kanabo') { len = 1.5 * L; lw = .2 * L; col = tint('#4a3c30', .6); }
+  if (w === 'bokuto') { col = tint('#c49a62', .6); lw = .08 * L; }
+  if (w === 'kai') { len = 1.6 * L; lw = .07 * L; col = tint('#9a7448', .55); }
   if (w === 'negi') { len = 1.2 * L; lw = .09 * L; col = '#f4f1e6'; }
   const back = w === 'yari' || w === 'naginata' ? .9 : w === 'kai' ? .5 : .25;
   const tx = ax + dx * len, ty = ay + dy * len;
-  const glow = blade && blade.glow && !['yari', 'kanabo', 'bokuto', 'kai', 'negi', 'naginata'].includes(w);
+  const glow = blade && blade.glow && (!['yari', 'kanabo', 'bokuto', 'kai', 'negi', 'naginata'].includes(w) || (tinted && w !== 'yari' && w !== 'naginata' && w !== 'negi'));
   if (glow) { CX.shadowColor = col; CX.shadowBlur = L * .35 * blade.glow; }
   CX.strokeStyle = col; CX.lineWidth = lw;
   line(ax - dx * back * L, ay - dy * back * L, tx, ty);
@@ -2106,10 +2117,12 @@ function weapon(ax, ay, a, w, L, glint, fakeGlint, blade) {
     CX.moveTo(tx - dx * .5 * L + nxp * .04 * L, ty - dy * .5 * L + nyp * .04 * L);
     CX.lineTo(tx + nxp * .13 * L, ty + nyp * .13 * L); CX.lineTo(tx + dx * .12 * L, ty + dy * .12 * L);
     CX.lineTo(tx - nxp * .13 * L, ty - nyp * .13 * L); CX.lineTo(tx - dx * .5 * L - nxp * .04 * L, ty - dy * .5 * L - nyp * .04 * L); CX.closePath(); CX.fill();
-  } else if (w === 'negi') {       // ネギ：白いところから緑の葉
-    CX.strokeStyle = '#5aa84a'; CX.lineWidth = .08 * L; line(ax + dx * .55 * L, ay + dy * .55 * L, tx, ty);
+  } else if (w === 'negi') {       // ネギ：白いところから緑の葉（葉は武器の色になる）
+    if (tinted && blade.glow) { CX.shadowColor = edge; CX.shadowBlur = L * .3 * blade.glow; }
+    CX.strokeStyle = tint('#5aa84a', .8); CX.lineWidth = .08 * L; line(ax + dx * .55 * L, ay + dy * .55 * L, tx, ty);
     CX.lineWidth = .05 * L; line(ax + dx * .9 * L, ay + dy * .9 * L, tx + dx * .15 * L + nxp * .2 * L, ty + dy * .15 * L + nyp * .2 * L);
     CX.strokeStyle = '#d8d2b8'; CX.lineWidth = .025 * L;   // ひげ根
+    CX.shadowBlur = 0;
     for (const k of [-1, 0, 1]) line(ax - dx * .25 * L, ay - dy * .25 * L, ax - dx * .38 * L + nxp * k * .07 * L, ay - dy * .38 * L + nyp * k * .07 * L);
   } else if (w !== 'kanabo') {
     CX.strokeStyle = '#222'; CX.lineWidth = .05 * L;
