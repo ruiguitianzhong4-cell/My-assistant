@@ -1,0 +1,35 @@
+# 見切り：Android の試し版（デバッグ APK）を作る
+# mikiri/ か mikiri-app/ を変更して push すると動く。手動でも動かせる（Actions → この workflow → Run workflow）
+# できた APK は、実行結果のページの「Artifacts」から mikiri-debug-apk をダウンロード
+name: mikiri-android
+on:
+  push:
+    paths:
+      - 'mikiri/**'
+      - 'mikiri-app/**'
+      - '.github/workflows/mikiri-android.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mikiri-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - run: npm run sync
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mikiri-debug-apk
+          path: mikiri-app/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14

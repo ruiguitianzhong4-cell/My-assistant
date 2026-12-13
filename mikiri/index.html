@@ -191,9 +191,9 @@
   <div id="rkNote" class="stat" style="font-size:12px;opacity:.7;max-width:500px"></div>
   <div id="rkList"></div>
   <div id="rkMe"></div>
-  <div class="stat" style="font-size:11px;opacity:.5">試作：ランキングはこの端末の中だけ。ほかの名前は仮の相手です（本番では Firebase で全員と競う）</div>
+  <div id="rkFoot" class="stat" style="font-size:11px;opacity:.5"></div>
 </div>
-<div id="nameBox" hidden><div class="box"><div>ランキングに出す名前</div><input id="nameIn" maxlength="12" autocomplete="off"><div style="font-size:12px;opacity:.6">12文字まで</div><button id="nameOk">決める</button><button id="nameNo" class="ghost">やめる</button></div></div>
+<div id="nameBox" hidden><div class="box"><div id="nameTitle" style="font-size:17px;font-weight:700">名前</div><div style="font-size:12px;opacity:.7">ランキングに出る名前です（12文字まで・あとで変えられる）</div><input id="nameIn" maxlength="12" autocomplete="off"><div id="nameErr" style="font-size:13px;color:#ff7a6a;min-height:1em"></div><button id="nameOk">決める</button><button id="nameNo" class="ghost">やめる</button></div></div>
 <div id="toast" hidden></div>
 <div id="ad" hidden><div id="adLabel"></div><div id="adCount"></div><div style="opacity:.5;font-size:13px">（試作：本番では AdMob の広告に置き換え）</div></div>
 <button id="mute" aria-label="音">🔊</button>
@@ -476,42 +476,166 @@ document.querySelectorAll('[data-coin]').forEach(b => b.onclick = () => openCoin
 }));
 
 // ---------- ランキング ----------
-// 本番：Firebase（Firestore）に置き換える。ここは同じ形の「ダミー」（この端末の中だけ＋仮の相手）
-// 表：難易度 × 真剣勝負/道具あり × 全期間/今週。真剣勝負の記録は「道具あり」にも載る
-function weekId(d = new Date()) { const m = new Date(d); m.setHours(0, 0, 0, 0); m.setDate(m.getDate() - (m.getDay() + 6) % 7); return `${m.getFullYear()}-${m.getMonth() + 1}-${m.getDate()}`; }
-const Rank = {
-  _db() { return J('mikiri.rankDb', {}); },
-  _save(db) { LS.setItem('mikiri.rankDb', JSON.stringify(db)); },
-  key(diff, mode, period) { return `${diff}.${mode}.${period === 'week' ? 'w' + weekId() : 'all'}`; },
-  async submit(score, pure, diff) {   // 自分の最高点だけ残す
-    if (score <= 0) return;
-    const db = this._db();
-    for (const mode of pure ? ['pure', 'items'] : ['items']) for (const per of ['all', 'week']) {
-      const k = this.key(diff, mode, per); if ((db[k] || 0) < score) db[k] = score;
+// 表：難易度 × 真剣勝負/道具あり × 全期間/今週（週は日本時間の月曜はじまり）。真剣勝負の記録は「道具あり」にも載る
+// FIREBASE を設定すると Firebase（Firestore）で全員と競う。null のあいだは、この端末の中だけのダミー（仮の相手つき）
+// 設定のしかた：mikiri/FIREBASE_SETUP.md
+const FIREBASE = null;   // 例：{ apiKey: 'AIza...', projectId: 'mikiri-xxxx' }
+function weekId(now = Date.now()) {
+  const d = new Date(now + 9 * 3600e3);                       // 日本時間
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);      // その週の月曜
+  return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
+}
+const boardKey = (diff, mode, period) => `${diff}.${mode}.${period === 'week' ? 'w' + weekId() : 'all'}`;
+
+// Firebase との通信（SDK を使わず REST で。匿名ログインで、自分の記録だけ書ける）
+const Cloud = {
+  get on() { return !!(FIREBASE && FIREBASE.apiKey && FIREBASE.projectId); },
+  async auth() {
+    let a = J('mikiri.auth', null);
+    if (a && a.exp > Date.now() + 60e3) return a;
+    const k = FIREBASE.apiKey;
+    let j;
+    if (a && a.refresh) {
+      const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${k}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refresh) });
+      j = await r.json();
+      if (r.ok) a = { uid: j.user_id, id: j.id_token, refresh: j.refresh_token, exp: Date.now() + j.expires_in * 1000 };
+      else a = null;
     }
-    this._save(db); Analytics.track('rank_submit', { score, pure, diff });
+    if (!a || !a.id || a.exp <= Date.now()) {
+      const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${k}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
+      j = await r.json(); if (!r.ok) throw new Error('auth ' + (j.error && j.error.message));
+      a = { uid: j.localId, id: j.idToken, refresh: j.refreshToken, exp: Date.now() + j.expiresIn * 1000 };
+    }
+    LS.setItem('mikiri.auth', JSON.stringify(a));
+    return a;
   },
-  _rivals(k, diff, mode, period) {    // 仮の相手（毎回同じになるよう、表ごとに決まった乱数）
+  base() { return `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents`; },
+  async call(path, method, body) {
+    const a = await this.auth();
+    const r = await fetch(this.base() + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.id }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`${r.status} ${JSON.stringify(j).slice(0, 200)}`);
+    return j;
+  },
+  async put(board, name, score) {
+    const a = await this.auth();
+    const q = ['name', 'score', 'at'].map(f => 'updateMask.fieldPaths=' + f).join('&');
+    await this.call(`/boards/${board}/entries/${a.uid}?${q}`, 'PATCH',
+      { fields: { name: { stringValue: name }, score: { integerValue: String(score) }, at: { timestampValue: new Date().toISOString() } } });
+  },
+  async top(board, n = 50) {
+    const a = await this.auth();
+    const res = await this.call(`/boards/${board}:runQuery`, 'POST', { structuredQuery: {
+      from: [{ collectionId: 'entries' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: n } });
+    return res.filter(x => x.document).map(x => ({
+      name: x.document.fields.name.stringValue, score: +x.document.fields.score.integerValue, me: x.document.name.endsWith('/' + a.uid) }));
+  },
+  async above(board, score) {     // 自分より上の人数
+    const res = await this.call(`/boards/${board}:runAggregationQuery`, 'POST', { structuredAggregationQuery: {
+      structuredQuery: { from: [{ collectionId: 'entries' }], where: { fieldFilter: { field: { fieldPath: 'score' }, op: 'GREATER_THAN', value: { integerValue: String(score) } } } },
+      aggregations: [{ alias: 'n', count: {} }] } });
+    return +res[0].result.aggregateFields.n.integerValue;
+  },
+};
+
+const Rank = {
+  // 自分の記録は端末にも残し（mine）、送れたものを sent に記録。通信できなかった分は次の機会に送り直す
+  get mine() { return J('mikiri.rankDb', {}); },
+  get sent() { return J('mikiri.rankSent', {}); },
+  async submit(score, pure, diff) {
+    if (score > 0) {
+      const db = this.mine;
+      for (const mode of pure ? ['pure', 'items'] : ['items']) for (const per of ['all', 'week']) {
+        const k = boardKey(diff, mode, per); if ((db[k] || 0) < score) db[k] = score;
+      }
+      LS.setItem('mikiri.rankDb', JSON.stringify(db));
+      Analytics.track('rank_submit', { score, pure, diff });
+    }
+    return this.flush();
+  },
+  async flush(force) {            // まだ送っていない記録を送る（force：名前を変えたとき全部送り直す）
+    if (!Cloud.on) return;
+    const db = this.mine, sent = this.sent, thisWeek = 'w' + weekId();
+    for (const k in db) {
+      if (k.split('.')[2].startsWith('w') && k.split('.')[2] !== thisWeek) continue;   // 先週以前は送らない
+      if (!force && sent[k] === db[k]) continue;
+      try { await Cloud.put(k, store.name, db[k]); sent[k] = db[k]; LS.setItem('mikiri.rankSent', JSON.stringify(sent)); }
+      catch (e) { console.warn('rank put', k, e.message); return false; }
+    }
+    return true;
+  },
+  async top(diff, mode, period) {
+    const k = boardKey(diff, mode, period), mine = this.mine[k] || 0;
+    if (Cloud.on) {
+      await this.flush();
+      const list = (await Cloud.top(k)).map((e, i) => ({ ...e, no: i + 1 }));
+      if (mine && !list.some(e => e.me)) list.push({ name: store.name, score: mine, me: true, no: (await Cloud.above(k, mine)) + 1, outside: true });
+      return list;
+    }
+    const list = this._rivals(k, diff, mode, period);
+    if (mine) list.push({ name: store.name, score: mine, me: true });
+    list.sort((a, b) => b.score - a.score);
+    return list.map((e, i) => ({ ...e, no: i + 1 }));
+  },
+  async myRank(diff, mode, period) {
+    const k = boardKey(diff, mode, period), mine = this.mine[k] || 0;
+    if (!mine) return null;
+    if (Cloud.on) return (await Cloud.above(k, mine)) + 1;
+    const l = await this.top(diff, mode, period), m = l.find(e => e.me); return m ? m.no : null;
+  },
+  _rivals(k, diff, mode, period) {    // ダミー用の仮の相手（毎回同じになるよう、表ごとに決まった乱数）
     let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     const r = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296;
     const NAMES = ['月影', 'さすらい人', 'ムサシ', 'こじろう', '竹光', 'くノ一', '夜叉丸', 'はやて', '一閃', '流れ者', '雪月花', '鬼斬り', 'たぬき侍', 'ねこ丸', '柳生', 'まさむね', '居合道', 'しのぶ', '紅蓮', '朧'];
     const base = { easy: 7000, normal: 11000, hard: 16000 }[diff] * (mode === 'items' ? 1.25 : 1) * (period === 'week' ? .6 : 1);
     return NAMES.map(n => ({ name: n, score: Math.round(base * Math.pow(r(), 1.6) * 3 / 10) * 10 + 200, rival: true }));
   },
-  async top(diff, mode, period) {
-    const k = this.key(diff, mode, period), mine = this._db()[k] || 0;
-    const list = this._rivals(k, diff, mode, period);
-    if (mine) list.push({ name: store.name, score: mine, me: true });
-    list.sort((a, b) => b.score - a.score);
-    return list.map((e, i) => ({ ...e, no: i + 1 }));
-  },
-  async myRank(diff, mode, period) { const l = await this.top(diff, mode, period), m = l.find(e => e.me); return m ? m.no : null; },
 };
+
+// ---------- 名前のチェック（明らかに不適切な名前をはじく） ----------
+// 見た目をそろえてから（全角→半角、カタカナ→ひらがな、記号・空白を除く、数字の言い換え）NG語を含むか調べる
+// 端末側のチェックなので完全ではない。本番では通報・運営での削除も用意する
+const NG_WORDS = [
+  // 性的なことば
+  'ちんこ', 'ちんぽ', 'ちんちん', 'まんこ', 'おめこ', 'せっくす', 'えっち', 'ふぇら', 'くんに', 'おっぱい', 'ぱいぱい', 'ぼっき', 'しゃせい', 'ざーめん', 'せーえき', 'せいえき', 'あなる', 'おなに', 'れいぷ', 'ちかん', 'やりまん', 'やりちん', 'ぱいずり', 'てこき',
+  '勃起', '射精', '精液', '強姦', '痴漢', '陰茎', '膣', '性交', '自慰', '童貞', '処女', '売春', '援交', '援助交際', '乳首', '巨乳', '貧乳', '淫',
+  'sex', 'fuck', 'fuk', 'cunt', 'dick', 'cock', 'penis', 'vagina', 'pussy', 'porn', 'boob', 'tits', 'anal', 'cum', 'rape', 'slut', 'whore', 'blowjob', 'hentai', 'milf', 'nude',
+  // 差別・侮辱・暴力
+  'しね', 'しんで', 'ころす', 'ころせ', 'ころした', 'きちがい', 'きちげ', 'がいじ', 'ちしょう', 'かたわ', 'めくら', 'つんぼ', 'おし', 'ちょうせんじん', 'しなじん', 'ちゃんころ', 'じっぷ', 'えた', 'ひにん', 'くろんぼ', 'ほも', 'れず', 'おかま', 'ぶさいく', 'ぶす', 'きもい', 'うざい',
+  '死ね', '殺す', '殺せ', '気違', '基地外', '池沼', '知恵遅', '障害者', '障碍者', '害児', '奇形', '乞食', '部落', '穢多', '非人', '支那',
+  'shit', 'bitch', 'nigger', 'nigga', 'negro', 'faggot', 'fag', 'retard', 'kys', 'killyou', 'kill', 'nazi', 'hitler', 'isis', 'terror',
+  // 運営になりすまし
+  'うんえい', '運営', '公式', 'こうしき', 'admin', 'official', 'staff', 'gm', 'moderator', 'support',
+];
+// 短くてほかの言葉の一部になりやすいものは、名前全体がその言葉のときだけはじく
+const NG_EXACT = ['おし', 'えた', 'ぶす', 'ほも', 'れず', 'gm', 'fag', 'kill', 'cum', 'anal', 'kys', 'dick', 'cock', 'tits', 'boob', 'nude'];
+function normName(v) {
+  let t = v.normalize('NFKC').toLowerCase();
+  t = t.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));   // カタカナ → ひらがな
+  t = t.replace(/[ゃゅょっぁぃぅぇぉ]/g, c => ({ ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', っ: 'つ', ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お' })[c]);
+  t = t.replace(/[0134578@$]/g, c => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's' })[c]);
+  t = t.replace(/ー/g, '');
+  return t.replace(/[^\p{L}]/gu, '');   // 文字以外（空白・記号・絵文字・数字の残り）を除く
+}
+// NG語を含んでいても問題ない言葉（先に取り除いてから調べる）
+const NG_OK = ['しねま', 'しねきゃす', 'ころすけ', 'ころっせお', 'えたに', 'すたっふぃ'];
+const NG_N = NG_WORDS.map(w => normName(w)), NG_E = new Set(NG_EXACT.map(w => normName(w))), NG_OK_N = NG_OK.map(w => normName(w));
+function nameProblem(v) {
+  if (!v) return '名前を入れてください';
+  if (v.length > 12) return '12文字までです';
+  if (/[<>&"'`\\]/.test(v)) return '使えない記号が入っています';
+  let t = normName(v);
+  if (!t) return '文字を入れてください（記号だけは使えません）';
+  if (NG_E.has(t)) return 'その名前は使えません';
+  for (const w of NG_OK_N) t = t.split(w).join('・');
+  for (const w of NG_N) if (!NG_E.has(w) && w && t.includes(w)) return 'その名前は使えません';
+  return '';
+}
+
 let rkSel = { diff: 'normal', mode: 'pure', period: 'week' }, rankBack = null;
 function openRank(back) {
   audio(); rankBack = back || null; rkSel.diff = G.diff;
   $('rank').hidden = false; renderRank();
-  if (!LS.getItem('mikiri.name')) askName();
 }
 async function renderRank() {
   const seg = (id, opts, key) => {
@@ -522,9 +646,17 @@ async function renderRank() {
   seg('rkMode', [['pure', '真剣勝負'], ['items', '道具あり']], 'mode');
   seg('rkPeriod', [['week', '今週'], ['all', '全期間']], 'period');
   $('rkNote').textContent = rkSel.mode === 'pure' ? '道具・復活なしの記録だけ' : '道具・広告での復活ありの記録（真剣勝負の記録も入る）';
+  $('rkFoot').textContent = Cloud.on ? '' : '試作：ランキングはこの端末の中だけ。ほかの名前は仮の相手です';
   $('bRankName').textContent = `✎ ${store.name}`;
-  const list = await Rank.top(rkSel.diff, rkSel.mode, rkSel.period), box = $('rkList'); box.innerHTML = '';
-  list.slice(0, 50).forEach(e => {
+  const box = $('rkList'), sel = JSON.stringify(rkSel);
+  box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">読み込み中…</div>'; $('rkMe').textContent = '';
+  let list;
+  try { list = await Rank.top(rkSel.diff, rkSel.mode, rkSel.period); }
+  catch (e) { console.warn(e); box.innerHTML = '<div class="stat" style="padding:20px;opacity:.7">ランキングを読めませんでした。通信できる場所でもう一度開いてください</div>'; return; }
+  if (sel !== JSON.stringify(rkSel)) return;   // 読み込み中に切り替えた
+  box.innerHTML = '';
+  if (!list.length) box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">まだだれも載っていない。一番乗りのチャンス</div>';
+  list.filter(e => !e.outside).slice(0, 50).forEach(e => {
     const d = document.createElement('div'); d.className = 'rk' + (e.me ? ' me' : '') + (e.no <= 3 ? ' top' + e.no : '');
     d.innerHTML = `<span class="no">${e.no}</span><span class="nm"></span><span class="sc">${fmt(e.score)}</span>`;
     d.querySelector('.nm').textContent = e.name; box.appendChild(d);
@@ -532,16 +664,28 @@ async function renderRank() {
   const me = list.find(e => e.me);
   $('rkMe').textContent = me ? `あなた：${me.no}位（${fmt(me.score)}）` : 'まだ記録がない。遊ぶと自動で載ります';
 }
-function askName() {
-  $('nameIn').value = LS.getItem('mikiri.name') || ''; $('nameBox').hidden = false; setTimeout(() => $('nameIn').focus(), 50);
+let nameAfter = null;
+function askName(after, first) {
+  nameAfter = after || null;
+  $('nameIn').value = LS.getItem('mikiri.name') || ''; $('nameErr').textContent = '';
+  $('nameTitle').textContent = first ? 'はじめに、名前を決めよう' : '名前を変える';
+  $('nameNo').hidden = !!first;
+  $('nameBox').hidden = false; setTimeout(() => $('nameIn').focus(), 50);
 }
 $('nameOk').onclick = () => {
-  const v = $('nameIn').value.replace(/\s+/g, ' ').trim().slice(0, 12);
-  if (v) LS.setItem('mikiri.name', v);
-  $('nameBox').hidden = true; if (!$('rank').hidden) renderRank();
+  const v = $('nameIn').value.replace(/\s+/g, ' ').trim();
+  const bad = nameProblem(v);
+  if (bad) { $('nameErr').textContent = bad; SFX.feint(); return; }
+  const changed = v !== LS.getItem('mikiri.name');
+  LS.setItem('mikiri.name', v);
+  $('nameBox').hidden = true;
+  if (changed) Rank.flush(true);   // ランキングの名前も変える
+  if (!$('rank').hidden) renderRank();
+  const f = nameAfter; nameAfter = null; if (f) f();
 };
-$('nameNo').onclick = () => { $('nameBox').hidden = true; };
-$('bRankName').onclick = askName;
+$('nameIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('nameOk').click(); });
+$('nameNo').onclick = () => { $('nameBox').hidden = true; nameAfter = null; };
+$('bRankName').onclick = () => askName();
 $('bRankBack').onclick = () => { $('rank').hidden = true; if (rankBack) rankBack(); };
 
 let toastT = 0;
@@ -1030,7 +1174,11 @@ $('bPrepShop').onclick = () => openTools('prep');
 $('bGo').onclick = () => { $('prep').hidden = true; start(); };
 $('stPrev').onclick = () => { G.stageIx = store.stageIx = (G.stageIx + STAGES.length - 1) % STAGES.length; renderTitle(); };
 $('stNext').onclick = () => { G.stageIx = store.stageIx = (G.stageIx + 1) % STAGES.length; renderTitle(); };
-function tryStart() { if (store.bestAll >= ST().need) openPrep(); }
+function tryStart() {
+  if (store.bestAll < ST().need) return;
+  if (!LS.getItem('mikiri.name')) return askName(openPrep, true);   // はじめて遊ぶときに名前を決める
+  openPrep();
+}
 $('bStart').onclick = tryStart;
 function toTitle() {
   G.mode = 'title'; E = null; P.state = 'stand';
@@ -2031,7 +2179,28 @@ if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定で
   if (q.has('diff')) G.diff = q.get('diff');
   start();
 }
-window.__mikiri = { Rank, COIN_PACKS, G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
+// ---------- アプリ版（Capacitor）：Android の「戻る」ボタン ----------
+// プレイ中 → 一時停止 / 開いている画面 → 閉じる / タイトル → アプリを閉じる
+(function () {
+  const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (!App) return;
+  App.addListener('backButton', () => {
+    if (!$('ad').hidden) return;                                   // 広告中は何もしない
+    if (!$('nameBox').hidden) { if (!$('nameNo').hidden) $('nameNo').click(); return; }
+    if (!$('buy').hidden) return $('buyNo').click();
+    if (!$('coinShop').hidden) return $('bCoinBack').click();
+    if (!$('rank').hidden) return $('bRankBack').click();
+    if (G.mode === 'play') return pause();
+    if (G.mode === 'pause') return resume();
+    if (!$('shop').hidden) return $('bShopBack').click();
+    if (!$('tools').hidden) return $('bToolsBack').click();
+    if (!$('prep').hidden) return $('bPrepBack').click();
+    if (!$('over').hidden) return $('bTitle').click();
+    App.exitApp();
+  });
+  App.addListener('pause', () => pause());                         // ほかのアプリに切り替えたら一時停止
+})();
+window.__mikiri = { nameProblem, normName, Cloud, Rank, COIN_PACKS, G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
 </script>
 </body>
 </html>
