@@ -67,6 +67,22 @@
   #dCond{font-size:13px;opacity:.8}
   #dBtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
   #dBtns button{min-width:0;font-size:15px;padding:10px 14px}
+  .row{display:flex;gap:8px}
+  #tSel{font-size:13px;color:#7fd69b;min-height:1em}
+  #tools{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px 12px;gap:10px}
+  #toolList{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
+  .tool{display:flex;align-items:center;gap:10px;background:#ffffff0b;border:1px solid #fff2;border-radius:12px;padding:10px;text-align:left}
+  .tool.use{border-color:#7fd69b;background:#7fd69b14}
+  .tool .ic{font-size:30px;width:40px;text-align:center}
+  .tool .tx{flex:1}
+  .tool .tn{font-size:16px;font-weight:700}
+  .tool .td{font-size:12px;opacity:.75;line-height:1.4}
+  .tool .tc{font-size:13px;color:#ffd86b}
+  .tool .bt{display:flex;flex-direction:column;gap:5px}
+  .tool button{min-width:0;font-size:13px;padding:7px 10px;border-radius:10px}
+  .tool button.on{background:#2e7d4f}
+  .tool button.off{background:#ffffff1a;border:1px solid #fff3}
+  #oMode{font-size:12px;padding:3px 10px;border-radius:20px;background:#ffffff14}
   #buy{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:25;font-family:-apple-system,sans-serif}
   #buy .box{background:#1b1e2e;border-radius:16px;padding:20px;max-width:320px;display:flex;flex-direction:column;gap:10px;text-align:center}
   #buy .box button{min-width:0}
@@ -88,11 +104,20 @@
   <div id="stLock"></div>
   <div class="stat"><span class="rank" id="tRank"></span>　この場所の最高記録 <span id="tBest">0</span><br>所持 <span id="tCoin">0</span> 銭</div>
   <button id="bStart">始める</button>
-  <button id="bShop" class="small">装い（着物・兜・鎧・羽…）</button>
+  <div class="row"><button id="bShop" class="small">装い（着物・兜・鎧…）</button><button id="bTools" class="small">道具</button></div>
+  <div id="tSel"></div>
+</div>
+
+<div id="tools" class="ov" hidden>
+  <div id="toolsHead" style="display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">道具</h2><div class="stat">所持 <span id="tlCoin">0</span> 銭</div><button id="bToolsBack" class="small">もどる</button></div>
+  <div class="stat" style="font-size:12px;max-width:520px">「使う」にした道具は、次のプレイの始めに1つ減ります（身代わり人形だけは、実際に使ったときに減ります）。<br>道具や復活を使った記録は「道具あり」、使わない記録は「真剣勝負」として分けて残ります。</div>
+  <button id="bAdTool" class="rev">▶ 広告を見て道具を1つもらう（1日1回）</button>
+  <div id="toolList"></div>
 </div>
 
 <div id="over" class="ov" hidden>
   <div id="oWhere"></div>
+  <div id="oMode"></div>
   <div id="oReason"></div>
   <div id="oScore">0</div>
   <div id="oNew" hidden></div>
@@ -160,8 +185,10 @@ const rankOf = s => { let r = RANKS[0]; for (const x of RANKS) if (s >= x[0]) r 
 const nextRank = s => RANKS.find(x => x[0] > s);
 
 // ---------- 装備 ----------
+// 解放のしかたは2種類（＋課金限定）
+//   req あり：条件を満たすか、coin の銭を払えば解放（yen があれば課金でも今すぐ解放）
+//   req なし・coin だけ：銭でしか解放できない「銭限定」
 // req: ['best', n]=最高記録 / ['total', n]=累計見切り回数 / ['boss', n]=ボス撃破数 / ['iap']=課金限定
-// coin=銭で解放する値段  yen=課金ですぐ解放する値段（試作ではダミー）
 const SLOTS = [
   { id: 'color',  name: '着物' }, { id: 'kabuto', name: '兜' }, { id: 'yoroi', name: '鎧' },
   { id: 'back',   name: '背中' }, { id: 'blade',  name: '刀' }, { id: 'effect', name: '演出' },
@@ -176,7 +203,9 @@ const ITEMS = {
     { id: 'wakatake', name: '若竹',   col: '#93c98e', acc: '#2e5e3a', req: ['best', 15000],  coin: 1000, yen: 120 },
     { id: 'shikon',   name: '紫紺',   col: '#a58ad8', acc: '#f1ead8', req: ['total', 400],   coin: 1500, yen: 250 },
     { id: 'kin',      name: '金',     col: '#e8c45a', acc: '#7a1f1f', req: ['best', 40000],  coin: 3000, yen: 250 },
-    { id: 'niji',     name: '虹',     col: 'rainbow', acc: '#ffffff', req: ['total', 1000],  yen: 370 },
+    { id: 'niji',     name: '虹',     col: 'rainbow', acc: '#ffffff', req: ['total', 1000],  coin: 6000, yen: 370 },
+    { id: 'akane',    name: '茜',     col: '#ea8a5a', acc: '#3a1a10', coin: 400 },
+    { id: 'asagi',    name: '浅葱',   col: '#7cc8c8', acc: '#1f4a5a', coin: 900 },
   ],
   kabuto: [
     { id: 'none',       name: 'なし' },
@@ -186,15 +215,19 @@ const ITEMS = {
     { id: 'tsuno',      name: '鬼の角',     req: ['boss', 1],      coin: 600,  yen: 120 },
     { id: 'kitsune',    name: '狐面',       req: ['total', 300],   coin: 800,  yen: 250 },
     { id: 'kabuto',     name: '三日月の兜', req: ['best', 12000],  coin: 1200, yen: 250 },
-    { id: 'kinmaedate', name: '金の前立て', req: ['best', 60000],  yen: 370 },
+    { id: 'kinmaedate', name: '金の前立て', req: ['best', 60000],  coin: 5000, yen: 370 },
+    { id: 'jingasa',    name: '陣笠',       coin: 400 },
+    { id: 'tengu',      name: '天狗面',     coin: 1200 },
   ],
   yoroi: [
     { id: 'none',      name: 'なし' },
     { id: 'munaate',   name: '胸当て',   req: ['total', 20],   coin: 100,  yen: 120 },
-    { id: 'dou',       name: '胴',       req: ['best', 5000],  coin: 400,  yen: 120 },
-    { id: 'oosode',    name: '大袖の鎧', req: ['total', 200],  coin: 700,  yen: 250 },
+    { id: 'dou',       name: '黒漆の胴', req: ['best', 5000],  coin: 400,  yen: 120 },
+    { id: 'oosode',    name: '大鎧',     req: ['total', 200],  coin: 700,  yen: 250 },
     { id: 'akazonae',  name: '赤備え',   req: ['best', 25000], coin: 1500, yen: 250 },
-    { id: 'ougon',     name: '黄金の鎧', req: ['best', 80000], yen: 370 },
+    { id: 'ougon',     name: '黄金の鎧', req: ['best', 80000], coin: 6000, yen: 370 },
+    { id: 'kusari',    name: '鎖帷子',   coin: 500 },
+    { id: 'jinbaori',  name: '陣羽織',   coin: 1300 },
   ],
   back: [
     { id: 'none',     name: 'なし' },
@@ -202,8 +235,10 @@ const ITEMS = {
     { id: 'hata',     name: '旗指物',     req: ['total', 60],    coin: 300,  yen: 120 },
     { id: 'hane',     name: '白い羽',     req: ['best', 10000],  coin: 900,  yen: 250 },
     { id: 'kurobane', name: '黒い翼',     req: ['total', 500],   coin: 1500, yen: 250 },
-    { id: 'honoo',    name: '炎の輪',     req: ['best', 50000],  yen: 370 },
+    { id: 'honoo',    name: '炎の輪',     req: ['best', 50000],  coin: 5000, yen: 370 },
     { id: 'hagoromo', name: '天女の羽衣', req: ['iap'],          yen: 370 },
+    { id: 'seoi',     name: '背負い太刀', coin: 500 },
+    { id: 'chou',     name: '蝶の羽',     coin: 1500 },
   ],
   blade: [
     { id: 'tamahagane', name: '玉鋼',   col: '#e6edf5' },
@@ -211,8 +246,10 @@ const ITEMS = {
     { id: 'aoba',       name: '青刃',   col: '#8fc8ff', req: ['best', 6000],    coin: 400,  yen: 120 },
     { id: 'kinba',      name: '金刃',   col: '#ffd86b', req: ['total', 250],    coin: 900,  yen: 120 },
     { id: 'kuroba',     name: '黒刃',   col: '#4a4a5c', req: ['best', 20000],   coin: 1200, yen: 250 },
-    { id: 'youtou',     name: '妖刀',   col: '#c08aff', glow: 1, req: ['total', 800],   yen: 250 },
-    { id: 'hikari',     name: '光の刃', col: '#ffffff', glow: 1.6, req: ['best', 120000], yen: 370 },
+    { id: 'youtou',     name: '妖刀',   col: '#c08aff', glow: 1, req: ['total', 800],   coin: 3000, yen: 250 },
+    { id: 'hikari',     name: '光の刃', col: '#ffffff', glow: 1.6, req: ['best', 120000], coin: 8000, yen: 370 },
+    { id: 'sakuraba',   name: '桜刃',   col: '#ffb0cc', coin: 400 },
+    { id: 'hisui',      name: '翡翠',   col: '#6fe0a8', glow: 1, coin: 1500 },
   ],
   effect: [
     { id: 'kin',    name: '金の閃き', trail: '#ffd86b', part: 'spark', pcol: '#ffd86b' },
@@ -220,7 +257,9 @@ const ITEMS = {
     { id: 'rai',    name: '雷',       trail: '#9fd8ff', part: 'bolt',  pcol: '#cfeeff', req: ['total', 120],   coin: 600,  yen: 120 },
     { id: 'sumi',   name: '墨しぶき', trail: '#15151c', part: 'ink',   pcol: '#0b0b10', req: ['best', 18000],  coin: 1200, yen: 250 },
     { id: 'honoo',  name: '炎',       trail: '#ff9a3c', part: 'fire',  pcol: '#ffb040', req: ['total', 600],   coin: 1500, yen: 250 },
-    { id: 'niji',   name: '虹',       trail: 'rainbow', part: 'rainbow', req: ['best', 100000], yen: 370 },
+    { id: 'niji',   name: '虹',       trail: 'rainbow', part: 'rainbow', req: ['best', 100000], coin: 8000, yen: 370 },
+    { id: 'momiji', name: '紅葉',     trail: '#ff9a4a', part: 'petal', pcol: '#ff7a2a', coin: 600 },
+    { id: 'hotaru', name: '蛍',       trail: '#b8ffb0', part: 'firefly', pcol: '#c8ff7a', coin: 1200 },
   ],
 };
 const itemOf = (slot, id) => ITEMS[slot].find(i => i.id === id) || ITEMS[slot][0];
@@ -236,6 +275,9 @@ const store = {
   get unlocked() { return J('mikiri.unlocked', []); }, set unlocked(v) { LS.setItem('mikiri.unlocked', JSON.stringify(v)); },
   get equip() { return { color: 'shiro', kabuto: 'none', yoroi: 'none', back: 'none', blade: 'tamahagane', effect: 'kin', ...J('mikiri.equip', {}) }; },
   set equip(v) { LS.setItem('mikiri.equip', JSON.stringify(v)); },
+  get tools() { return J('mikiri.tools', {}); }, set tools(v) { LS.setItem('mikiri.tools', JSON.stringify(v)); },
+  get toolSel() { return J('mikiri.toolSel', {}); }, set toolSel(v) { LS.setItem('mikiri.toolSel', JSON.stringify(v)); },
+  get bestsPure() { return J('mikiri.bestsPure', {}); }, set bestsPure(v) { LS.setItem('mikiri.bestsPure', JSON.stringify(v)); },
   get diff() { return LS.getItem('mikiri.diff') || 'normal'; }, set diff(v) { LS.setItem('mikiri.diff', v); },
   get stageIx() { return +LS.getItem('mikiri.stage') || 0; }, set stageIx(v) { LS.setItem('mikiri.stage', v); },
 };
@@ -249,19 +291,36 @@ const store = {
   if (sk) store.equip = { ...store.equip, color: sk };
   LS.setItem('mikiri.migrated2', '1');
 })();
+if (!LS.getItem('mikiri.toolGift')) {   // はじめての人へのおまけ
+  const c = store.tools; c.migawari = (c.migawari || 0) + 1; c.mamori = (c.mamori || 0) + 1; store.tools = c;
+  LS.setItem('mikiri.toolGift', '1');
+}
 const bestKey = (st, df) => `${st}.${df}`;
+
+// ---------- 道具（1回ごとに使い切り。銭か広告で手に入る。課金では売らない） ----------
+const TOOLS = [
+  { id: 'migawari', ic: '🎎', name: '身代わり人形', desc: 'ライフが尽きたとき、1回だけ全回復して立ち上がる（復活）', coin: 300 },
+  { id: 'mamori',   ic: '⛩️', name: '守り札',       desc: 'ライフが1つ増えて、4つで始まる', coin: 200 },
+  { id: 'juzu',     ic: '📿', name: '数珠',         desc: 'タップの判定が少し広くなる', coin: 250 },
+  { id: 'kou',      ic: '🕯️', name: '時の香',       desc: '最初の7戦、敵の動きが少しゆっくりになる', coin: 150 },
+  { id: 'shingan',  ic: '👁️', name: '心眼の札',     desc: 'フェイントや偽の光が来る構えのとき、敵の頭上に「！」が出る', coin: 250 },
+  { id: 'zeni',     ic: '💰', name: '銭袋',         desc: 'このプレイでもらえる銭が1.5倍になる', coin: 100 },
+];
 function statVal(k) { const s = store.stats; return k === 'best' ? store.bestAll : k === 'total' ? s.counters : k === 'boss' ? s.bosses : 0; }
 function reqLabel(r) { return r[0] === 'best' ? `最高記録 ${fmt(r[1])}` : r[0] === 'total' ? `累計見切り ${fmt(r[1])}回` : r[0] === 'boss' ? `ボスを${r[1]}体倒す` : '課金限定'; }
+const isFree = it => !it.req && !it.coin && !it.yen;
+const coinOnly = it => !it.req && !!it.coin;
+const hasCond = it => it.req && it.req[0] !== 'iap';
 function isUnlocked(slot, it) {
-  if (!it.req) return true;
+  if (isFree(it)) return true;
   if (store.unlocked.includes(slot + '.' + it.id)) return true;
-  return it.req[0] !== 'iap' && statVal(it.req[0]) >= it.req[1];
+  return hasCond(it) && statVal(it.req[0]) >= it.req[1];
 }
 function unlockedSet() { const s = new Set(); for (const sl of SLOTS) for (const it of ITEMS[sl.id]) if (isUnlocked(sl.id, it)) s.add(sl.id + '.' + it.id); return s; }
 function nextGoal() {
   let best = null;
   for (const sl of SLOTS) for (const it of ITEMS[sl.id]) {
-    if (isUnlocked(sl.id, it) || !it.req || it.req[0] === 'iap') continue;
+    if (isUnlocked(sl.id, it) || !hasCond(it)) continue;
     const cur = statVal(it.req[0]), ratio = cur / it.req[1];
     if (!best || ratio > best.ratio) best = { it, slot: sl, ratio, rem: it.req[1] - cur, r: it.req };
   }
@@ -310,10 +369,17 @@ function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = fals
 
 // ---------- 音（WebAudio で合成。素材ファイル不要） ----------
 let ac = null, muted = LS.getItem('mikiri.mute') === '1', noiseBuf = null;
+// iPhone 対策：消音スイッチの影響を受けにくくし、「中断」から戻ったら再開する
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
 function audio() {
-  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
-  if (ac && ac.state === 'suspended') ac.resume();
+  if (!ac) {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    try { const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch (e) {}
+  }
+  if (ac.state !== 'running') { try { ac.resume(); } catch (e) {} }
 }
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, audio, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) { try { ac.resume(); } catch (e) {} } });
 function tone(f, d, type = 'sine', v = .2, f2) {
   if (!ac || muted) return;
   const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
@@ -408,7 +474,7 @@ const LUNGE = 110;     // 踏み込みの時間
 const MAX_LIFE = 3;
 
 // ---------- 状態 ----------
-const G = { mode: 'title', score: 0, stage: 0, chain: 0, maxChain: 0, counters: 0, bosses: 0, lives: MAX_LIFE, revived: false, doubled: false, overs: 0, reason: '', earned: 0, diff: store.diff, stageIx: store.stageIx };
+const G = { tools: {}, maxLife: 3, pure: true, mode: 'title', score: 0, stage: 0, chain: 0, maxChain: 0, counters: 0, bosses: 0, lives: MAX_LIFE, revived: false, doubled: false, overs: 0, reason: '', earned: 0, diff: store.diff, stageIx: store.stageIx };
 let E = null;
 const P = { state: 'stand', t0: 0 };
 let fx = [], shake = 0, flash = 0, flashCol = '#fff';
@@ -416,6 +482,7 @@ let gt = 0, ts = 1, slowUntil = 0, lastReal = performance.now();
 const nowG = () => gt + (performance.now() - lastReal) * ts;
 function slow(ms, s) { ts = s; slowUntil = performance.now() + ms; }
 const D = () => DIFFS[G.diff];
+const win = k => D()[k] * (G.tools.juzu ? (k === 'perfect' ? 1.2 : 1.25) : 1);   // 数珠で判定が広がる
 const ST = () => STAGES[G.stageIx];
 let PLOOK = lookOfEquip(store.equip), PEFF = itemOf('effect', store.equip.effect);
 function refreshLook() { const eq = store.equip; PLOOK = lookOfEquip(eq); PEFF = itemOf('effect', eq.effect); }
@@ -423,7 +490,8 @@ function refreshLook() { const eq = store.equip; PLOOK = lookOfEquip(eq); PEFF =
 function diffNow() {
   const d = D(), lap = Math.floor(G.stage / 7);
   const g = d.guide === 0 ? 0 : G.stage < d.guide ? 1 : G.stage < d.guide + 2 ? .45 : 0;
-  return { lap, m: Math.max(d.min, Math.pow(d.lap, lap)) * d.wind, guide: g, d };
+  const kou = G.tools.kou && G.stage < 7 ? 1.15 : 1;   // 時の香
+  return { lap, m: Math.max(d.min, Math.pow(d.lap, lap)) * d.wind * kou, guide: g, d };
 }
 function approach(a, b, k) { const o = {}; for (const key in b) o[key] = lerp(a[key] ?? b[key], b[key], k); return o; }
 const sty = () => STYLES[E.def.style];
@@ -467,17 +535,17 @@ function startWind(kind) {
 function tap() {
   audio();
   if (G.mode !== 'play' || !E) return;
-  const t = nowG(), d = D();
+  const t = nowG();
   if (E.state === 'idle') return fail('焦りすぎ', true);
   if (E.state === 'feint' || E.state === 'step') return fail('フェイントだ', true);
   if (E.state !== 'wind') return;               // 登場・のけぞり・撃破・退く中は無視
   const dt = t - E.tI;
-  if (dt < -d.early) {
+  if (dt < -win('early')) {
     if (E.faked && !E.glinted) return fail('偽の光だ', true);
     if (E.feint === 'hold' && t > E.t0 + E.raiseDur) return fail('溜めに釣られた', true);
     return fail('早い！', true);
   }
-  if (dt <= d.late) counter(Math.abs(dt) <= d.perfect, dt);
+  if (dt <= win('late')) counter(Math.abs(dt) <= win('perfect'), dt);
 }
 
 function counter(perfect, d) {
@@ -517,6 +585,15 @@ function playerHit() {
   SFX.hit(); buzz([40, 30, 80]);
   G.lives--;
   flash = .9; flashCol = '#c0392b'; shake = 14;
+  if (G.lives <= 0 && G.tools.migawari && !G.migawariUsed) {   // 身代わり人形
+    G.migawariUsed = true; G.pure = false;
+    const c = store.tools; c.migawari = Math.max(0, (c.migawari || 0) - 1); store.tools = c;
+    if (!c.migawari) { const s = store.toolSel; s.migawari = false; store.toolSel = s; }
+    G.lives = G.maxLife; P.state = 'hurt'; P.t0 = gt; slow(400, .2);
+    pop('身代わり人形！', W / 2, H * .37, '#7fd69b', u * .7, 1400); setTimeout(() => SFX.unlock(), 200);
+    Analytics.track('tool_use', { id: 'migawari' });
+    return;
+  }
   if (G.lives <= 0) {
     G.mode = 'dying'; P.state = 'down'; P.t0 = gt; slow(500, .2);
     setTimeout(showOver, 1100);
@@ -530,7 +607,7 @@ addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyJ') {
     e.preventDefault();
-    if (G.mode === 'title' && $('shop').hidden && !$('title').hidden) tryStart(); else tap();
+    if (G.mode === 'title' && !$('title').hidden) tryStart(); else tap();
   }
 });
 
@@ -549,7 +626,41 @@ function renderTitle() {
   $('tRank').textContent = rankOf(store.bestAll)[1];
   $('tBest').textContent = fmt(store.bests[bestKey(st.id, G.diff)] || 0);
   $('tCoin').textContent = fmt(store.coins);
+  const tcnt = store.tools, tsel = store.toolSel;
+  const using = TOOLS.filter(t => tsel[t.id] && tcnt[t.id] > 0).map(t => t.name);
+  $('tSel').textContent = using.length ? `使う道具：${using.join('・')}` : '';
 }
+function renderTools() {
+  $('tlCoin').textContent = fmt(store.coins);
+  const today = new Date().toDateString(), used = LS.getItem('mikiri.adToolDay') === today;
+  $('bAdTool').disabled = used;
+  $('bAdTool').textContent = used ? '広告でもらえるのは1日1回（また明日）' : '▶ 広告を見て道具を1つもらう（1日1回）';
+  const cnt = store.tools, sel = store.toolSel, box = $('toolList'); box.innerHTML = '';
+  for (const t of TOOLS) {
+    const n = cnt[t.id] || 0, on = !!sel[t.id] && n > 0;
+    const d = document.createElement('div'); d.className = 'tool' + (on ? ' use' : '');
+    d.innerHTML = `<div class="ic">${t.ic}</div><div class="tx"><div class="tn">${t.name}　<span class="tc">×${n}</span></div><div class="td">${t.desc}</div></div><div class="bt"></div>`;
+    const bt = d.querySelector('.bt');
+    const b1 = document.createElement('button'); b1.className = 'gold'; b1.textContent = `${t.coin}銭で買う`;
+    b1.onclick = () => {
+      if (store.coins < t.coin) return toast(`銭が足りない（あと ${fmt(t.coin - store.coins)}）`);
+      store.coins = store.coins - t.coin; const c = store.tools; c[t.id] = (c[t.id] || 0) + 1; store.tools = c;
+      SFX.coin(); Analytics.track('tool_buy', { id: t.id }); renderTools();
+    };
+    const b2 = document.createElement('button'); b2.className = on ? 'on' : 'off'; b2.textContent = on ? '使う ✓' : '使わない'; b2.disabled = n <= 0;
+    b2.onclick = () => { const s2 = store.toolSel; s2[t.id] = !on; store.toolSel = s2; renderTools(); };
+    bt.append(b1, b2); box.appendChild(d);
+  }
+}
+$('bAdTool').onclick = async () => {
+  $('bAdTool').disabled = true;
+  await Ads.rewarded('tool');
+  LS.setItem('mikiri.adToolDay', new Date().toDateString());
+  const t = TOOLS[Math.floor(Math.random() * TOOLS.length)], c = store.tools; c[t.id] = (c[t.id] || 0) + 1; store.tools = c;
+  SFX.unlock(); toast(`「${t.name}」をもらった`); renderTools();
+};
+$('bTools').onclick = () => { audio(); renderTools(); $('title').hidden = true; $('tools').hidden = false; };
+$('bToolsBack').onclick = () => { $('tools').hidden = true; toTitle(); };
 $('stPrev').onclick = () => { G.stageIx = store.stageIx = (G.stageIx + STAGES.length - 1) % STAGES.length; renderTitle(); };
 $('stNext').onclick = () => { G.stageIx = store.stageIx = (G.stageIx + 1) % STAGES.length; renderTitle(); };
 function tryStart() { if (store.bestAll >= ST().need) start(); }
@@ -564,6 +675,15 @@ function toTitle() {
 function start() {
   audio(); refreshLook();
   Object.assign(G, { mode: 'play', score: 0, stage: 0, chain: 0, maxChain: 0, counters: 0, bosses: 0, lives: MAX_LIFE, revived: false, doubled: false, earned: 0, settled: false });
+  const cnt = store.tools, sel = store.toolSel; G.tools = {};
+  for (const t of TOOLS) if (sel[t.id] && (cnt[t.id] || 0) > 0) {
+    G.tools[t.id] = true;
+    if (t.id !== 'migawari') { cnt[t.id]--; Analytics.track('tool_use', { id: t.id }); }   // 身代わりは使ったときに減らす
+  }
+  store.tools = cnt;
+  const s3 = store.toolSel; for (const t of TOOLS) if (!(cnt[t.id] > 0) && t.id !== 'migawari') s3[t.id] = false; store.toolSel = s3;
+  G.maxLife = MAX_LIFE + (G.tools.mamori ? 1 : 0); G.lives = G.maxLife; G.migawariUsed = false;
+  G.pure = !Object.keys(G.tools).some(k => k !== 'migawari');   // 身代わりは「実際に使ったら」道具あり
   G.startUnlocked = unlockedSet();
   G.startBest = store.bests[bestKey(ST().id, G.diff)] || 0; G.startBestAll = store.bestAll;
   const s = store.stats; s.plays++; store.stats = s;
@@ -579,19 +699,23 @@ function showOver() {
   const key = bestKey(ST().id, G.diff), b = store.bests;
   if (G.score > (b[key] || 0)) { b[key] = G.score; store.bests = b; }
   if (G.score > store.bestAll) store.bestAll = G.score;
+  if (G.pure) { const bp = store.bestsPure; if (G.score > (bp[key] || 0)) { bp[key] = G.score; store.bestsPure = bp; } }
   renderOver();
-  Analytics.track('run_end', { score: G.score, stage: G.stage, reason: G.reason, revived: G.revived, map: ST().id, diff: G.diff });
+  Analytics.track('run_end', { score: G.score, stage: G.stage, reason: G.reason, revived: G.revived, pure: G.pure, map: ST().id, diff: G.diff });
 }
 function settle() {   // 銭は「もう復活しない」と決まったときに一度だけ渡す
   if (G.settled) return;
   G.settled = true;
-  G.earned = Math.floor(G.score / 100);
+  G.earned = Math.floor(G.score / 100 * (G.tools.zeni ? 1.5 : 1));
   store.coins = store.coins + G.earned;
 }
 function renderOver() {
   const canRevive = !G.revived;
   if (!canRevive) settle();
   $('oWhere').textContent = `${ST().name}・${D().name}`;
+  const usedNames = TOOLS.filter(t => G.tools[t.id] && (t.id !== 'migawari' || G.migawariUsed)).map(t => t.name);
+  $('oMode').textContent = G.pure ? '真剣勝負の記録（道具・復活なし）' : `道具ありの記録（${[...usedNames, ...(G.revived ? ['広告で復活'] : [])].join('・')}）`;
+  $('oMode').style.color = G.pure ? '#ffd86b' : '#9fd0ff';
   $('oReason').textContent = G.reason;
   $('oScore').textContent = fmt(G.score);
   const best = store.bests[bestKey(ST().id, G.diff)] || 0;
@@ -615,7 +739,7 @@ function renderOver() {
   $('oUnlock').hidden = !fresh.length;
   const g = nextGoal();
   $('oHint').textContent = g ? `次の解放：${g.slot.name}「${g.it.name}」 ${g.r[0] === 'best' ? '最高記録' : g.r[0] === 'total' ? '累計見切り' : 'ボス撃破'} あと ${fmt(g.rem)}${g.r[0] === 'total' ? '回' : g.r[0] === 'boss' ? '体' : ''}` : '';
-  $('oCoin').textContent = G.settled ? `+${G.earned} 銭（所持 ${fmt(store.coins)}）` : `このままだと +${Math.floor(G.score / 100)} 銭`;
+  $('oCoin').textContent = G.settled ? `+${G.earned} 銭（所持 ${fmt(store.coins)}）` : `このままだと +${Math.floor(G.score / 100 * (G.tools.zeni ? 1.5 : 1))} 銭`;
   $('bRevive').hidden = !canRevive; $('bRevive').disabled = false;
   $('bDouble').hidden = !G.settled || G.doubled || G.earned <= 0; $('bDouble').disabled = false;
   $('over').hidden = false;
@@ -623,7 +747,7 @@ function renderOver() {
 $('bRevive').onclick = async () => {
   $('bRevive').disabled = true;
   await Ads.rewarded('revive');
-  G.revived = true; G.lives = MAX_LIFE; $('over').hidden = true;
+  G.revived = true; G.pure = false; G.lives = G.maxLife; $('over').hidden = true;
   P.state = 'stand'; E.off = .9 * u; E.pose = { ...sty().idle }; toIdle(2);
   G.mode = 'play';
   pop('復活', W / 2, H * .3, '#7fd69b', u * .8, 1000);
@@ -664,9 +788,9 @@ function renderShop() {
     c.className = 'card' + (on ? ' on' : '') + (un ? '' : ' lock') + (shopSel === it.id ? ' sel' : '');
     const pc = document.createElement('canvas'); pc.width = 128; pc.height = 144;
     c.appendChild(pc);
-    let sub = on ? '装備中' : un ? '装備できる' : it.req[0] === 'iap' ? `¥${it.yen}` : reqLabel(it.req);
+    let sub = on ? '装備中' : un ? '装備できる' : coinOnly(it) ? `銭限定 ${fmt(it.coin)}銭` : !hasCond(it) ? `課金限定 ¥${it.yen}` : reqLabel(it.req);
     let bar = '';
-    if (!un && it.req[0] !== 'iap') bar = `<div class="bar"><i style="width:${clamp(statVal(it.req[0]) / it.req[1], 0, 1) * 100}%"></i></div>`;
+    if (!un && hasCond(it)) bar = `<div class="bar"><i style="width:${clamp(statVal(it.req[0]) / it.req[1], 0, 1) * 100}%"></i></div>`;
     c.insertAdjacentHTML('beforeend', `<div class="n">${it.name}</div><div class="p">${sub}</div>${bar}${un ? '' : '<div class="lk">🔒</div>'}`);
     c.onclick = () => { shopSel = it.id; renderShop(); };
     box.appendChild(c);
@@ -679,14 +803,14 @@ function renderDetail() {
   $('dName').textContent = `${SLOTS.find(s => s.id === shopSlot).name}「${it.name}」`;
   btns.innerHTML = '';
   if (un) {
-    $('dCond').textContent = it.req ? '解放済み' : 'はじめから持っている';
+    $('dCond').textContent = isFree(it) ? 'はじめから持っている' : '解放済み';
     const b = document.createElement('button');
     if (eq[shopSlot] === it.id) { b.textContent = '装備中'; b.disabled = true; }
     else { b.textContent = '装備する'; b.onclick = () => { const e2 = store.equip; e2[shopSlot] = it.id; store.equip = e2; refreshLook(); renderShop(); }; }
     btns.appendChild(b);
     return;
   }
-  $('dCond').textContent = it.req[0] === 'iap' ? '課金限定のアイテム' : `解放条件：${reqLabel(it.req)}（いま ${fmt(statVal(it.req[0]))}）`;
+  $('dCond').textContent = coinOnly(it) ? '銭でしか手に入らない「銭限定」のアイテム' : !hasCond(it) ? '課金限定のアイテム' : `解放条件：${reqLabel(it.req)}（いま ${fmt(statVal(it.req[0]))}）／銭でも解放できる`;
   if (it.coin) {
     const b = document.createElement('button'); b.className = 'gold';
     b.textContent = `${fmt(it.coin)} 銭で解放`;
@@ -760,7 +884,8 @@ function hitFx(list, x, y, perfect, eff, uu) {
     const base = { x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - .2 * k, life: rnd(250, 600), max: 600, col: perfect ? eff.pcol : '#fff', k };
     if (part === 'spark') list.push({ type: 'spark', ...base });
     else if (part === 'rainbow') list.push({ type: 'spark', ...base, hue: rnd(0, 360) });
-    else if (part === 'petal') list.push({ type: 'petal', ...base, vx: base.vx * .6, vy: base.vy * .6, rot: rnd(0, 6), life: rnd(600, 1100), max: 1100 });
+    else if (part === 'petal') list.push({ type: 'petal', ...base, vx: base.vx * .6, vy: base.vy * .6, rot: rnd(0, 6), life: rnd(600, 1100), max: 1100, star: eff.id === 'momiji' });
+    else if (part === 'firefly') list.push({ type: 'firefly', ...base, vx: base.vx * .3, vy: base.vy * .3 - .03 * k, ph: rnd(0, 6), life: rnd(900, 1600), max: 1600 });
     else if (part === 'ink') list.push({ type: 'ink', ...base, vx: base.vx * .7, r: rnd(.05, .2) * uu, life: rnd(400, 800), max: 800 });
     else if (part === 'fire') list.push({ type: 'fire', ...base, vy: base.vy * .5 - .15 * k, r: rnd(.08, .2) * uu, life: rnd(300, 650), max: 650 });
     else if (part === 'bolt') {
@@ -779,6 +904,7 @@ function stepFX(list, dt, uu) {
     if (p.type === 'spark' || p.type === 'ink') p.vy += .0012 * k * dt;
     else if (p.type === 'petal') { p.vy += .0003 * k * dt; p.vx *= .995; p.rot += dt * .01; }
     else if (p.type === 'fire') { p.vy -= .0004 * k * dt; p.vx *= .98; }
+    else if (p.type === 'firefly') { p.vx *= .99; p.vy = p.vy * .99 - .00003 * k * dt; }
   }
   for (let i = list.length - 1; i >= 0; i--) if (list[i].life <= 0) list.splice(i, 1);
 }
@@ -788,7 +914,17 @@ function drawFXList(list) {
     const a = clamp(p.life / p.max, 0, 1);
     CX.globalAlpha = a;
     if (p.type === 'spark') { CX.fillStyle = p.hue !== undefined ? `hsl(${(p.hue + t * .3) % 360},90%,65%)` : p.col; CX.fillRect(p.x - 2, p.y - 2, 4, 4); }
+    else if (p.type === 'petal' && p.star) {
+      CX.fillStyle = p.col; CX.beginPath();
+      for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.5 : 6, a = p.rot + i * Math.PI / 5; CX.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); }
+      CX.closePath(); CX.fill();
+    }
     else if (p.type === 'petal') { CX.fillStyle = p.col; CX.beginPath(); CX.ellipse(p.x, p.y, 5, 2.5, p.rot, 0, 7); CX.fill(); }
+    else if (p.type === 'firefly') {
+      CX.globalAlpha = a * (.45 + .55 * Math.abs(Math.sin(t * .008 + p.ph)));
+      CX.fillStyle = p.col; CX.shadowColor = p.col; CX.shadowBlur = 10;
+      CX.beginPath(); CX.arc(p.x, p.y, 3, 0, 7); CX.fill(); CX.shadowBlur = 0;
+    }
     else if (p.type === 'ink') { CX.fillStyle = p.col; CX.strokeStyle = '#ffffff40'; CX.lineWidth = 1; CX.beginPath(); CX.arc(p.x, p.y, p.r, 0, 7); CX.fill(); CX.stroke(); }
     else if (p.type === 'fire') { CX.fillStyle = a > .5 ? '#ffd060' : '#ff6a2a'; CX.beginPath(); CX.arc(p.x, p.y, p.r * (.4 + a * .6), 0, 7); CX.fill(); }
     else if (p.type === 'bolt') {
@@ -854,7 +990,7 @@ function update(dt) {
       } else {
         if (!E.faked && t >= E.fakeAt) { E.faked = true; SFX.fake(); }
         if (!E.glinted && t >= E.glintAt) { E.glinted = true; SFX.glint(); }
-        if (G.mode === 'play' && t >= E.tI + D().late) fail('遅い…', false);
+        if (G.mode === 'play' && t >= E.tI + win('late')) fail('遅い…', false);
       }
       break;
     }
@@ -1054,15 +1190,42 @@ function drawBack(id, nx, ny, hipY, L, t) {
     CX.fillStyle = '#b03a2e';
     CX.beginPath(); CX.moveTo(px, py); CX.lineTo(px - .5 * L, py + wv); CX.lineTo(px - .5 * L, py + .95 * L + wv); CX.lineTo(px, py + .95 * L); CX.closePath(); CX.fill();
     CX.fillStyle = '#f1ead8'; CX.beginPath(); CX.arc(px - .25 * L, py + .48 * L + wv / 2, .13 * L, 0, 7); CX.fill();
-  } else if (id === 'hane' || id === 'kurobane') {
-    const fl = Math.sin(t * .005) * .12;
-    CX.fillStyle = id === 'hane' ? '#f6f2ea' : '#2a2633';
-    CX.strokeStyle = id === 'hane' ? '#c8c0b0' : '#6a6080'; CX.lineWidth = 1;
-    for (let i = 0; i < 5; i++) {
-      CX.beginPath();
-      CX.ellipse(nx - .25 * L - i * .16 * L, ny + .05 * L - i * .1 * L, .5 * L - i * .04 * L, .09 * L, -.5 - i * .17 - fl, 0, 7);
-      CX.fill(); CX.stroke();
-    }
+  } else if (id === 'hane' || id === 'kurobane' || id === 'chou') {
+    // 肩甲骨のあたり（背中側）から、上と後ろに向かって生やす
+    const fl = Math.sin(t * .005) * .1;
+    CX.translate(nx - .14 * L, ny + .24 * L);
+    const wing = (sc, dark) => {
+      CX.save(); CX.scale(sc, sc); CX.rotate(fl);
+      if (id === 'chou') {
+        const g1 = CX.createLinearGradient(0, 0, -.9 * L, -.8 * L);
+        g1.addColorStop(0, dark ? '#3a3a8a' : '#5a6aff'); g1.addColorStop(1, dark ? '#6a3a8a' : '#d08aff');
+        CX.fillStyle = g1; CX.globalAlpha *= .9;
+        CX.beginPath(); CX.ellipse(-.4 * L, -.42 * L, .52 * L, .3 * L, .75, 0, 7); CX.fill();
+        CX.beginPath(); CX.ellipse(-.38 * L, .02 * L, .3 * L, .18 * L, -.35, 0, 7); CX.fill();
+        CX.fillStyle = '#ffffffaa';
+        CX.beginPath(); CX.arc(-.55 * L, -.55 * L, .06 * L, 0, 7); CX.fill();
+        CX.beginPath(); CX.arc(-.3 * L, -.32 * L, .04 * L, 0, 7); CX.fill();
+      } else {
+        const white = id === 'hane';
+        CX.fillStyle = white ? (dark ? '#cfc8bc' : '#f8f4ec') : (dark ? '#1a1722' : '#2e2a3a');
+        CX.strokeStyle = white ? '#b8b0a0' : '#6a6080'; CX.lineWidth = Math.max(1, L * .012);
+        for (let i = 5; i >= 0; i--) {          // 風切り羽：上から後ろへ扇形に並べる
+          const a = -1.75 - i * .27, len = (1.05 - i * .1) * L;
+          CX.save(); CX.rotate(a); CX.beginPath(); CX.ellipse(len / 2, 0, len / 2, .075 * L, 0, 0, 7); CX.fill(); CX.stroke(); CX.restore();
+        }
+        CX.save(); CX.rotate(-2.3); CX.beginPath(); CX.ellipse(.22 * L, 0, .3 * L, .16 * L, 0, 0, 7); CX.fill(); CX.stroke(); CX.restore();
+      }
+      CX.restore();
+    };
+    CX.save(); CX.translate(.06 * L, -.03 * L); wing(.86, true); CX.restore();   // 奥の羽
+    wing(1, false);                                                           // 手前の羽
+  } else if (id === 'seoi') {
+    // 背負い太刀：鞘を斜めに背負う。柄が肩の上から出る
+    const x0 = nx - .5 * L, y0 = hipY + .2 * L, x1 = nx + .1 * L, y1 = ny - .3 * L;
+    CX.strokeStyle = '#1a1a22'; CX.lineWidth = .09 * L; line(x0, y0, x1, y1);
+    const dx = (x1 - x0), dy = (y1 - y0), d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+    CX.strokeStyle = '#c9a040'; CX.lineWidth = .05 * L; line(x1 - uy * .1 * L, y1 + ux * .1 * L, x1 + uy * .1 * L, y1 - ux * .1 * L);
+    CX.strokeStyle = '#e8e0c8'; CX.lineWidth = .07 * L; line(x1, y1, x1 + ux * .32 * L, y1 + uy * .32 * L);
   } else if (id === 'honoo') {
     const hx = nx - .05 * L, hy = ny - .3 * L, r = .62 * L, rot = t * .002;
     CX.shadowColor = '#ff7a2a'; CX.shadowBlur = L * .4;
@@ -1079,22 +1242,73 @@ function drawBack(id, nx, ny, hipY, L, t) {
   }
   CX.restore();
 }
-// 鎧。座標は胴の基準（腰が原点、首が (0,-L)）
+// 鎧。座標は胴の基準（腰が原点、首が (0,-L)、前が +x）
+const ARMOR = {
+  munaate:  { base: '#7c8290', lace: '#c9ced8', rim: '#3a3f4a', kind: 'muna' },
+  kusari:   { base: '#5c626e', lace: '#a8b0be', rim: '#2a2f3a', kind: 'kusari' },
+  dou:      { base: '#22232b', lace: '#4a6ab0', rim: '#0b0c10', kind: 'dou', kusazuri: true },
+  oosode:   { base: '#2b3655', lace: '#e0d6b8', rim: '#121828', kind: 'dou', kusazuri: true, sode: true },
+  akazonae: { base: '#a8322a', lace: '#f0c868', rim: '#4a120c', kind: 'dou', kusazuri: true, sode: true },
+  ougon:    { base: '#d8b04a', lace: '#8a2a1a', rim: '#6a4a10', kind: 'dou', kusazuri: true, sode: true, glow: true },
+  jinbaori: { base: '#9a1f2a', lace: '#f0c868', rim: '#f0c868', kind: 'haori' },
+};
+function douPath(L) {
+  CX.beginPath(); CX.moveTo(-.2 * L, -.93 * L); CX.lineTo(.17 * L, -.93 * L);
+  CX.quadraticCurveTo(.33 * L, -.62 * L, .23 * L, -.22 * L); CX.lineTo(-.21 * L, -.22 * L);
+  CX.quadraticCurveTo(-.27 * L, -.58 * L, -.2 * L, -.93 * L); CX.closePath();
+}
+function laceRows(L, x0, x1, ys, col) { CX.strokeStyle = col; CX.lineWidth = L * .035; for (const y of ys) line(x0 * L, y * L, x1 * L, y * L); }
 function drawArmor(id, L) {
-  const plate = (x0, y0, x1, y1, fill, ln, n) => {
-    CX.fillStyle = fill; CX.fillRect(x0, y0, x1 - x0, y1 - y0);
-    CX.strokeStyle = ln; CX.lineWidth = L * .025;
-    for (let i = 1; i < n; i++) { const y = y0 + (y1 - y0) * i / n; line(x0, y, x1, y); }
-    CX.strokeRect(x0, y0, x1 - x0, y1 - y0);
-  };
-  const C = {
-    munaate: ['#8a8f9a', '#4a4f5a'], dou: ['#3a3f4a', '#8a90a0'], oosode: ['#4a5a7a', '#c0c8d8'],
-    akazonae: ['#a8322a', '#d8b04a'], ougon: ['#d8b04a', '#7a5a1a'],
-  }[id];
-  if (!C) return;
-  if (id === 'munaate') { plate(-.2 * L, -.95 * L, .22 * L, -.55 * L, C[0], C[1], 2); return; }
-  plate(-.22 * L, -.95 * L, .24 * L, -.15 * L, C[0], C[1], 6);
-  if (id !== 'dou') plate(-.1 * L, -.95 * L, .2 * L, -.52 * L, C[0], C[1], 4);
+  const A = ARMOR[id]; if (!A) return;
+  CX.save();
+  if (A.kind === 'haori') {          // 陣羽織：袖なしの上着。すそが後ろへ広がる
+    CX.fillStyle = A.base; CX.beginPath();
+    CX.moveTo(-.22 * L, -.96 * L); CX.lineTo(.07 * L, -.96 * L); CX.lineTo(.12 * L, -.3 * L); CX.lineTo(.06 * L, .36 * L);
+    CX.lineTo(-.5 * L, .36 * L); CX.quadraticCurveTo(-.32 * L, -.2 * L, -.22 * L, -.96 * L); CX.closePath(); CX.fill();
+    CX.strokeStyle = A.rim; CX.lineWidth = L * .035; CX.stroke();
+    CX.fillStyle = A.lace; CX.beginPath(); CX.arc(-.17 * L, -.55 * L, .09 * L, 0, 7); CX.fill();
+    CX.fillStyle = A.base; CX.beginPath(); CX.arc(-.17 * L, -.55 * L, .045 * L, 0, 7); CX.fill();
+  } else if (A.kind === 'muna') {    // 胸当て：胸だけを覆う板と、肩ひも
+    CX.fillStyle = A.base; CX.beginPath();
+    CX.moveTo(-.1 * L, -.9 * L); CX.lineTo(.16 * L, -.9 * L); CX.quadraticCurveTo(.3 * L, -.7 * L, .21 * L, -.5 * L); CX.lineTo(-.06 * L, -.5 * L); CX.closePath(); CX.fill();
+    CX.strokeStyle = A.rim; CX.lineWidth = L * .03; CX.stroke();
+    laceRows(L, -.04, .22, [-.72], A.lace);
+    CX.strokeStyle = '#5a3a2a'; CX.lineWidth = L * .045; line(-.1 * L, -.9 * L, -.2 * L, -.55 * L);
+  } else if (A.kind === 'kusari') {  // 鎖帷子：細かい鎖の模様
+    douPath(L); CX.fillStyle = A.base; CX.fill();
+    CX.save(); douPath(L); CX.clip(); CX.fillStyle = A.lace;
+    let r = 0;
+    for (let y = -.95; y < -.2; y += .065, r++) for (let x = -.32; x < .36; x += .065) { CX.beginPath(); CX.arc((x + (r % 2) * .032) * L, y * L, L * .016, 0, 7); CX.fill(); }
+    CX.restore();
+    douPath(L); CX.strokeStyle = A.rim; CX.lineWidth = L * .03; CX.stroke();
+  } else {                           // 胴：丸みのある胴と、腰から下がる草摺（くさずり）
+    if (A.kusazuri) for (let i = 0; i < 3; i++) {
+      CX.save(); CX.translate((-.16 + i * .17) * L, -.22 * L); CX.rotate((i - 1) * .14);
+      CX.fillStyle = A.base; CX.beginPath(); CX.moveTo(-.085 * L, 0); CX.lineTo(.085 * L, 0); CX.lineTo(.095 * L, .3 * L); CX.lineTo(-.095 * L, .3 * L); CX.closePath(); CX.fill();
+      CX.save(); CX.clip(); laceRows(L, -.1, .1, [.1, .2], A.lace); CX.restore();
+      CX.strokeStyle = A.rim; CX.lineWidth = L * .025; CX.stroke();
+      CX.restore();
+    }
+    if (A.glow) { CX.shadowColor = '#ffd86b'; CX.shadowBlur = L * .3; }
+    douPath(L); CX.fillStyle = A.base; CX.fill(); CX.shadowBlur = 0;
+    CX.save(); douPath(L); CX.clip();
+    laceRows(L, -.35, .4, [-.72, -.6, -.48, -.36], A.lace);
+    CX.fillStyle = A.rim; CX.fillRect(-.3 * L, -.95 * L, .7 * L, .1 * L);   // 胸の上の板
+    CX.fillStyle = '#ffffff22'; CX.beginPath(); CX.ellipse(.12 * L, -.62 * L, .06 * L, .22 * L, .2, 0, 7); CX.fill();  // つや
+    CX.restore();
+    douPath(L); CX.strokeStyle = A.rim; CX.lineWidth = L * .03; CX.stroke();
+  }
+  CX.restore();
+}
+// 大袖（肩の板）。体の基準座標で、肩 (sx, sy) からつり下げる
+function drawSode(id, sx, sy, lean, L) {
+  const A = ARMOR[id]; if (!A || !A.sode) return;
+  CX.save(); CX.translate(sx, sy - .05 * L); CX.rotate(lean * .6 - .12);
+  CX.beginPath(); CX.moveTo(-.13 * L, 0); CX.lineTo(.15 * L, 0); CX.lineTo(.18 * L, .4 * L); CX.lineTo(-.1 * L, .42 * L); CX.closePath();
+  CX.fillStyle = A.base; CX.fill();
+  CX.save(); CX.clip(); laceRows(L, -.2, .25, [.1, .2, .3], A.lace); CX.restore();
+  CX.strokeStyle = A.rim; CX.lineWidth = L * .03; CX.stroke();
+  CX.restore();
 }
 // 頭の装備。座標は頭の中心が原点、前が +x、r は頭の半径
 function drawHead(id, r, t) {
@@ -1118,6 +1332,16 @@ function drawHead(id, r, t) {
   } else if (id === 'kasa') {
     CX.fillStyle = '#c9a86a'; CX.strokeStyle = '#8a6a3a'; CX.lineWidth = r * .08;
     CX.beginPath(); CX.moveTo(-r * 2, -r * .25); CX.lineTo(r * 2, -r * .25); CX.lineTo(0, -r * 1.5); CX.closePath(); CX.fill(); CX.stroke();
+  } else if (id === 'jingasa') {
+    CX.fillStyle = '#1a1a22'; CX.strokeStyle = '#4a4a58'; CX.lineWidth = r * .08;
+    CX.beginPath(); CX.moveTo(-r * 1.9, -r * .2); CX.lineTo(r * 1.9, -r * .2); CX.lineTo(0, -r * 1.05); CX.closePath(); CX.fill(); CX.stroke();
+    CX.fillStyle = '#d8b04a'; CX.beginPath(); CX.arc(0, -r * .55, r * .2, 0, 7); CX.fill();
+  } else if (id === 'tengu') {
+    CX.fillStyle = '#c0392b';
+    CX.beginPath(); CX.ellipse(r * .42, r * .02, r * .72, r * .9, 0, 0, 7); CX.fill();
+    CX.fillStyle = '#a52a20'; CX.beginPath(); CX.moveTo(r * .9, -r * .15); CX.lineTo(r * 2.2, -r * .3); CX.lineTo(r * .9, r * .2); CX.closePath(); CX.fill();
+    CX.strokeStyle = '#f1ead8'; CX.lineWidth = r * .14; line(r * .35, -r * .5, r * .95, -r * .62);
+    CX.fillStyle = '#111'; CX.beginPath(); CX.arc(r * .72, -r * .3, r * .09, 0, 7); CX.fill();
   } else if (id === 'tsuno') {
     CX.fillStyle = '#f1e6c8';
     for (const s of [-1, 1]) {
@@ -1166,6 +1390,7 @@ function fighter(x, dir, o, look, glint, alpha, fakeGlint) {
   const sx = nx * .9, sy = ny + .12 * L;
   const ax = sx + Math.cos(o.arm) * .75 * L + (o.reach || 0) * L, ay = sy + Math.sin(o.arm) * .75 * L;
   CX.strokeStyle = col; CX.lineWidth = .15 * L; line(sx, sy, ax, ay);
+  if (eq.yoroi && eq.yoroi !== 'none') drawSode(eq.yoroi, sx, sy, lean, L);
   weapon(ax, ay, o.sw, look.wpn, L, glint, fakeGlint || 0, look.blade);
   CX.restore();
 }
@@ -1206,7 +1431,7 @@ function drawHUD() {
     cx.fillStyle = '#ffd86b'; cx.font = `bold ${Math.round(u * .42)}px ${FONT}`;
     cx.fillText(`${G.chain}連「見事」${G.chain >= 5 ? '　×' + (1 + Math.floor(G.chain / 5) * .5) : ''}`, W / 2, top + u * 1.05);
   }
-  for (let i = 0; i < MAX_LIFE; i++) heart(u * .55 + i * u * .6, top + u * .4, u * .32, i < G.lives);
+  for (let i = 0; i < G.maxLife; i++) heart(u * .55 + i * u * .6, top + u * .4, u * .32, i < G.lives);
   cx.textAlign = 'right'; cx.fillStyle = '#f1ead888'; cx.font = `${Math.round(u * .3)}px ${FONT}`;
   cx.fillText(`${ST().name}・${D().name}`, W - u * .4, top + u * .25);
   if (E && E.state !== 'die') {
@@ -1214,6 +1439,10 @@ function drawHUD() {
     const x = EX + E.off, y = GY - 4.2 * u * (E.def.big || 1);
     cx.fillStyle = '#f1ead8aa'; cx.font = `${Math.round(u * .32)}px ${FONT}`; cx.textBaseline = 'bottom';
     cx.fillText(E.def.name, x, y);
+    if (G.tools.shingan && E.feint && (E.state === 'wind' || E.state === 'feint' || E.state === 'step')) {   // 心眼の札
+      cx.fillStyle = '#ff5a4a'; cx.font = `bold ${Math.round(u * .8)}px ${FONT}`;
+      cx.fillText('！', x, y - u * .45);
+    }
     for (let i = 0; i < E.maxHp; i++) {
       const px = x + (i - (E.maxHp - 1) / 2) * u * .28;
       cx.fillStyle = i < E.hp ? '#e0624f' : '#ffffff22';
@@ -1223,6 +1452,7 @@ function drawHUD() {
 }
 
 function frame(now) {
+  muteBtn.hidden = !($('shop').hidden && $('tools').hidden && $('over').hidden);
   const dtReal = Math.min(50, now - lastReal);
   if (now > slowUntil) ts = 1;
   const dt = dtReal * ts;
@@ -1268,7 +1498,7 @@ if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定で
   if (q.has('diff')) G.diff = q.get('diff');
   start();
 }
-window.__mikiri = { G, get E() { return E; }, start, tap, store, toTitle };
+window.__mikiri = { G, get E() { return E; }, start, tap, store, toTitle, TOOLS };
 </script>
 </body>
 </html>
