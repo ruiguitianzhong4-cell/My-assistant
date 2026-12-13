@@ -105,6 +105,20 @@
   .rk .no{width:34px;text-align:right;font-weight:700;opacity:.8}
   .rk .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rk .sc{font-variant-numeric:tabular-nums}
+  .tt{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:6px;border:1px solid currentColor;margin-right:6px;vertical-align:1px;font-weight:700}
+  .tt.c{color:#d8d0bc}.tt.r{color:#9fd0ff}.tt.e{color:#d6a8ff}.tt.l{color:#ffd86b;background:#ffd86b1a}
+  #titles{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));gap:10px;z-index:24}
+  #ttList{width:100%;max-width:520px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
+  .ttc{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:#ffffff0a;border:1px solid #ffffff14;text-align:left;cursor:pointer}
+  .ttc.lock{opacity:.5;cursor:default}
+  .ttc.on{border-color:#ffd86b;background:#ffd86b14}
+  .ttc .tn{min-width:96px}
+  .ttc .tn .tt{font-size:14px;margin:0}
+  .ttc .td{flex:1;font-size:12px;opacity:.85;line-height:1.4}
+  .ttc .ts{font-size:12px;white-space:nowrap;opacity:.85}
+  #rkWho{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+  #rkWho button{min-width:0;padding:7px 12px;font-size:14px}
+  #bTitles{min-width:0;padding:3px 10px;font-size:13px;border-radius:9px;background:#ffffff14;box-shadow:0 0 0 1px #ffffff33;margin-top:4px}
   .rk.me{background:#ffd86b22;color:#ffd86b}
   .rk.top1 .no{color:#ffd86b}.rk.top2 .no{color:#d8dde6}.rk.top3 .no{color:#d89a6a}
   #rkMe{font-size:14px;color:#ffd86b;min-height:1em}
@@ -148,13 +162,13 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213c</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213d</div>
   <div class="how">刃が<b>金色に光ったら一拍</b>。斬りかかられる瞬間にタップ。<br><i>青い光</i>は偽物。引く・踏み込む・溜めるフェイントに注意。ライフは3つ。</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
   <div id="stLock"></div>
-  <div class="stat"><span class="rank" id="tRank"></span>　この場所の最高記録 <span id="tBest">0</span><br>所持 <span id="tCoin">0</span> 銭<button class="coinPlus" data-coin>💰 銭を買う</button></div>
+  <div class="stat"><span class="rank" id="tRank"></span>　この場所の最高記録 <span id="tBest">0</span><br>所持 <span id="tCoin">0</span> 銭<button class="coinPlus" data-coin>💰 銭を買う</button><br><button id="bTitles">🎖 称号</button></div>
   <button id="bStart">始める</button>
   <div class="row"><button id="bShop" class="small">👘 装い</button><button id="bTools" class="small">🧰 道具屋</button><button id="bRank" class="small">🏆 ランキング</button></div>
   <button id="bAdCoin" class="small" style="background:#a0781833;border-color:#ffd86b66;color:#ffd86b"></button>
@@ -209,7 +223,8 @@
   <div id="packList"></div>
 </div>
 <div id="rank" class="ov" hidden>
-  <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><button id="bRankBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">ランキング</h2><button id="bRankName" class="small" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:10px 10px">名前</button></div>
+  <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><button id="bRankBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">ランキング</h2><span style="width:72px"></span></div>
+  <div id="rkWho"><button id="bRankName" class="ghost" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">名前</button><button id="bRankTitle" class="ghost">🎖 称号</button></div>
   <div class="seg" id="rkDiff"></div>
   <div class="seg" id="rkMode"></div>
   <div class="seg" id="rkPeriod"></div>
@@ -219,6 +234,11 @@
   <div id="rkFoot" class="stat" style="font-size:11px;opacity:.5"></div>
 </div>
 <div id="nameBox" hidden><div class="box"><div id="nameTitle" style="font-size:17px;font-weight:700">名前</div><div style="font-size:12px;opacity:.7">ランキングに出る名前です（12文字まで・あとで変えられる）</div><input id="nameIn" maxlength="12" autocomplete="off"><div id="nameErr" style="font-size:13px;color:#ff7a6a;min-height:1em"></div><button id="nameOk">決める</button><button id="nameNo" class="ghost">やめる</button></div></div>
+<div id="titles" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><button id="bTitlesBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">称号</h2><span id="ttCount" class="stat" style="width:72px"></span></div>
+  <div class="stat" style="font-size:12px;opacity:.75;max-width:500px">手に入れた称号をタップすると、ランキングで名前の前に出ます。</div>
+  <div id="ttList"></div>
+</div>
 <div id="toast" hidden></div>
 <div id="ad" hidden><div id="adLabel"></div><div id="adCount"></div><div style="opacity:.5;font-size:13px">（試作：本番では AdMob の広告に置き換え）</div></div>
 <button id="mute" aria-label="音">🔊</button>
@@ -541,6 +561,8 @@ const HELP = [
     <div class="hb"><b style="color:#9fd0ff">道具あり</b><span>道具や復活を使った記録。真剣勝負の記録もこちらに載る</span></div>
     <h3>ランキング</h3>
     難易度ごと・真剣勝負/道具あり・今週/全期間で順位が出ます。遊び終わると自動で載ります。名前はランキング画面の右上で変えられます。
+    <h3>称号</h3>
+    「見事」の連続・ボス撃破・続けて遊んだ日数・ランキングの順位などで、全部で23個の称号が手に入ります。タイトル画面かランキング画面の「🎖 称号」から選ぶと、ランキングで名前の前に出ます。
     <h3>段位</h3>
     全部の中の最高記録で段位が上がります（初段 2,000点 〜 十段 200,000点）。段位でステージや装いが解放されます。`],
 ];
@@ -623,18 +645,19 @@ const Cloud = {
     if (!r.ok) throw new Error(`${r.status} ${JSON.stringify(j).slice(0, 200)}`);
     return j;
   },
-  async put(board, name, score) {
+  async put(board, name, score, title) {
     const a = await this.auth();
-    const q = ['name', 'score', 'at'].map(f => 'updateMask.fieldPaths=' + f).join('&');
+    const q = ['name', 'score', 'at', 'title'].map(f => 'updateMask.fieldPaths=' + f).join('&');
     await this.call(`/boards/${board}/entries/${a.uid}?${q}`, 'PATCH',
-      { fields: { name: { stringValue: name }, score: { integerValue: String(score) }, at: { timestampValue: new Date().toISOString() } } });
+      { fields: { name: { stringValue: name }, score: { integerValue: String(score) }, at: { timestampValue: new Date().toISOString() }, title: { stringValue: title || '' } } });
   },
   async top(board, n = 50) {
     const a = await this.auth();
     const res = await this.call(`/boards/${board}:runQuery`, 'POST', { structuredQuery: {
       from: [{ collectionId: 'entries' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: n } });
     return res.filter(x => x.document).map(x => ({
-      name: x.document.fields.name.stringValue, score: +x.document.fields.score.integerValue, me: x.document.name.endsWith('/' + a.uid) }));
+      name: x.document.fields.name.stringValue, score: +x.document.fields.score.integerValue,
+      title: x.document.fields.title ? x.document.fields.title.stringValue : '', me: x.document.name.endsWith('/' + a.uid) }));
   },
   async above(board, score) {     // 自分より上の人数
     const res = await this.call(`/boards/${board}:runAggregationQuery`, 'POST', { structuredAggregationQuery: {
@@ -643,6 +666,89 @@ const Cloud = {
     return +res[0].result.aggregateFields.n.integerValue;
   },
 };
+
+// ---------- 称号（遊んで手に入れ、ランキングで名前の前に出す） ----------
+// 段階 c:ふつう r:めずらしい e:すごい l:伝説。判定に使う数字は stats と run（今回のプレイ）から
+const TITLES = [
+  { id: 'hatsujin',   name: '初陣',         g: 'c', desc: 'はじめて遊ぶ',                         v: s => s.plays, need: 1 },
+  { id: 'nanakorobi', name: '七転び八起き', g: 'c', desc: '50回遊ぶ',                             v: s => s.plays, need: 50 },
+  { id: 'minarai',    name: '見習い剣士',   g: 'c', desc: '累計で100回見切る',                    v: s => s.counters, need: 100 },
+  { id: 'hyakusen',   name: '百戦錬磨',     g: 'r', desc: '累計で1,000回見切る',                  v: s => s.counters, need: 1000 },
+  { id: 'sennin',     name: '千人斬り',     g: 'e', desc: '累計で1,000人倒す',                    v: s => s.kills || 0, need: 1000 },
+  { id: 'goren',      name: '五連の太刀',   g: 'c', desc: '「見事」を5回連続で出す',              v: s => s.chainBest || 0, need: 5 },
+  { id: 'jyuren',     name: '十連の太刀',   g: 'r', desc: '「見事」を10回連続で出す',             v: s => s.chainBest || 0, need: 10 },
+  { id: 'shinsoku',   name: '神速',         g: 'e', desc: '「見事」を20回連続で出す',             v: s => s.chainBest || 0, need: 20 },
+  { id: 'meikyo',     name: '明鏡止水',     g: 'l', desc: '「見事」を30回連続で出す',             v: s => s.chainBest || 0, need: 30 },
+  { id: 'mukizu',     name: '無傷の十人抜き', g: 'r', desc: '1回のプレイで、ライフを減らさず10人倒す', v: s => s.cleanBest || 0, need: 10 },
+  { id: 'onitaiji',   name: '鬼退治',       g: 'c', desc: 'はじめてボスを倒す',                   v: s => s.bosses, need: 1 },
+  { id: 'onigoroshi', name: '鬼殺し',       g: 'r', desc: 'ボスを累計30体倒す',                   v: s => s.bosses, need: 30 },
+  { id: 'shimanonushi', name: '鬼ヶ島の主', g: 'l', desc: '鬼ヶ島のボス「大鬼」を倒す',           v: s => s.oniBoss || 0, need: 1 },
+  { id: 'jokyu',      name: '上級者',       g: 'r', desc: '上級で第20戦までたどり着く',           v: s => s.hardStage || 0, need: 20 },
+  { id: 'shinken',    name: '真剣一筋',     g: 'r', desc: '真剣勝負（道具・復活なし）で10,000点', v: () => Math.max(0, ...Object.values(store.bestsPure)), need: 10000 },
+  { id: 'kengou',     name: '剣豪',         g: 'e', desc: '1回のプレイで50,000点',                v: () => store.bestAll, need: 50000 },
+  { id: 'mikka',      name: '三日坊主卒業', g: 'c', desc: '3日続けて遊ぶ',                        v: s => s.dayBest || 0, need: 3 },
+  { id: 'kaikin',     name: '皆勤',         g: 'r', desc: '7日続けて遊ぶ',                        v: s => s.dayBest || 0, need: 7 },
+  { id: 'sharemono',  name: '洒落者',       g: 'r', desc: '装いを20個手に入れる',                 v: () => [...unlockedSet()].filter(k => { const [sl, id] = k.split('.'); return !isFree(itemOf(sl, id)); }).length, need: 20 },
+  { id: 'banzuke',    name: '番付入り',     g: 'c', desc: 'ランキングで50位以内に入る',           v: s => s.rankBest || 0, need: 50, low: true },
+  { id: 'jikketsu',   name: '十傑',         g: 'r', desc: 'ランキングで10位以内に入る',           v: s => s.rankBest || 0, need: 10, low: true },
+  { id: 'sanketsu',   name: '三傑',         g: 'e', desc: 'ランキングで3位以内に入る',            v: s => s.rankBest || 0, need: 3, low: true },
+  { id: 'tenka',      name: '天下一',       g: 'l', desc: 'ランキングで1位になる',                v: s => s.rankBest || 0, need: 1, low: true },
+];
+const titleOf = id => TITLES.find(t => t.id === id);
+const titleDone = (t, s) => { const v = t.v(s); return t.low ? v > 0 && v <= t.need : v >= t.need; };
+const ttHtml = id => { const t = titleOf(id); return t ? `<span class="tt ${t.g}">${t.name}</span>` : ''; };
+function myTitles() { return J('mikiri.titles', []); }
+function myTitle() { const id = LS.getItem('mikiri.title'); return id && myTitles().includes(id) ? id : ''; }
+function checkTitles() {     // 新しく手に入れた称号を返す
+  const s = store.stats, have = myTitles(), fresh = TITLES.filter(t => !have.includes(t.id) && titleDone(t, s));
+  if (!fresh.length) return [];
+  LS.setItem('mikiri.titles', JSON.stringify([...have, ...fresh.map(t => t.id)]));
+  if (LS.getItem('mikiri.title') === null) setTitle([...fresh].sort((x, y) => 'crel'.indexOf(y.g) - 'crel'.indexOf(x.g))[0].id);   // まだ一度も選んでいなければ自動で付ける
+  for (const t of fresh) Analytics.track('title_get', { id: t.id });
+  return fresh;
+}
+function setTitle(id) {
+  if (id === myTitle() && LS.getItem('mikiri.title') !== null) return;
+  LS.setItem('mikiri.title', id);
+  Rank.flush(true);   // ランキングの表示も変える
+}
+function noteRank(no) {      // ランキングの順位を記録（本物のランキングのときだけ）
+  if (!no || !Cloud.on) return;
+  const s = store.stats; if (s.rankBest && s.rankBest <= no) return;
+  s.rankBest = no; store.stats = s;
+  for (const t of checkTitles()) toast(`🎖 称号「${t.name}」を手に入れた`);
+}
+function markDay() {         // 続けて遊んだ日数
+  const day = n => { const d = new Date(Date.now() + 9 * 3600e3 - n * 864e5); return d.toISOString().slice(0, 10); };
+  const s = store.stats, today = day(0);
+  if (s.dayLast === today) return;
+  s.dayStreak = s.dayLast === day(1) ? (s.dayStreak || 0) + 1 : 1;
+  s.dayBest = Math.max(s.dayBest || 0, s.dayStreak); s.dayLast = today; store.stats = s;
+}
+let titlesBack = null;
+function openTitles(back) { audio(); titlesBack = back || null; $('titles').hidden = false; renderTitles(); }
+function renderTitles() {
+  const have = myTitles(), cur = myTitle(), s = store.stats, box = $('ttList');
+  $('ttCount').textContent = `${have.length}/${TITLES.length}`;
+  box.innerHTML = '';
+  const none = document.createElement('div'); none.className = 'ttc' + (cur ? '' : ' on');
+  none.innerHTML = `<span class="tn" style="opacity:.7">称号なし</span><span class="td">名前だけを出す</span><span class="ts">${cur ? '' : '使用中'}</span>`;
+  none.onclick = () => { setTitle(''); renderTitles(); }; box.appendChild(none);
+  for (const t of TITLES) {
+    const got = have.includes(t.id), d = document.createElement('div');
+    d.className = 'ttc' + (got ? '' : ' lock') + (cur === t.id ? ' on' : '');
+    let st = cur === t.id ? '使用中' : got ? '' : '🔒';
+    if (!got && !t.low && t.need > 1) st = `${fmt(Math.min(t.v(s), t.need))}/${fmt(t.need)}`;
+    if (!got && t.low && t.v(s)) st = `最高 ${t.v(s)}位`;
+    d.innerHTML = `<span class="tn">${got ? ttHtml(t.id) : `<span class="tt ${t.g}" style="filter:grayscale(1)">？？？</span>`}</span><span class="td"></span><span class="ts">${st}</span>`;
+    d.querySelector('.td').textContent = t.desc;
+    if (got) d.onclick = () => { setTitle(t.id); SFX.coin(); renderTitles(); };
+    box.appendChild(d);
+  }
+}
+$('bTitlesBack').onclick = () => { $('titles').hidden = true; renderTitle(); if (!$('rank').hidden) renderRank(); if (titlesBack) titlesBack(); };
+$('bTitles').onclick = () => openTitles();
+$('bRankTitle').onclick = () => openTitles();
 
 const Rank = {
   // 自分の記録は端末にも残し（mine）、送れたものを sent に記録。通信できなかった分は次の機会に送り直す
@@ -665,7 +771,7 @@ const Rank = {
     for (const k in db) {
       if (k.split('.')[2].startsWith('w') && k.split('.')[2] !== thisWeek) continue;   // 先週以前は送らない
       if (!force && sent[k] === db[k]) continue;
-      try { await Cloud.put(k, store.name, db[k]); sent[k] = db[k]; LS.setItem('mikiri.rankSent', JSON.stringify(sent)); }
+      try { await Cloud.put(k, store.name, db[k], myTitle()); sent[k] = db[k]; LS.setItem('mikiri.rankSent', JSON.stringify(sent)); }
       catch (e) { console.warn('rank put', k, e.message); return false; }
     }
     return true;
@@ -675,11 +781,11 @@ const Rank = {
     if (Cloud.on) {
       await this.flush();
       const list = (await Cloud.top(k)).map((e, i) => ({ ...e, no: i + 1 }));
-      if (mine && !list.some(e => e.me)) list.push({ name: store.name, score: mine, me: true, no: (await Cloud.above(k, mine)) + 1, outside: true });
+      if (mine && !list.some(e => e.me)) list.push({ name: store.name, title: myTitle(), score: mine, me: true, no: (await Cloud.above(k, mine)) + 1, outside: true });
       return list;
     }
     const list = this._rivals(k, diff, mode, period);
-    if (mine) list.push({ name: store.name, score: mine, me: true });
+    if (mine) list.push({ name: store.name, title: myTitle(), score: mine, me: true });
     list.sort((a, b) => b.score - a.score);
     return list.map((e, i) => ({ ...e, no: i + 1 }));
   },
@@ -694,7 +800,7 @@ const Rank = {
     const r = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296;
     const NAMES = ['月影', 'さすらい人', 'ムサシ', 'こじろう', '竹光', 'くノ一', '夜叉丸', 'はやて', '一閃', '流れ者', '雪月花', '鬼斬り', 'たぬき侍', 'ねこ丸', '柳生', 'まさむね', '居合道', 'しのぶ', '紅蓮', '朧'];
     const base = { easy: 7000, normal: 11000, hard: 16000 }[diff] * (mode === 'items' ? 1.25 : 1) * (period === 'week' ? .6 : 1);
-    return NAMES.map(n => ({ name: n, score: Math.round(base * Math.pow(r(), 1.6) * 3 / 10) * 10 + 200, rival: true }));
+    return NAMES.map(n => ({ name: n, score: Math.round(base * Math.pow(r(), 1.6) * 3 / 10) * 10 + 200, title: r() < .6 ? TITLES[Math.floor(r() * TITLES.length)].id : '', rival: true }));
   },
 };
 
@@ -754,6 +860,7 @@ async function renderRank() {
   $('rkNote').textContent = rkSel.mode === 'pure' ? '道具・復活なしの記録だけ' : '道具・広告での復活ありの記録（真剣勝負の記録も入る）';
   $('rkFoot').textContent = Cloud.on ? '' : '試作：ランキングはこの端末の中だけ。ほかの名前は仮の相手です';
   $('bRankName').textContent = `✎ ${store.name}`;
+  $('bRankTitle').innerHTML = myTitle() ? `🎖 ${ttHtml(myTitle())}` : '🎖 称号をつける';
   const box = $('rkList'), sel = JSON.stringify(rkSel);
   box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">読み込み中…</div>'; $('rkMe').textContent = '';
   let list;
@@ -764,11 +871,12 @@ async function renderRank() {
   if (!list.length) box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">まだだれも載っていない。一番乗りのチャンス</div>';
   list.filter(e => !e.outside).slice(0, 50).forEach(e => {
     const d = document.createElement('div'); d.className = 'rk' + (e.me ? ' me' : '') + (e.no <= 3 ? ' top' + e.no : '');
-    d.innerHTML = `<span class="no">${e.no}</span><span class="nm"></span><span class="sc">${fmt(e.score)}</span>`;
-    d.querySelector('.nm').textContent = e.name; box.appendChild(d);
+    d.innerHTML = `<span class="no">${e.no}</span><span class="nm">${ttHtml(e.title)}<span></span></span><span class="sc">${fmt(e.score)}</span>`;
+    d.querySelector('.nm span:last-child').textContent = e.name; box.appendChild(d);
   });
   const me = list.find(e => e.me);
   $('rkMe').textContent = me ? `あなた：${me.no}位（${fmt(me.score)}）` : 'まだ記録がない。遊ぶと自動で載ります';
+  if (me) noteRank(me.no);
 }
 let nameAfter = null;
 function askName(after, first) {
@@ -1114,8 +1222,8 @@ function tap() {
 function counter(perfect, d) {
   const { lap, d: df } = diffNow();
   E.hp--; G.counters++;
-  const st = store.stats; st.counters++; store.stats = st;
   G.chain = perfect ? G.chain + 1 : 0; G.maxChain = Math.max(G.maxChain, G.chain);
+  const st = store.stats; st.counters++; st.chainBest = Math.max(st.chainBest || 0, G.chain);
   G.score += Math.round((perfect ? 300 : 100) * (1 + Math.floor(G.chain / 5) * .5) * (1 + lap * .25) * df.score * ST().mult);
   E.state = 'recoil'; E.t0 = gt; E.chainNext = E.chainLeft > 0 && E.hp > 0;
   P.state = 'slash'; P.t0 = gt;
@@ -1133,11 +1241,16 @@ function counter(perfect, d) {
   if (E.hp <= 0) {
     G.score += Math.round(500 * (1 + lap) * (E.def.boss ? 3 : 1) * df.score * ST().mult);
     pop('撃破', EX + E.off, GY - 3.2 * u, '#e0624f', u * .7, 1000);
+    G.kills = (G.kills || 0) + 1; if (!G.hurt) G.cleanKills = G.kills;
+    st.kills = (st.kills || 0) + 1; st.cleanBest = Math.max(st.cleanBest || 0, G.cleanKills || 0);
+    if (G.diff === 'hard') st.hardStage = Math.max(st.hardStage || 0, G.stage + 2);   // 次の戦いにたどり着く
     if (E.def.boss) {
-      G.bosses++; const s2 = store.stats; s2.bosses++; store.stats = s2;
+      G.bosses++; st.bosses++;
+      if (ST().id === 'onigashima') st.oniBoss = (st.oniBoss || 0) + 1;
       if (G.lives < MAX_LIFE) { G.lives++; pop('命 +1', PX, GY - 3 * u, '#7fd69b', u * .6, 1200); }
     }
   }
+  store.stats = st;
   Analytics.track('counter', { perfect, d: Math.round(d), stage: G.stage });
 }
 
@@ -1151,7 +1264,7 @@ function fail(reason, byTap) {
 }
 function playerHit() {
   SFX.hit(); buzz([40, 30, 80]);
-  G.lives--;
+  G.lives--; G.hurt = true;
   flash = .9; flashCol = '#c0392b'; shake = 14;
   if (G.lives <= 0 && G.tools.migawari && !G.migawariUsed) {   // 身代わり人形
     G.migawariUsed = true; G.pure = false;
@@ -1197,6 +1310,7 @@ function renderTitle() {
   $('tRank').textContent = rankOf(store.bestAll)[1];
   $('tBest').textContent = fmt(store.bests[bestKey(st.id, G.diff)] || 0);
   $('tCoin').textContent = fmt(store.coins);
+  $('bTitles').innerHTML = `🎖 称号 ${myTitle() ? ttHtml(myTitle()) : ''}${myTitles().length}/${TITLES.length}`;
   renderAdCoin();
 }
 // 広告を見て少しだけ銭をもらう（1日3回まで）
@@ -1295,7 +1409,7 @@ function toTitle() {
 // ---------- 1プレイの流れ ----------
 function start() {
   audio(); refreshLook();
-  Object.assign(G, { juzuSaves: 0, mode: 'play', score: 0, stage: 0, chain: 0, maxChain: 0, counters: 0, bosses: 0, lives: MAX_LIFE, revived: false, doubled: false, earned: 0, settled: false });
+  Object.assign(G, { juzuSaves: 0, kills: 0, cleanKills: 0, hurt: false, newTitles: [], mode: 'play', score: 0, stage: 0, chain: 0, maxChain: 0, counters: 0, bosses: 0, lives: MAX_LIFE, revived: false, doubled: false, earned: 0, settled: false });
   const cnt = store.tools, sel = store.toolSel; G.tools = {};
   for (const t of TOOLS) if (sel[t.id] && (cnt[t.id] || 0) > 0) {
     G.tools[t.id] = true;
@@ -1307,7 +1421,7 @@ function start() {
   G.pure = !Object.keys(G.tools).some(k => k !== 'migawari');   // 身代わりは「実際に使ったら」道具あり
   G.startUnlocked = unlockedSet();
   G.startBest = store.bests[bestKey(ST().id, G.diff)] || 0; G.startBestAll = store.bestAll;
-  const s = store.stats; s.plays++; store.stats = s;
+  const s = store.stats; s.plays++; store.stats = s; markDay();
   P.state = 'stand'; fx = [];
   $('title').hidden = true; $('over').hidden = true;
   spawn();
@@ -1321,6 +1435,7 @@ function showOver() {
   if (G.score > (b[key] || 0)) { b[key] = G.score; store.bests = b; }
   if (G.score > store.bestAll) store.bestAll = G.score;
   if (G.pure) { const bp = store.bestsPure; if (G.score > (bp[key] || 0)) { bp[key] = G.score; store.bestsPure = bp; } }
+  G.newTitles = [...(G.newTitles || []), ...checkTitles()];
   Rank.submit(G.score, G.pure, G.diff).then(showOverRank);
   renderOver();
   Analytics.track('run_end', { score: G.score, stage: G.stage, reason: G.reason, revived: G.revived, pure: G.pure, map: ST().id, diff: G.diff });
@@ -1331,6 +1446,7 @@ async function showOverRank() {
   const mode = G.pure ? 'pure' : 'items';
   const w = await Rank.myRank(G.diff, mode, 'week'), a = await Rank.myRank(G.diff, mode, 'all');
   if (w) $('oRank').textContent = `ランキング：今週 ${w}位 ／ 全期間 ${a}位`;
+  if (w) noteRank(Math.min(w, a || w));
 }
 function settle() {   // 銭は「もう復活しない」と決まったときに一度だけ渡す
   if (G.settled) return;
@@ -1366,7 +1482,12 @@ function renderOver() {
     $('oUnlock').innerHTML = '解放！ ' + fresh.map(k => { const [sl, id] = k.split('.'); return `${SLOTS.find(s => s.id === sl).name}「${itemOf(sl, id).name}」`; }).join('、') + '<br><span style="font-size:12px;opacity:.8">「装い」で装備できます</span>';
     if (!G.unlockSfx) { SFX.unlock(); G.unlockSfx = true; }
   }
-  $('oUnlock').hidden = !fresh.length;
+  const nt = G.newTitles || [];
+  if (nt.length) {
+    $('oUnlock').innerHTML = (fresh.length ? $('oUnlock').innerHTML + '<br>' : '') + '🎖 称号 ' + nt.map(t => ttHtml(t.id)).join('') + 'を手に入れた<br><span style="font-size:12px;opacity:.8">ランキングで名前の前に出せます</span>';
+    if (!G.unlockSfx) { SFX.unlock(); G.unlockSfx = true; }
+  }
+  $('oUnlock').hidden = !fresh.length && !nt.length;
   const g = nextGoal();
   $('oHint').textContent = g ? `次の解放：${g.slot.name}「${g.it.name}」 ${g.r[0] === 'best' ? '最高記録' : g.r[0] === 'total' ? '累計見切り' : 'ボス撃破'} あと ${fmt(g.rem)}${g.r[0] === 'total' ? '回' : g.r[0] === 'boss' ? '体' : ''}` : '';
   $('oCoin').textContent = G.settled ? `+${G.earned} 銭（所持 ${fmt(store.coins)}）` : `このままだと +${Math.floor(G.score / 100 * (G.tools.zeni ? 1.5 : 1))} 銭`;
@@ -1413,7 +1534,8 @@ $('bQuit').onclick = () => {
   if (G.score > store.bestAll) store.bestAll = G.score;
   if (G.pure) { const bp = store.bestsPure; if (G.score > (bp[key] || 0)) { bp[key] = G.score; store.bestsPure = bp; } }
   settle();
-  if (G.earned > 0) toast(`+${G.earned} 銭`);
+  const nt = checkTitles();
+  if (nt.length) toast(nt.length > 1 ? `🎖 称号を${nt.length}個手に入れた` : `🎖 称号「${nt[0].name}」を手に入れた`); else if (G.earned > 0) toast(`+${G.earned} 銭`);
   Rank.submit(G.score, G.pure, G.diff);
   Analytics.track('run_quit', { score: G.score, stage: G.stage });
   fx = []; toTitle();
@@ -2297,6 +2419,7 @@ if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定で
     if (!$('nameBox').hidden) { if (!$('nameNo').hidden) $('nameNo').click(); return; }
     if (!$('buy').hidden) return $('buyNo').click();
     if (!$('help').hidden) return closeHelp();
+    if (!$('titles').hidden) return $('bTitlesBack').click();
     if (!$('coinShop').hidden) return $('bCoinBack').click();
     if (!$('rank').hidden) return $('bRankBack').click();
     if (G.mode === 'play') return pause();
@@ -2309,7 +2432,7 @@ if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定で
   });
   App.addListener('pause', () => pause());                         // ほかのアプリに切り替えたら一時停止
 })();
-window.__mikiri = { nameProblem, normName, Cloud, Rank, COIN_PACKS, G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
+window.__mikiri = { TITLES, checkTitles, myTitle, myTitles, setTitle, noteRank, markDay, openTitles, nameProblem, normName, Cloud, Rank, COIN_PACKS, G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
 </script>
 </body>
 </html>
