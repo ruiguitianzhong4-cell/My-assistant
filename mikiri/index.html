@@ -101,6 +101,7 @@
   <div class="how">刃が<b>金色に光ったら一拍</b>。斬りかかられる瞬間にタップ。<br><i>青い光</i>は偽物。引く・踏み込む・溜めるフェイントに注意。ライフは3つ。</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
+  <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
   <div id="stLock"></div>
   <div class="stat"><span class="rank" id="tRank"></span>　この場所の最高記録 <span id="tBest">0</span><br>所持 <span id="tCoin">0</span> 銭</div>
   <button id="bStart">始める</button>
@@ -368,7 +369,9 @@ let toastT = 0;
 function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 1800); }
 
 // ---------- 音（WebAudio で合成。素材ファイル不要） ----------
-let ac = null, muted = LS.getItem('mikiri.mute') === '1', noiseBuf = null;
+// 音の設定：all=BGMと効果音 / se=効果音だけ / off=なし
+let soundMode = LS.getItem('mikiri.sound') || (LS.getItem('mikiri.mute') === '1' ? 'off' : 'all');
+let ac = null, muted = soundMode === 'off', noiseBuf = null;
 // iPhone 対策：消音スイッチの影響を受けにくくし、「中断」から戻ったら再開する
 try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
 function audio() {
@@ -412,6 +415,65 @@ const SFX = {
   coin() { tone(1600, .12, 'square', .05); setTimeout(() => tone(2400, .2, 'square', .05), 70); },
   unlock() { [1200, 1600, 2000, 2400].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .08), i * 90)); },
 };
+// ---------- BGM（WebAudio で毎回作る。和の音階の琴っぽい音＋低い持続音＋太鼓。音量は小さめ） ----------
+const BGMCONF = {
+  night:  { root: 146.83, scale: [0, 2, 5, 7, 9],  bpm: 68,  dens: .32 },             // 陽音階・おだやか
+  bamboo: { root: 164.81, scale: [0, 1, 5, 7, 8],  bpm: 78,  dens: .38 },             // 都節・あやしげ
+  castle: { root: 130.81, scale: [0, 1, 5, 7, 8],  bpm: 92,  dens: .42, taiko: 1 },   // 太鼓あり
+  snow:   { root: 196.00, scale: [0, 2, 5, 7, 9],  bpm: 58,  dens: .24, high: 1 },    // 高い音・まばら
+  oni:    { root: 116.54, scale: [0, 1, 5, 7, 8],  bpm: 104, dens: .48, taiko: 2 },   // 速く・太鼓多め
+};
+const BGM = {
+  bus: null, drone: null, next: 0, step: 0, vol: .07,
+  conf() { return BGMCONF[(G.mode === 'title' ? STAGES[G.stageIx] : ST()).theme]; },
+  tick() {
+    if (!ac || ac.state !== 'running') return;
+    if (!this.bus) { this.bus = ac.createGain(); this.bus.gain.value = 0; this.bus.connect(ac.destination); }
+    const on = soundMode === 'all' && !document.hidden && $('ad').hidden;
+    this.bus.gain.setTargetAtTime(on ? this.vol : 0, ac.currentTime, .4);
+    if (!on) { this.next = 0; return; }
+    const c = this.conf();
+    this.ensureDrone(c);
+    const boss = G.mode === 'play' && E && E.def.boss;
+    const spb = 60 / (c.bpm * (boss ? 1.15 : 1)) / 2;   // 8分音符
+    if (this.next < ac.currentTime) this.next = ac.currentTime + .05;
+    while (this.next < ac.currentTime + .35) { this.note(this.next, this.step++, c, boss); this.next += spb; }
+  },
+  note(t, i, c, boss) {
+    const b = i % 16;
+    if (b === 0 || (c.taiko && b === 8) || (c.taiko === 2 && (b === 6 || b === 14)) || (boss && b % 4 === 0)) this.taiko(t, b === 0 ? 1 : .55);
+    if ((i % 2 === 0 && Math.random() < c.dens) || Math.random() < c.dens * .25) {
+      const deg = c.scale[Math.floor(Math.random() * c.scale.length)];
+      const oct = c.high ? (Math.random() < .5 ? 4 : 2) : (Math.random() < .3 ? 4 : 2);
+      this.pluck(t, c.root * oct / 2 * Math.pow(2, deg / 12));
+      if (Math.random() < .2) this.pluck(t + .09, c.root * oct / 2 * Math.pow(2, (deg + 7) / 12) / (deg + 7 >= 12 ? 2 : 1), .5);
+    }
+  },
+  pluck(t, f, v = 1) {   // 琴のような、はじいてすぐ消える音
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), g2 = ac.createGain(), lp = ac.createBiquadFilter();
+    o.type = 'triangle'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2.01; g2.gain.value = .25;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(700, t + 1);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.55 * v, t + .006); g.gain.exponentialRampToValueAtTime(.001, t + 1.7);
+    o.connect(lp); o2.connect(g2).connect(lp); lp.connect(g).connect(this.bus);
+    o.start(t); o2.start(t); o.stop(t + 1.8); o2.stop(t + 1.8);
+  },
+  taiko(t, v) {         // 太鼓：低いドン
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(48, t + .3);
+    g.gain.setValueAtTime(.9 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + .45);
+    o.connect(g).connect(this.bus); o.start(t); o.stop(t + .5);
+  },
+  ensureDrone(c) {      // ずっと鳴っている低い音
+    const f = c.root / 2;
+    if (!this.drone) {
+      const g = ac.createGain(); g.gain.value = .18; g.connect(this.bus);
+      const os = [1, 1.004, 1.5].map((m, i) => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f * m; const og = ac.createGain(); og.gain.value = i === 2 ? .25 : .5; o.connect(og).connect(g); o.start(); return o; });
+      this.drone = { g, os };
+    }
+    [1, 1.004, 1.5].forEach((m, i) => this.drone.os[i].frequency.setTargetAtTime(f * m, ac.currentTime, .8));
+  },
+};
+setInterval(() => { try { BGM.tick(); } catch (e) {} }, 100);
 function buzz(p) { if (navigator.vibrate && !muted) try { navigator.vibrate(p); } catch (e) {} }
 
 // ---------- 構えと攻撃のモーション（型ごと） ----------
@@ -455,12 +517,19 @@ const EN = {
 };
 
 // ---------- ステージ ----------
+// mult=得点倍率 / trait=特性（タイトルに出す説明）
+// glint=刃の光の明るさ fakeX=偽の光の出やすさ multiX=連撃の出やすさ blizzard=吹雪 windVar=構えの長さのばらつき hpPlus=敵の体力
 const STAGES = [
-  { id: 'nohara',     name: '月夜の野原', need: 0,     theme: 'night',  roster: ['ronin', 'yari', 'shinobi', 'ootoko', 'nito', 'iai', 'oni'] },
-  { id: 'chikurin',   name: '竹林',       need: 2000,  theme: 'bamboo', roster: ['shinobi', 'yari', 'iai', 'shinobi', 'nito', 'iai', 'kagebo'] },
-  { id: 'joumon',     name: '城門',       need: 12000, theme: 'castle', roster: ['yari', 'samurai', 'ootoko', 'nito', 'samurai', 'iai', 'shogun'] },
-  { id: 'setsugen',   name: '雪原',       need: 32000, theme: 'snow',   roster: ['ronin', 'iai', 'samurai', 'shinobi', 'ootoko', 'iai', 'koori'] },
-  { id: 'onigashima', name: '鬼ヶ島',     need: 70000, theme: 'oni',    roster: ['aooni', 'akaoni', 'nito', 'aooni', 'samurai', 'akaoni', 'ooni'] },
+  { id: 'nohara',     name: '月夜の野原', need: 0,     theme: 'night',  mult: 1,   trait: '特性なし。まずはここで腕をみがく',
+    roster: ['ronin', 'yari', 'shinobi', 'ootoko', 'nito', 'iai', 'oni'] },
+  { id: 'chikurin',   name: '竹林',       need: 2000,  theme: 'bamboo', mult: 1.2, trait: '竹の陰：刃の光が暗い。偽の光が多い', glint: .45, fakeX: 1.8,
+    roster: ['shinobi', 'yari', 'iai', 'shinobi', 'nito', 'iai', 'kagebo'] },
+  { id: 'joumon',     name: '城門',       need: 12000, theme: 'castle', mult: 1.4, trait: '総攻め：連撃が多い', multiX: 1.8,
+    roster: ['yari', 'samurai', 'ootoko', 'nito', 'samurai', 'iai', 'shogun'] },
+  { id: 'setsugen',   name: '雪原',       need: 32000, theme: 'snow',   mult: 1.6, trait: '吹雪：ときどき前が見えなくなる。音を頼りに', blizzard: true,
+    roster: ['ronin', 'iai', 'samurai', 'shinobi', 'ootoko', 'iai', 'koori'] },
+  { id: 'onigashima', name: '鬼ヶ島',     need: 70000, theme: 'oni',    mult: 2,   trait: '地鳴り：構えの長さがばらばら。敵の体力+1', windVar: .3, hpPlus: 1,
+    roster: ['aooni', 'akaoni', 'nito', 'aooni', 'samurai', 'akaoni', 'ooni'] },
 ];
 const THEMES = {
   night:  { sky: ['#0d0f1a', '#3a2a4a'], moon: '#f3e7c9', mount: '#1b1626', ground: '#0a0a10', part: 'petal', pcol: '#e8a0b8' },
@@ -500,7 +569,7 @@ const enemyLook = def => ({ col: def.col, acc: def.acc, wpn: def.wpn, size: def.
 
 function spawn() {
   const roster = ST().roster, def = EN[roster[G.stage % roster.length]], { lap } = diffNow();
-  const hp = def.hp + Math.min(3, lap);
+  const hp = def.hp + Math.min(3, lap) + (ST().hpPlus || 0);
   const from = W - EX + 2 * u;
   E = { def, look: enemyLook(def), hp, maxHp: hp, state: 'enter', t0: gt, off: from, enterFrom: from, pose: { ...STYLES[def.style].idle } };
   if (G.stage % 7 === 0 && lap > 0) pop(`${lap + 1}周目 — 敵が速くなる`, W / 2, H * .2, '#ffd86b', u * .45, 1800);
@@ -514,11 +583,12 @@ function toIdle(f) {
 function startWind(kind) {
   const dn = diffNow(), def = E.def;
   let w = kind === 'chain' ? rnd(380, 520) : kind === 'after' ? rnd(430, 560) : rnd(...def.wind);
+  if (kind === 'normal' && ST().windVar) w *= rnd(1 - ST().windVar, 1 + ST().windVar);   // 地鳴り
   w = Math.max(kind === 'normal' ? 420 : 320, w * dn.m);
   let feint = null;
   if (kind === 'normal') {
     let r = Math.random(); const sc = dn.lap ? dn.d.feint : dn.d.feint0;
-    for (const k in def.feints) { r -= def.feints[k] * sc; if (r < 0) { feint = k; break; } }
+    for (const k in def.feints) { r -= def.feints[k] * sc * (k === 'fake' ? ST().fakeX || 1 : 1); if (r < 0) { feint = k; break; } }
   }
   const extra = feint === 'hold' ? rnd(500, 900) : feint === 'fake' ? rnd(350, 500) : 0;
   const total = w + extra, lead = Math.min(w * .8, Math.max(260, 350 * dn.m));
@@ -528,7 +598,7 @@ function startWind(kind) {
     fakeAt: feint === 'fake' ? gt + w - lead : Infinity, faked: false,
     feintAt: feint === 'back' || feint === 'step' ? gt + (total - lead) * rnd(.5, .85) : Infinity,
   });
-  E.chainLeft = kind === 'chain' ? E.chainLeft - 1 : kind === 'normal' && !feint && Math.random() < def.multi ? (Math.random() < .4 ? 2 : 1) : 0;
+  E.chainLeft = kind === 'chain' ? E.chainLeft - 1 : kind === 'normal' && !feint && Math.random() < def.multi * (ST().multiX || 1) ? (Math.random() < .4 ? 2 : 1) : 0;
 }
 
 // ---------- 入力と判定 ----------
@@ -553,7 +623,7 @@ function counter(perfect, d) {
   E.hp--; G.counters++;
   const st = store.stats; st.counters++; store.stats = st;
   G.chain = perfect ? G.chain + 1 : 0; G.maxChain = Math.max(G.maxChain, G.chain);
-  G.score += Math.round((perfect ? 300 : 100) * (1 + Math.floor(G.chain / 5) * .5) * (1 + lap * .25) * df.score);
+  G.score += Math.round((perfect ? 300 : 100) * (1 + Math.floor(G.chain / 5) * .5) * (1 + lap * .25) * df.score * ST().mult);
   E.state = 'recoil'; E.t0 = gt; E.chainNext = E.chainLeft > 0 && E.hp > 0;
   P.state = 'slash'; P.t0 = gt;
   SFX.clang(perfect); buzz(perfect ? 30 : 15);
@@ -563,7 +633,7 @@ function counter(perfect, d) {
   hitFx(fx, x, y, perfect, PEFF, u);
   pop(perfect ? '見事！' : '良し', x, y - 1.3 * u, perfect ? '#ffd86b' : '#f1ead8', u * (perfect ? .85 : .6), 800);
   if (E.hp <= 0) {
-    G.score += Math.round(500 * (1 + lap) * (E.def.boss ? 3 : 1) * df.score);
+    G.score += Math.round(500 * (1 + lap) * (E.def.boss ? 3 : 1) * df.score * ST().mult);
     pop('撃破', EX + E.off, GY - 3.2 * u, '#e0624f', u * .7, 1000);
     if (E.def.boss) {
       G.bosses++; const s2 = store.stats; s2.bosses++; store.stats = s2;
@@ -621,6 +691,7 @@ function renderTitle() {
   }
   const st = ST(), locked = store.bestAll < st.need;
   $('stName').textContent = `${G.stageIx + 1}. ${st.name}`;
+  $('stTrait').textContent = `${st.trait}（得点 ×${st.mult}）`;
   $('stLock').textContent = locked ? `🔒 ${rankOf(st.need)[1]}（最高記録 ${fmt(st.need)}）で解放` : '';
   $('bStart').disabled = locked;
   $('tRank').textContent = rankOf(store.bestAll)[1];
@@ -712,7 +783,7 @@ function settle() {   // 銭は「もう復活しない」と決まったとき�
 function renderOver() {
   const canRevive = !G.revived;
   if (!canRevive) settle();
-  $('oWhere').textContent = `${ST().name}・${D().name}`;
+  $('oWhere').textContent = `${ST().name}（得点 ×${ST().mult}）・${D().name}`;
   const usedNames = TOOLS.filter(t => G.tools[t.id] && (t.id !== 'migawari' || G.migawariUsed)).map(t => t.name);
   $('oMode').textContent = G.pure ? '真剣勝負の記録（道具・復活なし）' : `道具ありの記録（${[...usedNames, ...(G.revived ? ['広告で復活'] : [])].join('・')}）`;
   $('oMode').style.color = G.pure ? '#ffd86b' : '#9fd0ff';
@@ -869,8 +940,13 @@ $('bShop').addEventListener('click', () => { audio(); shopSlot = 'color'; shopSe
 $('bShopBack').onclick = () => { $('shop').hidden = true; pvFx = []; toTitle(); };
 
 const muteBtn = $('mute');
-const setMuteIcon = () => muteBtn.textContent = muted ? '🔇' : '🔊';
-muteBtn.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); muted = !muted; LS.setItem('mikiri.mute', muted ? '1' : '0'); setMuteIcon(); });
+const setMuteIcon = () => muteBtn.textContent = { all: '🔊', se: '🔉', off: '🔇' }[soundMode];
+muteBtn.addEventListener('pointerdown', e => {
+  e.stopPropagation(); e.preventDefault(); audio();
+  soundMode = { all: 'se', se: 'off', off: 'all' }[soundMode]; muted = soundMode === 'off';
+  LS.setItem('mikiri.sound', soundMode); setMuteIcon();
+  toast({ all: 'BGMと効果音：オン', se: 'BGM：オフ（効果音だけ）', off: '音：すべてオフ' }[soundMode]);
+});
 setMuteIcon();
 
 // ---------- 演出（斬ったときのエフェクト） ----------
@@ -1129,8 +1205,9 @@ function drawBG(dtReal) {
 }
 
 // ---------- 人物と装備の描画 ----------
+let glintDim = 1;   // 竹林では刃の光を暗くする
 function star(x, y, a, L, core, outer) {
-  CX.save(); CX.globalAlpha = a; CX.translate(x, y);
+  CX.save(); CX.globalAlpha = a * glintDim; CX.translate(x, y);
   const r = L * (.5 + (1 - a) * .6);
   const rg = CX.createRadialGradient(0, 0, 0, 0, 0, r);
   rg.addColorStop(0, core); rg.addColorStop(1, outer);
@@ -1451,6 +1528,22 @@ function drawHUD() {
   }
 }
 
+// 吹雪：14秒ごとに約4秒、白い雪が前を覆う（刃の光の音は聞こえる）
+let blizWarned = -1;
+function blizzardLevel(t) { const c = t % 14000; return c < 9000 ? 0 : Math.sin(clamp((c - 9000) / 4500, 0, 1) * Math.PI); }
+function drawBlizzard(t) {
+  const c = Math.floor(t / 14000);
+  if (G.mode === 'play' && t % 14000 > 7600 && blizWarned !== c) { blizWarned = c; pop('吹雪が来る…', W / 2, H * .2, '#e8f0ff', u * .45, 1300); }
+  const lv = blizzardLevel(t); if (lv <= 0) return;
+  cx.save();
+  cx.globalAlpha = lv * .72; cx.fillStyle = '#dfe6f0'; cx.fillRect(0, 0, W, H);
+  cx.globalAlpha = lv * .9; cx.strokeStyle = '#ffffff'; cx.lineWidth = 2;
+  for (let i = 0; i < 40; i++) {
+    const y = (i * 97 + t * .05) % H, x = (W - ((i * 233 + t * .9) % (W + 200))) ;
+    line(x, y, x + 60, y + 8);
+  }
+  cx.restore();
+}
 function frame(now) {
   muteBtn.hidden = !($('shop').hidden && $('tools').hidden && $('over').hidden);
   const dtReal = Math.min(50, now - lastReal);
@@ -1471,9 +1564,12 @@ function frame(now) {
     const glint = E.state === 'wind' && E.glinted ? clamp(1 - (gt - E.glintAt) / 260, 0, 1) : 0;
     const fake = E.state === 'wind' && E.faked ? clamp(1 - (gt - E.fakeAt) / 300, 0, 1) : 0;
     const alpha = E.state === 'die' ? clamp(1 - (gt - E.t0 - 700) / 500, 0, 1) : 1;
+    glintDim = ST().glint || 1;
     fighter(EX + E.off, -1, E.pose, E.look, glint, alpha, fake);
+    glintDim = 1;
   }
   drawFXList(fx.filter(p => p.type !== 'pop'));
+  if (ST().blizzard && G.mode !== 'title') drawBlizzard(gt);
   cx.restore();
 
   if (flash > .01) {
