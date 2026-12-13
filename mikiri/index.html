@@ -15,7 +15,8 @@
   [hidden]{display:none!important}
   html,body{margin:0;height:100%;background:#0d0f1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
   body{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:#f1ead8}
-  #cv{display:block;position:fixed;inset:0;width:100vw;height:100dvh}
+  #cv{display:block;position:fixed;top:0;left:0;width:100%;height:100%}
+  #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
   .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;box-sizing:border-box}
   #title{background:linear-gradient(#0d0f1add,#0d0f1aaa 55%,#0d0f1add);gap:10px}
   #title h1{font-size:min(22vw,130px);margin:0;letter-spacing:.08em;text-shadow:0 0 30px #ffd86b55;line-height:1.1}
@@ -124,7 +125,7 @@
 </style>
 </head>
 <body>
-<canvas id="cv"></canvas>
+<canvas id="cv"></canvas><div id="safe"></div>
 
 <div id="title" class="ov">
   <h1>見切り</h1>
@@ -218,16 +219,18 @@ function ctxSwap(c, fn) { const old = CX; CX = c; try { fn(); } finally { CX = o
 const AUTO = /auto/.test(location.search);   // テスト用：自動で完璧にプレイ
 
 // ---------- 画面とレイアウト ----------
-let W = 0, H = 0, u = 40, GY = 0, PX = 0, EX = 0;
+let W = 0, H = 0, u = 40, GY = 0, PX = 0, EX = 0, SAT = 0;   // SAT：画面上の時計・電池の部分（ノッチ）の高さ
 function resize() {
-  const d = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
+  const d = Math.min(devicePixelRatio || 1, 3);
+  const r = cv.getBoundingClientRect();
+  W = Math.round(r.width) || innerWidth; H = Math.round(r.height) || innerHeight;
+  SAT = parseFloat(getComputedStyle($('safe')).paddingTop) || 0;
   cv.width = Math.round(W * d); cv.height = Math.round(H * d);
   cx.setTransform(d, 0, 0, d, 0, 0);
-  u = Math.min(W / 9, H * 0.7 / 9);
-  GY = H * 0.64; PX = W / 2 - 2.1 * u; EX = W / 2 + 2.1 * u;
+  u = Math.min(W / 9, (H - SAT) * 0.7 / 9);
+  GY = SAT + (H - SAT) * 0.64; PX = W / 2 - 2.1 * u; EX = W / 2 + 2.1 * u;
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300)); resize();
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1632,7 +1635,7 @@ function drawBG(dtReal) {
   const g = cx.createLinearGradient(0, 0, 0, GY);
   g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]);
   cx.fillStyle = g; cx.fillRect(-50, -50, W + 100, GY + 50);
-  const mx = W * .72, my = H * .2, mr = u * 1.3;
+  const mx = W * .72, my = Math.max(H * .2, SAT + (H - SAT) * .15), mr = u * 1.3;
   const mg = cx.createRadialGradient(mx, my, mr * .8, mx, my, mr * 3);
   mg.addColorStop(0, th.moon + '44'); mg.addColorStop(1, th.moon + '00');
   cx.fillStyle = mg; cx.fillRect(mx - mr * 3, my - mr * 3, mr * 6, mr * 6);
@@ -2087,7 +2090,7 @@ function heart(x, y, s, on) {
 }
 function drawHUD() {
   cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.fillStyle = '#f1ead8';
-  const top = 24;
+  const top = SAT ? SAT + 10 : 24;   // 時計・電池の部分に重ならないように
   cx.font = `bold ${Math.round(u * .9)}px ${FONT}`;
   cx.fillText(fmt(G.score), W / 2, top);
   if (G.chain >= 2) {
