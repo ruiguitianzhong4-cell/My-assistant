@@ -138,7 +138,8 @@
   .foe .tags .w{background:#c0392b44;color:#ffb0a0}
   .foe .tip{color:#ffd86b;font-size:12.5px}
   @media (max-height:760px){ #title{gap:7px} #title h1{font-size:min(17vw,92px);margin-top:40px} #title .how{font-size:12px;line-height:1.5} #title .sub{margin-top:-4px} }
-  #bFoes{min-width:0;padding:4px 12px;font-size:13px;border-radius:9px;background:#ffffff14;box-shadow:0 0 0 1px #ffffff33}
+  #bFoes{min-width:0;padding:7px 16px;font-size:14px;border-radius:10px;background:#7a1f16;color:#ffe2d8;box-shadow:0 0 0 1px #e0624f}
+  #newVer{position:fixed;left:50%;transform:translateX(-50%);top:calc(54px + env(safe-area-inset-top));z-index:40;min-width:0;padding:9px 16px;font-size:14px;background:#a07818;border-radius:12px;box-shadow:0 2px 12px #0008;white-space:nowrap}
   #bTitles{min-width:0;padding:3px 10px;font-size:13px;border-radius:9px;background:#ffffff14;box-shadow:0 0 0 1px #ffffff33;margin-top:4px}
   .rk.me{background:#ffd86b22;color:#ffd86b}
   .rk.top1 .no{color:#ffd86b}.rk.top2 .no{color:#d8dde6}.rk.top3 .no{color:#d89a6a}
@@ -183,7 +184,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213e</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213f</div>
   <div class="how">刃が<b>金色に光ったら一拍</b>。斬りかかられる瞬間にタップ。<br><i>青い光</i>は偽物。引く・踏み込む・溜めるフェイントに注意。ライフは3つ。</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -276,6 +277,7 @@
   <div id="foeList"></div>
 </div>
 <div id="toast" hidden></div>
+<button id="newVer" hidden>新しい版があります（タップで更新）</button>
 <div id="ad" hidden><div id="adLabel"></div><div id="adCount"></div><div style="opacity:.5;font-size:13px">（試作：本番では AdMob の広告に置き換え）</div></div>
 <button id="mute" aria-label="音">🔊</button>
 <button id="pause" aria-label="一時停止" hidden>⏸</button>
@@ -2507,6 +2509,18 @@ function frame(now) {
 toTitle();
 if (!LS.getItem('mikiri.helpSeen') && !AUTO) openHelp(0);   // はじめての人には遊び方を見せる
 requestAnimationFrame(frame);
+// ---------- 新しい版のお知らせ（ホーム画面から開くと古い版が残りやすいので） ----------
+(function checkVersion() {
+  if (location.protocol !== 'https:' || AUTO) return;   // アプリ版・テストでは調べない
+  const mine = $('ver').textContent.trim();
+  const look = () => fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
+    const m = t.match(/id="ver"[^>]*>([^<]+)</);
+    if (m && m[1].trim() !== mine) $('newVer').hidden = false;
+  }).catch(() => {});
+  look(); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+  $('newVer').onclick = () => location.replace(location.pathname + '?v=' + Date.now());
+})();
+
 if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定できる
   const q = new URLSearchParams(location.search);
   if (q.has('stage')) G.stageIx = +q.get('stage');
