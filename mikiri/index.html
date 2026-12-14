@@ -195,7 +195,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213k</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213l</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
@@ -2733,6 +2733,8 @@ toTitle();
 if (!LS.getItem('mikiri.helpSeen') && !AUTO) openHelp(0);   // はじめての人には遊び方を見せる
 requestAnimationFrame(frame);
 // ---------- 新しい版のお知らせ（ホーム画面から開くと古い版が残りやすいので） ----------
+// 一度開けばネットなしでも開けるようにする（sw.js）。アプリ版・テストでは使わない
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !AUTO) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
 (function checkVersion() {
   if (location.protocol !== 'https:' || AUTO) return;   // アプリ版・テストでは調べない
   const mine = $('ver').textContent.trim();
