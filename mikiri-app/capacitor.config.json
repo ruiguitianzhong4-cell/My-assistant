@@ -1,0 +1,8 @@
+{
+  "appId": "com.mikiri.game",
+  "appName": "見切り",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#0d0f1a"
+  }
+}

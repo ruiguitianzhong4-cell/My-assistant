@@ -1,0 +1,2895 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d0f1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="見切り">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<title>見切り</title>
+<style>
+  [hidden]{display:none!important}
+  html,body{margin:0;height:100%;background:#0d0f1a;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  body{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;color:#f1ead8}
+  #cv{display:block;position:fixed;top:0;left:0;width:100%;height:100%}
+  #safe{position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+  .ov{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;box-sizing:border-box}
+  #title{background:linear-gradient(#0d0f1add,#0d0f1aaa 55%,#0d0f1add);gap:10px}
+  #title h1{font-size:min(22vw,130px);margin:0;letter-spacing:.08em;text-shadow:0 0 30px #ffd86b55;line-height:1.1}
+  .sub{margin:-6px 0 2px;opacity:.8;letter-spacing:.3em}
+  .how{font-size:13px;line-height:1.8;opacity:.85;font-family:-apple-system,sans-serif}
+  .how b{color:#ffd86b} .how i{color:#8fc8ff;font-style:normal;font-weight:700}
+  .stat{opacity:.85;font-size:14px;line-height:1.7;font-family:-apple-system,sans-serif}
+  .rank{color:#ffd86b;font-weight:700}
+  .seg{display:flex;gap:6px}
+  .seg button{min-width:0;padding:9px 16px;font-size:15px;background:#ffffff14;border:1px solid #fff3}
+  .seg button.on{background:#c0392b;border-color:#e0624f}
+  #rkStage{gap:4px;max-width:100%}
+  #rkStage button{padding:8px 10px;font-size:14px;white-space:nowrap}
+  .stagesel{display:flex;align-items:center;gap:10px}
+  .stagesel button{min-width:0;padding:8px 14px;background:#ffffff14;border:1px solid #fff3;font-size:16px}
+  #stName{min-width:150px;font-size:20px}
+  #stLock{font-size:13px;color:#e0624f;font-family:-apple-system,sans-serif;min-height:1em}
+  #over{background:#0d0f1ae0;font-family:-apple-system,sans-serif;gap:9px}
+  #oWhere{opacity:.7;font-size:14px}
+  #oReason{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:28px;color:#e0624f}
+  #oScore{font-size:56px;font-weight:700;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;line-height:1}
+  #oInfo{opacity:.85;line-height:1.6;font-size:14px}
+  #oNew{color:#ffd86b;font-weight:700;letter-spacing:.15em}
+  #oUnlock{color:#ffd86b;font-size:15px;line-height:1.5;background:#ffd86b14;border:1px solid #ffd86b55;border-radius:10px;padding:8px 14px;max-width:340px}
+  #oHint{font-size:13px;opacity:.75;max-width:340px}
+  #oCoin{color:#ffd86b;font-size:16px}
+  button{font:inherit;font-size:17px;border:0;border-radius:14px;padding:12px 22px;min-width:250px;color:#fff;background:#c0392b;cursor:pointer}
+  button.rev{background:#2e7d4f}
+  button.gold{background:#a07818}
+  button.ghost{background:transparent;border:1px solid #fff4;font-size:15px}
+  button.small{min-width:0;padding:10px 18px;font-size:15px;background:#ffffff1a;border:1px solid #fff3}
+  button:disabled{opacity:.4}
+  #bStart{font-size:22px;padding:14px 22px;letter-spacing:.2em}
+  /* 装い */
+  #shop{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px 12px;gap:8px}
+  #shopHead{display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between}
+  #shopHead h2{font-family:"Hiragino Mincho ProN","Yu Mincho",serif;margin:0;font-size:26px}
+  #pv{position:static;width:min(92vw,360px);height:170px;border-radius:14px;background:#151827}
+  .tabs{display:flex;gap:4px;width:100%;max-width:560px;overflow-x:auto}
+  .tabs button{min-width:0;flex:1;padding:8px 4px;font-size:13px;background:#ffffff10;border:1px solid #fff2;border-radius:10px;white-space:nowrap}
+  .tabs button.on{background:#ffd86b22;border-color:#ffd86b;color:#ffd86b}
+  #items{flex:1;min-height:0;overflow-y:auto;touch-action:pan-y;width:100%;max-width:560px;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;align-content:start;padding-bottom:6px}
+  .card{background:#ffffff0b;border:1px solid #fff2;border-radius:12px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;position:relative}
+  .card.on{border-color:#ffd86b;background:#ffd86b14}
+  .card.sel{outline:2px solid #fff}
+  .card.lock canvas{opacity:.45}
+  .card canvas{width:64px;height:72px}
+  .card .n{font-size:13px}
+  .card .p{font-size:11px;opacity:.7;line-height:1.3}
+  .card .bar{width:80%;height:4px;background:#ffffff1a;border-radius:2px;overflow:hidden}
+  .card .bar i{display:block;height:100%;background:#ffd86b}
+  .card .lk{position:absolute;top:4px;right:6px;font-size:12px}
+  #detail{width:100%;max-width:560px;background:#ffffff0d;border-radius:12px;padding:10px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;align-items:center}
+  #dName{font-size:17px;font-weight:700}
+  #dCond{font-size:13px;opacity:.8}
+  #dBtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  #dBtns button{min-width:0;font-size:15px;padding:10px 14px}
+  .row{display:flex;gap:8px}
+  #title .row{gap:8px;flex-wrap:nowrap}
+  #title .row button{white-space:nowrap;padding:11px min(13px,2.4vw);font-size:min(15px,3.9vw)}
+  #prep{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));gap:10px}
+  #prepList{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
+  .tool.none{opacity:.45}
+  #bGo{font-size:22px;letter-spacing:.3em}
+  #tools{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px 12px;gap:10px}
+  #toolList{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
+  .tool{display:flex;align-items:center;gap:10px;background:#ffffff0b;border:1px solid #fff2;border-radius:12px;padding:10px;text-align:left}
+  .tool.use{border-color:#7fd69b;background:#7fd69b14}
+  .tool .ic{font-size:30px;width:40px;text-align:center}
+  .tool .tx{flex:1}
+  .tool .tn{font-size:16px;font-weight:700}
+  .tool .td{font-size:12px;opacity:.75;line-height:1.4}
+  .tool .tc{font-size:13px;color:#ffd86b}
+  .tool .bt{display:flex;flex-direction:column;gap:5px}
+  .tool button{min-width:0;font-size:13px;padding:7px 10px;border-radius:10px}
+  .tool button.on{background:#2e7d4f}
+  .tool button.off{background:#ffffff1a;border:1px solid #fff3}
+  #oMode{font-size:12px;padding:3px 10px;border-radius:20px;background:#ffffff14}
+  #coinShop,#rank{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));gap:10px;z-index:22}
+  #packList{width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+  .pack{display:flex;align-items:center;gap:12px;background:#ffffff0b;border:1px solid #fff2;border-radius:12px;padding:12px;text-align:left}
+  .pack.best{border-color:#ffd86b;background:#ffd86b10}
+  .pack .pc{font-size:22px;font-weight:700;color:#ffd86b;flex:1}
+  .pack .pb{font-size:12px;color:#7fd69b;display:block;font-weight:400}
+  .pack button{min-width:96px;font-size:16px;padding:10px 12px}
+  .coinPlus{min-width:0;padding:3px 10px;font-size:13px;border-radius:9px;background:#a07818;margin-left:6px;vertical-align:middle;white-space:nowrap;box-shadow:0 0 0 1px #ffd86b66}
+  #rkList{width:100%;max-width:520px;display:flex;flex-direction:column;gap:3px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
+  .rk{display:flex;gap:10px;align-items:center;padding:7px 12px;border-radius:9px;background:#ffffff08;font-size:15px}
+  .rk .no{width:34px;text-align:right;font-weight:700;opacity:.8}
+  .rk .nm{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rk .sc{font-variant-numeric:tabular-nums}
+  .tt{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:6px;border:1px solid currentColor;margin-right:6px;vertical-align:1px;font-weight:700}
+  .tt.c{color:#d8d0bc}.tt.r{color:#9fd0ff}.tt.e{color:#d6a8ff}.tt.l{color:#ffd86b;background:#ffd86b1a}
+  #titles{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));gap:10px;z-index:24}
+  #ttList{width:100%;max-width:520px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
+  .ttc{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:#ffffff0a;border:1px solid #ffffff14;text-align:left;cursor:pointer}
+  .ttc.lock{opacity:.5;cursor:default}
+  .tth{font-size:12px;opacity:.6;margin:8px 0 0;text-align:left}
+  .ttc.on{border-color:#ffd86b;background:#ffd86b14}
+  .ttc .tn{min-width:96px}
+  .ttc .tn .tt{font-size:14px;margin:0}
+  .ttc .td{flex:1;font-size:12px;opacity:.85;line-height:1.4}
+  .ttc .ts{font-size:12px;white-space:nowrap;opacity:.85}
+  #rkWho{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+  #rkWho button{min-width:0;padding:7px 12px;font-size:14px}
+  #sndBox{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:27;font-family:-apple-system,sans-serif}
+  #sndBox .box{background:#1b1e2e;border-radius:16px;padding:20px;width:300px;display:flex;flex-direction:column;gap:14px;text-align:center}
+  #sndBox .vr{display:flex;align-items:center;gap:10px;font-size:15px}
+  #sndBox .vr b{width:64px;text-align:left;font-weight:600}
+  #sndBox input[type=range]{flex:1;accent-color:#ffd86b;height:28px}
+  #sndBox .vr span{width:24px;text-align:right;font-variant-numeric:tabular-nums}
+  #sndBox button{min-width:0}
+  #foes{background:#0d0f1a;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom));gap:10px;z-index:23}
+  #foeList{width:100%;max-width:540px;display:flex;flex-direction:column;gap:8px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
+  .foe{display:flex;gap:10px;padding:8px 10px 10px 4px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff14;text-align:left}
+  .foe.boss{border-color:#e0624f88;background:#e0624f12}
+  .foe canvas{width:84px;height:112px;flex:none}
+  .foe .fi{flex:1;display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45;min-width:0}
+  .foe .fn{font-size:17px;font-weight:700}
+  .foe .fn small{font-size:11px;color:#e0624f;border:1px solid #e0624f;border-radius:6px;padding:0 5px;margin-left:6px;vertical-align:2px}
+  .foe .tags{display:flex;flex-wrap:wrap;gap:4px}
+  .foe .tags span{font-size:11px;padding:1px 7px;border-radius:7px;background:#ffffff14}
+  .foe .tags .w{background:#c0392b44;color:#ffb0a0}
+  .foe .tip{color:#ffd86b;font-size:12.5px}
+  @media (max-height:700px){ #title{gap:8px} #title h1{font-size:min(19vw,100px)} }
+  #title .sub{margin-bottom:10px}
+  #tCoinChip{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(10px + env(safe-area-inset-top));min-width:0;padding:6px 12px;font-size:14px;border-radius:20px;background:#a0781840;border:1px solid #ffd86b66;color:#ffe9a8}
+  #tMenu{margin-top:4px}
+  .sheet{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:21;font-family:-apple-system,sans-serif}
+  .sbox{width:100%;max-width:520px;background:#1b1e2e;border-radius:18px 18px 0 0;padding:16px 14px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;box-sizing:border-box;animation:sheetUp .18s ease-out}
+  @keyframes sheetUp{from{transform:translateY(40px);opacity:0}}
+  .sh{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px 4px;font-size:18px}
+  .sh span{font-size:14px;color:#ffd86b}
+  .sbtn{display:flex;align-items:center;gap:12px;width:100%;min-width:0;text-align:left;background:#ffffff0d;border:1px solid #ffffff1f;padding:11px 14px;font-size:16px;border-radius:12px}
+  .sbtn i{font-style:normal;font-size:22px;width:30px;text-align:center;flex:none}
+  .sbtn small{display:block;font-size:12px;opacity:.65;margin-top:1px}
+  .sbtn.ad{background:#a0781826;border-color:#ffd86b55;color:#ffd86b}
+  .sbtn:disabled{opacity:.45}
+  .sclose{min-width:0;margin-top:4px}
+  #newVer{position:fixed;left:50%;transform:translateX(-50%);top:calc(54px + env(safe-area-inset-top));z-index:40;min-width:0;padding:9px 16px;font-size:14px;background:#a07818;border-radius:12px;box-shadow:0 2px 12px #0008;white-space:nowrap}
+  .rk.me{background:#ffd86b22;color:#ffd86b}
+  .rk.top1 .no{color:#ffd86b}.rk.top2 .no{color:#d8dde6}.rk.top3 .no{color:#d89a6a}
+  #rkMe{font-size:14px;color:#ffd86b;min-height:1em}
+  #nameBox{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:26;font-family:-apple-system,sans-serif}
+  #nameBox .box{background:#1b1e2e;border-radius:16px;padding:20px;width:290px;display:flex;flex-direction:column;gap:10px;text-align:center}
+  #nameBox input{font-size:18px;padding:10px;border-radius:10px;border:1px solid #fff4;background:#0d0f1a;color:#fff;text-align:center}
+  #nameBox button{min-width:0}
+  #oRank{font-size:14px;color:#9fd0ff}
+  #buy{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:25;font-family:-apple-system,sans-serif}
+  #buy .box{background:#1b1e2e;border-radius:16px;padding:20px;max-width:320px;display:flex;flex-direction:column;gap:10px;text-align:center}
+  #buy .box button{min-width:0}
+  #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;padding:10px 18px;border-radius:10px;font-family:-apple-system,sans-serif;z-index:40;pointer-events:none;white-space:nowrap}
+  #ad{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:-apple-system,sans-serif;z-index:30}
+  #adCount{font-size:48px}
+  .coinBar{display:flex;align-items:center;gap:2px;color:#ffd86b;font-size:14px}
+  #help{background:#0d0f1af5;font-family:-apple-system,sans-serif;justify-content:flex-start;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));gap:8px;z-index:24}
+  #helpBody{width:100%;max-width:540px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0;text-align:left;line-height:1.65;font-size:14px}
+  #helpBody h3{font-size:17px;color:#ffd86b;margin:18px 0 6px;font-family:"Hiragino Mincho ProN","Yu Mincho",serif}
+  #helpBody .hb{display:flex;gap:10px;align-items:flex-start;margin:6px 0}
+  #helpBody .hb b{flex:none;min-width:88px;background:#ffffff14;border:1px solid #fff2;border-radius:8px;padding:2px 8px;text-align:center;font-size:13px}
+  #helpBody .note{font-size:12px;opacity:.7}
+  #helpTabs{display:flex;gap:4px;width:100%;max-width:540px}
+  #helpTabs button{flex:1;min-width:0;padding:8px 4px;font-size:13px;background:#ffffff10;border:1px solid #fff2;border-radius:10px}
+  #helpTabs button.on{background:#ffd86b22;border-color:#ffd86b;color:#ffd86b}
+  #pause{position:fixed;left:calc(10px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));min-width:0;padding:8px 12px;font-size:18px;background:#ffffff14;z-index:5}
+  #pauseOv{background:#0d0f1ad8;font-family:-apple-system,sans-serif;gap:12px;z-index:12}
+  #mute{position:fixed;right:calc(10px + env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));min-width:0;padding:8px 12px;font-size:18px;background:#ffffff14;z-index:5}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas><div id="safe"></div>
+
+<div id="help" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:540px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">遊び方</h2><button id="bHelpClose" class="small">とじる</button></div>
+  <div id="helpTabs"></div>
+  <div id="helpBody"></div>
+  <button id="bHelpOk">わかった</button>
+</div>
+<div id="title" class="ov">
+  <h1>見切り</h1>
+  <div class="sub">一瞬を、斬れ。</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213p</div>
+  <div class="seg" id="diffSel"></div>
+  <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
+  <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
+  <div id="stLock"></div>
+  <div class="stat"><span class="rank" id="tRank"></span>　この場所の最高記録 <span id="tBest">0</span></div>
+  <button id="bStart">始める</button>
+  <div class="row" id="tMenu"><button id="bGear" class="small">👘 装い・道具</button><button id="bRank" class="small">🏆 ランキング</button><button id="bMenu" class="small">☰ メニュー</button></div>
+  <button id="tCoinChip" data-coin>💰 <span id="tCoin">0</span> 銭</button>
+</div>
+<div id="sheetGear" class="sheet" hidden><div class="sbox">
+  <div class="sh"><b>装い・道具</b><span>所持 <span id="gCoin">0</span> 銭</span></div>
+  <button id="bShop" class="sbtn"><i>👘</i><span>装い<small>見た目・武器・武器の色・斬ったときの演出を変える</small></span></button>
+  <button id="bTools" class="sbtn"><i>🧰</i><span>道具屋<small>1回のプレイで使うお助け道具を買う</small></span></button>
+  <button id="bTitles" class="sbtn"><i>🎖</i><span>称号<small></small></span></button>
+  <button class="sbtn" data-coin><i>💰</i><span>銭を買う<small>大きいパックほどお得（買わなくても全部遊べます）</small></span></button>
+  <button id="bAdCoin" class="sbtn ad"><i>▶</i><span></span></button>
+  <button class="ghost sclose">とじる</button>
+</div></div>
+<div id="sheetMenu" class="sheet" hidden><div class="sbox">
+  <div class="sh"><b>メニュー</b></div>
+  <button id="bHelp" class="sbtn"><i>？</i><span>遊び方<small>ルール・ボタン・銭と課金・記録の説明</small></span></button>
+  <button id="bFoes" class="sbtn"><i>👹</i><span>敵と対策<small>ステージごとに出てくる敵の特徴と戦い方</small></span></button>
+  <button id="bMenuSnd" class="sbtn"><i>🔊</i><span>音量<small>BGMと効果音を別々に</small></span></button>
+  <button id="bMenuName" class="sbtn"><i>✎</i><span>名前を変える<small></small></span></button>
+  <button class="ghost sclose">とじる</button>
+</div></div>
+
+<div id="tools" class="ov" hidden>
+  <div id="toolsHead" style="display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">道具屋</h2><button id="bToolsBack" class="small">もどる</button></div>
+  <div class="stat coinBar">所持 <span id="tlCoin">0</span> 銭<button class="coinPlus" data-coin>💰 銭を買う</button></div>
+  <div class="stat" style="font-size:12px;max-width:520px">ここでは道具を買うだけ。使う道具は、ゲームを始める前の「出陣の準備」で選びます。</div>
+  <button id="bAdTool" class="rev">▶ 広告を見て道具を1つもらう（1日1回）</button>
+  <div id="toolList"></div>
+</div>
+
+<div id="prep" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:560px;align-items:center;justify-content:space-between"><button id="bPrepBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">出陣の準備</h2><button id="bPrepShop" class="small">道具屋</button></div>
+  <div id="prepWhere" class="stat" style="font-size:14px"></div>
+  <button id="bPrepFoes" class="ghost" style="min-width:0;padding:6px 14px;font-size:14px">👹 この場所の敵と対策</button>
+  <div class="stat" style="font-size:12px;max-width:520px;opacity:.75">使う道具をえらぶ。道具を使うと「道具あり」の記録になる。使わなければ「真剣勝負」の記録。</div>
+  <div id="prepList"></div>
+  <div id="prepMode" style="font-size:13px"></div>
+  <button id="bGo">出陣</button>
+</div>
+
+<div id="over" class="ov" hidden>
+  <div id="oWhere"></div>
+  <div id="oMode"></div>
+  <div id="oReason"></div>
+  <div id="oScore">0</div>
+  <div id="oNew" hidden></div>
+  <div id="oInfo"></div>
+  <div id="oUnlock" hidden></div>
+  <div id="oHint"></div>
+  <div id="oCoin"></div>
+  <div id="oRank"></div>
+  <button id="bRevive" class="rev">▶ 広告を見て復活（ライフ3つ）</button>
+  <button id="bDouble" class="gold">▶ 広告を見て銭を2倍</button>
+  <button id="bRetry">もう一度</button>
+  <div class="row"><button id="bTitle" class="ghost" style="min-width:0">タイトルへ</button><button id="bORank" class="ghost" style="min-width:0">ランキング</button></div>
+</div>
+
+<div id="shop" class="ov" hidden>
+  <div id="shopHead"><h2>装い</h2><div class="stat coinBar">所持 <span id="sCoin">0</span> 銭<button class="coinPlus" data-coin>💰 銭を買う</button></div><button id="bShopBack" class="small">もどる</button></div>
+  <canvas id="pv"></canvas>
+  <div class="tabs" id="tabs"></div>
+  <div id="items"></div>
+  <div id="detail"><div id="dName"></div><div id="dCond"></div><div id="dBtns"></div></div>
+</div>
+
+<div id="buy" hidden><div class="box"><div id="buyMsg"></div><div style="font-size:12px;opacity:.6">試作のため、実際の課金はありません</div><button id="buyOk" class="gold">購入する</button><button id="buyNo" class="ghost">やめる</button></div></div>
+<div id="coinShop" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">銭を買う</h2><div class="stat">所持 <span id="csCoin">0</span> 銭</div><button id="bCoinBack" class="small">もどる</button></div>
+  <div class="stat" style="font-size:12px;opacity:.75;max-width:500px">銭は「装い」の解放と「道具」に使えます。大きいパックほどお得。<br>銭は遊んでもたまるので、買わなくても全部遊べます。</div>
+  <div id="packList"></div>
+</div>
+<div id="rank" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><button id="bRankBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">ランキング</h2><span style="width:72px"></span></div>
+  <div id="rkWho"><button id="bRankName" class="ghost" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">名前</button><button id="bRankTitle" class="ghost">🎖 称号</button></div>
+  <div class="seg" id="rkStage"></div>
+  <div class="seg" id="rkDiff"></div>
+  <div class="seg" id="rkMode"></div>
+  <div class="seg" id="rkPeriod"></div>
+  <div id="rkNote" class="stat" style="font-size:12px;opacity:.7;max-width:500px"></div>
+  <div id="rkList"></div>
+  <div id="rkMe"></div>
+  <div id="rkFoot" class="stat" style="font-size:11px;opacity:.5"></div>
+</div>
+<div id="nameBox" hidden><div class="box"><div id="nameTitle" style="font-size:17px;font-weight:700">名前</div><div style="font-size:12px;opacity:.7">ランキングに出る名前です（12文字まで・あとで変えられる）</div><input id="nameIn" maxlength="12" autocomplete="off"><div id="nameErr" style="font-size:13px;color:#ff7a6a;min-height:1em"></div><button id="nameOk">決める</button><button id="nameNo" class="ghost">やめる</button></div></div>
+<div id="titles" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><button id="bTitlesBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">称号</h2><span id="ttCount" class="stat" style="width:72px"></span></div>
+  <div class="stat" style="font-size:12px;opacity:.75;max-width:500px">手に入れた称号をタップすると、ランキングで名前の前に出ます。</div>
+  <div id="ttList"></div>
+</div>
+<div id="sndBox" hidden><div class="box">
+  <div style="font-size:17px;font-weight:700">音量</div>
+  <div class="vr"><b>BGM</b><input type="range" id="volBgm" min="0" max="10" step="1"><span id="volBgmN"></span></div>
+  <div class="vr"><b>効果音</b><input type="range" id="volSe" min="0" max="10" step="1"><span id="volSeN"></span></div>
+  <div class="vr"><b>曲</b><div class="seg" id="trackSel" style="flex:1"></div></div>
+  <div style="font-size:12px;opacity:.65">0にするとその音は消えます。iPhoneは本体の音量ボタンでも変わります</div>
+  <button id="sndOk">とじる</button>
+</div></div>
+<div id="foes" class="ov" hidden>
+  <div style="display:flex;width:100%;max-width:540px;align-items:center;justify-content:space-between"><button id="bFoesBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:24px">敵と対策</h2><span style="width:72px"></span></div>
+  <div class="tabs" id="foeTabs"></div>
+  <div id="foeNote" class="stat" style="font-size:12px;opacity:.8;max-width:520px"></div>
+  <div id="foeList"></div>
+</div>
+<div id="toast" hidden></div>
+<button id="newVer" hidden>新しい版があります（タップで更新）</button>
+<div id="ad" hidden><div id="adLabel"></div><div id="adCount"></div><div style="opacity:.5;font-size:13px">（試作：本番では AdMob の広告に置き換え）</div></div>
+<button id="mute" aria-label="音">🔊</button>
+<button id="pause" aria-label="一時停止" hidden>⏸</button>
+<div id="pauseOv" class="ov" hidden>
+  <h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;font-size:30px;margin:0">一時停止</h2>
+  <button id="bResume">続ける</button>
+  <button id="bQuit" class="ghost">やめてタイトルへ</button>
+  <button id="bPauseSnd" class="ghost" style="min-width:0;padding:8px 16px">🔊 音量</button>
+  <div class="stat" style="font-size:12px;opacity:.7">やめても、ここまでの点数の記録と銭は残ります</div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const cv = $('cv'), cx = cv.getContext('2d');
+let CX = cx;   // 描画先。装いのプレビューでは一時的に差し替える
+function ctxSwap(c, fn) { const old = CX; CX = c; try { fn(); } finally { CX = old; } }
+const AUTO = /auto/.test(location.search);   // テスト用：自動で完璧にプレイ
+
+// ---------- 画面とレイアウト ----------
+let W = 0, H = 0, u = 40, GY = 0, PX = 0, EX = 0, SAT = 0;   // SAT：画面上の時計・電池の部分（ノッチ）の高さ
+function resize() {
+  const d = Math.min(devicePixelRatio || 1, 3);
+  // iPhone のホーム画面から開いたとき（standalone）は画面いっぱいを使う
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  W = innerWidth; H = innerHeight;
+  if (standalone && screen.height > H && Math.abs(screen.width - W) < 2) H = screen.height;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  SAT = parseFloat(getComputedStyle($('safe')).paddingTop) || 0;
+  if (standalone && SAT < 20) SAT = screen.height >= 812 ? 54 : 20;   // 時計・電池の部分の高さが取れなかったときの目安
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d);
+  cx.setTransform(d, 0, 0, d, 0, 0);
+  u = Math.min(W / 9, (H - SAT) * 0.7 / 9);
+  GY = SAT + (H - SAT) * 0.64; PX = W / 2 - 2.1 * u; EX = W / 2 + 2.1 * u;
+}
+addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300)); resize();
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const ease = t => t * t * (3 - 2 * t);
+const FONT = '"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif';
+const fmt = n => Math.floor(n).toLocaleString();
+
+// ---------- 難易度 ----------
+const DIFFS = {
+  easy:   { name: '初級', perfect: 70, early: 190, late: 130, wind: 1.15, feint: .5,   feint0: .3, lap: .96, min: .72, guide: 3, score: .7 },
+  normal: { name: '中級', perfect: 55, early: 150, late: 100, wind: 1,    feint: 1,    feint0: .6, lap: .94, min: .62, guide: 1, score: 1 },
+  hard:   { name: '上級', perfect: 42, early: 120, late: 80,  wind: .85,  feint: 1.35, feint0: 1,  lap: .93, min: .55, guide: 0, score: 1.5 },
+};
+
+// ---------- 段位 ----------
+const RANKS = [[0, '無段'], [2000, '初段'], [6000, '二段'], [12000, '三段'], [20000, '四段'], [32000, '五段'],
+  [48000, '六段'], [70000, '七段'], [100000, '八段'], [140000, '九段'], [200000, '十段']];
+const rankOf = s => { let r = RANKS[0]; for (const x of RANKS) if (s >= x[0]) r = x; return r; };
+const nextRank = s => RANKS.find(x => x[0] > s);
+
+// ---------- 装備 ----------
+// 解放のしかたは2種類（＋課金限定）
+//   req あり：条件を満たすか、coin の銭を払えば解放
+//   （課金は「銭パック」で銭を買う形。装いを直接お金で売らない）
+//   req なし・coin だけ：銭でしか解放できない「銭限定」
+// req: ['best', n]=最高記録 / ['total', n]=累計見切り回数 / ['boss', n]=ボス撃破数 / ['iap']=課金限定
+const SLOTS = [
+  { id: 'color',  name: '着物' }, { id: 'kabuto', name: '兜' }, { id: 'yoroi', name: '鎧' },
+  { id: 'back',   name: '背中' }, { id: 'buki',   name: '武器' }, { id: 'blade',  name: '武器の色' }, { id: 'effect', name: '演出' },
+];
+const ITEMS = {
+  color: [
+    { id: 'shiro',    name: '白装束', col: '#f1ead8', acc: '#c0392b' },
+    { id: 'beni',     name: '紅',     col: '#e58a78', acc: '#f1ead8', req: ['best', 2000],   coin: 200 },
+    { id: 'ai',       name: '藍',     col: '#7d9be0', acc: '#e8d070', req: ['total', 30],    coin: 300 },
+    { id: 'sumi',     name: '墨',     col: '#8a8aa0', acc: '#c0392b', req: ['best', 8000],   coin: 600 },
+    { id: 'sakura',   name: '桜',     col: '#f2b8cc', acc: '#8a3a5a', req: ['total', 150],   coin: 800 },
+    { id: 'wakatake', name: '若竹',   col: '#93c98e', acc: '#2e5e3a', req: ['best', 15000],  coin: 1000 },
+    { id: 'shikon',   name: '紫紺',   col: '#a58ad8', acc: '#f1ead8', req: ['total', 400],   coin: 1500 },
+    { id: 'kin',      name: '金',     col: '#e8c45a', acc: '#7a1f1f', req: ['best', 40000],  coin: 3000 },
+    { id: 'niji',     name: '虹',     col: 'rainbow', acc: '#ffffff', req: ['total', 1000],  coin: 6000 },
+    { id: 'akane',    name: '茜',     col: '#ea8a5a', acc: '#3a1a10', coin: 400 },
+    { id: 'asagi',    name: '浅葱',   col: '#7cc8c8', acc: '#1f4a5a', coin: 900 },
+    { id: 'yamabuki', name: '山吹',   col: '#f0c040', acc: '#7a3a10', coin: 300 },
+    { id: 'gin',      name: '銀',     col: '#cfd8e4', acc: '#3a4a6a', coin: 2500 },
+  ],
+  kabuto: [
+    { id: 'none',       name: 'なし' },
+    { id: 'hachimaki',  name: '鉢巻',       req: ['total', 10],    coin: 50 },
+    { id: 'kasa',       name: '笠',         req: ['best', 3000],   coin: 150 },
+    { id: 'hachigane',  name: '鉢金',       req: ['total', 80],    coin: 300 },
+    { id: 'tsuno',      name: '鬼の角',     req: ['boss', 1],      coin: 600 },
+    { id: 'kitsune',    name: '狐面',       req: ['total', 300],   coin: 800 },
+    { id: 'kabuto',     name: '三日月の兜', req: ['best', 12000],  coin: 1200 },
+    { id: 'kinmaedate', name: '金の前立て', req: ['best', 60000],  coin: 5000 },
+    { id: 'jingasa',    name: '陣笠',       coin: 400 },
+    { id: 'tengu',      name: '天狗面',     coin: 1200 },
+    { id: 'nabe',       name: '鍋',         coin: 300 },
+    { id: 'chonmage',   name: 'ちょんまげ', req: ['total', 50],    coin: 400 },
+    { id: 'hyottoko',   name: 'ひょっとこ', coin: 900 },
+    { id: 'afro',       name: 'アフロ',     coin: 1800 },
+    { id: 'nekomimi',   name: '猫耳',       coin: 800 },
+    { id: 'yakan',      name: 'やかん',     coin: 500 },
+    { id: 'kingyo',     name: '金魚鉢',     coin: 1500 },
+    { id: 'hannya',     name: '般若面',     coin: 2500 },
+    { id: 'oukan',      name: '王冠',       coin: 3000 },
+  ],
+  yoroi: [
+    { id: 'none',      name: 'なし' },
+    { id: 'munaate',   name: '胸当て',   req: ['total', 20],   coin: 100 },
+    { id: 'dou',       name: '黒漆の胴', req: ['best', 5000],  coin: 400 },
+    { id: 'oosode',    name: '大鎧',     req: ['total', 200],  coin: 700 },
+    { id: 'akazonae',  name: '赤備え',   req: ['best', 25000], coin: 1500 },
+    { id: 'ougon',     name: '黄金の鎧', req: ['best', 80000], coin: 6000 },
+    { id: 'kusari',    name: '鎖帷子',   coin: 500 },
+    { id: 'jinbaori',  name: '陣羽織',   coin: 1300 },
+    { id: 'haragake',  name: '金太郎の腹掛け', coin: 700 },
+    { id: 'tasuki',    name: '本日の主役',   coin: 900 },
+  ],
+  back: [
+    { id: 'none',     name: 'なし' },
+    { id: 'mant',     name: '外套',       req: ['best', 2500],   coin: 200 },
+    { id: 'hata',     name: '旗指物',     req: ['total', 60],    coin: 300 },
+    { id: 'hane',     name: '白い羽',     req: ['best', 10000],  coin: 900 },
+    { id: 'kurobane', name: '黒い翼',     req: ['total', 500],   coin: 1500 },
+    { id: 'honoo',    name: '炎の輪',     req: ['best', 50000],  coin: 5000 },
+    { id: 'hagoromo', name: '天女の羽衣', coin: 10000 },
+    { id: 'seoi',     name: '背負い太刀', coin: 500 },
+    { id: 'chou',     name: '蝶の羽',     coin: 1500 },
+    { id: 'koinobori', name: '鯉のぼり',  coin: 2000 },
+    { id: 'kame',     name: '亀の甲羅',   coin: 900 },
+    { id: 'sensu',    name: '大扇',       coin: 1200 },
+    { id: 'raijin',   name: '雷神の太鼓', coin: 3500 },
+  ],
+  buki: [   // 武器の形。刃のある武器には「武器の色」も反映される
+    { id: 'katana',   name: '刀',     wpn: 'katana' },
+    { id: 'bokuto',   name: '木刀',   wpn: 'bokuto',   req: ['total', 25],   coin: 150 },
+    { id: 'yari',     name: '槍',     wpn: 'yari',     req: ['best', 4000],  coin: 400 },
+    { id: 'naginata', name: '薙刀',   wpn: 'naginata', req: ['total', 200],  coin: 800 },
+    { id: 'nito',     name: '二刀流', wpn: 'nito',     req: ['boss', 3],     coin: 1200 },
+    { id: 'kanabo',   name: '金棒',   wpn: 'kanabo',   coin: 1500 },
+    { id: 'kai',      name: '櫂',     wpn: 'kai',      coin: 1000 },
+    { id: 'negi',     name: 'ネギ',   wpn: 'negi',     coin: 600 },
+    { id: 'harisen',  name: 'ハリセン', wpn: 'harisen', coin: 800 },
+    { id: 'pan',      name: 'フライパン', wpn: 'pan',   coin: 900 },
+    { id: 'bangasa',  name: '番傘',   wpn: 'bangasa',  coin: 1500 },
+  ],
+  blade: [
+    { id: 'tamahagane', name: '玉鋼',   col: '#e6edf5' },
+    { id: 'akaba',      name: '赤刃',   col: '#ff8a7a', req: ['total', 40],     coin: 150 },
+    { id: 'aoba',       name: '青刃',   col: '#8fc8ff', req: ['best', 6000],    coin: 400 },
+    { id: 'kinba',      name: '金刃',   col: '#ffd86b', req: ['total', 250],    coin: 900 },
+    { id: 'kuroba',     name: '黒刃',   col: '#4a4a5c', req: ['best', 20000],   coin: 1200 },
+    { id: 'youtou',     name: '妖刀',   col: '#c08aff', glow: 1, req: ['total', 800],   coin: 3000 },
+    { id: 'hikari',     name: '光の刃', col: '#ffffff', glow: 1.6, req: ['best', 120000], coin: 8000 },
+    { id: 'sakuraba',   name: '桜刃',   col: '#ffb0cc', coin: 400 },
+    { id: 'hisui',      name: '翡翠',   col: '#6fe0a8', glow: 1, coin: 1500 },
+  ],
+  effect: [
+    { id: 'kin',    name: '金の閃き', trail: '#ffd86b', part: 'spark', pcol: '#ffd86b' },
+    { id: 'sakura', name: '桜吹雪',   trail: '#ffc0d8', part: 'petal', pcol: '#ffb0cc', req: ['best', 4000],   coin: 300 },
+    { id: 'rai',    name: '雷',       trail: '#9fd8ff', part: 'bolt',  pcol: '#cfeeff', req: ['total', 120],   coin: 600 },
+    { id: 'sumi',   name: '墨しぶき', trail: '#15151c', part: 'ink',   pcol: '#0b0b10', req: ['best', 18000],  coin: 1200 },
+    { id: 'honoo',  name: '炎',       trail: '#ff9a3c', part: 'fire',  pcol: '#ffb040', req: ['total', 600],   coin: 1500 },
+    { id: 'niji',   name: '虹',       trail: 'rainbow', part: 'rainbow', req: ['best', 100000], coin: 8000 },
+    { id: 'momiji', name: '紅葉',     trail: '#ff9a4a', part: 'petal', pcol: '#ff7a2a', coin: 600 },
+    { id: 'hotaru', name: '蛍',       trail: '#b8ffb0', part: 'firefly', pcol: '#c8ff7a', coin: 1200 },
+    { id: 'fubuki', name: '紙吹雪',   trail: '#ffffff', part: 'confetti', coin: 1000 },
+  ],
+};
+const itemOf = (slot, id) => ITEMS[slot].find(i => i.id === id) || ITEMS[slot][0];
+
+// ---------- 保存 ----------
+const LS = localStorage;
+const J = (k, d) => { try { const v = JSON.parse(LS.getItem(k)); return v ?? d; } catch (e) { return d; } };
+const store = {
+  get coins() { return +LS.getItem('mikiri.coins') || 0; }, set coins(v) { LS.setItem('mikiri.coins', Math.max(0, Math.floor(v))); },
+  get stats() { return J('mikiri.stats', { counters: 0, bosses: 0, plays: 0 }); }, set stats(v) { LS.setItem('mikiri.stats', JSON.stringify(v)); },
+  get bests() { return J('mikiri.bests', {}); }, set bests(v) { LS.setItem('mikiri.bests', JSON.stringify(v)); },
+  get bestAll() { return +LS.getItem('mikiri.bestAll') || 0; }, set bestAll(v) { LS.setItem('mikiri.bestAll', v); },
+  get unlocked() { return J('mikiri.unlocked', []); }, set unlocked(v) { LS.setItem('mikiri.unlocked', JSON.stringify(v)); },
+  get equip() { return { color: 'shiro', kabuto: 'none', yoroi: 'none', back: 'none', buki: 'katana', blade: 'tamahagane', effect: 'kin', ...J('mikiri.equip', {}) }; },
+  set equip(v) { LS.setItem('mikiri.equip', JSON.stringify(v)); },
+  get tools() { return J('mikiri.tools', {}); }, set tools(v) { LS.setItem('mikiri.tools', JSON.stringify(v)); },
+  get toolSel() { return J('mikiri.toolSel', {}); }, set toolSel(v) { LS.setItem('mikiri.toolSel', JSON.stringify(v)); },
+  get bestsPure() { return J('mikiri.bestsPure', {}); }, set bestsPure(v) { LS.setItem('mikiri.bestsPure', JSON.stringify(v)); },
+  get diff() { return LS.getItem('mikiri.diff') || 'normal'; }, set diff(v) { LS.setItem('mikiri.diff', v); },
+  get name() { return LS.getItem('mikiri.name') || '名無しの剣士'; },
+  get stageIx() { return +LS.getItem('mikiri.stage') || 0; }, set stageIx(v) { LS.setItem('mikiri.stage', v); },
+};
+(function migrate() {   // 前の版（着物だけのショップ）から引き継ぐ
+  if (LS.getItem('mikiri.migrated2')) return;
+  const oldBest = +LS.getItem('mikiri.best') || 0;
+  if (oldBest) { store.bestAll = Math.max(store.bestAll, oldBest); const b = store.bests; b['nohara.normal'] = Math.max(b['nohara.normal'] || 0, oldBest); store.bests = b; }
+  const owned = J('mikiri.owned', []);
+  store.unlocked = [...new Set([...store.unlocked, ...owned.filter(x => x !== 'shiro').map(x => 'color.' + x)])];
+  const sk = LS.getItem('mikiri.skin');
+  if (sk) store.equip = { ...store.equip, color: sk };
+  LS.setItem('mikiri.migrated2', '1');
+})();
+if (!LS.getItem('mikiri.toolGift')) {   // はじめての人へのおまけ
+  const c = store.tools; c.migawari = (c.migawari || 0) + 1; c.mamori = (c.mamori || 0) + 1; store.tools = c;
+  LS.setItem('mikiri.toolGift', '1');
+}
+const bestKey = (st, df) => `${st}.${df}`;
+
+// ---------- 道具（1回ごとに使い切り。銭か広告で手に入る。課金では売らない） ----------
+const TOOLS = [
+  { id: 'migawari', ic: '🎎', name: '身代わり人形', desc: 'ライフが尽きたとき、1回だけライフ3つで立ち上がる（復活）', coin: 300 },
+  { id: 'mamori',   ic: '⛩️', name: '守り札',       desc: 'ライフが1つ増えて、4つで始まる', coin: 200 },
+  { id: 'juzu',     ic: '📿', name: '数珠',         desc: '少し早すぎ・少し遅すぎのタップも「良し」にしてくれる。「見事」も少し出やすい。助けられたときは 📿 が出る', coin: 250 },
+  { id: 'kou',      ic: '🕯️', name: '時の香',       desc: '最初の7戦、敵の動きが少しゆっくりになる', coin: 150 },
+  { id: 'shingan',  ic: '👁️', name: '心眼の札',     desc: 'フェイントや偽の光が来る構えのとき、敵の頭上に「！」が出る', coin: 250 },
+  { id: 'zeni',     ic: '💰', name: '銭袋',         desc: 'このプレイでもらえる銭が1.5倍になる', coin: 100 },
+];
+function statVal(k) { const s = store.stats; return k === 'best' ? store.bestAll : k === 'total' ? s.counters : k === 'boss' ? s.bosses : 0; }
+function reqLabel(r) { return r[0] === 'best' ? `最高記録 ${fmt(r[1])}` : r[0] === 'total' ? `累計見切り ${fmt(r[1])}回` : r[0] === 'boss' ? `ボスを${r[1]}体倒す` : '課金限定'; }
+const isFree = it => !it.req && !it.coin;
+const coinOnly = it => !it.req && !!it.coin;
+const hasCond = it => it.req && it.req[0] !== 'iap';
+function isUnlocked(slot, it) {
+  if (isFree(it)) return true;
+  if (store.unlocked.includes(slot + '.' + it.id)) return true;
+  return hasCond(it) && statVal(it.req[0]) >= it.req[1];
+}
+function unlockedSet() { const s = new Set(); for (const sl of SLOTS) for (const it of ITEMS[sl.id]) if (isUnlocked(sl.id, it)) s.add(sl.id + '.' + it.id); return s; }
+function nextGoal() {
+  let best = null;
+  for (const sl of SLOTS) for (const it of ITEMS[sl.id]) {
+    if (isUnlocked(sl.id, it) || !hasCond(it)) continue;
+    const cur = statVal(it.req[0]), ratio = cur / it.req[1];
+    if (!best || ratio > best.ratio) best = { it, slot: sl, ratio, rem: it.req[1] - cur, r: it.req };
+  }
+  return best;
+}
+function lookOfEquip(eq) {
+  const c = itemOf('color', eq.color), b = itemOf('blade', eq.blade);
+  return { col: c.col, acc: c.acc, wpn: itemOf('buki', eq.buki).wpn, size: 1, eq: { kabuto: eq.kabuto, yoroi: eq.yoroi, back: eq.back }, blade: b };
+}
+
+// ---------- 計測・広告（本番では差し替える部分） ----------
+const Analytics = {   // 本番：Firebase Analytics などに送る
+  track(ev, p = {}) {
+    const k = 'mikiri.ev.' + ev;
+    LS.setItem(k, (+LS.getItem(k) || 0) + 1);
+    console.log('[track]', ev, JSON.stringify(p));
+  }
+};
+const Ads = {         // 本番：Capacitor + AdMob に置き換える
+  _show(label, sec) {
+    if (AUTO) return Promise.resolve(true);
+    return new Promise(res => {
+      $('ad').hidden = false; $('adLabel').textContent = label;
+      let n = sec; $('adCount').textContent = n;
+      const iv = setInterval(() => {
+        n--; $('adCount').textContent = n;
+        if (n <= 0) { clearInterval(iv); $('ad').hidden = true; res(true); }
+      }, 1000);
+    });
+  },
+  rewarded(why) { Analytics.track('ad_rewarded', { why }); return this._show('リワード広告（ダミー）', 3); },
+  interstitial() { Analytics.track('ad_interstitial'); return this._show('広告（ダミー）', 2); },
+};
+const Shop = {        // 本番：App Store / Google Play の課金に置き換える
+  buy(label, yen) {
+    return new Promise(res => {
+      $('buyMsg').textContent = `「${label}」を ¥${yen.toLocaleString()} で購入しますか？`;
+      $('buy').hidden = false;
+      $('buyOk').onclick = () => { $('buy').hidden = true; res(true); };
+      $('buyNo').onclick = () => { $('buy').hidden = true; res(false); };
+    });
+  }
+};
+// 銭パック：大きいほどお得（本番はストアの価格帯に合わせる）
+const COIN_PACKS = [
+  { id: 'coin_s',   yen: 120,  coin: 500 },
+  { id: 'coin_m',   yen: 370,  coin: 1700 },
+  { id: 'coin_l',   yen: 730,  coin: 3600 },
+  { id: 'coin_xl',  yen: 1500, coin: 8000 },
+  { id: 'coin_xxl', yen: 3000, coin: 17500 },
+];
+const PER_YEN = COIN_PACKS[0].coin / COIN_PACKS[0].yen;
+let coinShopBack = null;
+// ---------- 遊び方（はじめての人向けの説明） ----------
+const HELP = [
+  ['遊び方', `
+    <h3>ルールはひとつ：斬られる瞬間にタップ</h3>
+    敵が刀を構えると、刃が<b style="color:#ffd86b">金色にキラッと光ります</b>。光ってから<b>一拍</b>おいて斬りかかってくるので、<b>斬られる瞬間</b>に画面のどこでもタップ。うまく合えば敵を斬り返せます。
+    <div class="hb"><b style="color:#ffd86b">見事！</b><span>ぴったりのタイミング。高得点。続けると得点が増える（5回ごとに倍率アップ）</span></div>
+    <div class="hb"><b>良し</b><span>少しずれたけど間に合った</span></div>
+    <div class="hb"><b style="color:#e0624f">早い／遅い</b><span>ライフが1つ減る。3つなくなると終わり</span></div>
+    <h3>だましに注意</h3>
+    <div class="hb"><b style="color:#9fd0ff">青い光</b><span>偽物。つられてタップしないこと。本物は金色</span></div>
+    <div class="hb"><b>引く</b><span>構えてから下がる。斬ってこない</span></div>
+    <div class="hb"><b>踏み込む</b><span>途中まで踏み込んで止まり、そのあとすぐ本命が来る</span></div>
+    <div class="hb"><b>溜める</b><span>いつもより長く構えてから斬ってくる</span></div>
+    <div class="hb"><b>連撃</b><span>1回斬り返したあと、すぐもう一撃来ることがある</span></div>
+    <h3>敵とボス</h3>
+    敵の頭の上の◆が体力。0にすると撃破。7戦目ごとにボスが出て、倒すとライフが1つ回復。周回するごとに敵が速くなります。
+    <p class="note">最初の何戦かは、白い輪が金の輪に重なる瞬間を目安にできます（初級は長めに出る）。</p>`],
+  ['ボタン', `
+    <h3>タイトル画面</h3>
+    <div class="hb"><b>初級/中級/上級</b><span>難しさ。上級ほど判定がきびしく、得点も高い</span></div>
+    <div class="hb"><b>◀ ステージ ▶</b><span>戦う場所。場所ごとに特性があり、先の場所ほど得点の倍率が高い。最高記録で解放</span></div>
+    <div class="hb"><b>始める</b><span>「出陣の準備」へ。使う道具を選んで「出陣」</span></div>
+    <div class="hb"><b>💰 ○○銭（右上）</b><span>持っている銭。押すと銭を買う画面</span></div>
+    <div class="hb"><b>👘 装い・道具</b><span>装い（見た目を変える。強さは変わらない）・道具屋・称号・銭を買う・広告で+50銭（1日3回）</span></div>
+    <div class="hb"><b>🏆 ランキング</b><span>ほかの人と記録を競う</span></div>
+    <div class="hb"><b>☰ メニュー</b><span>遊び方・敵と対策・音量・名前を変える</span></div>
+    <h3>プレイ中</h3>
+    <div class="hb"><b>⏸（左下）</b><span>一時停止。「やめてタイトルへ」でも記録と銭は残る</span></div>
+    <div class="hb"><b>🔊（右下）</b><span>音量。BGMと効果音を別々に変えられる（押すと一時停止）</span></div>
+    <h3>終わったあと</h3>
+    <div class="hb"><b>▶ 広告で復活</b><span>1回だけ、ライフ3つで続きから</span></div>
+    <div class="hb"><b>▶ 広告で銭2倍</b><span>そのプレイでもらった銭が2倍</span></div>`],
+  ['銭と課金', `
+    <h3>銭（ぜに）</h3>
+    ゲームの中のお金。<b>遊ぶとたまります</b>（100点ごとに1銭）。使い道は2つ。
+    <div class="hb"><b>👘 装い</b><span>見た目のアイテムを解放。条件（最高記録・見切りの回数・ボス撃破）を満たしても解放できるものと、銭でしか手に入らない「銭限定」がある</span></div>
+    <div class="hb"><b>🧰 道具</b><span>1回のプレイで使い切るお助けアイテム</span></div>
+    <h3>銭のふやし方</h3>
+    <div class="hb"><b>遊ぶ</b><span>100点ごとに1銭。銭袋（道具）で1.5倍</span></div>
+    <div class="hb"><b>広告を見る</b><span>終わったあとに銭2倍／タイトルで+50銭（1日3回）／道具屋で道具1つ（1日1回）</span></div>
+    <div class="hb"><b>💰 銭を買う</b><span>お金で銭を買える（¥120〜）。大きいパックほどお得。<b style="background:none;border:0;padding:0;min-width:0">買わなくても全部遊べます</b></span></div>
+    <p class="note">銭を買う画面へは、タイトル右上の「💰 ○○銭」、「👘 装い・道具」の中、装い・道具屋の所持銭の横から行けます。</p>
+    <h3>道具</h3>
+    <div class="hb"><b>🎎 身代わり人形</b><span>ライフが尽きたとき1回だけ復活</span></div>
+    <div class="hb"><b>⛩️ 守り札</b><span>ライフ4つで始まる</span></div>
+    <div class="hb"><b>📿 数珠</b><span>タイミングの判定が少しゆるくなる</span></div>
+    <div class="hb"><b>🕯️ 時の香</b><span>最初の7戦、敵が少しゆっくり</span></div>
+    <div class="hb"><b>👁️ 心眼の札</b><span>だましが来るとき、敵の頭に「！」</span></div>
+    <div class="hb"><b>💰 銭袋</b><span>もらえる銭が1.5倍</span></div>`],
+  ['記録', `
+    <h3>真剣勝負と道具あり</h3>
+    記録は2種類に分けて残ります。
+    <div class="hb"><b style="color:#ffd86b">真剣勝負</b><span>道具も、広告での復活も使わなかった記録。腕だけの勝負</span></div>
+    <div class="hb"><b style="color:#9fd0ff">道具あり</b><span>道具や復活を使った記録。真剣勝負の記録もこちらに載る</span></div>
+    <h3>ランキング</h3>
+    ステージごと・難易度ごと・真剣勝負/道具あり・今週/全期間で順位が出ます。遊び終わると自動で載ります。名前はランキング画面の右上で変えられます。
+    <h3>称号</h3>
+    「見事」の連続・ボス撃破・続けて遊んだ日数・ステージごとのボス・ランキングの順位などで、32個の称号が手に入ります。週間ランキングの称号は毎週べつのもので、名前の後ろに第何回かの数字がつきます（例：第1回で10位以内 →「猛者1」）。全期間の称号は表の参加が50人をこえてから。「👘 装い・道具」の中かランキング画面の「🎖 称号」から選ぶと、ランキングで名前の前に出ます。
+    <h3>段位</h3>
+    全部の中の最高記録で段位が上がります（初段 2,000点 〜 十段 200,000点）。段位でステージや装いが解放されます。`],
+];
+let helpTab = 0;
+function openHelp(tab) {
+  audio(); helpTab = tab || 0; $('help').hidden = false; renderHelp();
+}
+function renderHelp() {
+  const tabs = $('helpTabs'); tabs.innerHTML = '';
+  HELP.forEach(([name], i) => { const b = document.createElement('button'); b.textContent = name; b.className = i === helpTab ? 'on' : ''; b.onclick = () => { helpTab = i; renderHelp(); }; tabs.appendChild(b); });
+  $('helpBody').innerHTML = HELP[helpTab][1]; $('helpBody').scrollTop = 0;
+  $('bHelpOk').textContent = helpTab < HELP.length - 1 ? `次へ：${HELP[helpTab + 1][0]}` : 'わかった';
+}
+function closeHelp() { $('help').hidden = true; LS.setItem('mikiri.helpSeen', '1'); }
+$('bHelp').onclick = () => openHelp(0);
+$('bHelpClose').onclick = closeHelp;
+$('bHelpOk').onclick = () => { if (helpTab < HELP.length - 1) { helpTab++; renderHelp(); } else closeHelp(); };
+
+function openCoinShop(after) { audio(); coinShopBack = after || null; renderCoinShop(); $('coinShop').hidden = false; Analytics.track('coinshop_open'); }
+function renderCoinShop() {
+  $('csCoin').textContent = fmt(store.coins);
+  const box = $('packList'); box.innerHTML = '';
+  COIN_PACKS.forEach((pk, i) => {
+    const bonus = Math.round((pk.coin / (pk.yen * PER_YEN) - 1) * 100);
+    const d = document.createElement('div'); d.className = 'pack' + (i === COIN_PACKS.length - 2 ? ' best' : '');
+    d.innerHTML = `<div style="font-size:28px">${['🪙', '💰', '💰', '👛', '🏯'][i]}</div><div class="pc">${fmt(pk.coin)} 銭<span class="pb">${bonus > 0 ? `${bonus}% お得` : '　'}${i === COIN_PACKS.length - 2 ? '　いちばん人気' : ''}</span></div>`;
+    const b = document.createElement('button'); b.className = 'gold'; b.textContent = `¥${pk.yen.toLocaleString()}`;
+    b.onclick = async () => {
+      if (!await Shop.buy(`${fmt(pk.coin)} 銭`, pk.yen)) return;
+      store.coins = store.coins + pk.coin; SFX.unlock(); toast(`+${fmt(pk.coin)} 銭`);
+      Analytics.track('iap', { id: pk.id, yen: pk.yen }); renderCoinShop();
+    };
+    d.appendChild(b); box.appendChild(d);
+  });
+}
+$('bCoinBack').onclick = () => { $('coinShop').hidden = true; if (coinShopBack) coinShopBack(); };
+document.querySelectorAll('[data-coin]').forEach(b => b.onclick = () => openCoinShop(() => {
+  if (!$('shop').hidden) renderShop(); else if (!$('tools').hidden) renderTools(); else renderTitle();
+}));
+
+// ---------- ランキング ----------
+// 表：難易度 × 真剣勝負/道具あり × 全期間/今週（週は日本時間の月曜はじまり）。真剣勝負の記録は「道具あり」にも載る
+// FIREBASE を設定すると Firebase（Firestore）で全員と競う。null のあいだは、この端末の中だけのダミー（仮の相手つき）
+// 設定のしかた：mikiri/FIREBASE_SETUP.md
+const FIREBASE = { apiKey: 'AIzaSyA4Y4qdMNX8MJolk2h0iJ84YXC8pA6IyuY', projectId: 'mikiri-e4b98' };
+function weekId(now = Date.now()) {
+  const d = new Date(now + 9 * 3600e3);                       // 日本時間
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);      // その週の月曜
+  return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
+}
+const boardKey = (stage, diff, mode, period) => `${stage}.${diff}.${mode}.${period === 'week' ? 'w' + weekId() : 'all'}`;   // 表はステージごと
+(() => {   // ステージで分ける前の記録（難易度.種類.期間）は送らない
+  for (const n of ['mikiri.rankDb', 'mikiri.rankSent']) {
+    const o = J(n, {}); let ch = false;
+    for (const k in o) if (k.split('.').length !== 4) { delete o[k]; ch = true; }
+    if (ch) LS.setItem(n, JSON.stringify(o));
+  }
+})();
+
+// Firebase との通信（SDK を使わず REST で。匿名ログインで、自分の記録だけ書ける）
+const Cloud = {
+  get on() { return !!(FIREBASE && FIREBASE.apiKey && FIREBASE.projectId); },
+  async auth() {
+    let a = J('mikiri.auth', null);
+    if (a && a.exp > Date.now() + 60e3) return a;
+    const k = FIREBASE.apiKey;
+    let j;
+    if (a && a.refresh) {
+      const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${k}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(a.refresh) });
+      j = await r.json();
+      if (r.ok) a = { uid: j.user_id, id: j.id_token, refresh: j.refresh_token, exp: Date.now() + j.expires_in * 1000 };
+      else a = null;
+    }
+    if (!a || !a.id || a.exp <= Date.now()) {
+      const r = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${k}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ returnSecureToken: true }) });
+      j = await r.json(); if (!r.ok) throw new Error('auth ' + (j.error && j.error.message));
+      a = { uid: j.localId, id: j.idToken, refresh: j.refreshToken, exp: Date.now() + j.expiresIn * 1000 };
+    }
+    LS.setItem('mikiri.auth', JSON.stringify(a));
+    return a;
+  },
+  base() { return `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents`; },
+  async call(path, method, body) {
+    const a = await this.auth();
+    const r = await fetch(this.base() + path, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.id }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`${r.status} ${JSON.stringify(j).slice(0, 200)}`);
+    return j;
+  },
+  async put(board, name, score, title) {
+    const a = await this.auth();
+    const q = ['name', 'score', 'at', 'title'].map(f => 'updateMask.fieldPaths=' + f).join('&');
+    await this.call(`/boards/${board}/entries/${a.uid}?${q}`, 'PATCH',
+      { fields: { name: { stringValue: name }, score: { integerValue: String(score) }, at: { timestampValue: new Date().toISOString() }, title: { stringValue: title || '' } } });
+  },
+  async top(board, n = 50) {
+    const a = await this.auth();
+    const res = await this.call(`/boards/${board}:runQuery`, 'POST', { structuredQuery: {
+      from: [{ collectionId: 'entries' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: n } });
+    return res.filter(x => x.document).map(x => ({
+      name: x.document.fields.name.stringValue, score: +x.document.fields.score.integerValue,
+      title: x.document.fields.title ? x.document.fields.title.stringValue : '', me: x.document.name.endsWith('/' + a.uid) }));
+  },
+  async above(board, score) {     // 自分より上の人数
+    const res = await this.call(`/boards/${board}:runAggregationQuery`, 'POST', { structuredAggregationQuery: {
+      structuredQuery: { from: [{ collectionId: 'entries' }], where: { fieldFilter: { field: { fieldPath: 'score' }, op: 'GREATER_THAN', value: { integerValue: String(score) } } } },
+      aggregations: [{ alias: 'n', count: {} }] } });
+    return +res[0].result.aggregateFields.n.integerValue;
+  },
+  async count(board) {            // 表に載っている人数
+    const res = await this.call(`/boards/${board}:runAggregationQuery`, 'POST', { structuredAggregationQuery: {
+      structuredQuery: { from: [{ collectionId: 'entries' }] }, aggregations: [{ alias: 'n', count: {} }] } });
+    return +res[0].result.aggregateFields.n.integerValue;
+  },
+};
+const RANK_TITLE_MIN = 50;   // 全期間の順位で称号を渡すのは、参加人数がこれを超えてから（今週の表は人数を問わない）
+
+// ---------- 称号（遊んで手に入れ、ランキングで名前の前に出す） ----------
+const STAGE_NAME = { nohara: '野原', chikurin: '竹林', joumon: '城門', setsugen: '雪原', onigashima: '鬼ヶ島' };
+// 段階 c:ふつう r:めずらしい e:すごい l:伝説。判定に使う数字は stats と run（今回のプレイ）から
+const TITLES = [
+  { id: 'hatsujin',   name: '初陣',         g: 'c', desc: 'はじめて遊ぶ',                         v: s => s.plays, need: 1 },
+  { id: 'nanakorobi', name: '七転び八起き', g: 'c', desc: '50回遊ぶ',                             v: s => s.plays, need: 50 },
+  { id: 'minarai',    name: '見習い剣士',   g: 'c', desc: '累計で100回見切る',                    v: s => s.counters, need: 100 },
+  { id: 'hyakusen',   name: '百戦錬磨',     g: 'r', desc: '累計で1,000回見切る',                  v: s => s.counters, need: 1000 },
+  { id: 'sennin',     name: '千人斬り',     g: 'e', desc: '累計で1,000人倒す',                    v: s => s.kills || 0, need: 1000 },
+  { id: 'goren',      name: '五連の太刀',   g: 'c', desc: '「見事」を5回連続で出す',              v: s => s.chainBest || 0, need: 5 },
+  { id: 'jyuren',     name: '十連の太刀',   g: 'r', desc: '「見事」を10回連続で出す',             v: s => s.chainBest || 0, need: 10 },
+  { id: 'shinsoku',   name: '神速',         g: 'e', desc: '「見事」を20回連続で出す',             v: s => s.chainBest || 0, need: 20 },
+  { id: 'meikyo',     name: '明鏡止水',     g: 'l', desc: '「見事」を30回連続で出す',             v: s => s.chainBest || 0, need: 30 },
+  { id: 'mukizu',     name: '無傷の十人抜き', g: 'r', desc: '1回のプレイで、ライフを減らさず10人倒す', v: s => s.cleanBest || 0, need: 10 },
+  { id: 'onitaiji',   name: '鬼退治',       g: 'c', desc: 'はじめてボスを倒す',                   v: s => s.bosses, need: 1 },
+  { id: 'onigoroshi', name: '豪傑',         g: 'r', desc: 'ボスを累計30体倒す',                   v: s => s.bosses, need: 30 },
+  { id: 'jokyu',      name: '上級者',       g: 'r', desc: '上級で第20戦までたどり着く',           v: s => s.hardStage || 0, need: 20 },
+  { id: 'shinken',    name: '真剣一筋',     g: 'r', desc: '真剣勝負（道具・復活なし）で10,000点', v: () => Math.max(0, ...Object.values(store.bestsPure)), need: 10000 },
+  { id: 'kengou',     name: '剣豪',         g: 'e', desc: '1回のプレイで50,000点',                v: () => store.bestAll, need: 50000 },
+  { id: 'mikka',      name: '三日坊主卒業', g: 'c', desc: '3日続けて遊ぶ',                        v: s => s.dayBest || 0, need: 3 },
+  { id: 'kaikin',     name: '皆勤',         g: 'r', desc: '7日続けて遊ぶ',                        v: s => s.dayBest || 0, need: 7 },
+  { id: 'sharemono',  name: '洒落者',       g: 'r', desc: '装いを20個手に入れる',                 v: () => [...unlockedSet()].filter(k => { const [sl, id] = k.split('.'); return !isFree(itemOf(sl, id)); }).length, need: 20 },
+  // ステージの称号（ボスを倒す／そのステージで100人倒す）
+  ...STAGE_TITLES(),
+  // 今週のランキング（どのステージの表でもよい）
+  // 名前の後ろに「第何回」の数字がつく（例：第1回で10位以内 → 猛者1）。毎週べつの称号になる
+  { id: 'wk50',       name: '新進気鋭',     g: 'c', sec: 'week', desc: '週間ランキングで50位以内に入る',       need: 50 },
+  { id: 'wk10',       name: '猛者',         g: 'r', sec: 'week', desc: '週間ランキングで10位以内に入る',       need: 10 },
+  { id: 'wk3',        name: '三羽烏',       g: 'e', sec: 'week', desc: '週間ランキングで3位以内に入る',        need: 3 },
+  { id: 'wk1',        name: '覇者',         g: 'e', sec: 'week', desc: '週間ランキングで1位になる',            need: 1 },
+  // 全期間のランキング（一度でも入れば自分のもの。表の参加が50人をこえてから）
+  { id: 'banzuke',    name: '番付入り',     g: 'c', sec: 'all', desc: '全期間のランキングで50位以内に入る（その表の参加が50人をこえてから）', v: s => s.rankBest || 0, need: 50, low: true },
+  { id: 'jikketsu',   name: '十傑',         g: 'r', sec: 'all', desc: '全期間のランキングで10位以内に入る（同上）', v: s => s.rankBest || 0, need: 10, low: true },
+  { id: 'sanketsu',   name: '三傑',         g: 'e', sec: 'all', desc: '全期間のランキングで3位以内に入る（同上）',  v: s => s.rankBest || 0, need: 3, low: true },
+  { id: 'tenka',      name: '天下一',       g: 'l', sec: 'all', desc: '全期間のランキングで1位になる（同上）',      v: s => s.rankBest || 0, need: 1, low: true },
+];
+function STAGE_TITLES() {
+  const T = [   // [ステージ, ボス名, ボスを倒した称号, 段階, 100人倒した称号, 段階, 100人の説明]
+    ['nohara',     '鬼',       ['getsuka', '月下の剣士'], 'c', ['nobushi', '野武士'],     'c', '野原で100人倒す'],
+    ['chikurin',   '影法師',   ['kagekiri', '影斬り'],     'r', ['chikurin100', '竹林の隠者'], 'c', '竹林で100人倒す'],
+    ['joumon',     '将軍',     ['gekokujo', '下剋上'],     'r', ['ichibanyari', '一番槍'],   'r', '城門で100人倒す'],
+    ['setsugen',   '氷の剣士', ['yukidoke', '雪解け'],     'e', ['setchu', '雪中行軍'],     'r', '雪原で100人倒す'],
+    ['onigashima', '大鬼',     ['shimanonushi', '桃太郎'], 'l', ['oni100', '鬼ごろし'],     'e', '鬼ヶ島で鬼を100体倒す'],
+  ];
+  const out = [];
+  for (const [sid, boss, [ia, na], ga, [ib, nb], gb, db] of T) {
+    const sn = STAGE_NAME[sid];
+    out.push({ id: ia, name: na, g: ga, sec: 'stage', desc: `${sn}のボス「${boss}」を倒す`, v: s => Math.max(((s.stB || {})[sid]) || 0, sid === 'onigashima' ? s.oniBoss || 0 : 0), need: 1 });
+    out.push({ id: ib, name: nb, g: gb, sec: 'stage', desc: db, v: s => ((s.stK || {})[sid]) || 0, need: 100 });
+  }
+  return out;
+}
+const titleOf = id => {
+  const [b, n] = String(id || '').split('@'), t = TITLES.find(x => x.id === b);
+  if (!t) return null;
+  return n ? { ...t, id, name: t.name + n, n: +n } : t.sec === 'week' ? null : t;
+};
+const STATIC_TITLES = () => TITLES.filter(t => t.sec !== 'week');
+function weekNo(now = Date.now()) {   // 週間ランキングの「第何回」。2026-12-14（月）の週が第1回
+  const [y, m, d] = weekId(now).split('-').map(Number);
+  return Math.max(1, Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 14)) / (7 * 864e5)) + 1);
+}
+function weekRange(now = Date.now()) {
+  const [y, m, d] = weekId(now).split('-').map(Number), e = new Date(Date.UTC(y, m - 1, d + 6));
+  return `${m}/${d}〜${e.getUTCMonth() + 1}/${e.getUTCDate()}`;
+}
+(() => {   // 数字のない週間称号（v1213o で配ったもの）は第1回のものにする
+  const h = J('mikiri.titles', []), W = ['wk50', 'wk10', 'wk3', 'wk1'];
+  if (h.some(x => W.includes(x))) {
+    LS.setItem('mikiri.titles', JSON.stringify(h.map(x => W.includes(x) ? x + '@1' : x)));
+    const c = LS.getItem('mikiri.title'); if (W.includes(c)) LS.setItem('mikiri.title', c + '@1');
+  }
+})();
+const titleDone = (t, s) => { const v = t.v(s); return t.low ? v > 0 && v <= t.need : v >= t.need; };
+const ttHtml = id => { const t = titleOf(id); return t ? `<span class="tt ${t.g}">${t.name}</span>` : ''; };
+function myTitles() { return J('mikiri.titles', []); }
+function myTitle() { const id = LS.getItem('mikiri.title'); return id && myTitles().includes(id) ? id : ''; }
+function checkTitles() {     // 新しく手に入れた称号を返す
+  const s = store.stats, have = myTitles(), fresh = STATIC_TITLES().filter(t => !have.includes(t.id) && titleDone(t, s));
+  if (!fresh.length) return [];
+  LS.setItem('mikiri.titles', JSON.stringify([...have, ...fresh.map(t => t.id)]));
+  if (LS.getItem('mikiri.title') === null) setTitle([...fresh].sort((x, y) => 'crel'.indexOf(y.g) - 'crel'.indexOf(x.g))[0].id);   // まだ一度も選んでいなければ自動で付ける
+  for (const t of fresh) Analytics.track('title_get', { id: t.id });
+  return fresh;
+}
+function setTitle(id) {
+  if (id === myTitle() && LS.getItem('mikiri.title') !== null) return;
+  LS.setItem('mikiri.title', id);
+  Rank.flush(true);   // ランキングの表示も変える
+}
+function noteRank(no, period) {      // ランキングの順位を記録（本物のランキングのときだけ）。今週と全期間は別に持つ
+  if (!no || !Cloud.on) return;
+  if (period === 'week') return noteWeekRank(no);
+  const s = store.stats; if (s.rankBest && s.rankBest <= no) return;
+  s.rankBest = no; store.stats = s;
+  for (const t of checkTitles()) toast(`🎖 称号「${t.name}」を手に入れた`);
+}
+function noteWeekRank(no) {   // 週間の称号はその週にいちばん良かったものを1つだけ持つ
+  const n = weekNo(), tier = TITLES.filter(t => t.sec === 'week' && no <= t.need).sort((a, b) => a.need - b.need)[0];
+  if (!tier) return;
+  const have = myTitles(), old = have.find(x => x.endsWith('@' + n) && titleOf(x));
+  if (old && titleOf(old).need <= tier.need) return;
+  const id = tier.id + '@' + n, cur = LS.getItem('mikiri.title');
+  LS.setItem('mikiri.titles', JSON.stringify([...have.filter(x => x !== old), id]));
+  if (cur === null || (old && cur === old)) setTitle(id);
+  Analytics.track('title_get', { id });
+  toast(`🎖 称号「${titleOf(id).name}」を手に入れた`);
+}
+function markDay() {         // 続けて遊んだ日数
+  const day = n => { const d = new Date(Date.now() + 9 * 3600e3 - n * 864e5); return d.toISOString().slice(0, 10); };
+  const s = store.stats, today = day(0);
+  if (s.dayLast === today) return;
+  s.dayStreak = s.dayLast === day(1) ? (s.dayStreak || 0) + 1 : 1;
+  s.dayBest = Math.max(s.dayBest || 0, s.dayStreak); s.dayLast = today; store.stats = s;
+}
+let titlesBack = null;
+function openTitles(back) { audio(); titlesBack = back || null; $('titles').hidden = false; renderTitles(); }
+function renderTitles() {
+  const have = myTitles(), cur = myTitle(), s = store.stats, box = $('ttList');
+  const ST_ = STATIC_TITLES();
+  $('ttCount').textContent = `${ST_.filter(t => have.includes(t.id)).length}/${ST_.length}`;
+  box.innerHTML = '';
+  const none = document.createElement('div'); none.className = 'ttc' + (cur ? '' : ' on');
+  none.innerHTML = `<span class="tn" style="opacity:.7">称号なし</span><span class="td">名前だけを出す</span><span class="ts">${cur ? '' : '使用中'}</span>`;
+  none.onclick = () => { setTitle(''); renderTitles(); }; box.appendChild(none);
+  const SEC = { stage: 'ステージ', week: `週間ランキング（名前の後ろに第何回かの数字がつく。今は第${weekNo()}回）`, all: '全期間のランキング' };
+  const weekGot = have.filter(x => x.includes('@') && titleOf(x)).sort((a, b) => titleOf(b).n - titleOf(a).n || titleOf(a).need - titleOf(b).need);
+  let sec = '';
+  for (const t of TITLES) {
+    if ((t.sec || '') !== sec) {
+      if (sec === 'week') addWeekGot();
+      sec = t.sec || ''; const h = document.createElement('div'); h.className = 'tth'; h.textContent = SEC[sec] || ''; box.appendChild(h);
+    }
+    if (t.sec === 'week') {   // 週間は見本だけ（手に入れたものは下に並べる）
+      const k = weekGot.filter(x => x.split('@')[0] === t.id).length, d = document.createElement('div');
+      d.className = 'ttc lock';
+      d.innerHTML = `<span class="tn"><span class="tt ${t.g}"${k ? '' : ' style="filter:grayscale(1)"'}>${t.name}${weekNo()}</span></span><span class="td"></span><span class="ts">${k ? k + '個' : '🔒'}</span>`;
+      d.querySelector('.td').textContent = t.desc; box.appendChild(d); continue;
+    }
+    const got = have.includes(t.id), d = document.createElement('div');
+    d.className = 'ttc' + (got ? '' : ' lock') + (cur === t.id ? ' on' : '');
+    let st = cur === t.id ? '使用中' : got ? '' : '🔒';
+    if (!got && !t.low && t.need > 1) st = `${fmt(Math.min(t.v(s), t.need))}/${fmt(t.need)}`;
+    if (!got && t.low && t.v(s)) st = `最高 ${t.v(s)}位`;
+    d.innerHTML = `<span class="tn">${got ? ttHtml(t.id) : `<span class="tt ${t.g}" style="filter:grayscale(1)">？？？</span>`}</span><span class="td"></span><span class="ts">${st}</span>`;
+    d.querySelector('.td').textContent = t.desc;
+    if (got) d.onclick = () => { setTitle(t.id); SFX.coin(); renderTitles(); };
+    box.appendChild(d);
+  }
+  function addWeekGot() {
+    for (const id of weekGot) {
+      const t = titleOf(id), d = document.createElement('div');
+      d.className = 'ttc' + (cur === id ? ' on' : '');
+      d.innerHTML = `<span class="tn">${ttHtml(id)}</span><span class="td"></span><span class="ts">${cur === id ? '使用中' : ''}</span>`;
+      d.querySelector('.td').textContent = `第${t.n}回の` + t.desc;
+      d.onclick = () => { setTitle(id); SFX.coin(); renderTitles(); };
+      box.appendChild(d);
+    }
+  }
+}
+$('bTitlesBack').onclick = () => { $('titles').hidden = true; renderTitle(); if (!$('rank').hidden) renderRank(); if (titlesBack) titlesBack(); };
+$('bTitles').onclick = () => openTitles();
+$('bRankTitle').onclick = () => openTitles();
+
+const Rank = {
+  // 自分の記録は端末にも残し（mine）、送れたものを sent に記録。通信できなかった分は次の機会に送り直す
+  get mine() { return J('mikiri.rankDb', {}); },
+  get sent() { return J('mikiri.rankSent', {}); },
+  async submit(score, pure, diff, stage) {
+    if (score > 0) {
+      const db = this.mine;
+      for (const mode of pure ? ['pure', 'items'] : ['items']) for (const per of ['all', 'week']) {
+        const k = boardKey(stage, diff, mode, per); if ((db[k] || 0) < score) db[k] = score;
+      }
+      LS.setItem('mikiri.rankDb', JSON.stringify(db));
+      Analytics.track('rank_submit', { score, pure, diff });
+    }
+    return this.flush();
+  },
+  async flush(force) {            // まだ送っていない記録を送る（force：名前を変えたとき全部送り直す）
+    if (!Cloud.on) return;
+    const db = this.mine, sent = this.sent, thisWeek = 'w' + weekId();
+    for (const k in db) {
+      if (k.split('.')[3].startsWith('w') && k.split('.')[3] !== thisWeek) continue;   // 先週以前は送らない
+      if (!force && sent[k] === db[k]) continue;
+      try { await Cloud.put(k, store.name, db[k], myTitle()); sent[k] = db[k]; LS.setItem('mikiri.rankSent', JSON.stringify(sent)); }
+      catch (e) { console.warn('rank put', k, e.message); return false; }
+    }
+    return true;
+  },
+  async top(stage, diff, mode, period) {
+    const k = boardKey(stage, diff, mode, period), mine = this.mine[k] || 0;
+    if (Cloud.on) {
+      await this.flush();
+      const list = (await Cloud.top(k)).map((e, i) => ({ ...e, no: i + 1 }));
+      if (mine && !list.some(e => e.me)) list.push({ name: store.name, title: myTitle(), score: mine, me: true, no: (await Cloud.above(k, mine)) + 1, outside: true });
+      return list;
+    }
+    const list = this._rivals(k, diff, mode, period);
+    if (mine) list.push({ name: store.name, title: myTitle(), score: mine, me: true });
+    list.sort((a, b) => b.score - a.score);
+    return list.map((e, i) => ({ ...e, no: i + 1 }));
+  },
+  async size(stage, diff, mode, period) {
+    if (!Cloud.on) return 0;
+    return Cloud.count(boardKey(stage, diff, mode, period));
+  },
+  async myRank(stage, diff, mode, period) {
+    const k = boardKey(stage, diff, mode, period), mine = this.mine[k] || 0;
+    if (!mine) return null;
+    if (Cloud.on) return (await Cloud.above(k, mine)) + 1;
+    const l = await this.top(stage, diff, mode, period), m = l.find(e => e.me); return m ? m.no : null;
+  },
+  _rivals(k, diff, mode, period) {    // ダミー用の仮の相手（毎回同じになるよう、表ごとに決まった乱数）
+    let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const r = () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296;
+    const NAMES = ['月影', 'さすらい人', 'ムサシ', 'こじろう', '竹光', 'くノ一', '夜叉丸', 'はやて', '一閃', '流れ者', '雪月花', '鬼斬り', 'たぬき侍', 'ねこ丸', '柳生', 'まさむね', '居合道', 'しのぶ', '紅蓮', '朧'];
+    const base = { easy: 7000, normal: 11000, hard: 16000 }[diff] * (mode === 'items' ? 1.25 : 1) * (period === 'week' ? .6 : 1);
+    return NAMES.map(n => ({ name: n, score: Math.round(base * Math.pow(r(), 1.6) * 3 / 10) * 10 + 200, title: r() < .6 ? STATIC_TITLES()[Math.floor(r() * STATIC_TITLES().length)].id : '', rival: true }));
+  },
+};
+
+// ---------- 名前のチェック（明らかに不適切な名前をはじく） ----------
+// 見た目をそろえてから（全角→半角、カタカナ→ひらがな、記号・空白を除く、数字の言い換え）NG語を含むか調べる
+// 端末側のチェックなので完全ではない。本番では通報・運営での削除も用意する
+const NG_WORDS = [
+  // 性的なことば
+  'ちんこ', 'ちんぽ', 'ちんちん', 'まんこ', 'おめこ', 'せっくす', 'えっち', 'ふぇら', 'くんに', 'おっぱい', 'ぱいぱい', 'ぼっき', 'しゃせい', 'ざーめん', 'せーえき', 'せいえき', 'あなる', 'おなに', 'れいぷ', 'ちかん', 'やりまん', 'やりちん', 'ぱいずり', 'てこき',
+  '勃起', '射精', '精液', '強姦', '痴漢', '陰茎', '膣', '性交', '自慰', '童貞', '処女', '売春', '援交', '援助交際', '乳首', '巨乳', '貧乳', '淫',
+  'sex', 'fuck', 'fuk', 'cunt', 'dick', 'cock', 'penis', 'vagina', 'pussy', 'porn', 'boob', 'tits', 'anal', 'cum', 'rape', 'slut', 'whore', 'blowjob', 'hentai', 'milf', 'nude',
+  // 差別・侮辱・暴力
+  'しね', 'しんで', 'ころす', 'ころせ', 'ころした', 'きちがい', 'きちげ', 'がいじ', 'ちしょう', 'かたわ', 'めくら', 'つんぼ', 'おし', 'ちょうせんじん', 'しなじん', 'ちゃんころ', 'じっぷ', 'えた', 'ひにん', 'くろんぼ', 'ほも', 'れず', 'おかま', 'ぶさいく', 'ぶす', 'きもい', 'うざい',
+  '死ね', '殺す', '殺せ', '気違', '基地外', '池沼', '知恵遅', '障害者', '障碍者', '害児', '奇形', '乞食', '部落', '穢多', '非人', '支那',
+  'shit', 'bitch', 'nigger', 'nigga', 'negro', 'faggot', 'fag', 'retard', 'kys', 'killyou', 'kill', 'nazi', 'hitler', 'isis', 'terror',
+  // 運営になりすまし
+  'うんえい', '運営', '公式', 'こうしき', 'admin', 'official', 'staff', 'gm', 'moderator', 'support',
+];
+// 短くてほかの言葉の一部になりやすいものは、名前全体がその言葉のときだけはじく
+const NG_EXACT = ['おし', 'えた', 'ぶす', 'ほも', 'れず', 'gm', 'fag', 'kill', 'cum', 'anal', 'kys', 'dick', 'cock', 'tits', 'boob', 'nude'];
+function normName(v) {
+  let t = v.normalize('NFKC').toLowerCase();
+  t = t.replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));   // カタカナ → ひらがな
+  t = t.replace(/[ゃゅょっぁぃぅぇぉ]/g, c => ({ ゃ: 'や', ゅ: 'ゆ', ょ: 'よ', っ: 'つ', ぁ: 'あ', ぃ: 'い', ぅ: 'う', ぇ: 'え', ぉ: 'お' })[c]);
+  t = t.replace(/[0134578@$]/g, c => ({ 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b', '@': 'a', $: 's' })[c]);
+  t = t.replace(/ー/g, '');
+  return t.replace(/[^\p{L}]/gu, '');   // 文字以外（空白・記号・絵文字・数字の残り）を除く
+}
+// NG語を含んでいても問題ない言葉（先に取り除いてから調べる）
+const NG_OK = ['しねま', 'しねきゃす', 'ころすけ', 'ころっせお', 'えたに', 'すたっふぃ'];
+const NG_N = NG_WORDS.map(w => normName(w)), NG_E = new Set(NG_EXACT.map(w => normName(w))), NG_OK_N = NG_OK.map(w => normName(w));
+function nameProblem(v) {
+  if (!v) return '名前を入れてください';
+  if (v.length > 12) return '12文字までです';
+  if (/[<>&"'`\\]/.test(v)) return '使えない記号が入っています';
+  let t = normName(v);
+  if (!t) return '文字を入れてください（記号だけは使えません）';
+  if (NG_E.has(t)) return 'その名前は使えません';
+  for (const w of NG_OK_N) t = t.split(w).join('・');
+  for (const w of NG_N) if (!NG_E.has(w) && w && t.includes(w)) return 'その名前は使えません';
+  return '';
+}
+
+let rkSel = { stage: 'nohara', diff: 'normal', mode: 'pure', period: 'week' }, rankBack = null;
+function openRank(back) {
+  audio(); rankBack = back || null; rkSel.diff = G.diff; rkSel.stage = STAGES[G.stageIx].id;
+  $('rank').hidden = false; renderRank();
+}
+async function renderRank() {
+  const seg = (id, opts, key) => {
+    const el = $(id); el.innerHTML = '';
+    for (const [v, label] of opts) { const b = document.createElement('button'); b.textContent = label; b.className = rkSel[key] === v ? 'on' : ''; b.onclick = () => { rkSel[key] = v; renderRank(); }; el.appendChild(b); }
+  };
+  seg('rkStage', STAGES.map(st => [st.id, STAGE_NAME[st.id]]), 'stage');
+  seg('rkDiff', Object.entries(DIFFS).map(([k, d]) => [k, d.name]), 'diff');
+  seg('rkMode', [['pure', '真剣勝負'], ['items', '道具あり']], 'mode');
+  seg('rkPeriod', [['week', `今週（第${weekNo()}回）`], ['all', '全期間']], 'period');
+  $('rkNote').textContent = (rkSel.period === 'week' ? `第${weekNo()}回 週間ランキング（${weekRange()}）・` : '') + (rkSel.mode === 'pure' ? '道具・復活なしの記録だけ' : '道具・広告での復活ありの記録（真剣勝負の記録も入る）');
+  $('rkFoot').textContent = Cloud.on ? '' : '試作：ランキングはこの端末の中だけ。ほかの名前は仮の相手です';
+  $('bRankName').textContent = `✎ ${store.name}`;
+  $('bRankTitle').innerHTML = myTitle() ? `🎖 ${ttHtml(myTitle())}` : '🎖 称号をつける';
+  const box = $('rkList'), sel = JSON.stringify(rkSel);
+  box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">読み込み中…</div>'; $('rkMe').textContent = '';
+  let list;
+  try { list = await Rank.top(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period); }
+  catch (e) { console.warn(e); box.innerHTML = '<div class="stat" style="padding:20px;opacity:.7">ランキングを読めませんでした。通信できる場所でもう一度開いてください</div>'; return; }
+  if (sel !== JSON.stringify(rkSel)) return;   // 読み込み中に切り替えた
+  box.innerHTML = '';
+  if (!list.length) box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">まだだれも載っていない。一番乗りのチャンス</div>';
+  list.filter(e => !e.outside).slice(0, 50).forEach(e => {
+    const d = document.createElement('div'); d.className = 'rk' + (e.me ? ' me' : '') + (e.no <= 3 ? ' top' + e.no : '');
+    d.innerHTML = `<span class="no">${e.no}</span><span class="nm">${ttHtml(e.title)}<span></span></span><span class="sc">${fmt(e.score)}</span>`;
+    d.querySelector('.nm span:last-child').textContent = e.name; box.appendChild(d);
+  });
+  const me = list.find(e => e.me);
+  $('rkMe').textContent = me ? `あなた：${me.no}位（${fmt(me.score)}）` : 'まだ記録がない。遊ぶと自動で載ります';
+  if (Cloud.on) {
+    let n = 0; try { n = await Rank.size(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period); } catch (e) { console.warn(e); }
+    if (sel !== JSON.stringify(rkSel)) return;
+    if (n) $('rkMe').textContent += `　参加 ${fmt(n)}人`;
+    if (me && (rkSel.period === 'week' || n > RANK_TITLE_MIN)) noteRank(me.no, rkSel.period);
+  }
+}
+let nameAfter = null;
+function askName(after, first) {
+  nameAfter = after || null;
+  $('nameIn').value = LS.getItem('mikiri.name') || ''; $('nameErr').textContent = '';
+  $('nameTitle').textContent = first ? 'はじめに、名前を決めよう' : '名前を変える';
+  $('nameNo').hidden = !!first;
+  $('nameBox').hidden = false; setTimeout(() => $('nameIn').focus(), 50);
+}
+$('nameOk').onclick = () => {
+  const v = $('nameIn').value.replace(/\s+/g, ' ').trim();
+  const bad = nameProblem(v);
+  if (bad) { $('nameErr').textContent = bad; SFX.feint(); return; }
+  const changed = v !== LS.getItem('mikiri.name');
+  LS.setItem('mikiri.name', v);
+  $('nameBox').hidden = true;
+  if (changed) Rank.flush(true);   // ランキングの名前も変える
+  if (!$('rank').hidden) renderRank();
+  const f = nameAfter; nameAfter = null; if (f) f();
+};
+$('nameIn').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') $('nameOk').click(); });
+$('nameNo').onclick = () => { $('nameBox').hidden = true; nameAfter = null; };
+$('bRankName').onclick = () => askName();
+$('bRankBack').onclick = () => { $('rank').hidden = true; if (rankBack) rankBack(); };
+
+let toastT = 0;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 1800); }
+
+// ---------- 音（WebAudio で合成。素材ファイル不要） ----------
+// 音の設定：all=BGMと効果音 / se=効果音だけ / off=なし
+// 音量：BGM と効果音を 0〜10 で別々に。前の版の設定（all/se/off）から引き継ぐ
+const VOL = J('mikiri.vol', null) || (m => ({ bgm: m === 'all' ? 7 : 0, se: m === 'off' ? 0 : 8 }))(LS.getItem('mikiri.sound') || (LS.getItem('mikiri.mute') === '1' ? 'off' : 'all'));
+const bgmGain = () => .2 * Math.pow(VOL.bgm / 10, 1.5);     // 7 で前の版の約1.7倍
+const seGain = () => 1.4 * Math.pow(VOL.se / 10, 1.5);      // 8 で前の版と同じ
+let ac = null, muted = VOL.se === 0, noiseBuf = null, seBus = null;
+function seOut() {
+  if (!seBus) { seBus = ac.createGain(); seBus.connect(ac.destination); }
+  seBus.gain.value = seGain(); return seBus;
+}
+// iPhone 対策：消音スイッチの影響を受けにくくし、「中断」から戻ったら再開する
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+function audio() {
+  if (!ac) {
+    try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+    try { const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0); } catch (e) {}
+  }
+  if (ac.state !== 'running') { try { ac.resume(); } catch (e) {} }
+}
+for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(ev, audio, { capture: true, passive: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) { try { ac.resume(); } catch (e) {} } });
+function tone(f, d, type = 'sine', v = .2, f2) {
+  if (!ac || muted) return;
+  const t = ac.currentTime, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g).connect(seOut()); o.start(t); o.stop(t + d + .02);
+}
+function noise(d, v, type, f1, f2) {
+  if (!ac || muted) return;
+  if (!noiseBuf) {
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  }
+  const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  s.buffer = noiseBuf; f.type = type; f.Q.value = 1.5;
+  f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  s.connect(f).connect(g).connect(seOut()); s.start(t); s.stop(t + d + .02);
+}
+const SFX = {
+  clang(p) { tone(p ? 2400 : 1800, .5, 'triangle', .25); tone(p ? 3700 : 2900, .35, 'sine', .12); tone(p ? 1250 : 1100, .25, 'square', .05); noise(.12, .35, 'highpass', 4000, 8000); },
+  swish() { noise(.18, .3, 'bandpass', 800, 3000); },
+  glint() { tone(2600, .25, 'sine', .08, 3400); },
+  fake() { tone(900, .3, 'sine', .07, 700); },
+  hit() { tone(140, .35, 'sawtooth', .25, 50); noise(.25, .4, 'lowpass', 1500, 200); },
+  feint() { noise(.14, .18, 'bandpass', 700, 300); },
+  down() { tone(220, .6, 'triangle', .2, 60); },
+  coin() { tone(1600, .12, 'square', .05); setTimeout(() => tone(2400, .2, 'square', .05), 70); },
+  ui() { tone(620, .05, 'triangle', .07, 480); noise(.03, .08, 'bandpass', 1400, 900); },                       // ボタン：軽い「コッ」
+  tab() { tone(780, .05, 'triangle', .05, 640); },                                                                   // タブ・選ぶ：さらに軽く
+  equip() { noise(.22, .16, 'highpass', 2500, 7000); setTimeout(() => tone(1100, .18, 'triangle', .07, 1500), 60); }, // 装備：鞘から抜く「シャッ」
+  unlock() { [1200, 1600, 2000, 2400].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .08), i * 90)); },
+};
+// ---------- BGM（WebAudio で毎回作る。音量は小さめ） ----------
+// ステージごとに楽器・音階・テンポ・太鼓の型が違う
+//   lead: koto=琴 / flute=尺八 / bell=鈴 / shami=三味線（リフを刻む）
+//   taiko/click: 16分割の型（X=強 o=弱 .=なし）  bass: 半音の数（null=休み）
+const _ = null;
+const BGMCONF = {
+  night:  { root: 146.83, scale: [0, 2, 5, 7, 9], bpm: 70,  dens: .34, lead: 'koto',  taiko: 'X...............', drone: .18 },                // 月夜：陽音階の琴。おだやか
+  bamboo: { root: 164.81, scale: [0, 1, 5, 7, 8], bpm: 64,  dens: .22, lead: 'flute', taiko: '................', click: 'x.......x.......', drone: .2 },   // 竹林：尺八と拍子木。あやしげ
+  castle: { root: 130.81, scale: [0, 1, 5, 7, 8], bpm: 96,  dens: .4,  lead: 'koto',  taiko: 'X...o...X...o.o.', click: '....x.......x...', drone: .14 },   // 城門：行進の太鼓
+  snow:   { root: 196.00, scale: [0, 2, 5, 7, 9], bpm: 54,  dens: .22, lead: 'bell',  taiko: '................', drone: .22 },                // 雪原：鈴がまばらに鳴る。静か
+  oni:    { root: 116.54, scale: [0, 1, 5, 7, 8], bpm: 138, dens: .5,  lead: 'shami', taiko: 'X..oX.o.X..oXooo', click: '..x...x...x...x.', drone: .1, vol: 1.15,   // 鬼ヶ島：速い三味線と太鼓。ハード
+          bass: [0, _, 0, _, 0, _, 1, _, 0, _, 0, _, -4, _, -5, -4],
+          riffs: [[0, _, 0, 7, _, 8, 7, _, 5, _, 5, 1, 0, _, _, _], [12, _, 8, 7, _, 8, 7, 5, 1, _, 1, 0, _, 1, 5, _], [0, 0, 7, _, 0, 0, 8, _, 0, 0, 7, 5, 1, _, 0, _]] },
+};
+// 疾風（はやて）：音量画面で選べる、かっこいい系の曲。和音の流れ（i → VI → VII → i）に沿って三味線が決まったフレーズを弾く
+BGMCONF.hayate = { root: 146.83, scale: [0, 2, 3, 5, 7, 8, 10], bpm: 148, dens: .5, lead: 'shami', fixed: true, vol: 1.1, drone: .08,
+  taiko: 'X..oX.o.X.oXX.oo', click: '....x.......x...',
+  chords: [[0, 0], [-4, 1], [-2, 1], [0, 0]],                  // [根音, 0=短調 1=長調]
+  bassPat: 'R.R.RoR.R.R.RoRo',
+  riffs: [[12, _, 10, 12, _, 7, _, 10, 12, _, 15, _, 14, 12, 10, _],
+          [10, _, 8, 10, _, 5, _, 8, 10, _, 12, _, 10, 8, 5, _],
+          [7, _, 7, 10, _, 12, _, 14, 15, _, 14, 12, _, 10, _, _],
+          [12, _, _, 10, 12, _, 15, _, 14, 12, 10, 7, _, 3, 5, 7]] };
+const BGM = {
+  bus: null, drone: null, next: 0, step: 0,
+  conf() { return VOL.track === 'hayate' ? BGMCONF.hayate : BGMCONF[(G.mode === 'title' ? STAGES[G.stageIx] : ST()).theme]; },
+  tick() {
+    if (!ac || ac.state !== 'running') return;
+    if (!this.bus) { this.bus = ac.createGain(); this.bus.gain.value = 0; this.bus.connect(ac.destination); }
+    const c = this.conf();
+    const on = VOL.bgm > 0 && !document.hidden && $('ad').hidden;
+    this.bus.gain.setTargetAtTime(on ? bgmGain() * (c.vol || 1) * (G.mode === 'pause' ? .5 : 1) : 0, ac.currentTime, .4);
+    if (!on) { this.next = 0; return; }
+    if (c !== this.cur) { this.cur = c; this.step = 0; }   // ステージが変わったら曲の頭から
+    this.ensureDrone(c);
+    const boss = (G.mode === 'play' || G.mode === 'pause') && E && E.def.boss;
+    const spb = 60 / (c.bpm * (boss ? 1.12 : 1)) / 4;   // 16分音符
+    if (this.next < ac.currentTime) this.next = ac.currentTime + .05;
+    while (this.next < ac.currentTime + .35) { this.note(this.next, this.step++, c, boss, spb); this.next += spb; }
+  },
+  hz(c, semi, oct = 1) { return c.root * oct * Math.pow(2, semi / 12); },
+  deg(c) { return c.scale[Math.floor(Math.random() * c.scale.length)]; },
+  note(t, i, c, boss, spb) {
+    const b = i % 16, bar = Math.floor(i / 16), tp = c.taiko[b];
+    if (tp === 'X') this.taiko(t, 1); else if (tp === 'o') this.taiko(t, .5);
+    else if (boss && b % 4 === 0) this.taiko(t, .6);             // ボス戦は太鼓が増える
+    if (c.click && c.click[b] === 'x') this.click(t);
+    if (c.bass && c.bass[b] !== null) this.bass(t, this.hz(c, c.bass[b], .5), spb * 1.6);
+    if (c.fixed) {                                                // 決まったフレーズの曲（疾風）
+      const [root, maj] = c.chords[bar % c.chords.length], bp = c.bassPat[b];
+      if (bp !== '.') this.bass(t, this.hz(c, root + (bp === 'o' ? 12 : 0), .5), spb * 1.7);
+      if (b === 0) this.pad(t, [0, maj ? 4 : 3, 7].map(k => this.hz(c, root + k, 1)), spb * 15);
+      const r = c.riffs[bar % c.riffs.length][b];
+      if (r !== null) this.shami(t, this.hz(c, r, 1), bar % 8 >= 4 ? 1 : .85);
+      if (bar % 8 >= 4 && r !== null && b % 4 === 0) this.shami(t, this.hz(c, r, 2), .35);   // 後半は1オクターブ上を重ねる
+      return;
+    }
+    if (c.lead === 'shami') {                                     // 三味線：型どおりに刻む（ときどき崩す）
+      const r = c.riffs[(bar >> 1) % c.riffs.length][b];
+      if (r !== null && Math.random() < .92) this.shami(t, this.hz(c, r, Math.random() < .12 ? 2 : 1));
+      else if (r === null && Math.random() < .12) this.shami(t, this.hz(c, this.deg(c), 2), .6);
+    } else if (c.lead === 'flute') {                              // 尺八：長い音をゆっくり
+      if (b % 8 === 0 && Math.random() < .6) this.flute(t, this.hz(c, this.deg(c), Math.random() < .3 ? 2 : 1), spb * (6 + Math.random() * 6));
+      if (b % 4 === 2 && Math.random() < c.dens * .5) this.pluck(t, this.hz(c, this.deg(c), 2), .5);
+    } else if (c.lead === 'bell') {                               // 鈴：高い音がまばらに
+      if (b % 2 === 0 && Math.random() < c.dens * .7) this.bell(t, this.hz(c, this.deg(c), Math.random() < .3 ? 2 : 1));
+    } else {                                                      // 琴
+      if (b % 2 === 0 && Math.random() < c.dens) {
+        const d = this.deg(c), oct = Math.random() < .3 ? 2 : 1;
+        this.pluck(t, this.hz(c, d, oct));
+        if (Math.random() < .2) this.pluck(t + spb * 1.5, this.hz(c, d + 7, oct) / (d + 7 >= 12 ? 2 : 1), .5);
+      }
+    }
+  },
+  env(g, t, peak, a, d) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.001, t + d); },
+  pluck(t, f, v = 1) {   // 琴のような、はじいてすぐ消える音
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), g = ac.createGain(), g2 = ac.createGain(), lp = ac.createBiquadFilter();
+    o.type = 'triangle'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2.01; g2.gain.value = .25;
+    lp.type = 'lowpass'; lp.frequency.setValueAtTime(3200, t); lp.frequency.exponentialRampToValueAtTime(700, t + 1);
+    this.env(g, t, .55 * v, .006, 1.7);
+    o.connect(lp); o2.connect(g2).connect(lp); lp.connect(g).connect(this.bus);
+    o.start(t); o2.start(t); o.stop(t + 1.8); o2.stop(t + 1.8);
+  },
+  shami(t, f, v = 1) {   // 三味線：硬くて短い、ベンッという音
+    const o = ac.createOscillator(), g = ac.createGain(), bp = ac.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(f * 1.02, t); o.frequency.exponentialRampToValueAtTime(f, t + .03);
+    bp.type = 'bandpass'; bp.Q.value = 1.4; bp.frequency.setValueAtTime(f * 4, t); bp.frequency.exponentialRampToValueAtTime(f * 1.5, t + .25);
+    this.env(g, t, .42 * v, .003, .32);
+    o.connect(bp).connect(g).connect(this.bus); o.start(t); o.stop(t + .35);
+  },
+  flute(t, f, dur) {     // 尺八：息の音まじりで、ゆれる
+    const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f * .97, t); o.frequency.linearRampToValueAtTime(f, t + .15);
+    lfo.frequency.value = 5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * .012, t + dur * .6);
+    lfo.connect(lg).connect(o.frequency);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.32, t + .18); g.gain.setValueAtTime(.32, t + dur * .7); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(g).connect(this.bus); o.start(t); lfo.start(t); o.stop(t + dur + .05); lfo.stop(t + dur + .05);
+    const n = ac.createBufferSource(); n.buffer = bgmNoise(); const nf = ac.createBiquadFilter(), ng = ac.createGain();
+    nf.type = 'bandpass'; nf.frequency.value = f * 2; nf.Q.value = 2; this.env(ng, t, .12, .05, .5);
+    n.connect(nf).connect(ng).connect(this.bus); n.start(t); n.stop(t + .55);
+  },
+  bell(t, f) {           // 鈴：澄んだ高い音
+    for (const [m, v] of [[1, .3], [2.76, .08]]) {
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f * m;
+      this.env(g, t, v, .004, 2.2 / m + .3); o.connect(g).connect(this.bus); o.start(t); o.stop(t + 2.6);
+    }
+  },
+  pad(t, fs, dur) {      // 和音：のこぎり波をこもらせて、ゆっくり消える
+    const g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(500, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.11, t + .04); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+    lp.connect(g).connect(this.bus);
+    for (const f of fs) for (const d of [-4, 4]) { const o = ac.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = d; o.connect(lp); o.start(t); o.stop(t + dur + .05); }
+  },
+  bass(t, f, dur) {      // 低音：鬼ヶ島の土台
+    const o = ac.createOscillator(), g = ac.createGain(), lp = ac.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.value = f; lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(250, t + dur);
+    this.env(g, t, .3, .005, dur); o.connect(lp).connect(g).connect(this.bus); o.start(t); o.stop(t + dur + .05);
+  },
+  click(t) {             // 拍子木：木を打つ「カッ」（高い電子音にしない。刃の光の音とまぎれないように）
+    const n = ac.createBufferSource(), bp = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = bgmNoise(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 6;
+    this.env(g, t, .5, .001, .05); n.connect(bp).connect(g).connect(this.bus); n.start(t); n.stop(t + .07);
+    const o = ac.createOscillator(), g2 = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(520, t); o.frequency.exponentialRampToValueAtTime(380, t + .04);
+    this.env(g2, t, .1, .001, .05); o.connect(g2).connect(this.bus); o.start(t); o.stop(t + .07);
+  },
+  taiko(t, v) {          // 太鼓：低いドン
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(48, t + .3);
+    g.gain.setValueAtTime(.9 * v, t); g.gain.exponentialRampToValueAtTime(.001, t + .45);
+    o.connect(g).connect(this.bus); o.start(t); o.stop(t + .5);
+  },
+  ensureDrone(c) {       // ずっと鳴っている低い音
+    const f = c.root / 2;
+    if (!this.drone) {
+      const g = ac.createGain(); g.gain.value = .18; g.connect(this.bus);
+      const os = [1, 1.004, 1.5].map((m, i) => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f * m; const og = ac.createGain(); og.gain.value = i === 2 ? .25 : .5; o.connect(og).connect(g); o.start(); return o; });
+      this.drone = { g, os };
+    }
+    this.drone.g.gain.setTargetAtTime(c.drone ?? .18, ac.currentTime, .8);
+    [1, 1.004, 1.5].forEach((m, i) => this.drone.os[i].frequency.setTargetAtTime(f * m, ac.currentTime, .8));
+  },
+};
+let _nb = null;
+function bgmNoise() { if (!_nb) { _nb = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate); const d = _nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return _nb; }
+setInterval(() => { try { BGM.tick(); } catch (e) {} }, 100);
+function buzz(p) { if (navigator.vibrate && !muted) try { navigator.vibrate(p); } catch (e) {} }
+
+// ---------- 構えと攻撃のモーション（型ごと） ----------
+const P0 = o => ({ lean: 0, arm: 0, sw: 0, crouch: 0, fall: 0, reach: 0, ...o });
+const STYLES = {
+  over: {   // 振りかぶって振り下ろす
+    idle: P0({ lean: .05, arm: .45, sw: -.75, crouch: .1 }),
+    raise: p => P0({ lean: lerp(.05, -.18, p), arm: lerp(.45, -2.1, p), sw: lerp(-.75, -2.75, p), crouch: lerp(.1, .25, p) }),
+    strike: q => P0({ lean: lerp(-.18, .4, q), arm: lerp(-2.1, .8, q), sw: lerp(-2.75, 1.0, q), crouch: lerp(.25, .35, q) }),
+  },
+  thrust: { // 槍：引いて、まっすぐ突く
+    idle: P0({ lean: .05, arm: .35, sw: -.18, crouch: .12 }),
+    raise: p => P0({ lean: lerp(.05, -.22, p), arm: lerp(.35, .55, p), sw: lerp(-.18, -.05, p), crouch: lerp(.12, .32, p), reach: lerp(0, -.8, p) }),
+    strike: q => P0({ lean: lerp(-.22, .5, q), arm: lerp(.55, .1, q), sw: -.03, crouch: .3, reach: lerp(-.8, .6, q) }),
+  },
+  iai: {    // 居合：腰の刀を、下から抜き打つ
+    idle: P0({ lean: .12, arm: 1.0, sw: 2.7, crouch: .2 }),
+    raise: p => P0({ lean: lerp(.12, .32, p), arm: 1.0, sw: 2.7, crouch: lerp(.2, .55, p), reach: lerp(0, -.15, p) }),
+    strike: q => P0({ lean: lerp(.32, .45, q), arm: lerp(1.0, -.15, q), sw: lerp(2.7, -.25, q), crouch: .4 }),
+  },
+};
+
+// ---------- 敵 ----------
+// wind=構えの長さ(ms) idle=間合い(ms) multi=連撃率 / feints: back=引く step=踏み込み fake=偽の光(青) hold=溜め
+const EN = {
+  ronin:   { name: '浪人',   col: '#b8c2d4', acc: '#5b6b8a', hp: 3, wind: [850, 1000],  idle: [700, 1300],  multi: 0,   wpn: 'katana', style: 'over',   feints: {} },
+  yari:    { name: '槍兵',   col: '#d8c39a', acc: '#8a6b3a', hp: 3, wind: [650, 900],   idle: [600, 1200],  multi: 0,   wpn: 'yari',   style: 'thrust', reach: .75, eq: { kabuto: 'kasa' }, feints: { back: .2 } },
+  shinobi: { name: '忍',     col: '#9fb0c4', acc: '#2f3b52', hp: 4, wind: [480, 950],   idle: [400, 1000],  multi: .2,  wpn: 'tanto',  style: 'over',   eq: { kabuto: 'hachimaki' }, feints: { back: .2, fake: .25 } },
+  ootoko:  { name: '大男',   col: '#c9a99a', acc: '#7a3b2e', hp: 3, wind: [1000, 1400], idle: [800, 1500],  multi: 0,   wpn: 'kanabo', style: 'over',   big: 1.22, feints: { hold: .5 } },
+  nito:    { name: '二刀流', col: '#d0c7e0', acc: '#5e3f80', hp: 4, wind: [600, 850],   idle: [600, 1100],  multi: .5,  wpn: 'nito',   style: 'over',   eq: { back: 'mant' }, feints: { step: .25 } },
+  iai:     { name: '居合師', col: '#a8d0c0', acc: '#2e5e4f', hp: 3, wind: [420, 560],   idle: [1100, 2100], multi: 0,   wpn: 'katana', style: 'iai',    reach: .2, feints: { step: .25, hold: .2 } },
+  samurai: { name: '侍',     col: '#c8b8a0', acc: '#3a3f4a', hp: 4, wind: [650, 950],   idle: [700, 1300],  multi: .25, wpn: 'katana', style: 'over',   eq: { kabuto: 'hachigane', yoroi: 'dou' }, feints: { hold: .2, back: .15 } },
+  aooni:   { name: '青鬼',   col: '#7d9be0', acc: '#2a2a40', hp: 4, wind: [900, 1300],  idle: [700, 1300],  multi: 0,   wpn: 'kanabo', style: 'over',   big: 1.3, eq: { kabuto: 'tsuno' }, feints: { hold: .35, fake: .15 } },
+  akaoni:  { name: '赤鬼',   col: '#e07a6a', acc: '#3a1010', hp: 4, wind: [650, 950],   idle: [600, 1100],  multi: .35, wpn: 'kanabo', style: 'over',   big: 1.3, eq: { kabuto: 'tsuno' }, feints: { step: .2 } },
+  // ボス
+  oni:     { name: '鬼',       col: '#e07a6a', acc: '#3a1010', hp: 6, wind: [600, 1100], idle: [500, 1100], multi: .3,  wpn: 'kanabo', style: 'over', big: 1.38, boss: true, eq: { kabuto: 'tsuno' }, feints: { back: .12, step: .12, fake: .12, hold: .12 } },
+  kagebo:  { name: '影法師',   col: '#6a7090', acc: '#15151f', hp: 6, wind: [450, 900],  idle: [400, 900],  multi: .35, wpn: 'tanto',  style: 'over', boss: true, eq: { kabuto: 'kitsune', back: 'kurobane' }, feints: { fake: .3, back: .15, step: .15 } },
+  shogun:  { name: '将軍',     col: '#c8b8a0', acc: '#3a1010', hp: 6, wind: [600, 1000], idle: [700, 1200], multi: .45, wpn: 'katana', style: 'over', big: 1.15, boss: true, eq: { kabuto: 'kabuto', yoroi: 'akazonae', back: 'hata' }, feints: { hold: .25, step: .2 } },
+  koori:   { name: '氷の剣士', col: '#d8ecff', acc: '#5a8ab0', hp: 6, wind: [420, 600],  idle: [900, 1800], multi: .2,  wpn: 'katana', style: 'iai',  reach: .2, boss: true, eq: { back: 'hagoromo' }, blade: { col: '#bfe8ff', glow: 1 }, feints: { fake: .25, step: .25, hold: .15 } },
+  ooni:    { name: '大鬼',     col: '#c0392b', acc: '#1a0505', hp: 8, wind: [700, 1200], idle: [500, 1000], multi: .4,  wpn: 'kanabo', style: 'over', big: 1.55, boss: true, eq: { kabuto: 'tsuno', back: 'honoo' }, feints: { back: .15, step: .15, fake: .15, hold: .15 } },
+};
+
+// ---------- ステージ ----------
+// mult=得点倍率 / trait=特性（タイトルに出す説明）
+// glint=刃の光の明るさ fakeX=偽の光の出やすさ multiX=連撃の出やすさ blizzard=吹雪 windVar=構えの長さのばらつき hpPlus=敵の体力
+const STAGES = [
+  { id: 'nohara',     name: '月夜の野原', need: 0,     theme: 'night',  mult: 1,   trait: '特性なし。まずはここで腕をみがく',
+    roster: ['ronin', 'yari', 'shinobi', 'ootoko', 'nito', 'iai', 'oni'] },
+  { id: 'chikurin',   name: '竹林',       need: 2000,  theme: 'bamboo', mult: 1.2, trait: '竹の陰：刃の光が暗い。偽の光が多い', glint: .45, fakeX: 1.8,
+    roster: ['shinobi', 'yari', 'iai', 'shinobi', 'nito', 'iai', 'kagebo'] },
+  { id: 'joumon',     name: '城門',       need: 12000, theme: 'castle', mult: 1.4, trait: '総攻め：連撃が多い', multiX: 1.8,
+    roster: ['yari', 'samurai', 'ootoko', 'nito', 'samurai', 'iai', 'shogun'] },
+  { id: 'setsugen',   name: '雪原',       need: 32000, theme: 'snow',   mult: 1.6, trait: '吹雪：ときどき前が見えなくなる。音を頼りに', blizzard: true,
+    roster: ['ronin', 'iai', 'samurai', 'shinobi', 'ootoko', 'iai', 'koori'] },
+  { id: 'onigashima', name: '鬼ヶ島',     need: 70000, theme: 'oni',    mult: 2,   trait: '地鳴り：構えの長さがばらばら。敵の体力+1', windVar: .3, hpPlus: 1,
+    roster: ['aooni', 'akaoni', 'nito', 'aooni', 'samurai', 'akaoni', 'ooni'] },
+];
+const THEMES = {
+  night:  { sky: ['#0d0f1a', '#3a2a4a'], moon: '#f3e7c9', mount: '#1b1626', ground: '#0a0a10', part: 'petal', pcol: '#e8a0b8' },
+  bamboo: { sky: ['#08120e', '#2a4a38'], moon: '#e8f0d8', mount: '#122019', ground: '#070d0a', part: 'leaf',  pcol: '#86b97c', deco: 'bamboo' },
+  castle: { sky: ['#120a0a', '#4f2a1c'], moon: '#ffd9a0', mount: '#1e1210', ground: '#0c0808', part: 'ember', pcol: '#ffb060', deco: 'castle' },
+  snow:   { sky: ['#18202e', '#64748a'], moon: '#ffffff', mount: '#36425a', ground: '#8e9cb2', part: 'snow',  pcol: '#ffffff', line: '#ffffff66' },
+  oni:    { sky: ['#160404', '#6a1a10'], moon: '#ff7050', mount: '#2a0a08', ground: '#100404', part: 'ember', pcol: '#ff7040', deco: 'volcano' },
+};
+
+const LUNGE = 110;     // 踏み込みの時間
+const MAX_LIFE = 3;
+
+// ---------- 状態 ----------
+const G = { tools: {}, maxLife: 3, pure: true, mode: 'title', score: 0, stage: 0, chain: 0, maxChain: 0, counters: 0, bosses: 0, lives: MAX_LIFE, revived: false, doubled: false, overs: 0, reason: '', earned: 0, diff: store.diff, stageIx: store.stageIx };
+let E = null;
+const P = { state: 'stand', t0: 0 };
+let fx = [], shake = 0, flash = 0, flashCol = '#fff';
+let gt = 0, ts = 1, slowUntil = 0, lastReal = performance.now();
+const nowG = () => gt + (performance.now() - lastReal) * ts;
+function slow(ms, s) { ts = s; slowUntil = performance.now() + ms; }
+const D = () => DIFFS[G.diff];
+const win = k => D()[k] * (G.tools.juzu ? (k === 'perfect' ? 1.2 : 1.25) : 1);   // 数珠で判定が広がる
+const ST = () => STAGES[G.stageIx];
+let PLOOK = lookOfEquip(store.equip), PEFF = itemOf('effect', store.equip.effect);
+function refreshLook() { const eq = store.equip; PLOOK = lookOfEquip(eq); PEFF = itemOf('effect', eq.effect); }
+
+function diffNow() {
+  const d = D(), lap = Math.floor(G.stage / 7);
+  const g = d.guide === 0 ? 0 : G.stage < d.guide ? 1 : G.stage < d.guide + 2 ? .45 : 0;
+  const kou = G.tools.kou && G.stage < 7 ? 1.15 : 1;   // 時の香
+  return { lap, m: Math.max(d.min, Math.pow(d.lap, lap)) * d.wind * kou, guide: g, d };
+}
+function approach(a, b, k) { const o = {}; for (const key in b) o[key] = lerp(a[key] ?? b[key], b[key], k); return o; }
+const sty = () => STYLES[E.def.style];
+const contactOff = () => -(EX - PX) + (1.55 + (E.def.reach || 0)) * u;
+const enemyLook = def => ({ col: def.col, acc: def.acc, wpn: def.wpn, size: def.big || 1, eq: def.eq || {}, blade: def.blade });
+
+function spawn() {
+  const roster = ST().roster, def = EN[roster[G.stage % roster.length]], { lap } = diffNow();
+  const hp = def.hp + Math.min(3, lap) + (ST().hpPlus || 0);
+  const from = W - EX + 2 * u;
+  E = { def, look: enemyLook(def), hp, maxHp: hp, state: 'enter', t0: gt, off: from, enterFrom: from, pose: { ...STYLES[def.style].idle } };
+  if (G.stage % 7 === 0 && lap > 0) pop(`${lap + 1}周目 — 敵が速くなる`, W / 2, H * .2, '#ffd86b', u * .45, 1800);
+  pop(`第${G.stage + 1}戦　${def.name}${def.boss ? '（ボス）' : ''}`, W / 2, H * .26, def.boss ? '#e0624f' : '#f1ead8', u * .6, 1400);
+}
+function toIdle(f) {
+  const [a, b] = E.def.idle;
+  E.state = 'idle'; E.t0 = gt; E.tEnd = gt + rnd(a, b) * diffNow().m * f; E.ls0 = undefined;
+}
+// kind: normal=通常 / chain=連撃の2撃目以降 / after=踏み込みフェイントの直後
+function startWind(kind) {
+  const dn = diffNow(), def = E.def;
+  let w = kind === 'chain' ? rnd(380, 520) : kind === 'after' ? rnd(430, 560) : rnd(...def.wind);
+  if (kind === 'normal' && ST().windVar) w *= rnd(1 - ST().windVar, 1 + ST().windVar);   // 地鳴り
+  w = Math.max(kind === 'normal' ? 420 : 320, w * dn.m);
+  let feint = null;
+  if (kind === 'normal') {
+    let r = Math.random(); const sc = dn.lap ? dn.d.feint : dn.d.feint0;
+    for (const k in def.feints) { r -= def.feints[k] * sc * (k === 'fake' ? ST().fakeX || 1 : 1); if (r < 0) { feint = k; break; } }
+  }
+  const extra = feint === 'hold' ? rnd(500, 900) : feint === 'fake' ? rnd(350, 500) : 0;
+  const total = w + extra, lead = Math.min(w * .8, Math.max(260, 350 * dn.m));
+  Object.assign(E, {
+    state: 'wind', t0: gt, tI: gt + total, raiseDur: w - LUNGE, p0: kind === 'after' ? .8 : 0, feint, ls0: undefined, autoT: false,
+    glintAt: gt + total - lead, glinted: false,
+    fakeAt: feint === 'fake' ? gt + w - lead : Infinity, faked: false,
+    feintAt: feint === 'back' || feint === 'step' ? gt + (total - lead) * rnd(.5, .85) : Infinity,
+  });
+  E.chainLeft = kind === 'chain' ? E.chainLeft - 1 : kind === 'normal' && !feint && Math.random() < def.multi * (ST().multiX || 1) ? (Math.random() < .4 ? 2 : 1) : 0;
+}
+
+// ---------- 入力と判定 ----------
+function tap() {
+  audio();
+  if (G.mode !== 'play' || !E) return;
+  const t = nowG();
+  if (E.state === 'idle') return fail('焦りすぎ', true);
+  if (E.state === 'feint' || E.state === 'step') return fail('フェイントだ', true);
+  if (E.state !== 'wind') return;               // 登場・のけぞり・撃破・退く中は無視
+  const dt = t - E.tI;
+  if (dt < -win('early')) {
+    if (E.faked && !E.glinted) return fail('偽の光だ', true);
+    if (E.feint === 'hold' && t > E.t0 + E.raiseDur) return fail('溜めに釣られた', true);
+    return fail('早い！', true);
+  }
+  if (dt <= win('late')) {
+    const perfect = Math.abs(dt) <= win('perfect');
+    // 数珠がなかったら失敗・ただの「良し」だったか
+    G.juzuSave = G.tools.juzu ? (dt < -D().early || dt > D().late ? 'save' : perfect && Math.abs(dt) > D().perfect ? 'perfect' : '') : '';
+    counter(perfect, dt);
+  }
+}
+
+function counter(perfect, d) {
+  const { lap, d: df } = diffNow();
+  E.hp--; G.counters++;
+  G.chain = perfect ? G.chain + 1 : 0; G.maxChain = Math.max(G.maxChain, G.chain);
+  const st = store.stats; st.counters++; st.chainBest = Math.max(st.chainBest || 0, G.chain);
+  G.score += Math.round((perfect ? 300 : 100) * (1 + Math.floor(G.chain / 5) * .5) * (1 + lap * .25) * df.score * ST().mult);
+  E.state = 'recoil'; E.t0 = gt; E.chainNext = E.chainLeft > 0 && E.hp > 0;
+  P.state = 'slash'; P.t0 = gt;
+  SFX.clang(perfect); buzz(perfect ? 30 : 15);
+  slow(perfect ? 260 : 130, .12);
+  flash = perfect ? .7 : .35; flashCol = perfect ? '#fff6d8' : '#fff'; shake = perfect ? 10 : 5;
+  const x = (PX + EX + E.off) / 2 + .3 * u, y = GY - 1.75 * u;
+  hitFx(fx, x, y, perfect, PEFF, u);
+  pop(perfect ? '見事！' : '良し', x, y - 1.3 * u, perfect ? '#ffd86b' : '#f1ead8', u * (perfect ? .85 : .6), 800);
+  if (G.juzuSave) {
+    G.juzuSaves = (G.juzuSaves || 0) + 1;
+    pop(G.juzuSave === 'save' ? `📿 数珠で間に合った（${d < 0 ? '早すぎ' : '遅すぎ'}だった）` : '📿 数珠で「見事」に', W / 2, GY + (H - GY) * .3, '#b9f0c8', u * .4, 1300);
+    G.juzuSave = '';
+  }
+  if (E.hp <= 0) {
+    G.score += Math.round(500 * (1 + lap) * (E.def.boss ? 3 : 1) * df.score * ST().mult);
+    pop('撃破', EX + E.off, GY - 3.2 * u, '#e0624f', u * .7, 1000);
+    G.kills = (G.kills || 0) + 1; if (!G.hurt) G.cleanKills = G.kills;
+    st.kills = (st.kills || 0) + 1; st.cleanBest = Math.max(st.cleanBest || 0, G.cleanKills || 0);
+    if (G.diff === 'hard') st.hardStage = Math.max(st.hardStage || 0, G.stage + 2);   // 次の戦いにたどり着く
+    const sid = ST().id; st.stK = st.stK || {}; st.stK[sid] = (st.stK[sid] || 0) + 1;
+    if (E.def.boss) {
+      G.bosses++; st.bosses++; st.stB = st.stB || {}; st.stB[sid] = (st.stB[sid] || 0) + 1;
+      if (ST().id === 'onigashima') st.oniBoss = (st.oniBoss || 0) + 1;
+      if (G.lives < MAX_LIFE) { G.lives++; pop('命 +1', PX, GY - 3 * u, '#7fd69b', u * .6, 1200); }
+    }
+  }
+  store.stats = st;
+  Analytics.track('counter', { perfect, d: Math.round(d), stage: G.stage });
+}
+
+function fail(reason, byTap) {
+  if (G.mode !== 'play' || E.state === 'kill') return;
+  if (byTap) { P.state = 'whiff'; P.t0 = gt; SFX.swish(); }
+  E.state = 'kill'; E.k0 = E.off; E.t0 = byTap ? gt + 90 : gt - LUNGE; E.hitDone = false;
+  G.reason = reason; G.chain = 0;
+  pop(reason, W / 2, H * .3, '#e0624f', u * .8, 1100);
+  Analytics.track('miss', { reason, stage: G.stage });
+}
+function playerHit() {
+  SFX.hit(); buzz([40, 30, 80]);
+  G.lives--; G.hurt = true;
+  flash = .9; flashCol = '#c0392b'; shake = 14;
+  if (G.lives <= 0 && G.tools.migawari && !G.migawariUsed) {   // 身代わり人形
+    G.migawariUsed = true; G.pure = false;
+    const c = store.tools; c.migawari = Math.max(0, (c.migawari || 0) - 1); store.tools = c;
+    if (!c.migawari) { const s = store.toolSel; s.migawari = false; store.toolSel = s; }
+    G.lives = MAX_LIFE; P.state = 'hurt'; P.t0 = gt; slow(400, .2);
+    pop('身代わり人形！', W / 2, H * .37, '#7fd69b', u * .7, 1400); setTimeout(() => SFX.unlock(), 200);
+    Analytics.track('tool_use', { id: 'migawari' });
+    return;
+  }
+  if (G.lives <= 0) {
+    G.mode = 'dying'; P.state = 'down'; P.t0 = gt; slow(500, .2);
+    setTimeout(showOver, 1100);
+  } else {
+    P.state = 'hurt'; P.t0 = gt; slow(250, .25);
+  }
+}
+
+cv.addEventListener('pointerdown', e => { e.preventDefault(); tap(); });
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  if (e.code === 'Space' || e.code === 'Enter' || e.code === 'KeyJ') {
+    e.preventDefault();
+    if (G.mode === 'title' && !$('title').hidden) tryStart(); else if (!$('prep').hidden) $('bGo').click(); else if (G.mode === 'pause') resume(); else tap();
+  }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (G.mode === 'play') pause(); else if (G.mode === 'pause') resume();
+  }
+});
+
+// ---------- タイトル ----------
+function renderTitle() {
+  const sel = $('diffSel'); sel.innerHTML = '';
+  for (const k in DIFFS) {
+    const b = document.createElement('button'); b.textContent = DIFFS[k].name; b.className = k === G.diff ? 'on' : '';
+    b.onclick = () => { G.diff = store.diff = k; renderTitle(); };
+    sel.appendChild(b);
+  }
+  const st = ST(), locked = store.bestAll < st.need;
+  $('stName').textContent = `${G.stageIx + 1}. ${st.name}`;
+  $('stTrait').textContent = `${st.trait}（得点 ×${st.mult}）`;
+  $('stLock').textContent = locked ? `🔒 ${rankOf(st.need)[1]}（最高記録 ${fmt(st.need)}）で解放` : '';
+  $('bStart').disabled = locked;
+  $('tRank').textContent = rankOf(store.bestAll)[1];
+  $('tBest').textContent = fmt(store.bests[bestKey(st.id, G.diff)] || 0);
+  $('tCoin').textContent = fmt(store.coins);
+  $('gCoin').textContent = fmt(store.coins);
+  $('bTitles').querySelector('small').innerHTML = `${myTitle() ? '使用中 ' + ttHtml(myTitle()) : 'ランキングで名前の前に出す'}　${STATIC_TITLES().filter(t => myTitles().includes(t.id)).length}/${STATIC_TITLES().length}`;
+  $('bMenuName').querySelector('small').textContent = `いま：${store.name}`;
+  renderAdCoin();
+}
+// 広告を見て少しだけ銭をもらう（1日3回まで）
+const AD_COIN = 50, AD_COIN_N = 3;
+function adCoinLeft() {
+  const today = new Date().toDateString(), d = J('mikiri.adCoin', {});
+  return d.day === today ? Math.max(0, AD_COIN_N - d.n) : AD_COIN_N;
+}
+function renderAdCoin() {
+  const n = adCoinLeft(), b = $('bAdCoin');
+  b.disabled = n <= 0;
+  b.querySelector('span').innerHTML = n > 0 ? `広告を見て +${AD_COIN}銭<small>今日はあと${n}回</small>` : `広告の銭は今日はおしまい<small>また明日</small>`;
+}
+$('bAdCoin').onclick = async () => {
+  if (adCoinLeft() <= 0) return;
+  $('bAdCoin').disabled = true; audio();
+  await Ads.rewarded('coin');
+  const today = new Date().toDateString(), d = J('mikiri.adCoin', {});
+  LS.setItem('mikiri.adCoin', JSON.stringify({ day: today, n: (d.day === today ? d.n : 0) + 1 }));
+  store.coins = store.coins + AD_COIN; SFX.coin(); toast(`+${AD_COIN} 銭`); renderTitle();
+};
+function renderTools() {
+  $('tlCoin').textContent = fmt(store.coins);
+  const today = new Date().toDateString(), used = LS.getItem('mikiri.adToolDay') === today;
+  $('bAdTool').disabled = used;
+  $('bAdTool').textContent = used ? '広告でもらえるのは1日1回（また明日）' : '▶ 広告を見て道具を1つもらう（1日1回）';
+  const cnt = store.tools, box = $('toolList'); box.innerHTML = '';
+  for (const t of TOOLS) {
+    const n = cnt[t.id] || 0;
+    const d = document.createElement('div'); d.className = 'tool';
+    d.innerHTML = `<div class="ic">${t.ic}</div><div class="tx"><div class="tn">${t.name}　<span class="tc">×${n}</span></div><div class="td">${t.desc}</div></div><div class="bt"></div>`;
+    const bt = d.querySelector('.bt');
+    const b1 = document.createElement('button'); b1.className = 'gold'; b1.textContent = `${t.coin}銭で買う`;
+    b1.onclick = () => {
+      if (store.coins < t.coin) return toast(`銭が足りない（あと ${fmt(t.coin - store.coins)}）`);
+      store.coins = store.coins - t.coin; const c = store.tools; c[t.id] = (c[t.id] || 0) + 1; store.tools = c;
+      SFX.coin(); Analytics.track('tool_buy', { id: t.id }); renderTools();
+    };
+    bt.append(b1); box.appendChild(d);
+  }
+}
+$('bAdTool').onclick = async () => {
+  $('bAdTool').disabled = true;
+  await Ads.rewarded('tool');
+  LS.setItem('mikiri.adToolDay', new Date().toDateString());
+  const t = TOOLS[Math.floor(Math.random() * TOOLS.length)], c = store.tools; c[t.id] = (c[t.id] || 0) + 1; store.tools = c;
+  SFX.unlock(); toast(`「${t.name}」をもらった`); renderTools();
+};
+let toolsFrom = 'title';   // 道具屋をどこから開いたか
+function openTools(from) { audio(); toolsFrom = from; renderTools(); $('title').hidden = true; $('prep').hidden = true; $('tools').hidden = false; }
+$('bTools').onclick = () => openTools('title');
+// タイトルのまとめボタン（下から出る一覧）
+const closeSheets = () => { $('sheetGear').hidden = true; $('sheetMenu').hidden = true; };
+$('bGear').onclick = () => { audio(); renderTitle(); $('sheetGear').hidden = false; };
+$('bMenu').onclick = () => { audio(); renderTitle(); $('sheetMenu').hidden = false; };
+for (const id of ['sheetGear', 'sheetMenu']) $(id).addEventListener('click', e => {
+  if (e.target === $(id)) return closeSheets();               // 外側を押したら閉じる
+  const b = e.target.closest('button'); if (b && b.id !== 'bAdCoin') closeSheets();
+});
+$('bMenuSnd').onclick = () => openSnd();
+$('bMenuName').onclick = () => askName(renderTitle);
+$('bRank').onclick = () => { $('title').hidden = true; openRank(toTitle); };
+$('bORank').onclick = () => openRank(null);
+$('bToolsBack').onclick = () => { $('tools').hidden = true; if (toolsFrom === 'prep') openPrep(); else toTitle(); };
+
+// ---------- 出陣の準備：始める前に、使う道具を選ぶ ----------
+function openPrep() {
+  audio(); G.mode = 'title';
+  $('title').hidden = true; $('over').hidden = true; $('tools').hidden = true; $('prep').hidden = false;
+  renderPrep();
+}
+function renderPrep() {
+  $('prepWhere').textContent = `${ST().name}（得点 ×${ST().mult}）・${D().name}`;
+  const cnt = store.tools, sel = store.toolSel, box = $('prepList'); box.innerHTML = '';
+  for (const t of TOOLS) {
+    const n = cnt[t.id] || 0, on = !!sel[t.id] && n > 0;
+    const d = document.createElement('div'); d.className = 'tool' + (on ? ' use' : '') + (n ? '' : ' none');
+    d.innerHTML = `<div class="ic">${t.ic}</div><div class="tx"><div class="tn">${t.name}　<span class="tc">×${n}</span></div><div class="td">${t.desc}</div></div><div class="bt"></div>`;
+    const b = document.createElement('button');
+    if (n) { b.className = on ? 'on' : 'off'; b.textContent = on ? '使う ✓' : '使わない'; b.onclick = () => { const s2 = store.toolSel; s2[t.id] = !on; store.toolSel = s2; renderPrep(); }; }
+    else { b.className = 'off'; b.textContent = '持っていない'; b.disabled = true; }
+    d.querySelector('.bt').append(b); box.appendChild(d);
+  }
+  const using = TOOLS.filter(t => sel[t.id] && cnt[t.id] > 0);
+  const pure = !using.some(t => t.id !== 'migawari');
+  $('prepMode').textContent = pure ? '真剣勝負の記録になる' + (using.length ? '（身代わり人形は、使ったときだけ「道具あり」）' : '') : `道具ありの記録になる（${using.map(t => t.ic).join('')}）`;
+  $('prepMode').style.color = pure ? '#ffd86b' : '#9fd0ff';
+}
+$('bPrepBack').onclick = () => { $('prep').hidden = true; toTitle(); };
+$('bPrepShop').onclick = () => openTools('prep');
+$('bGo').onclick = () => { $('prep').hidden = true; start(); };
+$('stPrev').onclick = () => { G.stageIx = store.stageIx = (G.stageIx + STAGES.length - 1) % STAGES.length; renderTitle(); };
+$('stNext').onclick = () => { G.stageIx = store.stageIx = (G.stageIx + 1) % STAGES.length; renderTitle(); };
+function tryStart() {
+  if (store.bestAll < ST().need) return;
+  if (!LS.getItem('mikiri.name')) return askName(openPrep, true);   // はじめて遊ぶときに名前を決める
+  openPrep();
+}
+$('bStart').onclick = tryStart;
+function toTitle() {
+  G.mode = 'title'; E = null; P.state = 'stand';
+  renderTitle();
+  $('title').hidden = false;
+}
+
+// ---------- 1プレイの流れ ----------
+function start() {
+  audio(); refreshLook();
+  Object.assign(G, { juzuSaves: 0, kills: 0, cleanKills: 0, hurt: false, newTitles: [], mode: 'play', score: 0, stage: 0, chain: 0, maxChain: 0, counters: 0, bosses: 0, lives: MAX_LIFE, revived: false, doubled: false, earned: 0, settled: false });
+  const cnt = store.tools, sel = store.toolSel; G.tools = {};
+  for (const t of TOOLS) if (sel[t.id] && (cnt[t.id] || 0) > 0) {
+    G.tools[t.id] = true;
+    if (t.id !== 'migawari') { cnt[t.id]--; Analytics.track('tool_use', { id: t.id }); }   // 身代わりは使ったときに減らす
+  }
+  store.tools = cnt;
+  const s3 = store.toolSel; for (const t of TOOLS) if (!(cnt[t.id] > 0) && t.id !== 'migawari') s3[t.id] = false; store.toolSel = s3;
+  G.maxLife = MAX_LIFE + (G.tools.mamori ? 1 : 0); G.lives = G.maxLife; G.migawariUsed = false;
+  G.pure = !Object.keys(G.tools).some(k => k !== 'migawari');   // 身代わりは「実際に使ったら」道具あり
+  G.startUnlocked = unlockedSet();
+  G.startBest = store.bests[bestKey(ST().id, G.diff)] || 0; G.startBestAll = store.bestAll;
+  const s = store.stats; s.plays++; store.stats = s; markDay();
+  P.state = 'stand'; fx = [];
+  $('title').hidden = true; $('over').hidden = true;
+  spawn();
+  Analytics.track('run_start', { stage: ST().id, diff: G.diff });
+}
+function showOver() {
+  G.mode = 'over'; G.overs++;
+  fx = fx.filter(p => p.type !== 'pop');
+  // 記録は毎回すぐ反映する（復活しても点数は増える一方なので問題ない）
+  const key = bestKey(ST().id, G.diff), b = store.bests;
+  if (G.score > (b[key] || 0)) { b[key] = G.score; store.bests = b; }
+  if (G.score > store.bestAll) store.bestAll = G.score;
+  if (G.pure) { const bp = store.bestsPure; if (G.score > (bp[key] || 0)) { bp[key] = G.score; store.bestsPure = bp; } }
+  G.newTitles = [...(G.newTitles || []), ...checkTitles()];
+  Rank.submit(G.score, G.pure, G.diff, ST().id).then(showOverRank);
+  renderOver();
+  Analytics.track('run_end', { score: G.score, stage: G.stage, reason: G.reason, revived: G.revived, pure: G.pure, map: ST().id, diff: G.diff });
+}
+async function showOverRank() {
+  $('oRank').textContent = '';
+  if (G.score <= 0) return;
+  const mode = G.pure ? 'pure' : 'items';
+  const sid = ST().id;
+  const w = await Rank.myRank(sid, G.diff, mode, 'week'), a = await Rank.myRank(sid, G.diff, mode, 'all');
+  if (w) $('oRank').textContent = `ランキング（${STAGE_NAME[sid]}）：今週（第${weekNo()}回） ${w}位 ／ 全期間 ${a}位`;
+  if (w) noteRank(w, 'week');
+  if (a) { try { if (await Rank.size(sid, G.diff, mode, 'all') > RANK_TITLE_MIN) noteRank(a, 'all'); } catch (e) { console.warn(e); } }
+}
+function settle() {   // 銭は「もう復活しない」と決まったときに一度だけ渡す
+  if (G.settled) return;
+  G.settled = true;
+  G.earned = Math.floor(G.score / 100 * (G.tools.zeni ? 1.5 : 1));
+  store.coins = store.coins + G.earned;
+}
+function renderOver() {
+  const canRevive = !G.revived;
+  if (!canRevive) settle();
+  $('oWhere').textContent = `${ST().name}（得点 ×${ST().mult}）・${D().name}`;
+  const usedNames = TOOLS.filter(t => G.tools[t.id] && (t.id !== 'migawari' || G.migawariUsed)).map(t => t.name);
+  $('oMode').textContent = G.pure ? '真剣勝負の記録（道具・復活なし）' : `道具ありの記録（${[...usedNames, ...(G.revived ? ['広告で復活'] : [])].join('・')}）`;
+  $('oMode').style.color = G.pure ? '#ffd86b' : '#9fd0ff';
+  $('oReason').textContent = G.reason;
+  $('oScore').textContent = fmt(G.score);
+  const best = store.bests[bestKey(ST().id, G.diff)] || 0;
+  const newBest = G.score > G.startBest && G.score > 0;
+  const rankUp = rankOf(store.bestAll)[0] > rankOf(G.startBestAll)[0];
+  let info = `第${G.stage + 1}戦まで ／ 見切り ${G.counters}回 ／ 最大連続「見事」 ${G.maxChain}<br>`;
+  if (G.tools.juzu) info += `<span style="color:#b9f0c8">📿 数珠に助けられた回数 ${G.juzuSaves || 0}</span><br>`;
+  info += `段位 <b style="color:#ffd86b">${rankOf(store.bestAll)[1]}</b>`;
+  const nr = nextRank(store.bestAll);
+  if (nr) info += `（${nr[1]}まであと ${fmt(nr[0] - store.bestAll)}）`;
+  info += `<br>この場所の最高記録 ${fmt(best)}`;
+  if (!newBest && best > G.score) info += `（あと ${fmt(best - G.score)}）`;
+  $('oInfo').innerHTML = info;
+  $('oNew').hidden = !(newBest || rankUp);
+  $('oNew').textContent = rankUp ? `昇段！ ${rankOf(store.bestAll)[1]}` : '新記録！';
+  // このプレイで新しく解放された装備
+  const now = unlockedSet(), fresh = [...now].filter(k => !G.startUnlocked.has(k));
+  if (fresh.length) {
+    $('oUnlock').innerHTML = '解放！ ' + fresh.map(k => { const [sl, id] = k.split('.'); return `${SLOTS.find(s => s.id === sl).name}「${itemOf(sl, id).name}」`; }).join('、') + '<br><span style="font-size:12px;opacity:.8">「装い」で装備できます</span>';
+    if (!G.unlockSfx) { SFX.unlock(); G.unlockSfx = true; }
+  }
+  const nt = G.newTitles || [];
+  if (nt.length) {
+    $('oUnlock').innerHTML = (fresh.length ? $('oUnlock').innerHTML + '<br>' : '') + '🎖 称号 ' + nt.map(t => ttHtml(t.id)).join('') + 'を手に入れた<br><span style="font-size:12px;opacity:.8">ランキングで名前の前に出せます</span>';
+    if (!G.unlockSfx) { SFX.unlock(); G.unlockSfx = true; }
+  }
+  $('oUnlock').hidden = !fresh.length && !nt.length;
+  const g = nextGoal();
+  $('oHint').textContent = g ? `次の解放：${g.slot.name}「${g.it.name}」 ${g.r[0] === 'best' ? '最高記録' : g.r[0] === 'total' ? '累計見切り' : 'ボス撃破'} あと ${fmt(g.rem)}${g.r[0] === 'total' ? '回' : g.r[0] === 'boss' ? '体' : ''}` : '';
+  $('oCoin').textContent = G.settled ? `+${G.earned} 銭（所持 ${fmt(store.coins)}）` : `このままだと +${Math.floor(G.score / 100 * (G.tools.zeni ? 1.5 : 1))} 銭`;
+  $('bRevive').hidden = !canRevive; $('bRevive').disabled = false;
+  $('bDouble').hidden = !G.settled || G.doubled || G.earned <= 0; $('bDouble').disabled = false;
+  $('over').hidden = false;
+}
+$('bRevive').onclick = async () => {
+  $('bRevive').disabled = true;
+  await Ads.rewarded('revive');
+  G.revived = true; G.pure = false; G.lives = MAX_LIFE; $('over').hidden = true;
+  P.state = 'stand'; E.off = .9 * u; E.pose = { ...sty().idle }; toIdle(2);
+  G.mode = 'play';
+  pop('復活', W / 2, H * .3, '#7fd69b', u * .8, 1000);
+  Analytics.track('revive');
+};
+$('bDouble').onclick = async () => {
+  $('bDouble').disabled = true;
+  await Ads.rewarded('double');
+  store.coins = store.coins + G.earned; G.doubled = true; G.earned *= 2;
+  SFX.coin();
+  $('oCoin').textContent = `+${G.earned} 銭（2倍！）（所持 ${fmt(store.coins)}）`;
+  $('bDouble').hidden = true;
+};
+// 一時停止：時間を止める。やめるときは、ここまでの記録と銭を残してタイトルへ
+const pauseBtn = $('pause');
+function pause() {
+  if (G.mode !== 'play') return;
+  G.mode = 'pause'; $('pauseOv').hidden = false; Analytics.track('pause');
+}
+function resume() {
+  if (G.mode !== 'pause') return;
+  $('pauseOv').hidden = true; G.mode = 'play';
+  if (E && E.state === 'wind') { E.state = 'idle'; E.pose = { ...sty().idle }; toIdle(1.2); }   // 構えの途中なら、仕切り直し
+  pop('再開', W / 2, H * .3, '#f1ead8', u * .6, 700);
+}
+pauseBtn.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); audio(); pause(); });
+$('bResume').onclick = resume;
+$('bQuit').onclick = () => {
+  $('pauseOv').hidden = true;
+  G.mode = 'over'; G.revived = true;   // 復活の画面は出さずに終える
+  const key = bestKey(ST().id, G.diff), b = store.bests;
+  if (G.score > (b[key] || 0)) { b[key] = G.score; store.bests = b; }
+  if (G.score > store.bestAll) store.bestAll = G.score;
+  if (G.pure) { const bp = store.bestsPure; if (G.score > (bp[key] || 0)) { bp[key] = G.score; store.bestsPure = bp; } }
+  settle();
+  const nt = checkTitles();
+  if (nt.length) toast(nt.length > 1 ? `🎖 称号を${nt.length}個手に入れた` : `🎖 称号「${nt[0].name}」を手に入れた`); else if (G.earned > 0) toast(`+${G.earned} 銭`);
+  Rank.submit(G.score, G.pure, G.diff, ST().id);
+  Analytics.track('run_quit', { score: G.score, stage: G.stage });
+  fx = []; toTitle();
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });   // アプリを裏に回したら止める
+function leaveOver() { settle(); $('over').hidden = true; G.unlockSfx = false; }
+$('bRetry').onclick = async () => {
+  leaveOver();
+  if (G.overs >= 3 && G.overs % 3 === 0) await Ads.interstitial();   // 3回に1回
+  openPrep();   // 選んだ道具はそのまま残っているので「出陣」を押すだけ
+};
+$('bTitle').onclick = () => { leaveOver(); toTitle(); };
+
+// ---------- 装い ----------
+let shopSlot = 'color', shopSel = null, pvFx = [], pvT0 = 0;
+function renderShop() {
+  $('sCoin').textContent = fmt(store.coins);
+  const tabs = $('tabs'); tabs.innerHTML = '';
+  for (const s of SLOTS) {
+    const b = document.createElement('button'); b.textContent = s.name; b.className = s.id === shopSlot ? 'on' : '';
+    b.onclick = () => { shopSlot = s.id; shopSel = null; renderShop(); };
+    tabs.appendChild(b);
+  }
+  const eq = store.equip, box = $('items');
+  if (!shopSel) shopSel = eq[shopSlot];
+  box.innerHTML = '';
+  for (const it of ITEMS[shopSlot]) {
+    const un = isUnlocked(shopSlot, it), on = eq[shopSlot] === it.id;
+    const c = document.createElement('div');
+    c.className = 'card' + (on ? ' on' : '') + (un ? '' : ' lock') + (shopSel === it.id ? ' sel' : '');
+    const pc = document.createElement('canvas'); pc.width = 128; pc.height = 144;
+    c.appendChild(pc);
+    let sub = on ? '装備中' : un ? '装備できる' : coinOnly(it) ? `銭限定 ${fmt(it.coin)}銭` : !hasCond(it) ? `課金限定 ¥${it.yen}` : reqLabel(it.req);
+    let bar = '';
+    if (!un && hasCond(it)) bar = `<div class="bar"><i style="width:${clamp(statVal(it.req[0]) / it.req[1], 0, 1) * 100}%"></i></div>`;
+    c.insertAdjacentHTML('beforeend', `<div class="n">${it.name}</div><div class="p">${sub}</div>${bar}${un ? '' : '<div class="lk">🔒</div>'}`);
+    c.onclick = () => { if (shopSel !== it.id) SFX.tab(); shopSel = it.id; renderShop(); };
+    box.appendChild(c);
+    drawCard(pc, shopSlot, it);
+  }
+  renderDetail();
+}
+function renderDetail() {
+  const it = itemOf(shopSlot, shopSel), un = isUnlocked(shopSlot, it), eq = store.equip, btns = $('dBtns');
+  $('dName').textContent = `${SLOTS.find(s => s.id === shopSlot).name}「${it.name}」`;
+  btns.innerHTML = '';
+  if (un) {
+    $('dCond').textContent = isFree(it) ? 'はじめから持っている' : '解放済み';
+    const b = document.createElement('button');
+    if (eq[shopSlot] === it.id) { b.textContent = '装備中'; b.disabled = true; }
+    else { b.textContent = '装備する'; b.onclick = () => { const e2 = store.equip; e2[shopSlot] = it.id; store.equip = e2; refreshLook(); SFX.equip(); pvT0 = performance.now(); renderShop(); }; }
+    btns.appendChild(b);
+    return;
+  }
+  $('dCond').textContent = coinOnly(it) ? '銭でしか手に入らない「銭限定」のアイテム' : !hasCond(it) ? '課金限定のアイテム' : `解放条件：${reqLabel(it.req)}（いま ${fmt(statVal(it.req[0]))}）／銭でも解放できる`;
+  if (it.coin) {
+    const b = document.createElement('button'); b.className = 'gold';
+    b.textContent = `${fmt(it.coin)} 銭で解放`;
+    b.onclick = () => {
+      if (store.coins < it.coin) return toast(`銭が足りない（あと ${fmt(it.coin - store.coins)}）`);
+      store.coins = store.coins - it.coin; grant(it, 'coin');
+    };
+    btns.appendChild(b);
+  }
+  if (it.coin && store.coins < it.coin) {
+    const b = document.createElement('button'); b.className = 'small';
+    b.textContent = '銭を買う'; b.onclick = () => openCoinShop(renderShop);
+    btns.appendChild(b);
+  }
+}
+function grant(it, via) {
+  store.unlocked = [...new Set([...store.unlocked, shopSlot + '.' + it.id])];
+  const e2 = store.equip; e2[shopSlot] = it.id; store.equip = e2; refreshLook();
+  SFX.unlock(); toast(`「${it.name}」を手に入れた`);
+  Analytics.track('item_unlock', { slot: shopSlot, id: it.id, via });
+  renderShop();
+}
+function withStage(c, uu, gy, fn) { const s = { u, GY }; ctxSwap(c, () => { u = uu; GY = gy; try { fn(); } finally { u = s.u; GY = s.GY; } }); }
+function drawCard(pc, slot, it) {
+  const c2 = pc.getContext('2d');
+  const eq = { ...store.equip, [slot]: it.id };
+  withStage(c2, slot === 'buki' ? 26 : 34, 132, () => {
+    if (slot === 'effect') {
+      fighter(44, 1, { ...PSTAND, off: 0 }, lookOfEquip(eq), 0, 1, 0);
+      const fl = []; hitFx(fl, 84, 70, true, it, 34);
+      for (const p of fl) { p.life = p.max * .7; if (p.vx !== undefined) { p.x += p.vx * 90; p.y += p.vy * 90; } }
+      drawFXList(fl);
+    } else {
+      fighter(slot === 'back' ? 70 : slot === 'buki' ? 40 : 56, 1, { ...PSTAND, off: 0 }, lookOfEquip(eq), 0, 1, 0);
+    }
+  });
+}
+function drawPreview(now) {
+  const pv = $('pv'), d = Math.min(devicePixelRatio || 1, 2), w = pv.clientWidth, h = pv.clientHeight;
+  if (pv.width !== Math.round(w * d)) { pv.width = Math.round(w * d); pv.height = Math.round(h * d); }
+  const c2 = pv.getContext('2d'); c2.setTransform(d, 0, 0, d, 0, 0); c2.clearRect(0, 0, w, h);
+  const eq = { ...store.equip, [shopSlot]: shopSel || store.equip[shopSlot] };
+  const eff = itemOf('effect', eq.effect), s = (now - pvT0) % 1800;
+  if (s < 30 && now - (drawPreview.last || 0) > 500) { drawPreview.last = now; hitFx(pvFx, w / 2 + 50, h - 70, true, eff, 34); }
+  const dt = Math.min(50, now - (drawPreview.prev || now)); drawPreview.prev = now;
+  stepFX(pvFx, dt, 34);
+  withStage(c2, 34, h - 12, () => {
+    c2.fillStyle = '#00000044'; c2.fillRect(0, h - 12, w, 12);
+    const pose = s < 600 ? slashPose(s, 34) : { ...PSTAND, crouch: .12 + Math.sin(now * .0035) * .03, off: 0 };
+    fighter(w / 2 - 30 + pose.off, 1, pose, lookOfEquip(eq), 0, 1, 0);
+    drawFXList(pvFx);
+  });
+}
+$('bShop').addEventListener('click', () => { audio(); shopSlot = 'color'; shopSel = null; pvT0 = performance.now(); renderShop(); $('title').hidden = true; $('shop').hidden = false; });
+$('bShopBack').onclick = () => { $('shop').hidden = true; pvFx = []; toTitle(); };
+
+const muteBtn = $('mute');
+const setMuteIcon = () => muteBtn.textContent = !VOL.bgm && !VOL.se ? '🔇' : !VOL.bgm ? '🔉' : '🔊';
+function openSnd() {
+  audio();
+  $('volBgm').value = VOL.bgm; $('volSe').value = VOL.se; showVol();
+  $('sndBox').hidden = false;
+}
+function showVol() {
+  $('volBgmN').textContent = VOL.bgm; $('volSeN').textContent = VOL.se; setMuteIcon();
+  const ts = $('trackSel'); ts.innerHTML = '';
+  for (const [k, n] of [['stage', 'ステージの曲'], ['hayate', '疾風']]) {
+    const b = document.createElement('button'); b.textContent = n; b.className = (VOL.track || 'stage') === k ? 'on' : '';
+    b.style.flex = '1'; b.style.padding = '8px 6px'; b.style.fontSize = '14px';
+    b.onclick = () => { VOL.track = k; BGM.cur = null; saveVol(); }; ts.appendChild(b);
+  }
+}
+function saveVol() { muted = VOL.se === 0; LS.setItem('mikiri.vol', JSON.stringify(VOL)); showVol(); }
+$('volBgm').oninput = e => { VOL.bgm = +e.target.value; saveVol(); };
+$('volSe').oninput = e => { VOL.se = +e.target.value; saveVol(); };
+$('volSe').onchange = () => SFX.clang(true);   // 指を離したら試しに鳴らす
+$('sndOk').onclick = () => { $('sndBox').hidden = true; Analytics.track('volume', { ...VOL }); };
+muteBtn.addEventListener('pointerdown', e => {
+  e.stopPropagation(); e.preventDefault();
+  if (G.mode === 'play') pause();   // 遊んでいる途中なら止めてから
+  openSnd();
+});
+$('bPauseSnd').onclick = openSnd;
+setMuteIcon();
+
+// ---------- 敵と対策（ステージごとの敵の一覧） ----------
+// ボタンを押したときの音（ほかの音を自分で鳴らすボタン・プレイ中は鳴らさない）
+const QUIET_BTN = new Set(['mute', 'pause', 'nameOk', 'buyOk', 'bAdCoin', 'bRevive', 'bDouble', 'bAdTool']);
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled || QUIET_BTN.has(b.id) || G.mode === 'play') return;
+  if (b.closest('#items')) return;   // 装いの品は自分で鳴らす
+  audio(); (b.closest('.tabs, .seg, #helpTabs') ? SFX.tab : SFX.ui)();
+}, true);
+const FEINT_NAME = { back: '引く', step: '踏み込む', fake: '偽の光', hold: '溜める' };
+const FOE_TIP = {
+  ronin:   'だましなし。「光ってから一拍」のリズムを体で覚える練習相手',
+  yari:    '構えが少し速い。ときどき「引く」ので、光る前に押さない',
+  shinobi: '構えの長さがばらばらで、青い偽の光も使う。金色の光だけを待つ',
+  ootoko:  '構えが長く、よく溜めてくる。光ってもすぐ押さず、振り下ろす瞬間まで我慢',
+  nito:    '2回続けて斬ってくることが多い。1回返したら、すぐ次の光に備える',
+  iai:     '長くじっと待ってから一瞬で抜く。光ったら、ほぼすぐ押す',
+  samurai: '溜めと引きを混ぜてくる。光が出るまで指を動かさない',
+  aooni:   '大きくてゆっくり。溜めと偽の光で早押しを誘ってくる',
+  akaoni:  '鬼なのに速い。連撃も多いので、返したあとも気を抜かない',
+  oni:     'だましを全部使う。迷ったら「金色に光ったか」だけを見る',
+  kagebo:  '偽の光がとても多い。偽の光は「ポーン」と低い音、本物は「キラン」と高い音',
+  shogun:  '連撃がとても多い。溜め・踏み込みのあとも続けて来る',
+  koori:   '居合の速さに偽の光。吹雪で見えないときは「キラン」の音を頼りに',
+  ooni:    '体力が多く、だましも連撃も全部使う。最後の試練。数珠や守り札が役に立つ',
+};
+const speedOf = d => { const w = (d.wind[0] + d.wind[1]) / 2; return d.style === 'iai' ? '抜くのが一瞬' : w < 650 ? '構えが速い' : w < 850 ? '構えがやや速い' : w < 1100 ? '構えはふつう' : '構えがゆっくり'; };
+let foeStage = 0, foesBack = null;
+function openFoes(stIx, back) { audio(); foeStage = stIx; foesBack = back || null; $('foes').hidden = false; renderFoes(); }
+function renderFoes() {
+  const tabs = $('foeTabs'); tabs.innerHTML = '';
+  STAGES.forEach((st, i) => { const b = document.createElement('button'); b.textContent = st.name.replace('月夜の', ''); b.className = i === foeStage ? 'on' : ''; b.onclick = () => { foeStage = i; renderFoes(); }; tabs.appendChild(b); });
+  const st = STAGES[foeStage];
+  $('foeNote').textContent = `${st.trait}。7戦ごとにボスが出て、2周目からは敵が速く・硬くなる`;
+  const box = $('foeList'); box.innerHTML = ''; box.scrollTop = 0;
+  for (const id of [...new Set(st.roster)]) {
+    const d = EN[id], hp = d.hp + (st.hpPlus || 0), card = document.createElement('div');
+    card.className = 'foe' + (d.boss ? ' boss' : '');
+    const tags = [`<span>体力 ${hp}</span>`, `<span>${speedOf(d)}</span>`];
+    if (d.multi >= .35) tags.push('<span class="w">連撃が多い</span>'); else if (d.multi > 0) tags.push('<span class="w">ときどき連撃</span>');
+    if (d.idle[1] >= 1800) tags.push('<span>じっと待つ</span>');
+    const fs = Object.keys(d.feints);
+    tags.push(fs.length ? fs.map(k => `<span class="w">${FEINT_NAME[k]}</span>`).join('') : '<span>だましなし</span>');
+    card.innerHTML = `<canvas width="168" height="224"></canvas><div class="fi"><div class="fn"></div><div class="tags">${tags.join('')}</div><div class="tip"></div></div>`;
+    card.querySelector('.fn').innerHTML = d.name + (d.boss ? '<small>ボス</small>' : '');
+    card.querySelector('.tip').textContent = '対策：' + FOE_TIP[id];
+    box.appendChild(card);
+    const c2 = card.querySelector('canvas').getContext('2d'); c2.scale(2, 2);
+    const uu = 20 / (d.big || 1) * Math.min(1.2, d.big || 1) ;
+    withStage(c2, uu, 106, () => fighter(56, -1, { ...STYLES[d.style].idle, off: 0 }, enemyLook(d), 0, 1, 0));
+  }
+}
+$('bFoes').onclick = () => { $('title').hidden = true; openFoes(G.stageIx, () => toTitle()); };
+$('bPrepFoes').onclick = () => openFoes(G.stageIx);
+$('bFoesBack').onclick = () => { $('foes').hidden = true; if (foesBack) foesBack(); };
+
+// ---------- 演出（斬ったときのエフェクト） ----------
+function pop(text, x, y, col, size, life) { fx.push({ type: 'pop', text, x, y, col, size, life, max: life }); }
+function hitFx(list, x, y, perfect, eff, uu) {
+  const k = uu / 40, part = perfect ? eff.part : 'spark';
+  list.push({ type: 'slash', x, y, life: 320, max: 320, col: perfect ? eff.trail : '#fff', ink: perfect && eff.part === 'ink', uu });
+  const n = perfect ? (part === 'bolt' ? 6 : 26) : 14;
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, Math.PI * 2), s = rnd(.15, .55) * k;
+    const base = { x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - .2 * k, life: rnd(250, 600), max: 600, col: perfect ? eff.pcol : '#fff', k };
+    if (part === 'spark') list.push({ type: 'spark', ...base });
+    else if (part === 'rainbow') list.push({ type: 'spark', ...base, hue: rnd(0, 360) });
+    else if (part === 'petal') list.push({ type: 'petal', ...base, vx: base.vx * .6, vy: base.vy * .6, rot: rnd(0, 6), life: rnd(600, 1100), max: 1100, star: eff.id === 'momiji' });
+    else if (part === 'confetti') list.push({ type: 'petal', ...base, vx: base.vx * .7, vy: base.vy * .8 - .1 * k, rot: rnd(0, 6), life: rnd(700, 1200), max: 1200, conf: true, col: `hsl(${Math.floor(rnd(0, 360))},85%,62%)` });
+    else if (part === 'firefly') list.push({ type: 'firefly', ...base, vx: base.vx * .3, vy: base.vy * .3 - .03 * k, ph: rnd(0, 6), life: rnd(900, 1600), max: 1600 });
+    else if (part === 'ink') list.push({ type: 'ink', ...base, vx: base.vx * .7, r: rnd(.05, .2) * uu, life: rnd(400, 800), max: 800 });
+    else if (part === 'fire') list.push({ type: 'fire', ...base, vy: base.vy * .5 - .15 * k, r: rnd(.08, .2) * uu, life: rnd(300, 650), max: 650 });
+    else if (part === 'bolt') {
+      const pts = [[0, 0]], len = rnd(1, 2) * uu, segs = 6;
+      for (let j = 1; j <= segs; j++) pts.push([Math.cos(a) * len * j / segs + rnd(-.15, .15) * uu, Math.sin(a) * len * j / segs + rnd(-.15, .15) * uu]);
+      list.push({ type: 'bolt', x, y, pts, life: 220, max: 220, col: eff.pcol, uu });
+    }
+  }
+}
+function stepFX(list, dt, uu) {
+  const k = uu / 40;
+  for (const p of list) {
+    p.life -= dt;
+    if (p.vx === undefined) continue;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.type === 'spark' || p.type === 'ink') p.vy += .0012 * k * dt;
+    else if (p.type === 'petal') { p.vy += .0003 * k * dt; p.vx *= .995; p.rot += dt * .01; }
+    else if (p.type === 'fire') { p.vy -= .0004 * k * dt; p.vx *= .98; }
+    else if (p.type === 'firefly') { p.vx *= .99; p.vy = p.vy * .99 - .00003 * k * dt; }
+  }
+  for (let i = list.length - 1; i >= 0; i--) if (list[i].life <= 0) list.splice(i, 1);
+}
+function drawFXList(list) {
+  const t = performance.now();
+  for (const p of list) {
+    const a = clamp(p.life / p.max, 0, 1);
+    CX.globalAlpha = a;
+    if (p.type === 'spark') { CX.fillStyle = p.hue !== undefined ? `hsl(${(p.hue + t * .3) % 360},90%,65%)` : p.col; CX.fillRect(p.x - 2, p.y - 2, 4, 4); }
+    else if (p.type === 'petal' && p.star) {
+      CX.fillStyle = p.col; CX.beginPath();
+      for (let i = 0; i < 10; i++) { const r = i % 2 ? 2.5 : 6, a = p.rot + i * Math.PI / 5; CX.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); }
+      CX.closePath(); CX.fill();
+    }
+    else if (p.type === 'petal' && p.conf) { CX.save(); CX.translate(p.x, p.y); CX.rotate(p.rot); CX.scale(1, Math.cos(p.rot * 2)); CX.fillStyle = p.col; CX.fillRect(-4, -2.5, 8, 5); CX.restore(); }
+    else if (p.type === 'petal') { CX.fillStyle = p.col; CX.beginPath(); CX.ellipse(p.x, p.y, 5, 2.5, p.rot, 0, 7); CX.fill(); }
+    else if (p.type === 'firefly') {
+      CX.globalAlpha = a * (.45 + .55 * Math.abs(Math.sin(t * .008 + p.ph)));
+      CX.fillStyle = p.col; CX.shadowColor = p.col; CX.shadowBlur = 10;
+      CX.beginPath(); CX.arc(p.x, p.y, 3, 0, 7); CX.fill(); CX.shadowBlur = 0;
+    }
+    else if (p.type === 'ink') { CX.fillStyle = p.col; CX.strokeStyle = '#ffffff40'; CX.lineWidth = 1; CX.beginPath(); CX.arc(p.x, p.y, p.r, 0, 7); CX.fill(); CX.stroke(); }
+    else if (p.type === 'fire') { CX.fillStyle = a > .5 ? '#ffd060' : '#ff6a2a'; CX.beginPath(); CX.arc(p.x, p.y, p.r * (.4 + a * .6), 0, 7); CX.fill(); }
+    else if (p.type === 'bolt') {
+      CX.strokeStyle = p.col; CX.lineWidth = 2.5; CX.shadowColor = '#8fd0ff'; CX.shadowBlur = 10;
+      CX.beginPath(); p.pts.forEach(([dx, dy], i) => i ? CX.lineTo(p.x + dx, p.y + dy) : CX.moveTo(p.x + dx, p.y + dy)); CX.stroke();
+      CX.shadowBlur = 0;
+    } else if (p.type === 'slash') {
+      const uu = p.uu;
+      CX.lineCap = 'round';
+      CX.beginPath(); CX.moveTo(p.x - 1.5 * uu, p.y + .8 * uu); CX.quadraticCurveTo(p.x, p.y - .1 * uu, p.x + 1.5 * uu, p.y - .8 * uu);
+      let st = p.col;
+      if (p.col === 'rainbow') {
+        st = CX.createLinearGradient(p.x - 1.5 * uu, 0, p.x + 1.5 * uu, 0);
+        ['#ff5a5a', '#ffb84a', '#fff35a', '#5aff8a', '#5ab8ff', '#b05aff'].forEach((c, i) => st.addColorStop(i / 5, c));
+      }
+      if (p.ink) { CX.strokeStyle = '#ffffff55'; CX.lineWidth = uu * .2 * a; CX.stroke(); }
+      CX.strokeStyle = st; CX.lineWidth = uu * .14 * a; CX.stroke();
+      CX.strokeStyle = p.ink ? '#000' : '#fff'; CX.lineWidth = uu * .04 * a; CX.stroke();
+    }
+  }
+  CX.globalAlpha = 1;
+}
+
+// ---------- 更新 ----------
+function update(dt) {
+  const t = gt;
+  stepFX(fx, dt, u);
+  if ((P.state === 'slash' || P.state === 'whiff') && t - P.t0 > 600 && G.mode === 'play') P.state = 'stand';
+  if (P.state === 'hurt' && t - P.t0 > 600) P.state = 'stand';
+  if (!E) return;
+
+  if (AUTO && G.mode === 'play' && E.state === 'wind' && E.feint !== 'back' && E.feint !== 'step' && !E.autoT && t >= E.tI - 20) { E.autoT = true; tap(); }
+
+  const S = sty();
+  let tgt = null, snap = false, offT = null, k = .012;
+  switch (E.state) {
+    case 'enter': {
+      const s = clamp((t - E.t0) / 700, 0, 1);
+      E.off = lerp(E.enterFrom, 0, ease(s));
+      tgt = { ...S.idle, crouch: S.idle.crouch + Math.abs(Math.sin(s * 12)) * .08 }; snap = true;
+      if (s >= 1) toIdle(.8);
+      break;
+    }
+    case 'idle':
+      tgt = { ...S.idle, crouch: S.idle.crouch + Math.sin(t * .004) * .04 }; offT = 0;
+      if (t >= E.tEnd) startWind('normal');
+      break;
+    case 'wind': {
+      const ls = E.tI - LUNGE;
+      if (t < ls) {
+        tgt = S.raise(lerp(E.p0, 1, ease(clamp((t - E.t0) / E.raiseDur, 0, 1)))); offT = 0; k = .03;
+        if (t > E.t0 + E.raiseDur + 60) {   // 溜め：構えたまま震える
+          tgt.arm += rnd(-.04, .04); tgt.lean += rnd(-.02, .02); snap = true;
+        }
+      } else {
+        if (E.ls0 === undefined) E.ls0 = E.off;
+        const q = clamp((t - ls) / LUNGE, 0, 1);
+        tgt = S.strike(q); snap = true; E.off = lerp(E.ls0, contactOff(), q * q);
+      }
+      if (t >= E.feintAt) {
+        if (E.feint === 'back') { E.state = 'feint'; E.t0 = t; SFX.feint(); }
+        else { E.state = 'step'; E.t0 = t; E.s0 = E.off; SFX.swish(); }
+      } else {
+        if (!E.faked && t >= E.fakeAt) { E.faked = true; SFX.fake(); }
+        if (!E.glinted && t >= E.glintAt) { E.glinted = true; SFX.glint(); }
+        if (G.mode === 'play' && t >= E.tI + win('late')) fail('遅い…', false);
+      }
+      break;
+    }
+    case 'feint':   // 引くフェイント
+      tgt = { ...S.idle, lean: -.2 }; offT = .5 * u; k = .015;
+      if (t - E.t0 > 380) toIdle(.7);
+      break;
+    case 'step': {  // 踏み込みフェイント：途中まで踏み込んで止まり、すぐ本命が来る
+      const s = t - E.t0;
+      if (s < 120) { const q = s / 120; tgt = S.strike(q * .45); snap = true; E.off = lerp(E.s0, contactOff() * .45, q); }
+      else { tgt = S.raise(.8); k = .02; offT = 0; }
+      if (s > 400) startWind('after');
+      break;
+    }
+    case 'recoil':
+      tgt = P0({ lean: -.35, arm: -.6, sw: -1.9, crouch: .25 }); offT = .9 * u; k = .02;
+      if (t - E.t0 > (E.chainNext ? 240 : 480)) {
+        if (E.hp <= 0) { E.state = 'die'; E.t0 = t; SFX.down(); }
+        else if (E.chainNext) startWind('chain');
+        else toIdle(1);
+      }
+      break;
+    case 'withdraw':  // 斬ったあと、間合いを取り直す
+      tgt = { ...S.idle, lean: -.1 }; offT = .7 * u; k = .01;
+      if (t - E.t0 > 650) toIdle(1.3);
+      break;
+    case 'die': {
+      const s = clamp((t - E.t0) / 600, 0, 1);
+      tgt = P0({ lean: -.3, arm: -1.2, sw: -2.4, crouch: .3, fall: ease(s) * 1.45 }); snap = true; offT = 1.3 * u; k = .006;
+      if (t - E.t0 > 1200) { G.stage++; spawn(); }
+      break;
+    }
+    case 'kill': {
+      const q = clamp((t - E.t0) / LUNGE, 0, 1);
+      tgt = S.strike(q); snap = true; E.off = lerp(E.k0, contactOff(), q * q);
+      if (q >= 1 && !E.hitDone) { E.hitDone = true; playerHit(); }
+      if (E.hitDone && G.mode === 'play' && t - E.t0 > LUNGE + 380) { E.state = 'withdraw'; E.t0 = t; }
+      break;
+    }
+  }
+  if (offT !== null) E.off += (offT - E.off) * Math.min(1, dt * k * .6);
+  E.pose = snap ? tgt : approach(E.pose, tgt, Math.min(1, dt * k));
+}
+
+const PSTAND = P0({ lean: .08, arm: .5, sw: -.6, crouch: .12 });
+function slashPose(s, uu) {
+  const stand = { ...PSTAND, off: 0 };
+  const q = ease(clamp(s / 80, 0, 1)), back = ease(clamp((s - 350) / 250, 0, 1));
+  const cut = P0({ lean: .4, arm: -.15, sw: .35, crouch: .35, off: .5 * uu });
+  const p = {};
+  for (const key in stand) p[key] = lerp(lerp(stand[key], cut[key], q), stand[key], back);
+  return p;
+}
+function playerPose(t) {
+  const s = t - P.t0;
+  const stand = { ...PSTAND, crouch: .12 + Math.sin(t * .0035) * .03, off: 0 };
+  if (P.state === 'slash' || P.state === 'whiff') return slashPose(s, u);
+  if (P.state === 'hurt') {
+    const q = Math.sin(clamp(s / 600, 0, 1) * Math.PI);
+    return { ...stand, lean: lerp(.08, -.45, q), arm: lerp(.5, 1.1, q), sw: lerp(-.6, .4, q), off: -q * .5 * u };
+  }
+  if (P.state === 'down') {
+    const q = ease(clamp(s / 500, 0, 1));
+    return P0({ lean: -.3, arm: lerp(.5, 1.3, q), sw: lerp(-.6, 1.6, q), crouch: .3, fall: q * 1.5, off: -q * .6 * u });
+  }
+  return stand;
+}
+
+// ---------- 背景 ----------
+function line(a, b, c, d) { CX.beginPath(); CX.moveTo(a, b); CX.lineTo(c, d); CX.stroke(); }
+const MOUNT = [[0,.78],[.08,.62],[.16,.7],[.27,.5],[.37,.66],[.46,.58],[.58,.72],[.68,.55],[.79,.68],[.9,.6],[1,.74]];
+const parts = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), s: rnd(.5, 1.2), r: Math.random() * 6 }));
+const BAMBOO = Array.from({ length: 14 }, (_, i) => ({ x: (i + Math.random() * .6) / 14, w: rnd(.18, .32), far: Math.random() < .5 }));
+
+function drawBG(dtReal) {
+  const th = THEMES[(G.mode === 'title' ? STAGES[G.stageIx] : ST()).theme];
+  const g = cx.createLinearGradient(0, 0, 0, GY);
+  g.addColorStop(0, th.sky[0]); g.addColorStop(1, th.sky[1]);
+  cx.fillStyle = g; cx.fillRect(-50, -50, W + 100, GY + 50);
+  const mx = W * .72, my = Math.max(H * .2, SAT + (H - SAT) * .15), mr = u * 1.3;
+  const mg = cx.createRadialGradient(mx, my, mr * .8, mx, my, mr * 3);
+  mg.addColorStop(0, th.moon + '44'); mg.addColorStop(1, th.moon + '00');
+  cx.fillStyle = mg; cx.fillRect(mx - mr * 3, my - mr * 3, mr * 6, mr * 6);
+  cx.fillStyle = th.moon; cx.beginPath(); cx.arc(mx, my, mr, 0, 7); cx.fill();
+  if (th.deco === 'volcano') {
+    cx.fillStyle = '#1e0604'; cx.beginPath(); cx.moveTo(W * .05, GY); cx.lineTo(W * .3, GY * .42); cx.lineTo(W * .38, GY * .42); cx.lineTo(W * .65, GY); cx.fill();
+    const vg = cx.createRadialGradient(W * .34, GY * .42, 0, W * .34, GY * .42, u * 2);
+    vg.addColorStop(0, '#ff6a2acc'); vg.addColorStop(1, '#ff6a2a00'); cx.fillStyle = vg; cx.fillRect(W * .34 - u * 2, GY * .42 - u * 2, u * 4, u * 4);
+  }
+  cx.fillStyle = th.mount;
+  cx.beginPath(); cx.moveTo(-50, GY);
+  for (const [x, y] of MOUNT) cx.lineTo(x * W, GY - (1 - y) * GY * .55);
+  cx.lineTo(W + 50, GY); cx.fill();
+  if (th.deco === 'bamboo') {
+    for (const b of BAMBOO) {
+      const x = b.x * W, w = b.w * u;
+      cx.fillStyle = b.far ? '#1a3226' : '#244a34';
+      cx.fillRect(x, -10, w, GY + 10);
+      cx.fillStyle = b.far ? '#132519' : '#1a3a26';
+      for (let y = GY - u * 1.2; y > -10; y -= u * 1.6) cx.fillRect(x - 1, y, w + 2, 3);
+    }
+  }
+  if (th.deco === 'castle') {
+    const bx = W * .16, by = GY, s = u * 1.1;
+    cx.fillStyle = '#1a0e0c';
+    for (let i = 0; i < 4; i++) {
+      const w = s * (3.2 - i * .6), y = by - s * (1.2 + i * .9);
+      cx.fillRect(bx - w / 2, y, w, s * .9);
+      cx.beginPath(); cx.moveTo(bx - w / 2 - s * .4, y + s * .05); cx.lineTo(bx + w / 2 + s * .4, y + s * .05); cx.lineTo(bx + w / 2 - s * .1, y - s * .35); cx.lineTo(bx - w / 2 + s * .1, y - s * .35); cx.fill();
+    }
+    cx.fillRect(bx - s * 2, by - s * 1.2, s * 4, s * 1.2);
+    for (const tx of [W * .08, W * .92]) {
+      const fl = 1 + Math.sin(performance.now() * .02 + tx) * .15;
+      const tg = cx.createRadialGradient(tx, GY - u * 1.4, 0, tx, GY - u * 1.4, u * 1.2 * fl);
+      tg.addColorStop(0, '#ffb060aa'); tg.addColorStop(1, '#ffb06000');
+      cx.fillStyle = tg; cx.fillRect(tx - u * 1.5, GY - u * 2.9, u * 3, u * 3);
+      cx.strokeStyle = '#2a1a14'; cx.lineWidth = u * .08; line(tx, GY, tx, GY - u * 1.3);
+      cx.fillStyle = '#ffd070'; cx.beginPath(); cx.arc(tx, GY - u * 1.45, u * .12 * fl, 0, 7); cx.fill();
+    }
+  }
+  cx.fillStyle = th.ground; cx.fillRect(-50, GY, W + 100, H - GY + 50);
+  cx.strokeStyle = th.line || '#f1ead822'; cx.lineWidth = 1; line(-50, GY + .5, W + 50, GY + .5);
+  cx.fillStyle = th.pcol;
+  for (const p of parts) {
+    if (th.part === 'snow') { p.y += dtReal * .00006 * p.s; p.x += Math.sin(p.r) * dtReal * .00001; p.r += dtReal * .001; }
+    else if (th.part === 'ember') { p.y -= dtReal * .00005 * p.s; p.x += Math.sin(p.r) * dtReal * .00002; p.r += dtReal * .002; }
+    else { p.y += dtReal * .00004 * p.s; p.x -= dtReal * .00003 * p.s; p.r += dtReal * .002; }
+    if (p.y > 1) p.y = -.05; if (p.y < -.05) p.y = 1; if (p.x < -.05) p.x = 1.05; if (p.x > 1.05) p.x = -.05;
+    cx.globalAlpha = th.part === 'ember' ? .5 + Math.sin(p.r * 3) * .3 : .6;
+    cx.beginPath();
+    if (th.part === 'snow' || th.part === 'ember') cx.arc(p.x * W, p.y * H, u * .04 * p.s, 0, 7);
+    else cx.ellipse(p.x * W, p.y * H, u * .07 * p.s, u * .035 * p.s, p.r, 0, 7);
+    cx.fill();
+  }
+  cx.globalAlpha = 1;
+}
+
+// ---------- 人物と装備の描画 ----------
+let glintDim = 1;   // 竹林では刃の光を暗くする
+function star(x, y, a, L, core, outer) {
+  CX.save(); CX.globalAlpha = a * glintDim; CX.translate(x, y);
+  const r = L * (.5 + (1 - a) * .6);
+  const rg = CX.createRadialGradient(0, 0, 0, 0, 0, r);
+  rg.addColorStop(0, core); rg.addColorStop(1, outer);
+  CX.fillStyle = rg; CX.beginPath(); CX.arc(0, 0, r, 0, 7); CX.fill();
+  CX.strokeStyle = core; CX.lineWidth = L * .05;
+  line(-r, 0, r, 0); line(0, -r, 0, r);
+  CX.restore();
+}
+// 2つの色をまぜる（t=0 で a、1 で b）
+function mixCol(a, b, t) {
+  const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b);
+  return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+function weapon(ax, ay, a, w, L, glint, fakeGlint, blade) {
+  const dx = Math.cos(a), dy = Math.sin(a);
+  let len = 1.35 * L, lw = .07 * L, col = (blade && blade.col) || '#e6edf5';
+  const edge = col;   // 武器の色（武器の色）
+  // 刃のない武器は、武器の色を解放していたら木や葉の色に混ぜる（玉鋼＝ふつうの色のときはそのまま）
+  const tinted = !!(blade && blade.id && blade.id !== 'tamahagane');
+  const tint = (base, t) => tinted ? mixCol(base, edge, t) : base;
+  if (w === 'yari') { len = 2.1 * L; lw = .06 * L; col = '#a07c4a'; }
+  if (w === 'naginata') { len = 1.75 * L; lw = .06 * L; col = '#5a3a22'; }
+  if (w === 'tanto') len = .85 * L;
+  if (w === 'kanabo') { len = 1.5 * L; lw = .2 * L; col = tint('#4a3c30', .6); }
+  if (w === 'bokuto') { col = tint('#c49a62', .6); lw = .08 * L; }
+  if (w === 'kai') { len = 1.6 * L; lw = .07 * L; col = tint('#9a7448', .55); }
+  if (w === 'negi') { len = 1.2 * L; lw = .09 * L; col = '#f4f1e6'; }
+  if (w === 'harisen') { len = .45 * L; lw = .08 * L; col = '#c0392b'; }
+  if (w === 'pan') { len = .6 * L; lw = .08 * L; col = '#3a2a1a'; }
+  if (w === 'bangasa') { len = 1.45 * L; lw = .04 * L; col = '#6a4a2a'; }
+  const back = w === 'yari' || w === 'naginata' ? .9 : w === 'kai' ? .5 : .25;
+  const tx = ax + dx * len, ty = ay + dy * len;
+  const glow = blade && blade.glow && (!['yari', 'kanabo', 'bokuto', 'kai', 'negi', 'naginata', 'harisen', 'pan', 'bangasa'].includes(w) || (tinted && w !== 'yari' && w !== 'naginata' && w !== 'negi'));
+  if (glow) { CX.shadowColor = col; CX.shadowBlur = L * .35 * blade.glow; }
+  CX.strokeStyle = col; CX.lineWidth = lw;
+  line(ax - dx * back * L, ay - dy * back * L, tx, ty);
+  if (w === 'nito') { const b = a + .7; line(ax, ay, ax + Math.cos(b) * L, ay + Math.sin(b) * L); }
+  CX.shadowBlur = 0;
+  let gx = tx, gy = ty;
+  const nxp = -dy, nyp = dx;   // 刃に直角な向き
+  if (w === 'yari') {
+    gx = tx + dx * .35 * L; gy = ty + dy * .35 * L;
+    CX.fillStyle = edge; CX.beginPath();
+    CX.moveTo(gx, gy); CX.lineTo(tx - dy * .08 * L, ty + dx * .08 * L); CX.lineTo(tx + dy * .08 * L, ty - dx * .08 * L); CX.fill();
+  } else if (w === 'naginata') {   // 反った長い刃
+    gx = tx + dx * .75 * L + nxp * .14 * L; gy = ty + dy * .75 * L + nyp * .14 * L;
+    if (blade && blade.glow) { CX.shadowColor = edge; CX.shadowBlur = L * .3 * blade.glow; }
+    CX.fillStyle = edge; CX.beginPath(); CX.moveTo(tx + nxp * .06 * L, ty + nyp * .06 * L);
+    CX.quadraticCurveTo(tx + dx * .45 * L + nxp * .02 * L, ty + dy * .45 * L + nyp * .02 * L, gx, gy);
+    CX.quadraticCurveTo(tx + dx * .4 * L - nxp * .1 * L, ty + dy * .4 * L - nyp * .1 * L, tx - nxp * .06 * L, ty - nyp * .06 * L); CX.closePath(); CX.fill();
+    CX.shadowBlur = 0;
+    CX.strokeStyle = '#c9a040'; CX.lineWidth = .05 * L; line(tx - nxp * .08 * L, ty - nyp * .08 * L, tx + nxp * .08 * L, ty + nyp * .08 * L);
+  } else if (w === 'kai') {        // 櫂：先が平たい
+    CX.fillStyle = col; CX.beginPath();
+    CX.moveTo(tx - dx * .5 * L + nxp * .04 * L, ty - dy * .5 * L + nyp * .04 * L);
+    CX.lineTo(tx + nxp * .13 * L, ty + nyp * .13 * L); CX.lineTo(tx + dx * .12 * L, ty + dy * .12 * L);
+    CX.lineTo(tx - nxp * .13 * L, ty - nyp * .13 * L); CX.lineTo(tx - dx * .5 * L - nxp * .04 * L, ty - dy * .5 * L - nyp * .04 * L); CX.closePath(); CX.fill();
+  } else if (w === 'negi') {       // ネギ：白いところから緑の葉（葉は武器の色になる）
+    if (tinted && blade.glow) { CX.shadowColor = edge; CX.shadowBlur = L * .3 * blade.glow; }
+    CX.strokeStyle = tint('#5aa84a', .8); CX.lineWidth = .08 * L; line(ax + dx * .55 * L, ay + dy * .55 * L, tx, ty);
+    CX.lineWidth = .05 * L; line(ax + dx * .9 * L, ay + dy * .9 * L, tx + dx * .15 * L + nxp * .2 * L, ty + dy * .15 * L + nyp * .2 * L);
+    CX.strokeStyle = '#d8d2b8'; CX.lineWidth = .025 * L;   // ひげ根
+    CX.shadowBlur = 0;
+    for (const k of [-1, 0, 1]) line(ax - dx * .25 * L, ay - dy * .25 * L, ax - dx * .38 * L + nxp * k * .07 * L, ay - dy * .38 * L + nyp * k * .07 * L);
+  } else if (w === 'harisen') {    // ハリセン：じゃばらの紙
+    const P = len2 => [ax + dx * len2 * L, ay + dy * len2 * L];
+    const [x0, y0] = P(.4), [x1, y1] = P(1.35);
+    CX.fillStyle = tint('#fbf7ea', .45); CX.beginPath();
+    CX.moveTo(x0 + nxp * .04 * L, y0 + nyp * .04 * L); CX.lineTo(x1 + nxp * .2 * L, y1 + nyp * .2 * L);
+    CX.lineTo(x1 - nxp * .2 * L, y1 - nyp * .2 * L); CX.lineTo(x0 - nxp * .04 * L, y0 - nyp * .04 * L); CX.closePath(); CX.fill();
+    CX.strokeStyle = '#c8c0a8'; CX.lineWidth = .015 * L;
+    for (let k = 1; k < 6; k++) { const f = k / 6; line(x0 + (x1 - x0) * .05, y0 + (y1 - y0) * .05, x1 + nxp * (f - .5) * .4 * L, y1 + nyp * (f - .5) * .4 * L); }
+    gx = x1; gy = y1;
+  } else if (w === 'pan') {        // フライパン
+    const px = tx + dx * .3 * L, py = ty + dy * .3 * L;
+    CX.fillStyle = '#2a2a30'; CX.beginPath(); CX.arc(px, py, .32 * L, 0, 7); CX.fill();
+    CX.strokeStyle = '#6a6a78'; CX.lineWidth = .04 * L; CX.stroke();
+    CX.fillStyle = '#ffffff18'; CX.beginPath(); CX.arc(px - .08 * L, py - .08 * L, .14 * L, 0, 7); CX.fill();
+    gx = px + dx * .3 * L; gy = py + dy * .3 * L;
+  } else if (w === 'bangasa') {    // 番傘：たたんだ和傘
+    const P = f => [ax + dx * f * L, ay + dy * f * L];
+    const [x0, y0] = P(.35), [x1, y1] = P(1.35);
+    CX.fillStyle = tint('#b8322a', .7); CX.beginPath();
+    CX.moveTo(x0 + nxp * .05 * L, y0 + nyp * .05 * L); CX.quadraticCurveTo(x0 + (x1 - x0) * .4 + nxp * .14 * L, y0 + (y1 - y0) * .4 + nyp * .14 * L, x1, y1);
+    CX.quadraticCurveTo(x0 + (x1 - x0) * .4 - nxp * .14 * L, y0 + (y1 - y0) * .4 - nyp * .14 * L, x0 - nxp * .05 * L, y0 - nyp * .05 * L); CX.closePath(); CX.fill();
+    CX.strokeStyle = '#f1ead8'; CX.lineWidth = .02 * L; line(x0 + (x1 - x0) * .3 + nxp * .1 * L, y0 + (y1 - y0) * .3 + nyp * .1 * L, x0 + (x1 - x0) * .3 - nxp * .1 * L, y0 + (y1 - y0) * .3 - nyp * .1 * L);
+    CX.strokeStyle = '#2a1a1a'; CX.lineWidth = .05 * L; line(x1, y1, x1 + dx * .12 * L, y1 + dy * .12 * L);
+    gx = x1; gy = y1;
+  } else if (w !== 'kanabo') {
+    CX.strokeStyle = '#222'; CX.lineWidth = .05 * L;
+    line(ax - dy * .12 * L, ay + dx * .12 * L, ax + dy * .12 * L, ay - dx * .12 * L);
+  }
+  if (fakeGlint > 0) star(gx, gy, fakeGlint, L, '#d8ecff', '#5aa8ff00');
+  if (glint > 0) star(gx, gy, glint, L, '#fffbe8', '#ffd86b00');
+}
+
+// 背中の装備（体より先に描く）。座標は体の基準（足元が原点、前が +x）
+function drawBack(id, nx, ny, hipY, L, t) {
+  CX.save();
+  if (id === 'mant' || id === 'hagoromo') {
+    const wv = Math.sin(t * .004) * .08 * L;
+    if (id === 'mant') {
+      CX.fillStyle = '#6a2a2a';
+      CX.beginPath(); CX.moveTo(nx + .05 * L, ny + .08 * L);
+      CX.quadraticCurveTo(-.5 * L, hipY, -.8 * L + wv, -.12 * L);
+      CX.lineTo(-.3 * L, -.15 * L); CX.lineTo(-.05 * L, hipY); CX.closePath(); CX.fill();
+    } else {
+      CX.strokeStyle = '#bfe3ffcc'; CX.lineWidth = .07 * L; CX.lineCap = 'round';
+      CX.beginPath(); CX.moveTo(nx + .1 * L, ny + .2 * L);
+      CX.bezierCurveTo(-.2 * L, ny - .9 * L, -1.1 * L + wv, ny - .3 * L, -.9 * L - wv, hipY + .4 * L);
+      CX.stroke();
+      CX.strokeStyle = '#ffd8f0aa'; CX.lineWidth = .04 * L;
+      CX.beginPath(); CX.moveTo(nx, ny + .3 * L); CX.bezierCurveTo(-.4 * L, ny - .5 * L, -1.3 * L - wv, ny, -1.1 * L + wv, hipY + .7 * L); CX.stroke();
+    }
+  } else if (id === 'hata') {
+    const px = nx - .3 * L, py = ny - 1.45 * L, wv = Math.sin(t * .005) * .05 * L;
+    CX.strokeStyle = '#3a2a1a'; CX.lineWidth = .05 * L; line(nx - .15 * L, ny + .45 * L, px, py);
+    CX.fillStyle = '#b03a2e';
+    CX.beginPath(); CX.moveTo(px, py); CX.lineTo(px - .5 * L, py + wv); CX.lineTo(px - .5 * L, py + .95 * L + wv); CX.lineTo(px, py + .95 * L); CX.closePath(); CX.fill();
+    CX.fillStyle = '#f1ead8'; CX.beginPath(); CX.arc(px - .25 * L, py + .48 * L + wv / 2, .13 * L, 0, 7); CX.fill();
+  } else if (id === 'hane' || id === 'kurobane' || id === 'chou') {
+    // 肩甲骨のあたり（背中側）から、上と後ろに向かって生やす
+    const fl = Math.sin(t * .005) * .1;
+    CX.translate(nx - .14 * L, ny + .24 * L);
+    const wing = (sc, dark) => {
+      CX.save(); CX.scale(sc, sc); CX.rotate(fl);
+      if (id === 'chou') {
+        const g1 = CX.createLinearGradient(0, 0, -.9 * L, -.8 * L);
+        g1.addColorStop(0, dark ? '#3a3a8a' : '#5a6aff'); g1.addColorStop(1, dark ? '#6a3a8a' : '#d08aff');
+        CX.fillStyle = g1; CX.globalAlpha *= .9;
+        CX.beginPath(); CX.ellipse(-.4 * L, -.42 * L, .52 * L, .3 * L, .75, 0, 7); CX.fill();
+        CX.beginPath(); CX.ellipse(-.38 * L, .02 * L, .3 * L, .18 * L, -.35, 0, 7); CX.fill();
+        CX.fillStyle = '#ffffffaa';
+        CX.beginPath(); CX.arc(-.55 * L, -.55 * L, .06 * L, 0, 7); CX.fill();
+        CX.beginPath(); CX.arc(-.3 * L, -.32 * L, .04 * L, 0, 7); CX.fill();
+      } else {
+        const white = id === 'hane';
+        CX.fillStyle = white ? (dark ? '#cfc8bc' : '#f8f4ec') : (dark ? '#1a1722' : '#2e2a3a');
+        CX.strokeStyle = white ? '#b8b0a0' : '#6a6080'; CX.lineWidth = Math.max(1, L * .012);
+        for (let i = 5; i >= 0; i--) {          // 風切り羽：上から後ろへ扇形に並べる
+          const a = -1.75 - i * .27, len = (1.05 - i * .1) * L;
+          CX.save(); CX.rotate(a); CX.beginPath(); CX.ellipse(len / 2, 0, len / 2, .075 * L, 0, 0, 7); CX.fill(); CX.stroke(); CX.restore();
+        }
+        CX.save(); CX.rotate(-2.3); CX.beginPath(); CX.ellipse(.22 * L, 0, .3 * L, .16 * L, 0, 0, 7); CX.fill(); CX.stroke(); CX.restore();
+      }
+      CX.restore();
+    };
+    CX.save(); CX.translate(.06 * L, -.03 * L); wing(.86, true); CX.restore();   // 奥の羽
+    wing(1, false);                                                           // 手前の羽
+  } else if (id === 'koinobori') {
+    // 竿を背負って、鯉が風になびく
+    const px = nx - .35 * L, py = ny - 1.7 * L;
+    CX.strokeStyle = '#6a4a2a'; CX.lineWidth = .05 * L; line(nx - .1 * L, ny + .45 * L, px, py);
+    CX.fillStyle = '#ffd86b'; CX.beginPath(); CX.arc(px, py, .06 * L, 0, 7); CX.fill();
+    [['#2a2a3a', .15, 1], ['#c0392b', .55, .85], ['#3a6ab0', .9, .7]].forEach(([c, off, sc], k) => {
+      const x0 = px + (nx - .1 * L - px) * off * .35, y0 = py + (ny + .45 * L - py) * off * .35, len = .95 * L * sc, h = .26 * L * sc;
+      CX.fillStyle = c; CX.beginPath(); CX.moveTo(x0, y0 - h / 2);
+      for (let j = 0; j <= 8; j++) { const f = j / 8; CX.lineTo(x0 - len * f, y0 - h / 2 * (1 - f * .3) + Math.sin(t * .008 - f * 4 + k) * .07 * L * f); }
+      CX.lineTo(x0 - len - .12 * L, y0 + Math.sin(t * .008 - 4 + k) * .07 * L);
+      for (let j = 8; j >= 0; j--) { const f = j / 8; CX.lineTo(x0 - len * f, y0 + h / 2 * (1 - f * .3) + Math.sin(t * .008 - f * 4 + k) * .07 * L * f); }
+      CX.closePath(); CX.fill();
+      CX.fillStyle = '#fff'; CX.beginPath(); CX.arc(x0 - h * .35, y0 - h * .05, h * .2, 0, 7); CX.fill();
+      CX.fillStyle = '#111'; CX.beginPath(); CX.arc(x0 - h * .35, y0 - h * .05, h * .09, 0, 7); CX.fill();
+    });
+  } else if (id === 'kame') {        // 亀の甲羅
+    const cx0 = nx - .38 * L, cy0 = (ny + hipY) / 2 + .05 * L;
+    CX.save(); CX.translate(cx0, cy0); CX.rotate(-.15);
+    CX.fillStyle = '#c8b070'; CX.beginPath(); CX.ellipse(0, 0, .4 * L, .66 * L, 0, 0, 7); CX.fill();
+    CX.fillStyle = '#4e7a3e'; CX.beginPath(); CX.ellipse(-.02 * L, 0, .34 * L, .6 * L, 0, 0, 7); CX.fill();
+    CX.strokeStyle = '#2e4a24'; CX.lineWidth = .03 * L;
+    const hex = (x, y, s) => { CX.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; CX.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s * 1.1); } CX.closePath(); CX.stroke(); };
+    hex(-.02 * L, 0, .13 * L); hex(-.02 * L, -.3 * L, .12 * L); hex(-.02 * L, .3 * L, .12 * L);
+    CX.restore();
+  } else if (id === 'sensu') {       // 大きな扇：頭の後ろに開く
+    const cx0 = nx - .15 * L, cy0 = ny + .15 * L, R = 1.05 * L, a0 = -2.75, a1 = -1.05, n = 10;
+    for (let i = 0; i < n; i++) {
+      const p0 = a0 + (a1 - a0) * i / n, p1 = a0 + (a1 - a0) * (i + 1) / n;
+      CX.fillStyle = i % 2 ? '#e8c45a' : '#c0392b';
+      CX.beginPath(); CX.moveTo(cx0 + Math.cos(p0) * R * .3, cy0 + Math.sin(p0) * R * .3); CX.lineTo(cx0 + Math.cos(p0) * R, cy0 + Math.sin(p0) * R);
+      CX.lineTo(cx0 + Math.cos(p1) * R, cy0 + Math.sin(p1) * R); CX.lineTo(cx0 + Math.cos(p1) * R * .3, cy0 + Math.sin(p1) * R * .3); CX.closePath(); CX.fill();
+    }
+    CX.fillStyle = '#fff4d8'; CX.beginPath(); CX.arc(cx0 + Math.cos(-1.9) * R * .68, cy0 + Math.sin(-1.9) * R * .68, .14 * L, 0, 7); CX.fill();   // 日の丸
+    CX.fillStyle = '#c0392b'; CX.beginPath(); CX.arc(cx0 + Math.cos(-1.9) * R * .68, cy0 + Math.sin(-1.9) * R * .68, .09 * L, 0, 7); CX.fill();
+    CX.strokeStyle = '#3a2a1a'; CX.lineWidth = .025 * L;
+    for (let i = 0; i <= n; i++) { const p = a0 + (a1 - a0) * i / n; line(cx0, cy0, cx0 + Math.cos(p) * R * .32, cy0 + Math.sin(p) * R * .32); }
+  } else if (id === 'raijin') {      // 雷神の太鼓：輪につながった小太鼓が背中で回る
+    const hx = nx - .3 * L, hy = ny - .2 * L, R = .78 * L, rot = t * .0008;
+    CX.strokeStyle = '#8a5a2a'; CX.lineWidth = .06 * L; CX.beginPath(); CX.arc(hx, hy, R, 0, 7); CX.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = rot + i * Math.PI / 4, x = hx + Math.cos(a) * R, y = hy + Math.sin(a) * R;
+      CX.fillStyle = '#b8402e'; CX.beginPath(); CX.arc(x, y, .17 * L, 0, 7); CX.fill();
+      CX.strokeStyle = '#e8c45a'; CX.lineWidth = .03 * L; CX.stroke();
+      CX.fillStyle = '#f1ead8'; CX.beginPath(); CX.arc(x, y, .1 * L, 0, 7); CX.fill();
+      CX.fillStyle = '#b8402e'; CX.beginPath(); CX.arc(x + .025 * L, y - .02 * L, .035 * L, 0, 7); CX.fill();   // 巴っぽい点
+    }
+    if (Math.sin(t * .004) > .97) { CX.strokeStyle = '#ffe680'; CX.lineWidth = .05 * L; CX.beginPath(); CX.moveTo(hx - R * 1.1, hy - R * .9); CX.lineTo(hx - R * .8, hy - R * .4); CX.lineTo(hx - R * 1.05, hy - R * .35); CX.lineTo(hx - R * .7, hy + .1 * L); CX.stroke(); }   // ときどき稲妻
+  } else if (id === 'seoi') {
+    // 背負い太刀：鞘を斜めに背負う。柄が肩の上から出る
+    // 体からはみ出すように長く斜めに。鞘は朱塗りで、暗い背景でも見える
+    const x0 = nx - 1.0 * L, y0 = hipY + .45 * L, x1 = nx + .2 * L, y1 = ny - .45 * L;
+    const dx = (x1 - x0), dy = (y1 - y0), d = Math.hypot(dx, dy), ux = dx / d, uy = dy / d;
+    CX.lineCap = 'round';
+    CX.strokeStyle = '#3a1a14'; CX.lineWidth = .14 * L; line(x0, y0, x1, y1);   // ふち
+    CX.strokeStyle = '#b8402e'; CX.lineWidth = .1 * L; line(x0, y0, x1, y1);    // 朱鞘
+    CX.strokeStyle = '#d8b04a'; CX.lineWidth = .1 * L; line(x0, y0, x0 + ux * .1 * L, y0 + uy * .1 * L);   // こじり
+    CX.strokeStyle = '#d8b04a'; CX.lineWidth = .06 * L; line(x1 - uy * .14 * L, y1 + ux * .14 * L, x1 + uy * .14 * L, y1 - ux * .14 * L);   // 鍔
+    CX.strokeStyle = '#f1ead8'; CX.lineWidth = .08 * L; line(x1, y1, x1 + ux * .42 * L, y1 + uy * .42 * L);   // 柄
+    CX.strokeStyle = '#2a2a35'; CX.lineWidth = .02 * L;
+    for (let i = 1; i <= 3; i++) { const f = i * .1; line(x1 + ux * f * L - uy * .04 * L, y1 + uy * f * L + ux * .04 * L, x1 + ux * (f + .05) * L + uy * .04 * L, y1 + uy * (f + .05) * L - ux * .04 * L); }
+    // 肩ひも
+    CX.strokeStyle = '#3a2a1a'; CX.lineWidth = .04 * L; line(nx + .12 * L, ny + .1 * L, nx - .2 * L, hipY - .1 * L);
+  } else if (id === 'honoo') {
+    const hx = nx - .05 * L, hy = ny - .3 * L, r = .62 * L, rot = t * .002;
+    CX.shadowColor = '#ff7a2a'; CX.shadowBlur = L * .4;
+    CX.strokeStyle = '#ffb040'; CX.lineWidth = .06 * L; CX.beginPath(); CX.arc(hx, hy, r, 0, 7); CX.stroke();
+    CX.fillStyle = '#ff7a2a';
+    for (let i = 0; i < 10; i++) {
+      const a = rot + i * Math.PI / 5, f = 1 + Math.sin(t * .02 + i) * .25;
+      CX.beginPath();
+      CX.moveTo(hx + Math.cos(a - .15) * r, hy + Math.sin(a - .15) * r);
+      CX.lineTo(hx + Math.cos(a) * r * (1.35 * f), hy + Math.sin(a) * r * (1.35 * f));
+      CX.lineTo(hx + Math.cos(a + .15) * r, hy + Math.sin(a + .15) * r); CX.fill();
+    }
+    CX.shadowBlur = 0;
+  }
+  CX.restore();
+}
+// 鎧。座標は胴の基準（腰が原点、首が (0,-L)、前が +x）
+const ARMOR = {
+  munaate:  { base: '#7c8290', lace: '#c9ced8', rim: '#3a3f4a', kind: 'muna' },
+  kusari:   { base: '#5c626e', lace: '#a8b0be', rim: '#2a2f3a', kind: 'kusari' },
+  dou:      { base: '#22232b', lace: '#4a6ab0', rim: '#0b0c10', kind: 'dou', kusazuri: true },
+  oosode:   { base: '#2b3655', lace: '#e0d6b8', rim: '#121828', kind: 'dou', kusazuri: true, sode: true },
+  akazonae: { base: '#a8322a', lace: '#f0c868', rim: '#4a120c', kind: 'dou', kusazuri: true, sode: true },
+  ougon:    { base: '#d8b04a', lace: '#8a2a1a', rim: '#6a4a10', kind: 'dou', kusazuri: true, sode: true, glow: true },
+  jinbaori: { base: '#9a1f2a', lace: '#f0c868', rim: '#f0c868', kind: 'haori' },
+  haragake: { base: '#d8342a', lace: '#ffffff', rim: '#7a1410', kind: 'haragake' },
+  tasuki:   { base: '#ffffff', lace: '#d8342a', rim: '#d8a030', kind: 'tasuki' },
+};
+function douPath(L) {
+  CX.beginPath(); CX.moveTo(-.2 * L, -.93 * L); CX.lineTo(.17 * L, -.93 * L);
+  CX.quadraticCurveTo(.33 * L, -.62 * L, .23 * L, -.22 * L); CX.lineTo(-.21 * L, -.22 * L);
+  CX.quadraticCurveTo(-.27 * L, -.58 * L, -.2 * L, -.93 * L); CX.closePath();
+}
+function laceRows(L, x0, x1, ys, col) { CX.strokeStyle = col; CX.lineWidth = L * .035; for (const y of ys) line(x0 * L, y * L, x1 * L, y * L); }
+function drawArmor(id, L) {
+  const A = ARMOR[id]; if (!A) return;
+  CX.save();
+  if (A.kind === 'haori') {          // 陣羽織：袖なしの上着。すそが後ろへ広がる
+    CX.fillStyle = A.base; CX.beginPath();
+    CX.moveTo(-.22 * L, -.96 * L); CX.lineTo(.07 * L, -.96 * L); CX.lineTo(.12 * L, -.3 * L); CX.lineTo(.06 * L, .36 * L);
+    CX.lineTo(-.5 * L, .36 * L); CX.quadraticCurveTo(-.32 * L, -.2 * L, -.22 * L, -.96 * L); CX.closePath(); CX.fill();
+    CX.strokeStyle = A.rim; CX.lineWidth = L * .035; CX.stroke();
+    CX.fillStyle = A.lace; CX.beginPath(); CX.arc(-.17 * L, -.55 * L, .09 * L, 0, 7); CX.fill();
+    CX.fillStyle = A.base; CX.beginPath(); CX.arc(-.17 * L, -.55 * L, .045 * L, 0, 7); CX.fill();
+  } else if (A.kind === 'haragake') { // 金太郎の腹掛け：赤いひし形に「金」
+    CX.fillStyle = A.base; CX.beginPath();
+    CX.moveTo(.04 * L, -.9 * L); CX.lineTo(.3 * L, -.55 * L); CX.lineTo(.06 * L, -.12 * L); CX.lineTo(-.16 * L, -.55 * L); CX.closePath(); CX.fill();
+    CX.strokeStyle = A.rim; CX.lineWidth = L * .03; CX.stroke();
+    CX.strokeStyle = '#2a1a1a'; CX.lineWidth = L * .03; line(.04 * L, -.9 * L, -.12 * L, -1.0 * L);   // ひも
+    CX.fillStyle = '#fff'; CX.beginPath(); CX.arc(.07 * L, -.55 * L, .12 * L, 0, 7); CX.fill();
+    CX.fillStyle = A.base; CX.font = `bold ${Math.round(.17 * L)}px ${FONT}`; CX.textAlign = 'center'; CX.textBaseline = 'middle';
+    CX.save(); CX.translate(.07 * L, -.54 * L); CX.scale(Math.sign(CX.getTransform().a) || 1, 1); CX.fillText('金', 0, 0); CX.restore();
+  } else if (A.kind === 'tasuki') {  // 「本日の主役」たすき：肩から腰へ斜めに
+    CX.save(); CX.translate(-.02 * L, -.55 * L); CX.rotate(-1.05);
+    CX.fillStyle = A.rim; CX.fillRect(-.5 * L, -.1 * L, 1 * L, .2 * L);
+    CX.fillStyle = A.base; CX.fillRect(-.5 * L, -.08 * L, 1 * L, .16 * L);
+    CX.fillStyle = A.lace; CX.font = `bold ${Math.round(.11 * L)}px ${FONT}`; CX.textAlign = 'center'; CX.textBaseline = 'middle';
+    CX.scale(Math.sign(CX.getTransform().a) || 1, 1); CX.fillText('本日の主役', 0, .01 * L);
+    CX.restore();
+  } else if (A.kind === 'muna') {    // 胸当て：胸だけを覆う板と、肩ひも
+    CX.fillStyle = A.base; CX.beginPath();
+    CX.moveTo(-.1 * L, -.9 * L); CX.lineTo(.16 * L, -.9 * L); CX.quadraticCurveTo(.3 * L, -.7 * L, .21 * L, -.5 * L); CX.lineTo(-.06 * L, -.5 * L); CX.closePath(); CX.fill();
+    CX.strokeStyle = A.rim; CX.lineWidth = L * .03; CX.stroke();
+    laceRows(L, -.04, .22, [-.72], A.lace);
+    CX.strokeStyle = '#5a3a2a'; CX.lineWidth = L * .045; line(-.1 * L, -.9 * L, -.2 * L, -.55 * L);
+  } else if (A.kind === 'kusari') {  // 鎖帷子：細かい鎖の模様
+    douPath(L); CX.fillStyle = A.base; CX.fill();
+    CX.save(); douPath(L); CX.clip(); CX.fillStyle = A.lace;
+    let r = 0;
+    for (let y = -.95; y < -.2; y += .065, r++) for (let x = -.32; x < .36; x += .065) { CX.beginPath(); CX.arc((x + (r % 2) * .032) * L, y * L, L * .016, 0, 7); CX.fill(); }
+    CX.restore();
+    douPath(L); CX.strokeStyle = A.rim; CX.lineWidth = L * .03; CX.stroke();
+  } else {                           // 胴：丸みのある胴と、腰から下がる草摺（くさずり）
+    if (A.kusazuri) for (let i = 0; i < 3; i++) {
+      CX.save(); CX.translate((-.16 + i * .17) * L, -.22 * L); CX.rotate((i - 1) * .14);
+      CX.fillStyle = A.base; CX.beginPath(); CX.moveTo(-.085 * L, 0); CX.lineTo(.085 * L, 0); CX.lineTo(.095 * L, .3 * L); CX.lineTo(-.095 * L, .3 * L); CX.closePath(); CX.fill();
+      CX.save(); CX.clip(); laceRows(L, -.1, .1, [.1, .2], A.lace); CX.restore();
+      CX.strokeStyle = A.rim; CX.lineWidth = L * .025; CX.stroke();
+      CX.restore();
+    }
+    if (A.glow) { CX.shadowColor = '#ffd86b'; CX.shadowBlur = L * .3; }
+    douPath(L); CX.fillStyle = A.base; CX.fill(); CX.shadowBlur = 0;
+    CX.save(); douPath(L); CX.clip();
+    laceRows(L, -.35, .4, [-.72, -.6, -.48, -.36], A.lace);
+    CX.fillStyle = A.rim; CX.fillRect(-.3 * L, -.95 * L, .7 * L, .1 * L);   // 胸の上の板
+    CX.fillStyle = '#ffffff22'; CX.beginPath(); CX.ellipse(.12 * L, -.62 * L, .06 * L, .22 * L, .2, 0, 7); CX.fill();  // つや
+    CX.restore();
+    douPath(L); CX.strokeStyle = A.rim; CX.lineWidth = L * .03; CX.stroke();
+  }
+  CX.restore();
+}
+// 大袖（肩の板）。体の基準座標で、肩 (sx, sy) からつり下げる
+function drawSode(id, sx, sy, lean, L) {
+  const A = ARMOR[id]; if (!A || !A.sode) return;
+  CX.save(); CX.translate(sx, sy - .05 * L); CX.rotate(lean * .6 - .12);
+  CX.beginPath(); CX.moveTo(-.13 * L, 0); CX.lineTo(.15 * L, 0); CX.lineTo(.18 * L, .4 * L); CX.lineTo(-.1 * L, .42 * L); CX.closePath();
+  CX.fillStyle = A.base; CX.fill();
+  CX.save(); CX.clip(); laceRows(L, -.2, .25, [.1, .2, .3], A.lace); CX.restore();
+  CX.strokeStyle = A.rim; CX.lineWidth = L * .03; CX.stroke();
+  CX.restore();
+}
+// 頭の装備。座標は頭の中心が原点、前が +x、r は頭の半径
+function drawHead(id, r, t) {
+  const band = (fill, plateCol) => {
+    CX.save(); CX.beginPath(); CX.arc(0, 0, r * 1.02, 0, 7); CX.clip();
+    CX.fillStyle = fill; CX.fillRect(-r * 1.1, -r * .55, r * 2.2, r * .35); CX.restore();
+    if (plateCol) { CX.fillStyle = plateCol; CX.fillRect(r * .45, -r * .6, r * .55, r * .45); }
+  };
+  const helmet = () => {
+    CX.fillStyle = '#2a2a35';
+    CX.beginPath(); CX.arc(0, -r * .1, r * 1.12, Math.PI, Math.PI * 2); CX.fill();
+    CX.beginPath(); CX.moveTo(-r * .3, -r * .1); CX.lineTo(-r * 1.45, r * .55); CX.lineTo(-r * 1.05, r * .85); CX.lineTo(-r * .1, r * .25); CX.fill();
+    CX.fillStyle = '#3a3a48'; CX.fillRect(-r * 1.12, -r * .2, r * 2.24, r * .18);
+  };
+  CX.lineCap = 'round';
+  if (id === 'hachimaki' || id === 'hachigane') {
+    band(id === 'hachimaki' ? '#c0392b' : '#e8e4da', id === 'hachigane' ? '#a8b0c0' : null);
+    const wv = Math.sin(t * .008) * r * .2;
+    CX.strokeStyle = id === 'hachimaki' ? '#c0392b' : '#e8e4da'; CX.lineWidth = r * .22;
+    line(-r * .9, -r * .35, -r * 1.9, -r * .1 + wv); line(-r * .9, -r * .35, -r * 1.7, r * .3 - wv);
+  } else if (id === 'kasa') {
+    CX.fillStyle = '#c9a86a'; CX.strokeStyle = '#8a6a3a'; CX.lineWidth = r * .08;
+    CX.beginPath(); CX.moveTo(-r * 2, -r * .25); CX.lineTo(r * 2, -r * .25); CX.lineTo(0, -r * 1.5); CX.closePath(); CX.fill(); CX.stroke();
+  } else if (id === 'jingasa') {
+    CX.fillStyle = '#1a1a22'; CX.strokeStyle = '#4a4a58'; CX.lineWidth = r * .08;
+    CX.beginPath(); CX.moveTo(-r * 1.9, -r * .2); CX.lineTo(r * 1.9, -r * .2); CX.lineTo(0, -r * 1.05); CX.closePath(); CX.fill(); CX.stroke();
+    CX.fillStyle = '#d8b04a'; CX.beginPath(); CX.arc(0, -r * .55, r * .2, 0, 7); CX.fill();
+  } else if (id === 'tengu') {
+    CX.fillStyle = '#c0392b';
+    CX.beginPath(); CX.ellipse(r * .42, r * .02, r * .72, r * .9, 0, 0, 7); CX.fill();
+    CX.fillStyle = '#a52a20'; CX.beginPath(); CX.moveTo(r * .9, -r * .15); CX.lineTo(r * 2.2, -r * .3); CX.lineTo(r * .9, r * .2); CX.closePath(); CX.fill();
+    CX.strokeStyle = '#f1ead8'; CX.lineWidth = r * .14; line(r * .35, -r * .5, r * .95, -r * .62);
+    CX.fillStyle = '#111'; CX.beginPath(); CX.arc(r * .72, -r * .3, r * .09, 0, 7); CX.fill();
+  } else if (id === 'afro') {
+    // アフロ：頭の倍くらいある、もじゃもじゃ
+    const cx0 = -r * .25, cy0 = -r * .75, R = r * 1.75;
+    for (const [c, e] of [['#5a4c44', r * .1], ['#1c1612', 0]]) {   // 暗い背景でも見えるよう、まず明るめのふちを描く
+      CX.fillStyle = c;
+      CX.beginPath(); CX.arc(cx0, cy0, R + e, 0, 7); CX.fill();
+      for (let i = 0; i < 18; i++) {
+        const a = i * Math.PI * 2 / 18;
+        CX.beginPath(); CX.arc(cx0 + Math.cos(a) * R, cy0 + Math.sin(a) * R * .95, r * (.42 + (i % 3) * .06) + e, 0, 7); CX.fill();
+      }
+    }
+    CX.fillStyle = '#3a2e26';   // もじゃもじゃの影
+    for (let i = 0; i < 9; i++) { const a = i * 2.4, d = R * (.35 + (i % 3) * .2); CX.beginPath(); CX.arc(cx0 + Math.cos(a) * d, cy0 + Math.sin(a) * d, r * .18, 0, 7); CX.fill(); }
+    CX.fillStyle = '#e8c45a';   // 刺さった櫛
+    CX.fillRect(cx0 + R * .25, cy0 - R * 1.2, r * .5, r * .16);
+    for (let i = 0; i < 4; i++) CX.fillRect(cx0 + R * .25 + i * r * .13, cy0 - R * 1.2, r * .07, r * .5);
+  } else if (id === 'chonmage') {
+    // ちょんまげ：頭のてっぺんを剃って、まげを前に倒す
+    CX.save(); CX.beginPath(); CX.arc(0, 0, r * 1.01, 0, 7); CX.clip();
+    CX.fillStyle = '#16131a'; CX.fillRect(-r * 1.1, -r * 1.1, r * .9, r * 1.6);          // 後ろ頭の髪
+    CX.fillStyle = '#16131a'; CX.fillRect(-r * 1.1, -r * .45, r * 1.5, r * .22);         // 横の髪
+    CX.fillStyle = '#b9c8d8'; CX.fillRect(-r * .2, -r * 1.1, r * 1.3, r * .65);          // 月代（青く剃ったところ）
+    CX.restore();
+    CX.lineCap = 'round';
+    for (const [c, e] of [['#6a6070', r * .12], ['#16131a', 0]]) {   // ふち → 髪
+      CX.strokeStyle = c;
+      CX.lineWidth = r * .42 + e; line(-r * .55, -r * .95, -r * .2, -r * 1.25);       // まげの根もと
+      CX.lineWidth = r * .3 + e; line(-r * .2, -r * 1.25, r * .75, -r * 1.3);         // 前に倒したまげ
+    }
+    CX.strokeStyle = '#f1ead8'; CX.lineWidth = r * .1; line(-r * .2, -r * 1.42, -r * .2, -r * 1.08);   // 元結い
+  } else if (id === 'hyottoko') {
+    // ひょっとこ面：とがった口、ずれた目、頬かむり
+    CX.fillStyle = '#f6e2c8';
+    CX.beginPath(); CX.ellipse(r * .42, r * .05, r * .68, r * .88, 0, 0, 7); CX.fill();
+    CX.fillStyle = '#e88a8a'; CX.beginPath(); CX.arc(r * .5, r * .38, r * .18, 0, 7); CX.fill();
+    CX.fillStyle = '#f6e2c8'; CX.beginPath(); CX.ellipse(r * 1.2, r * .35, r * .42, r * .24, -.25, 0, 7); CX.fill();   // とがった口
+    CX.fillStyle = '#2a1a1a'; CX.beginPath(); CX.arc(r * 1.55, r * .27, r * .12, 0, 7); CX.fill();
+    CX.beginPath(); CX.arc(r * .62, -r * .28, r * .12, 0, 7); CX.fill();
+    CX.beginPath(); CX.arc(r * .95, -r * .2, r * .07, 0, 7); CX.fill();
+    CX.fillStyle = '#3a5a9a';   // 豆しぼりの手ぬぐい
+    CX.beginPath(); CX.arc(-r * .05, -r * .05, r * 1.1, Math.PI * .6, Math.PI * 1.62); CX.lineTo(-r * .1, -r * .2); CX.fill();
+    CX.fillStyle = '#f1ead8'; for (const [dx, dy] of [[-.6, -.5], [-.35, -.85], [-.8, .1], [-.55, -.1], [-.85, -.3]]) { CX.beginPath(); CX.arc(r * dx, r * dy, r * .07, 0, 7); CX.fill(); }
+  } else if (id === 'nekomimi') {   // 猫耳：ちょこんと2つ
+    for (const [bx, sc] of [[-r * .55, .9], [r * .3, 1]]) {
+      CX.fillStyle = '#d8a060'; CX.strokeStyle = '#5a3a20'; CX.lineWidth = r * .06; CX.beginPath(); CX.moveTo(bx - r * .38 * sc, -r * .72); CX.lineTo(bx + r * .05, -r * 1.75 * sc); CX.lineTo(bx + r * .4 * sc, -r * .78); CX.closePath(); CX.fill(); CX.stroke();
+      CX.fillStyle = '#f2a8b8'; CX.beginPath(); CX.moveTo(bx - r * .2 * sc, -r * .82); CX.lineTo(bx + r * .04, -r * 1.48 * sc); CX.lineTo(bx + r * .22 * sc, -r * .85); CX.closePath(); CX.fill();
+    }
+  } else if (id === 'yakan') {      // やかん：頭にのせて、口から湯気
+    CX.fillStyle = '#c8ccd4'; CX.strokeStyle = '#7a808a'; CX.lineWidth = r * .07;
+    CX.beginPath(); CX.ellipse(0, -r * 1.25, r * .95, r * .6, 0, 0, 7); CX.fill(); CX.stroke();
+    CX.fillStyle = '#9aa0aa'; CX.fillRect(-r * .95, -r * 1.0, r * 1.9, r * .16);
+    CX.strokeStyle = '#c8ccd4'; CX.lineWidth = r * .22; line(r * .7, -r * 1.2, r * 1.55, -r * 1.7);   // 口
+    CX.strokeStyle = '#3a2a1a'; CX.lineWidth = r * .13; CX.beginPath(); CX.arc(0, -r * 1.75, r * .55, Math.PI * 1.1, Math.PI * 1.9); CX.stroke();   // 取っ手
+    CX.fillStyle = '#eef3f8';   // 湯気
+    for (let i = 0; i < 3; i++) { const k = ((t * .0012) + i / 3) % 1; CX.globalAlpha = (1 - k) * .8; CX.beginPath(); CX.arc(r * (1.65 + k * .5), -r * (1.85 + k * 1.3), r * (.15 + k * .2), 0, 7); CX.fill(); }
+    CX.globalAlpha = 1;
+  } else if (id === 'kingyo') {     // 金魚鉢：頭ごと水の中。金魚が泳ぐ
+    CX.fillStyle = '#7fc8ff30'; CX.beginPath(); CX.arc(r * .1, -r * .15, r * 1.6, 0, 7); CX.fill();
+    CX.strokeStyle = '#cfeeffcc'; CX.lineWidth = r * .1; CX.beginPath(); CX.arc(r * .1, -r * .15, r * 1.6, 0, 7); CX.stroke();
+    CX.strokeStyle = '#cfeeff66'; CX.lineWidth = r * .08; line(-r * 1.2, -r * 1.0, r * 1.4, -r * 1.0);   // 水面
+    CX.fillStyle = '#ffffffaa'; CX.beginPath(); CX.ellipse(-r * .7, -r * 1.05, r * .18, r * .4, .5, 0, 7); CX.fill();   // 光
+    const fx0 = r * .1 + Math.cos(t * .0015) * r * .9, fy0 = -r * .3 + Math.sin(t * .003) * r * .4, fd = -Math.sin(t * .0015) >= 0 ? 1 : -1;
+    CX.fillStyle = '#ff7a3a'; CX.beginPath(); CX.ellipse(fx0, fy0, r * .3, r * .17, 0, 0, 7); CX.fill();
+    CX.beginPath(); CX.moveTo(fx0 - fd * r * .25, fy0); CX.lineTo(fx0 - fd * r * .55, fy0 - r * .2); CX.lineTo(fx0 - fd * r * .55, fy0 + r * .2); CX.fill();
+    CX.fillStyle = '#ffffffaa'; for (let i = 0; i < 2; i++) { const k = ((t * .0009) + i / 2) % 1; CX.beginPath(); CX.arc(fx0 + fd * r * .3, fy0 - k * r * .8, r * .07, 0, 7); CX.fill(); }
+  } else if (id === 'hannya') {     // 般若面：角と金の目、裂けた口
+    CX.fillStyle = '#efe6d4';
+    CX.beginPath(); CX.ellipse(r * .42, r * .05, r * .72, r * .9, 0, 0, 7); CX.fill();
+    CX.fillStyle = '#e8cc70';
+    for (const [bx, s] of [[r * .05, -1], [r * .7, 1]]) { CX.beginPath(); CX.moveTo(bx - r * .15, -r * .7); CX.lineTo(bx + r * .15, -r * .75); CX.quadraticCurveTo(bx + s * r * .15 + r * .3, -r * 1.7, bx + s * r * .65, -r * 2.05); CX.closePath(); CX.fill(); }
+    CX.fillStyle = '#e0b030'; CX.beginPath(); CX.ellipse(r * .78, -r * .22, r * .16, r * .1, -.3, 0, 7); CX.fill();
+    CX.fillStyle = '#111'; CX.beginPath(); CX.arc(r * .82, -r * .22, r * .06, 0, 7); CX.fill();
+    CX.strokeStyle = '#3a1010'; CX.lineWidth = r * .08; line(r * .55, -r * .45, r * 1.0, -r * .32);   // 怒った眉
+    CX.fillStyle = '#8a1a1a'; CX.beginPath(); CX.moveTo(r * .45, r * .35); CX.quadraticCurveTo(r * .85, r * .75, r * 1.12, r * .3); CX.quadraticCurveTo(r * .8, r * .48, r * .45, r * .35); CX.fill();
+    CX.fillStyle = '#fff'; CX.fillRect(r * .62, r * .4, r * .08, r * .14); CX.fillRect(r * .9, r * .36, r * .08, r * .14);   // 牙
+  } else if (id === 'oukan') {      // 王冠
+    CX.shadowColor = '#ffd86b'; CX.shadowBlur = r * .6;
+    CX.fillStyle = '#e8c040'; CX.beginPath(); CX.moveTo(-r * .85, -r * .7);
+    [[-.85, -1.55], [-.45, -1.05], [0, -1.75], [.45, -1.05], [.85, -1.55], [.85, -.7]].forEach(([x, y]) => CX.lineTo(r * x, r * y));
+    CX.closePath(); CX.fill(); CX.shadowBlur = 0;
+    CX.strokeStyle = '#a07818'; CX.lineWidth = r * .06; CX.stroke();
+    for (const [x, c] of [[-.45, '#c0392b'], [0, '#3a7ad8'], [.45, '#2e9a5a']]) { CX.fillStyle = c; CX.beginPath(); CX.arc(r * x, -r * .88, r * .11, 0, 7); CX.fill(); }
+    for (const x of [-.85, 0, .85]) { CX.fillStyle = '#fff4c8'; CX.beginPath(); CX.arc(r * x, x ? -r * 1.6 : -r * 1.8, r * .09, 0, 7); CX.fill(); }
+  } else if (id === 'nabe') {
+    CX.fillStyle = '#8a8f98'; CX.strokeStyle = '#5a5f68'; CX.lineWidth = r * .08;
+    CX.beginPath(); CX.moveTo(-r * 1.05, -r * .3); CX.lineTo(-r * .9, -r * 1.15); CX.lineTo(r * .9, -r * 1.15); CX.lineTo(r * 1.05, -r * .3); CX.closePath(); CX.fill(); CX.stroke();
+    CX.fillStyle = '#6a6f78'; CX.fillRect(-r * 1.2, -r * .42, r * 2.4, r * .16);
+    CX.strokeStyle = '#3a2a1a'; CX.lineWidth = r * .16; line(r * 1.05, -r * .75, r * 1.9, -r * .95);   // 取っ手
+    CX.fillStyle = '#5a5f68'; CX.beginPath(); CX.arc(0, -r * 1.2, r * .14, 0, 7); CX.fill();
+  } else if (id === 'tsuno') {
+    CX.fillStyle = '#f1e6c8';
+    for (const s of [-1, 1]) {
+      const bx = s * r * .45;
+      CX.beginPath(); CX.moveTo(bx - r * .22, -r * .8); CX.lineTo(bx + r * .22, -r * .85); CX.lineTo(bx + s * r * .35, -r * 1.9); CX.fill();
+    }
+  } else if (id === 'kitsune') {
+    CX.fillStyle = '#fbf6ec';
+    CX.beginPath(); CX.ellipse(r * .45, r * .05, r * .7, r * .85, 0, 0, 7); CX.fill();
+    CX.beginPath(); CX.moveTo(-r * .1, -r * .7); CX.lineTo(r * .2, -r * 1.5); CX.lineTo(r * .5, -r * .8); CX.fill();
+    CX.beginPath(); CX.moveTo(r * .5, -r * .75); CX.lineTo(r * .85, -r * 1.45); CX.lineTo(r * 1, -r * .6); CX.fill();
+    CX.strokeStyle = '#c0392b'; CX.lineWidth = r * .12;
+    line(r * .55, -r * .2, r * 1.05, -r * .3); line(r * .6, r * .35, r * 1, r * .3);
+  } else if (id === 'kabuto' || id === 'kinmaedate') {
+    helmet();
+    CX.strokeStyle = '#ffd86b'; CX.fillStyle = '#ffd86b';
+    if (id === 'kabuto') {
+      CX.lineWidth = r * .16; CX.beginPath(); CX.arc(r * .2, -r * 1.65, r * .55, .3, Math.PI - .3); CX.stroke();
+    } else {
+      CX.shadowColor = '#ffd86b'; CX.shadowBlur = r * .8;
+      CX.lineWidth = r * .2; line(r * .25, -r * 1.05, r * 1.15, -r * 2.5); line(r * .25, -r * 1.05, -r * .55, -r * 2.5);
+      CX.shadowBlur = 0;
+    }
+  }
+}
+
+function fighter(x, dir, o, look, glint, alpha, fakeGlint) {
+  const L = u * (look.size || 1), eq = look.eq || {}, t = performance.now();
+  const col = look.col === 'rainbow' ? `hsl(${(t * .08) % 360},70%,75%)` : look.col;
+  CX.save(); CX.globalAlpha = alpha ?? 1;
+  CX.fillStyle = '#00000066'; CX.beginPath(); CX.ellipse(x, GY + 2, L * .7, L * .12, 0, 0, 7); CX.fill();
+  CX.translate(x, GY); CX.scale(dir, 1); CX.rotate(-(o.fall || 0));
+  CX.lineCap = 'round'; CX.lineJoin = 'round';
+  const hipY = -1.25 * L + (o.crouch || 0) * L * .35;
+  const lean = o.lean || 0, nx = Math.sin(lean) * L, ny = hipY - Math.cos(lean) * L;
+  if (eq.back && eq.back !== 'none') drawBack(eq.back, nx, ny, hipY, L, t);
+  CX.strokeStyle = col; CX.fillStyle = col;
+  CX.lineWidth = .2 * L; line(0, hipY, .45 * L, 0); line(0, hipY, -.4 * L, 0);
+  CX.beginPath(); CX.moveTo(-.1 * L, hipY); CX.lineTo(.55 * L, -.02 * L); CX.lineTo(-.5 * L, -.02 * L); CX.closePath(); CX.fill();
+  CX.lineWidth = .32 * L; line(0, hipY, nx, ny);
+  CX.strokeStyle = look.acc; CX.lineWidth = .12 * L; line(-.14 * L, hipY - .05 * L, .14 * L, hipY - .05 * L);
+  if (eq.yoroi && eq.yoroi !== 'none') { CX.save(); CX.translate(0, hipY); CX.rotate(lean); drawArmor(eq.yoroi, L); CX.restore(); }
+  const hx = nx + Math.sin(lean) * .3 * L, hy = ny - Math.cos(lean) * .3 * L;
+  CX.fillStyle = col; CX.beginPath(); CX.arc(hx, hy, .25 * L, 0, 7); CX.fill();
+  if (eq.kabuto && eq.kabuto !== 'none') { CX.save(); CX.translate(hx, hy); CX.rotate(lean); drawHead(eq.kabuto, .25 * L, t); CX.restore(); }
+  const sx = nx * .9, sy = ny + .12 * L;
+  const ax = sx + Math.cos(o.arm) * .75 * L + (o.reach || 0) * L, ay = sy + Math.sin(o.arm) * .75 * L;
+  CX.strokeStyle = col; CX.lineWidth = .15 * L; line(sx, sy, ax, ay);
+  if (eq.yoroi && eq.yoroi !== 'none') drawSode(eq.yoroi, sx, sy, lean, L);
+  weapon(ax, ay, o.sw, look.wpn, L, glint, fakeGlint || 0, look.blade);
+  CX.restore();
+}
+
+// ---------- 画面の上に重ねるもの ----------
+function drawPops() {
+  cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  for (const p of fx) {
+    if (p.type !== 'pop') continue;
+    const age = p.max - p.life, a = clamp(p.life / 300, 0, 1), sc = 1 + Math.max(0, 1 - age / 120) * .5;
+    cx.globalAlpha = a; cx.fillStyle = p.col;
+    cx.font = `bold ${Math.round(p.size * sc)}px ${FONT}`;
+    cx.fillText(p.text, p.x, p.y - age * .02, W * .95);
+  }
+  cx.globalAlpha = 1;
+}
+function drawGuide(t) {
+  const g = diffNow().guide;
+  if (!E || E.state !== 'wind' || g <= 0 || G.mode !== 'play') return;
+  const x = PX + .3 * u, y = GY - 1.6 * u;
+  const p = clamp((t - E.t0) / (E.tI - E.t0), 0, 1.1);
+  cx.save(); cx.globalAlpha = g * .8; cx.lineWidth = 3;
+  const dur = E.tI - E.t0, rAt = ms => Math.max(2, lerp(3 * u, .55 * u, (dur + ms) / dur));   // その時刻に白い輪がある半径
+  const r0 = rAt(-win('early')), r1 = rAt(win('late'));
+  cx.globalAlpha = g * (G.tools.juzu ? .45 : .25); cx.lineWidth = r0 - r1; cx.strokeStyle = G.tools.juzu ? '#b9f0c8' : '#ffd86b';
+  cx.beginPath(); cx.arc(x, y, (r0 + r1) / 2, 0, 7); cx.stroke();   // タップしてよい帯
+  cx.globalAlpha = g * .8; cx.lineWidth = 3;
+  cx.strokeStyle = '#ffd86b'; cx.beginPath(); cx.arc(x, y, .55 * u, 0, 7); cx.stroke();
+  cx.strokeStyle = '#ffffff'; cx.beginPath(); cx.arc(x, y, Math.max(2, lerp(3 * u, .55 * u, p)), 0, 7); cx.stroke();
+  cx.restore();
+}
+function heart(x, y, s, on) {
+  cx.save(); cx.translate(x, y); cx.scale(s, s);
+  cx.beginPath(); cx.moveTo(0, .35); cx.bezierCurveTo(-.9, -.25, -.45, -.95, 0, -.45); cx.bezierCurveTo(.45, -.95, .9, -.25, 0, .35);
+  cx.fillStyle = on ? '#e0624f' : '#ffffff1f'; cx.fill(); cx.restore();
+}
+function drawHUD() {
+  cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.fillStyle = '#f1ead8';
+  const top = SAT ? SAT + 10 : 24;   // 時計・電池の部分に重ならないように
+  cx.font = `bold ${Math.round(u * .9)}px ${FONT}`;
+  cx.fillText(fmt(G.score), W / 2, top);
+  if (G.chain >= 2) {
+    cx.fillStyle = '#ffd86b'; cx.font = `bold ${Math.round(u * .42)}px ${FONT}`;
+    cx.fillText(`${G.chain}連「見事」${G.chain >= 5 ? '　×' + (1 + Math.floor(G.chain / 5) * .5) : ''}`, W / 2, top + u * 1.05);
+  }
+  for (let i = 0; i < G.maxLife; i++) heart(u * .55 + i * u * .6, top + u * .4, u * .32, i < G.lives);
+  const icons = TOOLS.filter(t => G.tools[t.id] && !(t.id === 'migawari' && G.migawariUsed)).map(t => t.ic).join('');
+  if (icons) { cx.textAlign = 'left'; cx.font = `${Math.round(u * .32)}px sans-serif`; cx.globalAlpha = .85; cx.fillText(icons, u * .25, top + u * .85); cx.globalAlpha = 1; cx.textAlign = 'center'; }
+  cx.textAlign = 'right'; cx.fillStyle = '#f1ead888'; cx.font = `${Math.round(u * .3)}px ${FONT}`;
+  cx.fillText(`${ST().name}・${D().name}`, W - u * .4, top + u * .25);
+  if (E && E.state !== 'die') {
+    cx.textAlign = 'center';
+    const x = EX + E.off, y = GY - 4.2 * u * (E.def.big || 1);
+    cx.fillStyle = '#f1ead8aa'; cx.font = `${Math.round(u * .32)}px ${FONT}`; cx.textBaseline = 'bottom';
+    cx.fillText(E.def.name, x, y);
+    if (G.tools.shingan && E.feint && (E.state === 'wind' || E.state === 'feint' || E.state === 'step')) {   // 心眼の札
+      cx.fillStyle = '#ff5a4a'; cx.font = `bold ${Math.round(u * .8)}px ${FONT}`;
+      cx.fillText('！', x, y - u * .45);
+    }
+    for (let i = 0; i < E.maxHp; i++) {
+      const px = x + (i - (E.maxHp - 1) / 2) * u * .28;
+      cx.fillStyle = i < E.hp ? '#e0624f' : '#ffffff22';
+      cx.save(); cx.translate(px, y + u * .2); cx.rotate(Math.PI / 4); cx.fillRect(-u * .07, -u * .07, u * .14, u * .14); cx.restore();
+    }
+  }
+}
+
+// 吹雪：14秒ごとに約4秒、白い雪が前を覆う（刃の光の音は聞こえる）
+let blizWarned = -1;
+function blizzardLevel(t) { const c = t % 14000; return c < 9000 ? 0 : Math.sin(clamp((c - 9000) / 4500, 0, 1) * Math.PI); }
+function drawBlizzard(t) {
+  const c = Math.floor(t / 14000);
+  if (G.mode === 'play' && t % 14000 > 7600 && blizWarned !== c) { blizWarned = c; pop('吹雪が来る…', W / 2, H * .2, '#e8f0ff', u * .45, 1300); }
+  const lv = blizzardLevel(t); if (lv <= 0) return;
+  cx.save();
+  cx.globalAlpha = lv * .72; cx.fillStyle = '#dfe6f0'; cx.fillRect(0, 0, W, H);
+  cx.globalAlpha = lv * .9; cx.strokeStyle = '#ffffff'; cx.lineWidth = 2;
+  for (let i = 0; i < 40; i++) {
+    const y = (i * 97 + t * .05) % H, x = (W - ((i * 233 + t * .9) % (W + 200))) ;
+    line(x, y, x + 60, y + 8);
+  }
+  cx.restore();
+}
+function frame(now) {
+  muteBtn.hidden = !($('title').hidden && $('shop').hidden && $('tools').hidden && $('over').hidden && $('prep').hidden && $('coinShop').hidden && $('rank').hidden && $('help').hidden && $('foes').hidden && $('titles').hidden && $('sndBox').hidden);
+  pauseBtn.hidden = G.mode !== 'play';
+  const dtReal = Math.min(50, now - lastReal);
+  if (now > slowUntil) ts = 1;
+  const dt = G.mode === 'pause' ? 0 : dtReal * ts;
+  lastReal = now; gt += dt;
+  update(dt);
+
+  if (!$('shop').hidden) { drawPreview(now); requestAnimationFrame(frame); return; }
+  cx.save();
+  if (shake > .3) cx.translate(rnd(-shake, shake), rnd(-shake, shake));
+  shake *= Math.pow(.85, dtReal / 16);
+  drawBG(G.mode === 'pause' ? 0 : dtReal);
+  drawGuide(gt);
+  const pp = playerPose(gt);
+  fighter(PX + pp.off, 1, pp, PLOOK, 0, 1, 0);
+  if (E) {
+    const glint = E.state === 'wind' && E.glinted ? clamp(1 - (gt - E.glintAt) / 260, 0, 1) : 0;
+    const fake = E.state === 'wind' && E.faked ? clamp(1 - (gt - E.fakeAt) / 300, 0, 1) : 0;
+    const alpha = E.state === 'die' ? clamp(1 - (gt - E.t0 - 700) / 500, 0, 1) : 1;
+    glintDim = ST().glint || 1;
+    fighter(EX + E.off, -1, E.pose, E.look, glint, alpha, fake);
+    glintDim = 1;
+  }
+  drawFXList(fx.filter(p => p.type !== 'pop'));
+  if (ST().blizzard && G.mode !== 'title') drawBlizzard(gt);
+  cx.restore();
+
+  if (flash > .01) {
+    cx.globalAlpha = flash * .6; cx.fillStyle = flashCol; cx.fillRect(0, 0, W, H); cx.globalAlpha = 1;
+    flash *= Math.pow(.82, dtReal / 16);
+  }
+  drawPops();
+  if (G.mode !== 'title') drawHUD();
+  if (G.mode === 'play' && G.stage === 0 && G.counters === 0 && diffNow().guide > 0) {
+    cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#f1ead8cc';
+    cx.font = `${Math.round(u * .36)}px ${FONT}`;
+    cx.fillText('白い輪が金の輪に重なる瞬間に、画面のどこでもタップ', W / 2, GY + (H - GY) * .4, W * .92);
+  }
+  requestAnimationFrame(frame);
+}
+
+toTitle();
+if (!LS.getItem('mikiri.helpSeen') && !AUTO) openHelp(0);   // はじめての人には遊び方を見せる
+requestAnimationFrame(frame);
+// ---------- 新しい版のお知らせ（ホーム画面から開くと古い版が残りやすいので） ----------
+// 一度開けばネットなしでも開けるようにする（sw.js）。アプリ版・テストでは使わない
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !AUTO) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
+(function checkVersion() {
+  if (location.protocol !== 'https:' || AUTO) return;   // アプリ版・テストでは調べない
+  const mine = $('ver').textContent.trim();
+  const look = () => fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
+    const m = t.match(/id="ver"[^>]*>([^<]+)</);
+    if (m && m[1].trim() !== mine) $('newVer').hidden = false;
+  }).catch(() => {});
+  look(); document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+  $('newVer').onclick = () => location.replace(location.pathname + '?v=' + Date.now());
+})();
+
+if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定できる
+  const q = new URLSearchParams(location.search);
+  if (q.has('stage')) G.stageIx = +q.get('stage');
+  if (q.has('diff')) G.diff = q.get('diff');
+  start();
+}
+// ---------- アプリ版（Capacitor）：Android の「戻る」ボタン ----------
+// プレイ中 → 一時停止 / 開いている画面 → 閉じる / タイトル → アプリを閉じる
+(function () {
+  const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (!App) return;
+  App.addListener('backButton', () => {
+    if (!$('ad').hidden) return;                                   // 広告中は何もしない
+    if (!$('nameBox').hidden) { if (!$('nameNo').hidden) $('nameNo').click(); return; }
+    if (!$('buy').hidden) return $('buyNo').click();
+    if (!$('help').hidden) return closeHelp();
+    if (!$('sheetGear').hidden || !$('sheetMenu').hidden) return closeSheets();
+    if (!$('titles').hidden) return $('bTitlesBack').click();
+    if (!$('sndBox').hidden) return $('sndOk').click();
+    if (!$('foes').hidden) return $('bFoesBack').click();
+    if (!$('coinShop').hidden) return $('bCoinBack').click();
+    if (!$('rank').hidden) return $('bRankBack').click();
+    if (G.mode === 'play') return pause();
+    if (G.mode === 'pause') return resume();
+    if (!$('shop').hidden) return $('bShopBack').click();
+    if (!$('tools').hidden) return $('bToolsBack').click();
+    if (!$('prep').hidden) return $('bPrepBack').click();
+    if (!$('over').hidden) return $('bTitle').click();
+    App.exitApp();
+  });
+  App.addListener('pause', () => pause());                         // ほかのアプリに切り替えたら一時停止
+})();
+window.__mikiri = { TITLES, checkTitles, myTitle, myTitles, setTitle, noteRank, markDay, openTitles, nameProblem, normName, Cloud, Rank, COIN_PACKS, G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
+</script>
+</body>
+</html>
