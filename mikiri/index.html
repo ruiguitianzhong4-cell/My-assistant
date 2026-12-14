@@ -28,6 +28,8 @@
   .seg{display:flex;gap:6px}
   .seg button{min-width:0;padding:9px 16px;font-size:15px;background:#ffffff14;border:1px solid #fff3}
   .seg button.on{background:#c0392b;border-color:#e0624f}
+  #rkStage{gap:4px;max-width:100%}
+  #rkStage button{padding:8px 10px;font-size:14px;white-space:nowrap}
   .stagesel{display:flex;align-items:center;gap:10px}
   .stagesel button{min-width:0;padding:8px 14px;background:#ffffff14;border:1px solid #fff3;font-size:16px}
   #stName{min-width:150px;font-size:20px}
@@ -112,6 +114,7 @@
   #ttList{width:100%;max-width:520px;display:flex;flex-direction:column;gap:6px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
   .ttc{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;background:#ffffff0a;border:1px solid #ffffff14;text-align:left;cursor:pointer}
   .ttc.lock{opacity:.5;cursor:default}
+  .tth{font-size:12px;opacity:.6;margin:8px 0 0;text-align:left}
   .ttc.on{border-color:#ffd86b;background:#ffd86b14}
   .ttc .tn{min-width:96px}
   .ttc .tn .tt{font-size:14px;margin:0}
@@ -195,7 +198,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213n</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213o</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
@@ -275,6 +278,7 @@
 <div id="rank" class="ov" hidden>
   <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><button id="bRankBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">ランキング</h2><span style="width:72px"></span></div>
   <div id="rkWho"><button id="bRankName" class="ghost" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">名前</button><button id="bRankTitle" class="ghost">🎖 称号</button></div>
+  <div class="seg" id="rkStage"></div>
   <div class="seg" id="rkDiff"></div>
   <div class="seg" id="rkMode"></div>
   <div class="seg" id="rkPeriod"></div>
@@ -640,9 +644,9 @@ const HELP = [
     <div class="hb"><b style="color:#ffd86b">真剣勝負</b><span>道具も、広告での復活も使わなかった記録。腕だけの勝負</span></div>
     <div class="hb"><b style="color:#9fd0ff">道具あり</b><span>道具や復活を使った記録。真剣勝負の記録もこちらに載る</span></div>
     <h3>ランキング</h3>
-    難易度ごと・真剣勝負/道具あり・今週/全期間で順位が出ます。遊び終わると自動で載ります。名前はランキング画面の右上で変えられます。
+    ステージごと・難易度ごと・真剣勝負/道具あり・今週/全期間で順位が出ます。遊び終わると自動で載ります。名前はランキング画面の右上で変えられます。
     <h3>称号</h3>
-    「見事」の連続・ボス撃破・続けて遊んだ日数・ランキングの順位（全期間の表は参加50人をこえてから）などで、全部で23個の称号が手に入ります。「👘 装い・道具」の中かランキング画面の「🎖 称号」から選ぶと、ランキングで名前の前に出ます。
+    「見事」の連続・ボス撃破・続けて遊んだ日数・ステージごとのボス・ランキングの順位（今週と全期間で別の称号。全期間は参加50人をこえてから）などで、全部で36個の称号が手に入ります。「👘 装い・道具」の中かランキング画面の「🎖 称号」から選ぶと、ランキングで名前の前に出ます。
     <h3>段位</h3>
     全部の中の最高記録で段位が上がります（初段 2,000点 〜 十段 200,000点）。段位でステージや装いが解放されます。`],
 ];
@@ -693,7 +697,14 @@ function weekId(now = Date.now()) {
   d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);      // その週の月曜
   return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
 }
-const boardKey = (diff, mode, period) => `${diff}.${mode}.${period === 'week' ? 'w' + weekId() : 'all'}`;
+const boardKey = (stage, diff, mode, period) => `${stage}.${diff}.${mode}.${period === 'week' ? 'w' + weekId() : 'all'}`;   // 表はステージごと
+(() => {   // ステージで分ける前の記録（難易度.種類.期間）は送らない
+  for (const n of ['mikiri.rankDb', 'mikiri.rankSent']) {
+    const o = J(n, {}); let ch = false;
+    for (const k in o) if (k.split('.').length !== 4) { delete o[k]; ch = true; }
+    if (ch) LS.setItem(n, JSON.stringify(o));
+  }
+})();
 
 // Firebase との通信（SDK を使わず REST で。匿名ログインで、自分の記録だけ書ける）
 const Cloud = {
@@ -754,6 +765,7 @@ const Cloud = {
 const RANK_TITLE_MIN = 50;   // 全期間の順位で称号を渡すのは、参加人数がこれを超えてから（今週の表は人数を問わない）
 
 // ---------- 称号（遊んで手に入れ、ランキングで名前の前に出す） ----------
+const STAGE_NAME = { nohara: '野原', chikurin: '竹林', joumon: '城門', setsugen: '雪原', onigashima: '鬼ヶ島' };
 // 段階 c:ふつう r:めずらしい e:すごい l:伝説。判定に使う数字は stats と run（今回のプレイ）から
 const TITLES = [
   { id: 'hatsujin',   name: '初陣',         g: 'c', desc: 'はじめて遊ぶ',                         v: s => s.plays, need: 1 },
@@ -767,19 +779,42 @@ const TITLES = [
   { id: 'meikyo',     name: '明鏡止水',     g: 'l', desc: '「見事」を30回連続で出す',             v: s => s.chainBest || 0, need: 30 },
   { id: 'mukizu',     name: '無傷の十人抜き', g: 'r', desc: '1回のプレイで、ライフを減らさず10人倒す', v: s => s.cleanBest || 0, need: 10 },
   { id: 'onitaiji',   name: '鬼退治',       g: 'c', desc: 'はじめてボスを倒す',                   v: s => s.bosses, need: 1 },
-  { id: 'onigoroshi', name: '鬼殺し',       g: 'r', desc: 'ボスを累計30体倒す',                   v: s => s.bosses, need: 30 },
-  { id: 'shimanonushi', name: '鬼ヶ島の主', g: 'l', desc: '鬼ヶ島のボス「大鬼」を倒す',           v: s => s.oniBoss || 0, need: 1 },
+  { id: 'onigoroshi', name: '豪傑',         g: 'r', desc: 'ボスを累計30体倒す',                   v: s => s.bosses, need: 30 },
   { id: 'jokyu',      name: '上級者',       g: 'r', desc: '上級で第20戦までたどり着く',           v: s => s.hardStage || 0, need: 20 },
   { id: 'shinken',    name: '真剣一筋',     g: 'r', desc: '真剣勝負（道具・復活なし）で10,000点', v: () => Math.max(0, ...Object.values(store.bestsPure)), need: 10000 },
   { id: 'kengou',     name: '剣豪',         g: 'e', desc: '1回のプレイで50,000点',                v: () => store.bestAll, need: 50000 },
   { id: 'mikka',      name: '三日坊主卒業', g: 'c', desc: '3日続けて遊ぶ',                        v: s => s.dayBest || 0, need: 3 },
   { id: 'kaikin',     name: '皆勤',         g: 'r', desc: '7日続けて遊ぶ',                        v: s => s.dayBest || 0, need: 7 },
   { id: 'sharemono',  name: '洒落者',       g: 'r', desc: '装いを20個手に入れる',                 v: () => [...unlockedSet()].filter(k => { const [sl, id] = k.split('.'); return !isFree(itemOf(sl, id)); }).length, need: 20 },
-  { id: 'banzuke',    name: '番付入り',     g: 'c', desc: 'ランキングで50位以内に入る（全期間は参加50人をこえてから）',           v: s => s.rankBest || 0, need: 50, low: true },
-  { id: 'jikketsu',   name: '十傑',         g: 'r', desc: 'ランキングで10位以内に入る（全期間は参加50人をこえてから）',           v: s => s.rankBest || 0, need: 10, low: true },
-  { id: 'sanketsu',   name: '三傑',         g: 'e', desc: 'ランキングで3位以内に入る（全期間は参加50人をこえてから）',            v: s => s.rankBest || 0, need: 3, low: true },
-  { id: 'tenka',      name: '天下一',       g: 'l', desc: 'ランキングで1位になる（全期間は参加50人をこえてから）',                v: s => s.rankBest || 0, need: 1, low: true },
+  // ステージの称号（ボスを倒す／そのステージで100人倒す）
+  ...STAGE_TITLES(),
+  // 今週のランキング（どのステージの表でもよい）
+  { id: 'wk50',       name: '新進気鋭',     g: 'c', sec: 'week', desc: '今週のランキングで50位以内に入る',     v: s => s.rankBestW || 0, need: 50, low: true },
+  { id: 'wk10',       name: '今週の猛者',   g: 'r', sec: 'week', desc: '今週のランキングで10位以内に入る',     v: s => s.rankBestW || 0, need: 10, low: true },
+  { id: 'wk3',        name: '今週の三羽烏', g: 'e', sec: 'week', desc: '今週のランキングで3位以内に入る',      v: s => s.rankBestW || 0, need: 3, low: true },
+  { id: 'wk1',        name: '今週の覇者',   g: 'e', sec: 'week', desc: '今週のランキングで1位になる',          v: s => s.rankBestW || 0, need: 1, low: true },
+  // 全期間のランキング（一度でも入れば自分のもの。表の参加が50人をこえてから）
+  { id: 'banzuke',    name: '番付入り',     g: 'c', sec: 'all', desc: '全期間のランキングで50位以内に入る（その表の参加が50人をこえてから）', v: s => s.rankBest || 0, need: 50, low: true },
+  { id: 'jikketsu',   name: '十傑',         g: 'r', sec: 'all', desc: '全期間のランキングで10位以内に入る（同上）', v: s => s.rankBest || 0, need: 10, low: true },
+  { id: 'sanketsu',   name: '三傑',         g: 'e', sec: 'all', desc: '全期間のランキングで3位以内に入る（同上）',  v: s => s.rankBest || 0, need: 3, low: true },
+  { id: 'tenka',      name: '天下一',       g: 'l', sec: 'all', desc: '全期間のランキングで1位になる（同上）',      v: s => s.rankBest || 0, need: 1, low: true },
 ];
+function STAGE_TITLES() {
+  const T = [   // [ステージ, ボス名, ボスを倒した称号, 段階, 100人倒した称号, 段階, 100人の説明]
+    ['nohara',     '鬼',       ['getsuka', '月下の剣士'], 'c', ['nobushi', '野武士'],     'c', '野原で100人倒す'],
+    ['chikurin',   '影法師',   ['kagekiri', '影斬り'],     'r', ['chikurin100', '竹林の隠者'], 'c', '竹林で100人倒す'],
+    ['joumon',     '将軍',     ['gekokujo', '下剋上'],     'r', ['ichibanyari', '一番槍'],   'r', '城門で100人倒す'],
+    ['setsugen',   '氷の剣士', ['yukidoke', '雪解け'],     'e', ['setchu', '雪中行軍'],     'r', '雪原で100人倒す'],
+    ['onigashima', '大鬼',     ['shimanonushi', '桃太郎'], 'l', ['oni100', '鬼ごろし'],     'e', '鬼ヶ島で鬼を100体倒す'],
+  ];
+  const out = [];
+  for (const [sid, boss, [ia, na], ga, [ib, nb], gb, db] of T) {
+    const sn = STAGE_NAME[sid];
+    out.push({ id: ia, name: na, g: ga, sec: 'stage', desc: `${sn}のボス「${boss}」を倒す`, v: s => Math.max(((s.stB || {})[sid]) || 0, sid === 'onigashima' ? s.oniBoss || 0 : 0), need: 1 });
+    out.push({ id: ib, name: nb, g: gb, sec: 'stage', desc: db, v: s => ((s.stK || {})[sid]) || 0, need: 100 });
+  }
+  return out;
+}
 const titleOf = id => TITLES.find(t => t.id === id);
 const titleDone = (t, s) => { const v = t.v(s); return t.low ? v > 0 && v <= t.need : v >= t.need; };
 const ttHtml = id => { const t = titleOf(id); return t ? `<span class="tt ${t.g}">${t.name}</span>` : ''; };
@@ -798,10 +833,11 @@ function setTitle(id) {
   LS.setItem('mikiri.title', id);
   Rank.flush(true);   // ランキングの表示も変える
 }
-function noteRank(no) {      // ランキングの順位を記録（本物のランキングのときだけ）
+function noteRank(no, period) {      // ランキングの順位を記録（本物のランキングのときだけ）。今週と全期間は別に持つ
   if (!no || !Cloud.on) return;
-  const s = store.stats; if (s.rankBest && s.rankBest <= no) return;
-  s.rankBest = no; store.stats = s;
+  const f = period === 'week' ? 'rankBestW' : 'rankBest';
+  const s = store.stats; if (s[f] && s[f] <= no) return;
+  s[f] = no; store.stats = s;
   for (const t of checkTitles()) toast(`🎖 称号「${t.name}」を手に入れた`);
 }
 function markDay() {         // 続けて遊んだ日数
@@ -820,7 +856,10 @@ function renderTitles() {
   const none = document.createElement('div'); none.className = 'ttc' + (cur ? '' : ' on');
   none.innerHTML = `<span class="tn" style="opacity:.7">称号なし</span><span class="td">名前だけを出す</span><span class="ts">${cur ? '' : '使用中'}</span>`;
   none.onclick = () => { setTitle(''); renderTitles(); }; box.appendChild(none);
+  const SEC = { stage: 'ステージ', week: '今週のランキング', all: '全期間のランキング' };
+  let sec = '';
   for (const t of TITLES) {
+    if ((t.sec || '') !== sec) { sec = t.sec || ''; const h = document.createElement('div'); h.className = 'tth'; h.textContent = SEC[sec] || ''; box.appendChild(h); }
     const got = have.includes(t.id), d = document.createElement('div');
     d.className = 'ttc' + (got ? '' : ' lock') + (cur === t.id ? ' on' : '');
     let st = cur === t.id ? '使用中' : got ? '' : '🔒';
@@ -840,11 +879,11 @@ const Rank = {
   // 自分の記録は端末にも残し（mine）、送れたものを sent に記録。通信できなかった分は次の機会に送り直す
   get mine() { return J('mikiri.rankDb', {}); },
   get sent() { return J('mikiri.rankSent', {}); },
-  async submit(score, pure, diff) {
+  async submit(score, pure, diff, stage) {
     if (score > 0) {
       const db = this.mine;
       for (const mode of pure ? ['pure', 'items'] : ['items']) for (const per of ['all', 'week']) {
-        const k = boardKey(diff, mode, per); if ((db[k] || 0) < score) db[k] = score;
+        const k = boardKey(stage, diff, mode, per); if ((db[k] || 0) < score) db[k] = score;
       }
       LS.setItem('mikiri.rankDb', JSON.stringify(db));
       Analytics.track('rank_submit', { score, pure, diff });
@@ -855,15 +894,15 @@ const Rank = {
     if (!Cloud.on) return;
     const db = this.mine, sent = this.sent, thisWeek = 'w' + weekId();
     for (const k in db) {
-      if (k.split('.')[2].startsWith('w') && k.split('.')[2] !== thisWeek) continue;   // 先週以前は送らない
+      if (k.split('.')[3].startsWith('w') && k.split('.')[3] !== thisWeek) continue;   // 先週以前は送らない
       if (!force && sent[k] === db[k]) continue;
       try { await Cloud.put(k, store.name, db[k], myTitle()); sent[k] = db[k]; LS.setItem('mikiri.rankSent', JSON.stringify(sent)); }
       catch (e) { console.warn('rank put', k, e.message); return false; }
     }
     return true;
   },
-  async top(diff, mode, period) {
-    const k = boardKey(diff, mode, period), mine = this.mine[k] || 0;
+  async top(stage, diff, mode, period) {
+    const k = boardKey(stage, diff, mode, period), mine = this.mine[k] || 0;
     if (Cloud.on) {
       await this.flush();
       const list = (await Cloud.top(k)).map((e, i) => ({ ...e, no: i + 1 }));
@@ -875,15 +914,15 @@ const Rank = {
     list.sort((a, b) => b.score - a.score);
     return list.map((e, i) => ({ ...e, no: i + 1 }));
   },
-  async size(diff, mode, period) {
+  async size(stage, diff, mode, period) {
     if (!Cloud.on) return 0;
-    return Cloud.count(boardKey(diff, mode, period));
+    return Cloud.count(boardKey(stage, diff, mode, period));
   },
-  async myRank(diff, mode, period) {
-    const k = boardKey(diff, mode, period), mine = this.mine[k] || 0;
+  async myRank(stage, diff, mode, period) {
+    const k = boardKey(stage, diff, mode, period), mine = this.mine[k] || 0;
     if (!mine) return null;
     if (Cloud.on) return (await Cloud.above(k, mine)) + 1;
-    const l = await this.top(diff, mode, period), m = l.find(e => e.me); return m ? m.no : null;
+    const l = await this.top(stage, diff, mode, period), m = l.find(e => e.me); return m ? m.no : null;
   },
   _rivals(k, diff, mode, period) {    // ダミー用の仮の相手（毎回同じになるよう、表ごとに決まった乱数）
     let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0;
@@ -934,9 +973,9 @@ function nameProblem(v) {
   return '';
 }
 
-let rkSel = { diff: 'normal', mode: 'pure', period: 'week' }, rankBack = null;
+let rkSel = { stage: 'nohara', diff: 'normal', mode: 'pure', period: 'week' }, rankBack = null;
 function openRank(back) {
-  audio(); rankBack = back || null; rkSel.diff = G.diff;
+  audio(); rankBack = back || null; rkSel.diff = G.diff; rkSel.stage = STAGES[G.stageIx].id;
   $('rank').hidden = false; renderRank();
 }
 async function renderRank() {
@@ -944,6 +983,7 @@ async function renderRank() {
     const el = $(id); el.innerHTML = '';
     for (const [v, label] of opts) { const b = document.createElement('button'); b.textContent = label; b.className = rkSel[key] === v ? 'on' : ''; b.onclick = () => { rkSel[key] = v; renderRank(); }; el.appendChild(b); }
   };
+  seg('rkStage', STAGES.map(st => [st.id, STAGE_NAME[st.id]]), 'stage');
   seg('rkDiff', Object.entries(DIFFS).map(([k, d]) => [k, d.name]), 'diff');
   seg('rkMode', [['pure', '真剣勝負'], ['items', '道具あり']], 'mode');
   seg('rkPeriod', [['week', '今週'], ['all', '全期間']], 'period');
@@ -954,7 +994,7 @@ async function renderRank() {
   const box = $('rkList'), sel = JSON.stringify(rkSel);
   box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">読み込み中…</div>'; $('rkMe').textContent = '';
   let list;
-  try { list = await Rank.top(rkSel.diff, rkSel.mode, rkSel.period); }
+  try { list = await Rank.top(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period); }
   catch (e) { console.warn(e); box.innerHTML = '<div class="stat" style="padding:20px;opacity:.7">ランキングを読めませんでした。通信できる場所でもう一度開いてください</div>'; return; }
   if (sel !== JSON.stringify(rkSel)) return;   // 読み込み中に切り替えた
   box.innerHTML = '';
@@ -967,10 +1007,10 @@ async function renderRank() {
   const me = list.find(e => e.me);
   $('rkMe').textContent = me ? `あなた：${me.no}位（${fmt(me.score)}）` : 'まだ記録がない。遊ぶと自動で載ります';
   if (Cloud.on) {
-    let n = 0; try { n = await Rank.size(rkSel.diff, rkSel.mode, rkSel.period); } catch (e) { console.warn(e); }
+    let n = 0; try { n = await Rank.size(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period); } catch (e) { console.warn(e); }
     if (sel !== JSON.stringify(rkSel)) return;
     if (n) $('rkMe').textContent += `　参加 ${fmt(n)}人`;
-    if (me && (rkSel.period === 'week' || n > RANK_TITLE_MIN)) noteRank(me.no);
+    if (me && (rkSel.period === 'week' || n > RANK_TITLE_MIN)) noteRank(me.no, rkSel.period);
   }
 }
 let nameAfter = null;
@@ -1376,8 +1416,9 @@ function counter(perfect, d) {
     G.kills = (G.kills || 0) + 1; if (!G.hurt) G.cleanKills = G.kills;
     st.kills = (st.kills || 0) + 1; st.cleanBest = Math.max(st.cleanBest || 0, G.cleanKills || 0);
     if (G.diff === 'hard') st.hardStage = Math.max(st.hardStage || 0, G.stage + 2);   // 次の戦いにたどり着く
+    const sid = ST().id; st.stK = st.stK || {}; st.stK[sid] = (st.stK[sid] || 0) + 1;
     if (E.def.boss) {
-      G.bosses++; st.bosses++;
+      G.bosses++; st.bosses++; st.stB = st.stB || {}; st.stB[sid] = (st.stB[sid] || 0) + 1;
       if (ST().id === 'onigashima') st.oniBoss = (st.oniBoss || 0) + 1;
       if (G.lives < MAX_LIFE) { G.lives++; pop('命 +1', PX, GY - 3 * u, '#7fd69b', u * .6, 1200); }
     }
@@ -1580,7 +1621,7 @@ function showOver() {
   if (G.score > store.bestAll) store.bestAll = G.score;
   if (G.pure) { const bp = store.bestsPure; if (G.score > (bp[key] || 0)) { bp[key] = G.score; store.bestsPure = bp; } }
   G.newTitles = [...(G.newTitles || []), ...checkTitles()];
-  Rank.submit(G.score, G.pure, G.diff).then(showOverRank);
+  Rank.submit(G.score, G.pure, G.diff, ST().id).then(showOverRank);
   renderOver();
   Analytics.track('run_end', { score: G.score, stage: G.stage, reason: G.reason, revived: G.revived, pure: G.pure, map: ST().id, diff: G.diff });
 }
@@ -1588,10 +1629,11 @@ async function showOverRank() {
   $('oRank').textContent = '';
   if (G.score <= 0) return;
   const mode = G.pure ? 'pure' : 'items';
-  const w = await Rank.myRank(G.diff, mode, 'week'), a = await Rank.myRank(G.diff, mode, 'all');
-  if (w) $('oRank').textContent = `ランキング：今週 ${w}位 ／ 全期間 ${a}位`;
-  if (w) noteRank(w);
-  if (a) { try { if (await Rank.size(G.diff, mode, 'all') > RANK_TITLE_MIN) noteRank(a); } catch (e) { console.warn(e); } }
+  const sid = ST().id;
+  const w = await Rank.myRank(sid, G.diff, mode, 'week'), a = await Rank.myRank(sid, G.diff, mode, 'all');
+  if (w) $('oRank').textContent = `ランキング（${STAGE_NAME[sid]}）：今週 ${w}位 ／ 全期間 ${a}位`;
+  if (w) noteRank(w, 'week');
+  if (a) { try { if (await Rank.size(sid, G.diff, mode, 'all') > RANK_TITLE_MIN) noteRank(a, 'all'); } catch (e) { console.warn(e); } }
 }
 function settle() {   // 銭は「もう復活しない」と決まったときに一度だけ渡す
   if (G.settled) return;
@@ -1681,7 +1723,7 @@ $('bQuit').onclick = () => {
   settle();
   const nt = checkTitles();
   if (nt.length) toast(nt.length > 1 ? `🎖 称号を${nt.length}個手に入れた` : `🎖 称号「${nt[0].name}」を手に入れた`); else if (G.earned > 0) toast(`+${G.earned} 銭`);
-  Rank.submit(G.score, G.pure, G.diff);
+  Rank.submit(G.score, G.pure, G.diff, ST().id);
   Analytics.track('run_quit', { score: G.score, stage: G.stage });
   fx = []; toTitle();
 };
