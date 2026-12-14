@@ -4,4 +4,6 @@
     <string name="title_activity_main">見切り</string>
     <string name="package_name">com.mikiri.game</string>
     <string name="custom_url_scheme">com.mikiri.game</string>
+    <!-- AdMob のアプリID。今は Google のテスト用。本番の ID（ca-app-pub-...~...）に差し替える -->
+    <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
 </resources>

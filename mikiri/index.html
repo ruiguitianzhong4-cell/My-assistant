@@ -198,7 +198,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213q</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213r</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
@@ -223,6 +223,7 @@
   <button id="bFoes" class="sbtn"><i>👹</i><span>敵と対策<small>ステージごとに出てくる敵の特徴と戦い方</small></span></button>
   <button id="bMenuSnd" class="sbtn"><i>🔊</i><span>音量<small>BGMと効果音を別々に</small></span></button>
   <button id="bMenuName" class="sbtn"><i>✎</i><span>名前を変える<small></small></span></button>
+  <button id="bPrivacy" class="sbtn"><i>📄</i><span>プライバシーポリシー<small>集める情報と使い道</small></span></button>
   <button class="ghost sclose">とじる</button>
 </div></div>
 
@@ -554,7 +555,45 @@ const Analytics = {   // 本番：Firebase Analytics などに送る
     console.log('[track]', ev, JSON.stringify(p));
   }
 };
-const Ads = {         // 本番：Capacitor + AdMob に置き換える
+// アプリ（Capacitor）の中なら AdMob の本物の広告、ブラウザならダミーの広告
+const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const ADMOB = {   // 今は Google のテスト用の ID。AdMob で広告ユニットを作ったら差し替える（アプリIDは android の strings.xml）
+  rewarded: 'ca-app-pub-3940256099942544/5224354917',
+  interstitial: 'ca-app-pub-3940256099942544/1033173712',
+};
+const AdMobNative = NATIVE && Capacitor.Plugins && Capacitor.Plugins.AdMob;
+let admobReady = null;
+function admobInit() {   // 起動時に1回：初期化と、必要な地域（ヨーロッパなど）では同意のたずね
+  if (!AdMobNative) return Promise.resolve(false);
+  return admobReady || (admobReady = (async () => {
+    try {
+      const c = await AdMobNative.requestConsentInfo();
+      if (c.status === 'REQUIRED' && c.isConsentFormAvailable) await AdMobNative.showConsentForm();
+    } catch (e) { console.warn('consent', e); }
+    try { await AdMobNative.initialize({}); return true; } catch (e) { console.warn('admob init', e); return false; }
+  })());
+}
+const Ads = {
+  async _native(kind) {   // 本物の広告を出す。リワードは最後まで見たときだけ true
+    if (!await admobInit()) return false;
+    const P = AdMobNative, reward = kind === 'rewarded';
+    const ev = reward ? { ok: 'onRewardedVideoAdReward', end: 'onRewardedVideoAdDismissed', bad: ['onRewardedVideoAdFailedToShow', 'onRewardedVideoAdFailedToLoad'] }
+                      : { end: 'interstitialAdDismissed', bad: ['interstitialAdFailedToShow', 'interstitialAdFailedToLoad'] };
+    const hs = [];
+    try {
+      if (ac) ac.suspend().catch(() => {});   // 広告の間はゲームの音を止める
+      return await new Promise(async res => {
+        let got = !reward;
+        if (ev.ok) hs.push(await P.addListener(ev.ok, () => { got = true; }));
+        hs.push(await P.addListener(ev.end, () => res(got)));
+        for (const b of ev.bad) hs.push(await P.addListener(b, () => res(false)));
+        try {
+          if (reward) { await P.prepareRewardVideoAd({ adId: ADMOB.rewarded }); await P.showRewardVideoAd(); }
+          else { await P.prepareInterstitial({ adId: ADMOB.interstitial }); await P.showInterstitial(); }
+        } catch (e) { console.warn('ad', e); res(false); }
+      });
+    } finally { for (const h of hs) h.remove(); if (ac) ac.resume().catch(() => {}); }
+  },
   _show(label, sec) {
     if (AUTO) return Promise.resolve(true);
     return new Promise(res => {
@@ -566,8 +605,12 @@ const Ads = {         // 本番：Capacitor + AdMob に置き換える
       }, 1000);
     });
   },
-  rewarded(why) { Analytics.track('ad_rewarded', { why }); return this._show('リワード広告（ダミー）', 3); },
-  interstitial() { Analytics.track('ad_interstitial'); return this._show('広告（ダミー）', 2); },
+  async rewarded(why) {
+    Analytics.track('ad_rewarded', { why });
+    if (AdMobNative) { const ok = await this._native('rewarded'); if (!ok) toast('広告を最後まで見られなかったので、ごほうびはなし。通信を確かめてもう一度'); return ok; }
+    return this._show('リワード広告（ダミー）', 3);
+  },
+  interstitial() { Analytics.track('ad_interstitial'); return AdMobNative ? this._native('interstitial') : this._show('広告（ダミー）', 2); },
 };
 const Shop = {        // 本番：App Store / Google Play の課金に置き換える
   buy(label, yen) {
@@ -1567,7 +1610,7 @@ function renderAdCoin() {
 $('bAdCoin').onclick = async () => {
   if (adCoinLeft() <= 0) return;
   $('bAdCoin').disabled = true; audio();
-  await Ads.rewarded('coin');
+  if (!await Ads.rewarded('coin')) { $('bAdCoin').disabled = false; return; }
   const today = new Date().toDateString(), d = J('mikiri.adCoin', {});
   LS.setItem('mikiri.adCoin', JSON.stringify({ day: today, n: (d.day === today ? d.n : 0) + 1 }));
   store.coins = store.coins + AD_COIN; SFX.coin(); toast(`+${AD_COIN} 銭`); renderTitle();
@@ -1594,7 +1637,7 @@ function renderTools() {
 }
 $('bAdTool').onclick = async () => {
   $('bAdTool').disabled = true;
-  await Ads.rewarded('tool');
+  if (!await Ads.rewarded('tool')) { $('bAdTool').disabled = false; return; }
   LS.setItem('mikiri.adToolDay', new Date().toDateString());
   const t = TOOLS[Math.floor(Math.random() * TOOLS.length)], c = store.tools; c[t.id] = (c[t.id] || 0) + 1; store.tools = c;
   SFX.unlock(); toast(`「${t.name}」をもらった`); renderTools();
@@ -1612,6 +1655,7 @@ for (const id of ['sheetGear', 'sheetMenu']) $(id).addEventListener('click', e =
 });
 $('bMenuSnd').onclick = () => openSnd();
 $('bMenuName').onclick = () => askName(renderTitle);
+$('bPrivacy').onclick = () => window.open('https://ruiguitianzhong4-cell.github.io/My-assistant/mikiri/privacy.html', '_blank');
 $('bRank').onclick = () => { $('title').hidden = true; openRank(toTitle); };
 $('bORank').onclick = () => openRank(null);
 $('bToolsBack').onclick = () => { $('tools').hidden = true; if (toolsFrom === 'prep') openPrep(); else toTitle(); };
@@ -1749,7 +1793,7 @@ function renderOver() {
 }
 $('bRevive').onclick = async () => {
   $('bRevive').disabled = true;
-  await Ads.rewarded('revive');
+  if (!await Ads.rewarded('revive')) { $('bRevive').disabled = false; return; }
   G.revived = true; G.pure = false; G.lives = MAX_LIFE; $('over').hidden = true;
   P.state = 'stand'; E.off = .9 * u; E.pose = { ...sty().idle }; toIdle(2);
   G.mode = 'play';
@@ -1758,7 +1802,7 @@ $('bRevive').onclick = async () => {
 };
 $('bDouble').onclick = async () => {
   $('bDouble').disabled = true;
-  await Ads.rewarded('double');
+  if (!await Ads.rewarded('double')) { $('bDouble').disabled = false; return; }
   store.coins = store.coins + G.earned; G.doubled = true; G.earned *= 2;
   SFX.coin();
   $('oCoin').textContent = `+${G.earned} 銭（2倍！）（所持 ${fmt(store.coins)}）`;
@@ -2857,9 +2901,10 @@ if (!LS.getItem('mikiri.helpSeen') && !AUTO) openHelp(0);   // はじめての�
 requestAnimationFrame(frame);
 // ---------- 新しい版のお知らせ（ホーム画面から開くと古い版が残りやすいので） ----------
 // 一度開けばネットなしでも開けるようにする（sw.js）。アプリ版・テストでは使わない
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !AUTO) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
+if (NATIVE) admobInit();
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !AUTO && !NATIVE) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
 (function checkVersion() {
-  if (location.protocol !== 'https:' || AUTO) return;   // アプリ版・テストでは調べない
+  if (location.protocol !== 'https:' || AUTO || NATIVE) return;   // アプリ版・テストでは調べない
   const mine = $('ver').textContent.trim();
   const look = () => fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
     const m = t.match(/id="ver"[^>]*>([^<]+)</);

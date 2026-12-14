@@ -23,7 +23,13 @@ npx cap open android  # Android Studio で開く
 ```
 Node 24 以上が必要。
 
+## 広告（AdMob）
+- `@capacitor-community/admob` を入れてある。アプリの中では本物の広告、ブラウザではダミーの広告が出る。
+- 今は **Google のテスト用 ID**。AdMob のアカウントを作ったら次の2か所を差し替える：
+  - アプリID：`android/app/src/main/res/values/strings.xml` の `admob_app_id`（`ca-app-pub-…~…`）
+  - 広告ユニットID：`mikiri/index.html` の `ADMOB`（リワード・インタースティシャル。`ca-app-pub-…/…`）
+- リワード広告は最後まで見たときだけごほうびを渡す。ヨーロッパなどでは起動時に同意の画面が出る（UMP）。
+
 ## このあと
-- AdMob（`@capacitor-community/admob`）：`Ads` を本物の広告に差し替える
 - ストア課金：`Shop` を Google Play Billing に差し替える
 - 署名つきのリリース版（AAB）を作って Google Play に出す
