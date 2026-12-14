@@ -2243,7 +2243,7 @@ function update(){
   if(G.phase==='ko'||G.phase==='result'||G.phase==='match')for(const f of G.p){const o=G.p[1-f.idx];   // 勝った側は勝利ポーズ
     if(f.state!=='win'&&f.hp>o.hp&&!f.ko&&FREE.includes(f.state)&&f.y===0&&(G.phase!=='ko'||G.phaseT>30)){f.state='win';f.winT=frame;f.move=null;f.crouching=false;if(G.phase!=='ko'||!G.koFx)sfxC(f,'kiai')}}
   if(G.phase==='result'){if(++G.phaseT>=150){G.round++;startRound()}}
-  if(G.phase==='match'){if(++G.phaseT>60){if(G.phaseT===61){if(G.arc&&G.mode==='vs')arcPost();else openPost()}if(G.mode==='net'){if(takePress(a.ctrl)||takePress(b.ctrl))netRematch()}}return}
+  if(G.phase==='match'){if(++G.phaseT>60){if(G.phaseT===61){if(G.arc&&G.mode==='vs')arcPost();else openPost()}}return}   // オンライン：次の試合は、おたがいが「準備OK」を出してから（netTryStart）
   if(G.hitstop>0){G.hitstop--;if(G.phase==='fight')readPlayer(a);tickCharges();return}   // ヒットストップ中もためは進む
   if(G.slow>0){G.slow--;if(G.slow%3)return}
   sim++;
@@ -2366,7 +2366,7 @@ function netRecv(o){
     for(let i=0;i<5;i++)setTimeout(()=>netSend({t:'p',s:performance.now()}),i*120);return}
   if(o.t==='bad'){netStatus(verMsg(o.ver));return}
   if(o.t==='start'){NET.sess=o.sess||0;NET.rates=o.rates||[1500,1500];NET.skins=o.skins||[null,null];NET.fxs=o.fxs||[null,null];netBegin(o.D,o.stage,o.chars,1);return}
-  if(o.t==='nc'){if(NET.role==='host'&&CH[o.c]){NET.guestChar=o.c;NET.guestSkin=o.skin||null;netHostStart()}return}   // 相手がキャラを変えた：新しい組み合わせでやり直す
+  if(o.t==='rdy'){NET.oppReady=!!o.on;if(o.on&&NET.role==='host'&&CH[o.c]){NET.guestChar=o.c;NET.guestSkin=o.skin||null}netPostMsg();netTryStart();return}   // 相手の「準備OK」（キャラ選びの結果）
   if(o.t==='bye'){netLeave('相手が対戦をやめました');return}
 }
 function netHostStart(){const p=NET.pings.slice().sort((a,b)=>a-b),r=p[Math.floor(p.length/2)];NET.rtt=r;
@@ -2374,14 +2374,20 @@ function netHostStart(){const p=NET.pings.slice().sort((a,b)=>a-b),r=p[Math.floo
   const chars=[G.chars[0],NET.guestChar],stage=pickStage(chars);
   NET.rates=[RK.rate,NET.guestRate||1500];NET.skins=[skinOwned(chars[0],SKIN.sel[chars[0]])?SKIN.sel[chars[0]]:null,NET.guestSkin];NET.sess=(NET.sess||0)+1;NET.fxs=[myFx(),NET.guestFx];netSend({t:'start',D,stage,chars,rates:NET.rates,skins:NET.skins,fxs:NET.fxs,sess:NET.sess});netBegin(D,stage,chars,0)}
 function netBegin(D,stage,chars,side){
-  Object.assign(NET,{D,side,my:[],rem:[],simT:0,sendT:D,pend:0,stall:0,sum:{},rsum:{},desync:false,started:true});
+  Object.assign(NET,{D,side,my:[],rem:[],simT:0,sendT:D,pend:0,stall:0,sum:{},rsum:{},desync:false,started:true,meReady:false,oppReady:false});
   for(let i=0;i<D;i++){NET.my[i]=0;NET.rem[i]=0}
   hide('post');sim=0;G.netSkins=(NET.skins||[null,null]).slice();G.netFx=(NET.fxs||[null,null]).slice();G.serial=0;G.tut=null;G.trial=null;G.demo=null;G.netMenu=false;
   const saved=G.chars.slice();G.chars=chars.slice();startMatch('net');G.chars=saved;G.stage=stage;
   hide('online');hide('pmenu');
   setInterval.netPing&&clearInterval(setInterval.netPing);setInterval.netPing=setInterval(()=>{if(NET.started)netSend({t:'p',s:performance.now()})},2000);
 }
-function netRematch(){hide('post');const[a,b]=G.p;G.wins=[0,0];G.round=1;a.gauge=b.gauge=0;startRound()}
+// 試合のあと：おたがいに「再戦」かキャラを選ぶと準備OK。両方そろったらホストが次の試合を始める（片方だけでは始まらない）
+function netReady(c){G.chars[0]=c;try{localStorage.setItem('sashikaeshi.chars',JSON.stringify(G.chars))}catch(e){}
+  NET.meReady=true;NET.myChar=c;netSend({t:'rdy',on:true,c,skin:skinOwned(c,SKIN.sel[c])?SKIN.sel[c]:null});netPostMsg();netTryStart()}
+function netUnready(){if(!NET.meReady)return;NET.meReady=false;netSend({t:'rdy',on:false});netPostMsg()}
+function netTryStart(){if(NET.role==='host'&&NET.started&&NET.meReady&&NET.oppReady&&G.mode==='net'&&G.phase==='match')netHostStart()}
+function netPostMsg(){if(G.mode!=='net')return;const el=document.getElementById('poMsg');if(!el)return;
+  el.textContent='あなた：'+(NET.meReady?CH[NET.myChar].name+'で準備OK':'えらび中…')+'　／　あいて：'+(NET.oppReady?'準備OK！':'えらび中…')+(NET.meReady&&!NET.oppReady?'（あいてを待っています）':'')}
 function netStatus(t){document.getElementById('onStat').textContent=t}
 function verMsg(v){return 'ゲームのバージョンが違うので対戦できません（自分 '+netVer()+' / 相手 '+(v||'不明')+'）。両方とも最新版に更新（ページ再読み込み・アプリ更新）してね'}
 function netClose(){NET.started=false;try{NET.conn&&NET.conn.close()}catch(e){}try{NET.peer&&NET.peer.destroy()}catch(e){}NET.conn=NET.peer=NET.tx=null;clearInterval(setInterval.netPing)}
@@ -2418,18 +2424,15 @@ const show=id=>{document.getElementById(id).classList.add('show');if(id==='menu'
 // ===== 対戦が終わったあと：同じキャラで再戦／キャラを変える／メニューへ =====
 const POST={me:null,opp:null},CH_ORDER=['fighter','ninja','knight','berserker','samurai','grappler','rikishi','lancer','onmyoji','boxer','kunoichi','miko','kicker','twin'];
 function openPost(){POST.me=G.p[G.mode==='net'?NET.side:0].char;POST.opp=G.chars[1];document.getElementById('poChars').style.display='none';
-  document.getElementById('poMsg').textContent=(G.xpMsg?G.xpMsg+'　':'')+(G.mode==='net'?'キャラを変えると、新しい組み合わせですぐ再戦します':'');show('post')}
+  document.getElementById('poMsg').textContent=G.xpMsg||'';if(G.mode==='net'){document.getElementById('poAgain').textContent='同じキャラで再戦';netPostMsg()}show('post')}
 function postChars(){const net=G.mode==='net',cpu=G.mode==='vs'&&!G.ranked,mk=(id,sel,fn)=>{const r=document.getElementById(id);r.innerHTML='';
     for(const c of CH_ORDER){const b=document.createElement('button');b.className='m'+(c===sel?' sel':'');b.style.cssText='min-height:32px;padding:0 8px;font-size:13px;border-radius:9px';b.textContent=CH[c].name;b.onclick=()=>fn(c);r.appendChild(b)}};
-  mk('poMe',POST.me,c=>{POST.me=c;if(net)postNet(c);else postChars()});
+  mk('poMe',POST.me,c=>{POST.me=c;postChars();if(net)netReady(c)});
   document.getElementById('poOppW').style.display=cpu?'':'none';if(cpu){const sl=document.getElementById('poOpp');sl.innerHTML=CH_ORDER.map(c=>'<option value="'+c+'"'+(c===POST.opp?' selected':'')+'>'+CH[c].name+'</option>').join('');sl.onchange=()=>{POST.opp=sl.value}}
   document.getElementById('poGoW').style.display=net?'none':'';document.getElementById('poChars').style.display=''}
-function postNet(c){G.chars[0]=c;try{localStorage.setItem('sashikaeshi.chars',JSON.stringify(G.chars))}catch(e){}
-  document.getElementById('poMsg').textContent=CH[c].name+'で再戦します…';const sk=skinOwned(c,SKIN.sel[c])?SKIN.sel[c]:null;
-  if(NET.role==='host')netHostStart();else netSend({t:'nc',c,skin:sk})}
 function postRestart(){hide('post');G.p[0].char=G.chars[0];if(G.ranked){endRanked();startRanked()}else startMatch('vs')}
-document.getElementById('poAgain').onclick=()=>{if(G.mode==='net'){NET.pend|=32;document.getElementById('poMsg').textContent='再戦します…'}else postRestart()};
-document.getElementById('poChange').onclick=postChars;
+document.getElementById('poAgain').onclick=()=>{if(G.mode==='net'){document.getElementById('poChars').style.display='none';netReady(POST.me)}else postRestart()};
+document.getElementById('poChange').onclick=()=>{if(G.mode==='net')netUnready();postChars()};   // オンライン：キャラを選び直す間は準備OKを取り消す
 document.getElementById('poGo').onclick=()=>{G.chars[0]=POST.me;if(G.mode==='vs'&&!G.ranked)G.chars[1]=POST.opp;applyChars();try{localStorage.setItem('sashikaeshi.chars',JSON.stringify(G.chars))}catch(e){}postRestart()};
 document.getElementById('poMenu').onclick=()=>{hide('post');if(G.mode==='net')netLeave('');else{G.mode='menu';endRanked();show('menu')}};
 showRank();showSkins();
