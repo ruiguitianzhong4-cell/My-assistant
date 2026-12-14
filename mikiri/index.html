@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213t</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213u</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
@@ -338,13 +338,15 @@ function resize() {
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   W = innerWidth; H = innerHeight;
   if (standalone && screen.height > H && Math.abs(screen.width - W) < 2) H = screen.height;
+  // 下に隙間が出ないよう、画面いっぱい（100lvh）の高さも測って大きいほうを使う
+  cv.style.height = '100lvh'; H = Math.max(H, Math.round(cv.getBoundingClientRect().height) || 0);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   SAT = parseFloat(getComputedStyle($('safe')).paddingTop) || 0;
   if (standalone && SAT < 20) SAT = screen.height >= 812 ? 54 : 20;   // 時計・電池の部分の高さが取れなかったときの目安
   cv.width = Math.round(W * d); cv.height = Math.round(H * d);
   cx.setTransform(d, 0, 0, d, 0, 0);
   u = Math.min(W / 9, (H - SAT) * 0.7 / 9);
-  GY = SAT + (H - SAT) * 0.64; PX = W / 2 - 2.1 * u; EX = W / 2 + 2.1 * u;
+  GY = SAT + (H - SAT) * 0.70; PX = W / 2 - 2.1 * u; EX = W / 2 + 2.1 * u;   // GY：地面の高さ（下の余白が広すぎないように）
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300)); resize();
 
@@ -2243,6 +2245,7 @@ function playerPose(t) {
 }
 
 // ---------- 背景 ----------
+let pageBg = '';
 function line(a, b, c, d) { CX.beginPath(); CX.moveTo(a, b); CX.lineTo(c, d); CX.stroke(); }
 const MOUNT = [[0,.78],[.08,.62],[.16,.7],[.27,.5],[.37,.66],[.46,.58],[.58,.72],[.68,.55],[.79,.68],[.9,.6],[1,.74]];
 const parts = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), s: rnd(.5, 1.2), r: Math.random() * 6 }));
@@ -2295,6 +2298,7 @@ function drawBG(dtReal) {
     }
   }
   cx.fillStyle = th.ground; cx.fillRect(-50, GY, W + 100, H - GY + 50);
+  if (pageBg !== th.ground) { pageBg = th.ground; document.documentElement.style.background = document.body.style.background = th.ground; }   // 万一の隙間も地面の色に
   cx.strokeStyle = th.line || '#f1ead822'; cx.lineWidth = 1; line(-50, GY + .5, W + 50, GY + .5);
   cx.fillStyle = th.pcol;
   for (const p of parts) {
