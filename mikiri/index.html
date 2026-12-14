@@ -159,12 +159,12 @@
   #newVer{position:fixed;left:50%;transform:translateX(-50%);top:calc(54px + env(safe-area-inset-top));z-index:40;min-width:0;padding:9px 16px;font-size:14px;background:#a07818;border-radius:12px;box-shadow:0 2px 12px #0008;white-space:nowrap}
   .rk.me{background:#ffd86b22;color:#ffd86b}
   .rk.top1 .no{color:#ffd86b}.rk.top2 .no{color:#d8dde6}.rk.top3 .no{color:#d89a6a}
-  #rkMe{font-size:14px;color:#ffd86b;min-height:1em}
+  #rkMe{font-size:14px;color:#ffd86b;min-height:1em;white-space:pre-line;text-align:center}
   #nameBox{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:26;font-family:-apple-system,sans-serif}
   #nameBox .box{background:#1b1e2e;border-radius:16px;padding:20px;width:290px;display:flex;flex-direction:column;gap:10px;text-align:center}
   #nameBox input{font-size:18px;padding:10px;border-radius:10px;border:1px solid #fff4;background:#0d0f1a;color:#fff;text-align:center}
   #nameBox button{min-width:0}
-  #oRank{font-size:14px;color:#9fd0ff}
+  #oRank{font-size:14px;color:#9fd0ff;white-space:pre-line}
   #buy{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:25;font-family:-apple-system,sans-serif}
   #buy .box{background:#1b1e2e;border-radius:16px;padding:20px;max-width:320px;display:flex;flex-direction:column;gap:10px;text-align:center}
   #buy .box button{min-width:0}
@@ -198,7 +198,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213p</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213q</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
@@ -646,7 +646,7 @@ const HELP = [
     <h3>ランキング</h3>
     ステージごと・難易度ごと・真剣勝負/道具あり・今週/全期間で順位が出ます。遊び終わると自動で載ります。名前はランキング画面の右上で変えられます。
     <h3>称号</h3>
-    「見事」の連続・ボス撃破・続けて遊んだ日数・ステージごとのボス・ランキングの順位などで、32個の称号が手に入ります。週間ランキングの称号は毎週べつのもので、名前の後ろに第何回かの数字がつきます（例：第1回で10位以内 →「猛者1」）。全期間の称号は表の参加が50人をこえてから。「👘 装い・道具」の中かランキング画面の「🎖 称号」から選ぶと、ランキングで名前の前に出ます。
+    「見事」の連続・ボス撃破・続けて遊んだ日数・ステージごとのボス・ステージのボスなどで、28個の称号が手に入ります。ランキングの称号は特別：週間ランキングは、その週の間は順位で自動で付き、週が終わった時の順位の称号（名前の後ろに第何回かの数字。例：第1回の1位 →「覇者1」）が自分のものになります。全期間ランキングの称号（番付入り〜天下一）は今その順位にいる人に付き、抜かれたら次の人へ移ります（表の参加が50人をこえてから）。「👘 装い・道具」の中かランキング画面の「🎖 称号」から選ぶと、ランキングで名前の前に出ます。
     <h3>段位</h3>
     全部の中の最高記録で段位が上がります（初段 2,000点 〜 十段 200,000点）。段位でステージや装いが解放されます。`],
 ];
@@ -788,17 +788,17 @@ const TITLES = [
   { id: 'sharemono',  name: '洒落者',       g: 'r', desc: '装いを20個手に入れる',                 v: () => [...unlockedSet()].filter(k => { const [sl, id] = k.split('.'); return !isFree(itemOf(sl, id)); }).length, need: 20 },
   // ステージの称号（ボスを倒す／そのステージで100人倒す）
   ...STAGE_TITLES(),
-  // 今週のランキング（どのステージの表でもよい）
-  // 名前の後ろに「第何回」の数字がつく（例：第1回で10位以内 → 猛者1）。毎週べつの称号になる
-  { id: 'wk50',       name: '新進気鋭',     g: 'c', sec: 'week', desc: '週間ランキングで50位以内に入る',       need: 50 },
-  { id: 'wk10',       name: '猛者',         g: 'r', sec: 'week', desc: '週間ランキングで10位以内に入る',       need: 10 },
-  { id: 'wk3',        name: '三羽烏',       g: 'e', sec: 'week', desc: '週間ランキングで3位以内に入る',        need: 3 },
-  { id: 'wk1',        name: '覇者',         g: 'e', sec: 'week', desc: '週間ランキングで1位になる',            need: 1 },
-  // 全期間のランキング（一度でも入れば自分のもの。表の参加が50人をこえてから）
-  { id: 'banzuke',    name: '番付入り',     g: 'c', sec: 'all', desc: '全期間のランキングで50位以内に入る（その表の参加が50人をこえてから）', v: s => s.rankBest || 0, need: 50, low: true },
-  { id: 'jikketsu',   name: '十傑',         g: 'r', sec: 'all', desc: '全期間のランキングで10位以内に入る（同上）', v: s => s.rankBest || 0, need: 10, low: true },
-  { id: 'sanketsu',   name: '三傑',         g: 'e', sec: 'all', desc: '全期間のランキングで3位以内に入る（同上）',  v: s => s.rankBest || 0, need: 3, low: true },
-  { id: 'tenka',      name: '天下一',       g: 'l', sec: 'all', desc: '全期間のランキングで1位になる（同上）',      v: s => s.rankBest || 0, need: 1, low: true },
+  // 週間ランキング：その週の間は順位で自動で付き、週が終わった時の順位のものが自分の称号になる
+  // 名前の後ろに「第何回」の数字がつく（例：第1回の1位 → 覇者1）。毎週べつの称号なので、1位をとるたびに増える
+  { id: 'wk50',       name: '新進気鋭',     g: 'c', sec: 'week', desc: '週が終わった時に、週間ランキングで50位以内', need: 50 },
+  { id: 'wk10',       name: '猛者',         g: 'r', sec: 'week', desc: '週が終わった時に、週間ランキングで10位以内', need: 10 },
+  { id: 'wk3',        name: '三羽烏',       g: 'e', sec: 'week', desc: '週が終わった時に、週間ランキングで3位以内',  need: 3 },
+  { id: 'wk1',        name: '覇者',         g: 'e', sec: 'week', desc: '週が終わった時に、週間ランキングで1位',      need: 1 },
+  // 全期間のランキング：今その順位にいる人に付く。抜かれたら次の人へ移る（その表の参加が50人をこえてから）
+  { id: 'banzuke',    name: '番付入り',     g: 'c', sec: 'all', desc: '今、全期間ランキングで50位以内の人に付く', need: 50 },
+  { id: 'jikketsu',   name: '十傑',         g: 'r', sec: 'all', desc: '今、全期間ランキングで10位以内の人に付く', need: 10 },
+  { id: 'sanketsu',   name: '三傑',         g: 'e', sec: 'all', desc: '今、全期間ランキングで3位以内の人に付く',  need: 3 },
+  { id: 'tenka',      name: '天下一',       g: 'l', sec: 'all', desc: '今、全期間ランキングで1位の人に付く',      need: 1 },
 ];
 function STAGE_TITLES() {
   const T = [   // [ステージ, ボス名, ボスを倒した称号, 段階, 100人倒した称号, 段階, 100人の説明]
@@ -819,24 +819,24 @@ function STAGE_TITLES() {
 const titleOf = id => {
   const [b, n] = String(id || '').split('@'), t = TITLES.find(x => x.id === b);
   if (!t) return null;
-  return n ? { ...t, id, name: t.name + n, n: +n } : t.sec === 'week' ? null : t;
+  return t.sec === 'all' ? null : n ? (t.sec === 'week' && +n < weekNo() ? { ...t, id, name: t.name + n, n: +n } : null) : t.sec === 'week' ? null : t;   // 週間は終わった週のものだけ
 };
-const STATIC_TITLES = () => TITLES.filter(t => t.sec !== 'week');
-function weekNo(now = Date.now()) {   // 週間ランキングの「第何回」。2026-12-14（月）の週が第1回
-  const [y, m, d] = weekId(now).split('-').map(Number);
+const STATIC_TITLES = () => TITLES.filter(t => t.sec !== 'week' && t.sec !== 'all');   // 遊んで手に入れる（自分のものになる）称号
+const TIER = (no, sec) => TITLES.filter(t => t.sec === sec && no > 0 && no <= t.need).sort((a, b) => a.need - b.need)[0] || null;
+function liveTitle(no, period, n) {   // ランキングの順位で今付いている称号（週間は第何回つき。全期間は参加が50人をこえてから）
+  const t = period === 'week' ? TIER(no, 'week') : n > RANK_TITLE_MIN ? TIER(no, 'all') : null;
+  return t ? { ...t, name: t.name + (period === 'week' ? weekNo() : '') } : null;
+}
+const liveHtml = t => t ? `<span class="tt ${t.g}">${t.name}</span>` : '';
+function weekNo(now = Date.now()) { return weekNoOf(weekId(now)); }
+function weekNoOf(id) {   // 週間ランキングの「第何回」。2026-12-14（月）の週が第1回
+  const [y, m, d] = id.split('-').map(Number);
   return Math.max(1, Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 14)) / (7 * 864e5)) + 1);
 }
 function weekRange(now = Date.now()) {
   const [y, m, d] = weekId(now).split('-').map(Number), e = new Date(Date.UTC(y, m - 1, d + 6));
   return `${m}/${d}〜${e.getUTCMonth() + 1}/${e.getUTCDate()}`;
 }
-(() => {   // 数字のない週間称号（v1213o で配ったもの）は第1回のものにする
-  const h = J('mikiri.titles', []), W = ['wk50', 'wk10', 'wk3', 'wk1'];
-  if (h.some(x => W.includes(x))) {
-    LS.setItem('mikiri.titles', JSON.stringify(h.map(x => W.includes(x) ? x + '@1' : x)));
-    const c = LS.getItem('mikiri.title'); if (W.includes(c)) LS.setItem('mikiri.title', c + '@1');
-  }
-})();
 const titleDone = (t, s) => { const v = t.v(s); return t.low ? v > 0 && v <= t.need : v >= t.need; };
 const ttHtml = id => { const t = titleOf(id); return t ? `<span class="tt ${t.g}">${t.name}</span>` : ''; };
 function myTitles() { return J('mikiri.titles', []); }
@@ -854,23 +854,35 @@ function setTitle(id) {
   LS.setItem('mikiri.title', id);
   Rank.flush(true);   // ランキングの表示も変える
 }
-function noteRank(no, period) {      // ランキングの順位を記録（本物のランキングのときだけ）。今週と全期間は別に持つ
-  if (!no || !Cloud.on) return;
-  if (period === 'week') return noteWeekRank(no);
-  const s = store.stats; if (s.rankBest && s.rankBest <= no) return;
-  s.rankBest = no; store.stats = s;
-  for (const t of checkTitles()) toast(`🎖 称号「${t.name}」を手に入れた`);
+function fixTitles() {   // 持てない称号（全期間の順位の称号・まだ終わっていない週の称号・数字のない週間称号）を外す
+  const have = myTitles(), n = weekNo();
+  const bad = x => { const [b, k] = x.split('@'), t = TITLES.find(y => y.id === b); return !t || t.sec === 'all' || (t.sec === 'week' && (!k || +k >= n)); };
+  if (!have.some(bad)) return;
+  LS.setItem('mikiri.titles', JSON.stringify(have.filter(x => !bad(x))));
+  const c = LS.getItem('mikiri.title'); if (c && bad(c)) { LS.setItem('mikiri.title', ''); Rank.flush(true); }
 }
-function noteWeekRank(no) {   // 週間の称号はその週にいちばん良かったものを1つだけ持つ
-  const n = weekNo(), tier = TITLES.filter(t => t.sec === 'week' && no <= t.need).sort((a, b) => a.need - b.need)[0];
-  if (!tier) return;
-  const have = myTitles(), old = have.find(x => x.endsWith('@' + n) && titleOf(x));
-  if (old && titleOf(old).need <= tier.need) return;
-  const id = tier.id + '@' + n, cur = LS.getItem('mikiri.title');
-  LS.setItem('mikiri.titles', JSON.stringify([...have.filter(x => x !== old), id]));
-  if (cur === null || (old && cur === old)) setTitle(id);
-  Analytics.track('title_get', { id });
-  toast(`🎖 称号「${titleOf(id).name}」を手に入れた`);
+async function settleWeeks() {   // 終わった週の自分の順位を調べて、週間の称号を渡す（その週で一番良かった表の順位）
+  if (!Cloud.on) return;
+  const cur = 'w' + weekId(), db = Rank.mine, sent = Rank.sent, done = J('mikiri.weekDone', []), byWeek = {};
+  for (const k in db) { const w = k.split('.')[3]; if (w && w.startsWith('w') && w !== cur && !done.includes(w)) (byWeek[w] = byWeek[w] || []).push(k); }
+  for (const w in byWeek) {
+    let best = 0;
+    try { for (const k of byWeek[w]) if (sent[k] === db[k]) { const no = (await Cloud.above(k, db[k])) + 1; if (!best || no < best) best = no; } }
+    catch (e) { console.warn('settle', e.message); continue; }
+    const n = weekNoOf(w.slice(1)), t = TIER(best, 'week');
+    if (t) {
+      const id = t.id + '@' + n, have = myTitles();
+      if (!have.includes(id)) {
+        LS.setItem('mikiri.titles', JSON.stringify([...have, id]));
+        if (LS.getItem('mikiri.title') === null) setTitle(id);
+        Analytics.track('title_get', { id });
+        toast(`🎖 第${n}回の週間ランキングで${best}位！ 称号「${titleOf(id).name}」を手に入れた`);
+      }
+    }
+    done.push(w); LS.setItem('mikiri.weekDone', JSON.stringify(done));
+    const d2 = Rank.mine, s2 = Rank.sent; for (const k of byWeek[w]) { delete d2[k]; delete s2[k]; }
+    LS.setItem('mikiri.rankDb', JSON.stringify(d2)); LS.setItem('mikiri.rankSent', JSON.stringify(s2));
+  }
 }
 function markDay() {         // 続けて遊んだ日数
   const day = n => { const d = new Date(Date.now() + 9 * 3600e3 - n * 864e5); return d.toISOString().slice(0, 10); };
@@ -889,18 +901,21 @@ function renderTitles() {
   const none = document.createElement('div'); none.className = 'ttc' + (cur ? '' : ' on');
   none.innerHTML = `<span class="tn" style="opacity:.7">称号なし</span><span class="td">名前だけを出す</span><span class="ts">${cur ? '' : '使用中'}</span>`;
   none.onclick = () => { setTitle(''); renderTitles(); }; box.appendChild(none);
-  const SEC = { stage: 'ステージ', week: `週間ランキング（名前の後ろに第何回かの数字がつく。今は第${weekNo()}回）`, all: '全期間のランキング' };
+  const SEC = { stage: 'ステージ', week: `週間ランキング（今は第${weekNo()}回・${weekRange()}）`, all: '全期間のランキング' };
+  const SEC_NOTE = { week: 'その週の間は順位に応じてランキングで自動で付く。週が終わった時の順位の称号が自分のものになる（名前の後ろの数字は第何回か）',
+    all: '今その順位にいる人にランキングで自動で付く。抜かれたら次の人へ移る（その表の参加が50人をこえてから）' };
   const weekGot = have.filter(x => x.includes('@') && titleOf(x)).sort((a, b) => titleOf(b).n - titleOf(a).n || titleOf(a).need - titleOf(b).need);
   let sec = '';
   for (const t of TITLES) {
     if ((t.sec || '') !== sec) {
       if (sec === 'week') addWeekGot();
       sec = t.sec || ''; const h = document.createElement('div'); h.className = 'tth'; h.textContent = SEC[sec] || ''; box.appendChild(h);
+      if (SEC_NOTE[sec]) { const nt = document.createElement('div'); nt.className = 'tth'; nt.style.cssText = 'margin:0;opacity:.5;font-size:11px'; nt.textContent = SEC_NOTE[sec]; box.appendChild(nt); }
     }
-    if (t.sec === 'week') {   // 週間は見本だけ（手に入れたものは下に並べる）
-      const k = weekGot.filter(x => x.split('@')[0] === t.id).length, d = document.createElement('div');
-      d.className = 'ttc lock';
-      d.innerHTML = `<span class="tn"><span class="tt ${t.g}"${k ? '' : ' style="filter:grayscale(1)"'}>${t.name}${weekNo()}</span></span><span class="td"></span><span class="ts">${k ? k + '個' : '🔒'}</span>`;
+    if (t.sec === 'week' || t.sec === 'all') {   // 見本だけ（週間で手に入れたものは下に並べる）
+      const k = t.sec === 'week' ? weekGot.filter(x => x.split('@')[0] === t.id).length : 0, d = document.createElement('div');
+      d.className = 'ttc lock'; d.style.opacity = '.8';
+      d.innerHTML = `<span class="tn"><span class="tt ${t.g}">${t.name}${t.sec === 'week' ? weekNo() : ''}</span></span><span class="td"></span><span class="ts">${t.sec === 'week' ? (k ? k + '個' : '') : '自動'}</span>`;
       d.querySelector('.td').textContent = t.desc; box.appendChild(d); continue;
     }
     const got = have.includes(t.id), d = document.createElement('div');
@@ -918,7 +933,7 @@ function renderTitles() {
       const t = titleOf(id), d = document.createElement('div');
       d.className = 'ttc' + (cur === id ? ' on' : '');
       d.innerHTML = `<span class="tn">${ttHtml(id)}</span><span class="td"></span><span class="ts">${cur === id ? '使用中' : ''}</span>`;
-      d.querySelector('.td').textContent = `第${t.n}回の` + t.desc;
+      d.querySelector('.td').textContent = `第${t.n}回（` + t.desc.replace('週が終わった時に、週間ランキングで', '') + '）';
       d.onclick = () => { setTitle(id); SFX.coin(); renderTitles(); };
       box.appendChild(d);
     }
@@ -1028,7 +1043,7 @@ function nameProblem(v) {
 
 let rkSel = { stage: 'nohara', diff: 'normal', mode: 'pure', period: 'week' }, rankBack = null;
 function openRank(back) {
-  audio(); rankBack = back || null; rkSel.diff = G.diff; rkSel.stage = STAGES[G.stageIx].id;
+  audio(); settleWeeks(); rankBack = back || null; rkSel.diff = G.diff; rkSel.stage = STAGES[G.stageIx].id;
   $('rank').hidden = false; renderRank();
 }
 async function renderRank() {
@@ -1046,25 +1061,22 @@ async function renderRank() {
   $('bRankTitle').innerHTML = myTitle() ? `🎖 ${ttHtml(myTitle())}` : '🎖 称号をつける';
   const box = $('rkList'), sel = JSON.stringify(rkSel);
   box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">読み込み中…</div>'; $('rkMe').textContent = '';
-  let list;
-  try { list = await Rank.top(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period); }
+  let list, n = 0;
+  try { [list, n] = await Promise.all([Rank.top(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period), Rank.size(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period).catch(e => (console.warn(e), 0))]); }
   catch (e) { console.warn(e); box.innerHTML = '<div class="stat" style="padding:20px;opacity:.7">ランキングを読めませんでした。通信できる場所でもう一度開いてください</div>'; return; }
   if (sel !== JSON.stringify(rkSel)) return;   // 読み込み中に切り替えた
   box.innerHTML = '';
   if (!list.length) box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">まだだれも載っていない。一番乗りのチャンス</div>';
   list.filter(e => !e.outside).slice(0, 50).forEach(e => {
     const d = document.createElement('div'); d.className = 'rk' + (e.me ? ' me' : '') + (e.no <= 3 ? ' top' + e.no : '');
-    d.innerHTML = `<span class="no">${e.no}</span><span class="nm">${ttHtml(e.title)}<span></span></span><span class="sc">${fmt(e.score)}</span>`;
+    d.innerHTML = `<span class="no">${e.no}</span><span class="nm">${liveHtml(liveTitle(e.no, rkSel.period, n))}${ttHtml(e.title)}<span></span></span><span class="sc">${fmt(e.score)}</span>`;
     d.querySelector('.nm span:last-child').textContent = e.name; box.appendChild(d);
   });
   const me = list.find(e => e.me);
   $('rkMe').textContent = me ? `あなた：${me.no}位（${fmt(me.score)}）` : 'まだ記録がない。遊ぶと自動で載ります';
-  if (Cloud.on) {
-    let n = 0; try { n = await Rank.size(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period); } catch (e) { console.warn(e); }
-    if (sel !== JSON.stringify(rkSel)) return;
-    if (n) $('rkMe').textContent += `　参加 ${fmt(n)}人`;
-    if (me && (rkSel.period === 'week' || n > RANK_TITLE_MIN)) noteRank(me.no, rkSel.period);
-  }
+  if (n) $('rkMe').textContent += `　参加 ${fmt(n)}人`;
+  const lt = me && liveTitle(me.no, rkSel.period, n);
+  if (lt) $('rkMe').textContent += rkSel.period === 'week' ? `\n今は「${lt.name}」。このまま週が終われば自分のものに` : `\n今は「${lt.name}」が付いている`;
 }
 let nameAfter = null;
 function askName(after, first) {
@@ -1685,8 +1697,8 @@ async function showOverRank() {
   const sid = ST().id;
   const w = await Rank.myRank(sid, G.diff, mode, 'week'), a = await Rank.myRank(sid, G.diff, mode, 'all');
   if (w) $('oRank').textContent = `ランキング（${STAGE_NAME[sid]}）：今週（第${weekNo()}回） ${w}位 ／ 全期間 ${a}位`;
-  if (w) noteRank(w, 'week');
-  if (a) { try { if (await Rank.size(sid, G.diff, mode, 'all') > RANK_TITLE_MIN) noteRank(a, 'all'); } catch (e) { console.warn(e); } }
+  const lt = w && liveTitle(w, 'week');
+  if (lt) $('oRank').textContent += `\n今は「${lt.name}」。このまま週が終われば自分のものに`;
 }
 function settle() {   // 銭は「もう復活しない」と決まったときに一度だけ渡す
   if (G.settled) return;
@@ -2889,7 +2901,8 @@ if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定で
   });
   App.addListener('pause', () => pause());                         // ほかのアプリに切り替えたら一時停止
 })();
-window.__mikiri = { TITLES, checkTitles, myTitle, myTitles, setTitle, noteRank, markDay, openTitles, nameProblem, normName, Cloud, Rank, COIN_PACKS, G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
+fixTitles(); settleWeeks();
+window.__mikiri = { TITLES, checkTitles, myTitle, myTitles, setTitle, settleWeeks, fixTitles, liveTitle, weekNo, markDay, openTitles, nameProblem, normName, Cloud, Rank, COIN_PACKS, G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
 </script>
 </body>
 </html>
