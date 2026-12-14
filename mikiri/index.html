@@ -195,7 +195,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213m</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213n</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
@@ -642,7 +642,7 @@ const HELP = [
     <h3>ランキング</h3>
     難易度ごと・真剣勝負/道具あり・今週/全期間で順位が出ます。遊び終わると自動で載ります。名前はランキング画面の右上で変えられます。
     <h3>称号</h3>
-    「見事」の連続・ボス撃破・続けて遊んだ日数・ランキングの順位などで、全部で23個の称号が手に入ります。「👘 装い・道具」の中かランキング画面の「🎖 称号」から選ぶと、ランキングで名前の前に出ます。
+    「見事」の連続・ボス撃破・続けて遊んだ日数・ランキングの順位（全期間の表は参加50人をこえてから）などで、全部で23個の称号が手に入ります。「👘 装い・道具」の中かランキング画面の「🎖 称号」から選ぶと、ランキングで名前の前に出ます。
     <h3>段位</h3>
     全部の中の最高記録で段位が上がります（初段 2,000点 〜 十段 200,000点）。段位でステージや装いが解放されます。`],
 ];
@@ -745,7 +745,13 @@ const Cloud = {
       aggregations: [{ alias: 'n', count: {} }] } });
     return +res[0].result.aggregateFields.n.integerValue;
   },
+  async count(board) {            // 表に載っている人数
+    const res = await this.call(`/boards/${board}:runAggregationQuery`, 'POST', { structuredAggregationQuery: {
+      structuredQuery: { from: [{ collectionId: 'entries' }] }, aggregations: [{ alias: 'n', count: {} }] } });
+    return +res[0].result.aggregateFields.n.integerValue;
+  },
 };
+const RANK_TITLE_MIN = 50;   // 全期間の順位で称号を渡すのは、参加人数がこれを超えてから（今週の表は人数を問わない）
 
 // ---------- 称号（遊んで手に入れ、ランキングで名前の前に出す） ----------
 // 段階 c:ふつう r:めずらしい e:すごい l:伝説。判定に使う数字は stats と run（今回のプレイ）から
@@ -769,10 +775,10 @@ const TITLES = [
   { id: 'mikka',      name: '三日坊主卒業', g: 'c', desc: '3日続けて遊ぶ',                        v: s => s.dayBest || 0, need: 3 },
   { id: 'kaikin',     name: '皆勤',         g: 'r', desc: '7日続けて遊ぶ',                        v: s => s.dayBest || 0, need: 7 },
   { id: 'sharemono',  name: '洒落者',       g: 'r', desc: '装いを20個手に入れる',                 v: () => [...unlockedSet()].filter(k => { const [sl, id] = k.split('.'); return !isFree(itemOf(sl, id)); }).length, need: 20 },
-  { id: 'banzuke',    name: '番付入り',     g: 'c', desc: 'ランキングで50位以内に入る',           v: s => s.rankBest || 0, need: 50, low: true },
-  { id: 'jikketsu',   name: '十傑',         g: 'r', desc: 'ランキングで10位以内に入る',           v: s => s.rankBest || 0, need: 10, low: true },
-  { id: 'sanketsu',   name: '三傑',         g: 'e', desc: 'ランキングで3位以内に入る',            v: s => s.rankBest || 0, need: 3, low: true },
-  { id: 'tenka',      name: '天下一',       g: 'l', desc: 'ランキングで1位になる',                v: s => s.rankBest || 0, need: 1, low: true },
+  { id: 'banzuke',    name: '番付入り',     g: 'c', desc: 'ランキングで50位以内に入る（全期間は参加50人をこえてから）',           v: s => s.rankBest || 0, need: 50, low: true },
+  { id: 'jikketsu',   name: '十傑',         g: 'r', desc: 'ランキングで10位以内に入る（全期間は参加50人をこえてから）',           v: s => s.rankBest || 0, need: 10, low: true },
+  { id: 'sanketsu',   name: '三傑',         g: 'e', desc: 'ランキングで3位以内に入る（全期間は参加50人をこえてから）',            v: s => s.rankBest || 0, need: 3, low: true },
+  { id: 'tenka',      name: '天下一',       g: 'l', desc: 'ランキングで1位になる（全期間は参加50人をこえてから）',                v: s => s.rankBest || 0, need: 1, low: true },
 ];
 const titleOf = id => TITLES.find(t => t.id === id);
 const titleDone = (t, s) => { const v = t.v(s); return t.low ? v > 0 && v <= t.need : v >= t.need; };
@@ -869,6 +875,10 @@ const Rank = {
     list.sort((a, b) => b.score - a.score);
     return list.map((e, i) => ({ ...e, no: i + 1 }));
   },
+  async size(diff, mode, period) {
+    if (!Cloud.on) return 0;
+    return Cloud.count(boardKey(diff, mode, period));
+  },
   async myRank(diff, mode, period) {
     const k = boardKey(diff, mode, period), mine = this.mine[k] || 0;
     if (!mine) return null;
@@ -956,7 +966,12 @@ async function renderRank() {
   });
   const me = list.find(e => e.me);
   $('rkMe').textContent = me ? `あなた：${me.no}位（${fmt(me.score)}）` : 'まだ記録がない。遊ぶと自動で載ります';
-  if (me) noteRank(me.no);
+  if (Cloud.on) {
+    let n = 0; try { n = await Rank.size(rkSel.diff, rkSel.mode, rkSel.period); } catch (e) { console.warn(e); }
+    if (sel !== JSON.stringify(rkSel)) return;
+    if (n) $('rkMe').textContent += `　参加 ${fmt(n)}人`;
+    if (me && (rkSel.period === 'week' || n > RANK_TITLE_MIN)) noteRank(me.no);
+  }
 }
 let nameAfter = null;
 function askName(after, first) {
@@ -1575,7 +1590,8 @@ async function showOverRank() {
   const mode = G.pure ? 'pure' : 'items';
   const w = await Rank.myRank(G.diff, mode, 'week'), a = await Rank.myRank(G.diff, mode, 'all');
   if (w) $('oRank').textContent = `ランキング：今週 ${w}位 ／ 全期間 ${a}位`;
-  if (w) noteRank(Math.min(w, a || w));
+  if (w) noteRank(w);
+  if (a) { try { if (await Rank.size(G.diff, mode, 'all') > RANK_TITLE_MIN) noteRank(a); } catch (e) { console.warn(e); } }
 }
 function settle() {   // 銭は「もう復活しない」と決まったときに一度だけ渡す
   if (G.settled) return;
