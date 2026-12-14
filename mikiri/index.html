@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213u</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213v</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
@@ -346,7 +346,7 @@ function resize() {
   cv.width = Math.round(W * d); cv.height = Math.round(H * d);
   cx.setTransform(d, 0, 0, d, 0, 0);
   u = Math.min(W / 9, (H - SAT) * 0.7 / 9);
-  GY = SAT + (H - SAT) * 0.70; PX = W / 2 - 2.1 * u; EX = W / 2 + 2.1 * u;   // GY：地面の高さ（下の余白が広すぎないように）
+  GY = SAT + (H - SAT) * 0.64; PX = W / 2 - 2.1 * u; EX = W / 2 + 2.1 * u;   // GY：地面の高さ
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300)); resize();
 
@@ -2839,7 +2839,7 @@ function heart(x, y, s, on) {
 }
 function drawHUD() {
   cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.fillStyle = '#f1ead8';
-  const top = SAT ? SAT + 10 : 24;   // 時計・電池の部分に重ならないように
+  const top = (SAT ? SAT + 10 : 24) + u * .6;   // 時計・電池の部分に重ならないように。少し下げて見やすく
   cx.font = `bold ${Math.round(u * .9)}px ${FONT}`;
   cx.fillText(fmt(G.score), W / 2, top);
   if (G.chain >= 2) {
