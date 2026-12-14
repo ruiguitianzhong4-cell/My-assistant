@@ -33,3 +33,12 @@ Node 24 以上が必要。
 ## このあと
 - ストア課金：`Shop` を Google Play Billing に差し替える
 - 署名つきのリリース版（AAB）を作って Google Play に出す
+
+## iPhone 版（ios/）
+- `ios/`：iPhone 用の Xcode プロジェクト（縦画面だけ・iPhone だけ。ライブラリは Swift Package Manager）。
+- GitHub の Mac（Actions の `mikiri-ios`）でビルドする。手元に Mac はいらない。
+  - いつも：署名なしでシミュレーター用にビルドして、壊れていないか確かめる。
+  - Apple の 4 つの secrets（`APPLE_TEAM_ID` / `APPSTORE_KEY_ID` / `APPSTORE_ISSUER_ID` / `APPSTORE_API_KEY_P8`）を登録すると、main に push したときに署名して TestFlight に送る。
+  - API キーの中身はチャットに貼らない。GitHub の Settings → Secrets and variables → Actions に直接登録する。
+- AdMob のアプリID：`ios/App/App/Info.plist` の `GADApplicationIdentifier`（今はテスト用）。起動時に「トラッキングを許可しますか？」をたずねる。
+- 手元に Mac がある場合：`npm run sync:ios` のあと `npx cap open ios`。

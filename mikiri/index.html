@@ -198,7 +198,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213r</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213s</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
@@ -557,7 +557,13 @@ const Analytics = {   // 本番：Firebase Analytics などに送る
 };
 // アプリ（Capacitor）の中なら AdMob の本物の広告、ブラウザならダミーの広告
 const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
-const ADMOB = {   // 今は Google のテスト用の ID。AdMob で広告ユニットを作ったら差し替える（アプリIDは android の strings.xml）
+const IOS = NATIVE && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios';
+// 今は Google のテスト用の ID。AdMob で広告ユニットを作ったら差し替える
+// （アプリIDは Android：android/…/strings.xml の admob_app_id、iPhone：ios/App/App/Info.plist の GADApplicationIdentifier）
+const ADMOB = IOS ? {
+  rewarded: 'ca-app-pub-3940256099942544/1712485313',
+  interstitial: 'ca-app-pub-3940256099942544/4411468910',
+} : {
   rewarded: 'ca-app-pub-3940256099942544/5224354917',
   interstitial: 'ca-app-pub-3940256099942544/1033173712',
 };
@@ -570,6 +576,7 @@ function admobInit() {   // 起動時に1回：初期化と、必要な地域（
       const c = await AdMobNative.requestConsentInfo();
       if (c.status === 'REQUIRED' && c.isConsentFormAvailable) await AdMobNative.showConsentForm();
     } catch (e) { console.warn('consent', e); }
+    if (IOS) { try { await AdMobNative.requestTrackingAuthorization(); } catch (e) { console.warn('att', e); } }   // iPhone：「トラッキングを許可しますか？」
     try { await AdMobNative.initialize({}); return true; } catch (e) { console.warn('admob init', e); return false; }
   })());
 }
