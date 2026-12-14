@@ -195,7 +195,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213l</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213m</div>
   <div class="seg" id="diffSel"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
@@ -687,7 +687,7 @@ document.querySelectorAll('[data-coin]').forEach(b => b.onclick = () => openCoin
 // 表：難易度 × 真剣勝負/道具あり × 全期間/今週（週は日本時間の月曜はじまり）。真剣勝負の記録は「道具あり」にも載る
 // FIREBASE を設定すると Firebase（Firestore）で全員と競う。null のあいだは、この端末の中だけのダミー（仮の相手つき）
 // 設定のしかた：mikiri/FIREBASE_SETUP.md
-const FIREBASE = null;   // 例：{ apiKey: 'AIza...', projectId: 'mikiri-xxxx' }
+const FIREBASE = { apiKey: 'AIzaSyA4Y4qdMNX8MJolk2h0iJ84YXC8pA6IyuY', projectId: 'mikiri-e4b98' };
 function weekId(now = Date.now()) {
   const d = new Date(now + 9 * 3600e3);                       // 日本時間
   d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);      // その週の月曜
