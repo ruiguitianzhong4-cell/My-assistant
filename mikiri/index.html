@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213x</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213y</div>
   <div class="seg" id="diffSel"></div>
   <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -697,7 +697,7 @@ const HELP = [
     <h3>真剣勝負と道具あり</h3>
     記録は2種類に分けて残ります。
     <div class="hb"><b style="color:#ffd86b">真剣勝負</b><span>道具も、広告での復活も使わなかった記録。腕だけの勝負</span></div>
-    <div class="hb"><b style="color:#9fd0ff">道具あり</b><span>道具や復活を使った記録。真剣勝負の記録もこちらに載る</span></div>
+    <div class="hb"><b style="color:#9fd0ff">道具あり</b><span>道具や復活を使った記録だけ（真剣勝負の記録は載らない）</span></div>
     <h3>ランキング</h3>
     ステージごと・真剣勝負/道具あり・今週/全期間で順位が出ます。初級・中級・上級は同じ表で、得点の倍率（×0.7／×1／×1.5）で比べます。遊び終わると自動で載ります。名前はランキング画面の右上で変えられます。
     <h3>称号</h3>
@@ -762,7 +762,7 @@ document.querySelectorAll('[data-coin]').forEach(b => b.onclick = () => openCoin
 }));
 
 // ---------- ランキング ----------
-// 表：難易度 × 真剣勝負/道具あり × 全期間/今週（週は日本時間の月曜はじまり）。真剣勝負の記録は「道具あり」にも載る
+// 表：ステージ × 真剣勝負/道具あり × 全期間/今週（週は日本時間の月曜はじまり）。真剣勝負と道具ありは完全に分ける（v1213y）
 // FIREBASE を設定すると Firebase（Firestore）で全員と競う。null のあいだは、この端末の中だけのダミー（仮の相手つき）
 // 設定のしかた：mikiri/FIREBASE_SETUP.md
 const FIREBASE = { apiKey: 'AIzaSyA4Y4qdMNX8MJolk2h0iJ84YXC8pA6IyuY', projectId: 'mikiri-e4b98' };
@@ -1031,7 +1031,7 @@ const Rank = {
   async submit(score, pure, diff, stage) {
     if (score > 0) {
       const db = this.mine;
-      for (const mode of pure ? ['pure', 'items'] : ['items']) for (const per of ['all', 'week']) {
+      for (const mode of [pure ? 'pure' : 'items']) for (const per of ['all', 'week']) {
         const k = boardKey(stage, diff, mode, per); if ((db[k] || 0) < score) db[k] = score;
       }
       LS.setItem('mikiri.rankDb', JSON.stringify(db));
@@ -1135,7 +1135,7 @@ async function renderRank() {
   seg('rkStage', STAGES.map(st => [st.id, STAGE_NAME[st.id]]), 'stage');
   seg('rkMode', [['pure', '真剣勝負'], ['items', '道具あり']], 'mode');
   seg('rkPeriod', [['week', `今週（第${weekNo()}回）`], ['all', '全期間']], 'period');
-  $('rkNote').textContent = (rkSel.period === 'week' ? `第${weekNo()}回 週間ランキング（${weekRange()}）・` : '') + (rkSel.mode === 'pure' ? '道具・復活なしの記録だけ' : '道具・広告での復活ありの記録（真剣勝負の記録も入る）') + '。初級・中級・上級はいっしょ（得点に倍率つき）';
+  $('rkNote').textContent = (rkSel.period === 'week' ? `第${weekNo()}回 週間ランキング（${weekRange()}）・` : '') + (rkSel.mode === 'pure' ? '道具・復活なしの記録だけ' : '道具・広告での復活を使った記録だけ') + '。初級・中級・上級はいっしょ（得点に倍率つき）';
   $('rkFoot').textContent = Cloud.on ? '' : '試作：ランキングはこの端末の中だけ。ほかの名前は仮の相手です';
   $('bRankName').textContent = `✎ ${store.name}`;
   $('bRankTitle').innerHTML = myTitle() ? `🎖 ${ttHtml(myTitle())}` : '🎖 称号をつける';
