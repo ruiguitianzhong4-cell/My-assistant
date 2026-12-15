@@ -1,19 +1,26 @@
 # 見切り：iPhone 版をビルドする（GitHub の Mac で動く。手元に Mac はいらない）
-# - いつも：署名なしでシミュレーター用にビルドして、壊れていないか確かめる
+# - main で mikiri-app/ が変わったとき・手動のとき：署名なしでシミュレーター用にビルドして、壊れていないか確かめる
 # - Apple の設定（下の 4 つの secrets）が登録してあれば：署名して TestFlight に送る
 #     APPLE_TEAM_ID / APPSTORE_KEY_ID / APPSTORE_ISSUER_ID / APPSTORE_API_KEY_P8
 #   登録場所：GitHub のリポジトリ → Settings → Secrets and variables → Actions
 name: mikiri-ios
+# GitHub の Mac は混んでいて待たされやすいので、むだに動かさない：
+# - main への push で、アプリの入れ物（mikiri-app/）かこのファイルが変わったときだけ
+# - ゲームの更新を TestFlight に送りたいときは、Actions → mikiri-ios → Run workflow で手動で動かす
 on:
   push:
+    branches: [main]
     paths:
-      - 'mikiri/**'
       - 'mikiri-app/**'
       - '.github/workflows/mikiri-ios.yml'
   workflow_dispatch:
+concurrency:
+  group: mikiri-ios
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: macos-latest
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: mikiri-app

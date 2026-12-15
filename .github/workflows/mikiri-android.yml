@@ -4,11 +4,15 @@
 name: mikiri-android
 on:
   push:
+    branches: [main]   # 作業ブランチと main の2回動かないように
     paths:
       - 'mikiri/**'
       - 'mikiri-app/**'
       - '.github/workflows/mikiri-android.yml'
   workflow_dispatch:
+concurrency:
+  group: mikiri-android
+  cancel-in-progress: true
 jobs:
   build:
     runs-on: ubuntu-latest
