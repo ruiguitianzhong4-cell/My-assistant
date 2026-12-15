@@ -1,6 +1,7 @@
 // 紹介ショート動画を作る: ブラウザ版を本物と同じ条件で1試合遊び、1コマずつ撮って音と合わせる
 // 使い方: node make-short.js <出力フォルダ> [乱数の種]
 // 何も手を加えない: コストは自然回復、城HPもそのまま、CPUも通常どおり。操作は画面のボタンとタップだけ
+// 例: DIF=0 node make-short.js 出力先 2 → node make-sound.js 出力先/_sound.json 秒数 sound.wav → ffmpeg で _video.mp4 と合わせる
 const {chromium}=require('playwright');
 const fs=require('fs'),{spawn}=require('child_process');
 const OUT=process.argv[2]||__dirname, SEED=+(process.argv[3]||1), MAXF=+(process.env.MAXF||99999), DIF=+(process.env.DIF??1);
