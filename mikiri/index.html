@@ -199,8 +199,9 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213v</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213w</div>
   <div class="seg" id="diffSel"></div>
+  <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
   <div id="stLock"></div>
@@ -359,9 +360,9 @@ const fmt = n => Math.floor(n).toLocaleString();
 
 // ---------- 難易度 ----------
 const DIFFS = {
-  easy:   { name: '初級', perfect: 70, early: 190, late: 130, wind: 1.15, feint: .5,   feint0: .3, lap: .96, min: .72, guide: 3, score: .7 },
-  normal: { name: '中級', perfect: 55, early: 150, late: 100, wind: 1,    feint: 1,    feint0: .6, lap: .94, min: .62, guide: 1, score: 1 },
-  hard:   { name: '上級', perfect: 42, early: 120, late: 80,  wind: .85,  feint: 1.35, feint0: 1,  lap: .93, min: .55, guide: 0, score: 1.5 },
+  easy:   { name: '初級', desc: '判定ゆるめ・敵ゆっくり・目安の輪あり', perfect: 70, early: 190, late: 130, wind: 1.15, feint: .5,   feint0: .3, lap: .96, min: .72, guide: 3, score: .7 },
+  normal: { name: '中級', desc: 'ふつうの判定と速さ・最初だけ目安の輪', perfect: 55, early: 150, late: 100, wind: 1,    feint: 1,    feint0: .6, lap: .94, min: .62, guide: 1, score: 1 },
+  hard:   { name: '上級', desc: '判定きびしめ・敵が速い・だまし多め', perfect: 46, early: 130, late: 88,  wind: .9,  feint: 1.2, feint0: .9,  lap: .935, min: .58, guide: 0, score: 1.5 },   // v1213w で少しやさしく
 };
 
 // ---------- 段位 ----------
@@ -661,7 +662,9 @@ const HELP = [
     <p class="note">最初の何戦かは、白い輪が金の輪に重なる瞬間を目安にできます（初級は長めに出る）。</p>`],
   ['ボタン', `
     <h3>タイトル画面</h3>
-    <div class="hb"><b>初級/中級/上級</b><span>難しさ。上級ほど判定がきびしく、得点も高い</span></div>
+    <div class="hb"><b>初級</b><span>判定ゆるめ・敵ゆっくり・だまし少なめ・白い輪の目安が長め。得点×0.7</span></div>
+    <div class="hb"><b>中級</b><span>ふつうの判定と速さ・最初だけ白い輪の目安。得点×1</span></div>
+    <div class="hb"><b>上級</b><span>判定きびしめ・敵が速い・だまし多め・目安なし。得点×1.5</span></div>
     <div class="hb"><b>◀ ステージ ▶</b><span>戦う場所。場所ごとに特性があり、先の場所ほど得点の倍率が高い。最高記録で解放</span></div>
     <div class="hb"><b>始める</b><span>「出陣の準備」へ。使う道具を選んで「出陣」</span></div>
     <div class="hb"><b>💰 ○○銭（右上）</b><span>持っている銭。押すと銭を買う画面</span></div>
@@ -1612,6 +1615,7 @@ function renderTitle() {
     b.onclick = () => { G.diff = store.diff = k; renderTitle(); };
     sel.appendChild(b);
   }
+  $('diffNote').textContent = `${D().desc}（得点 ×${D().score}）`;
   const st = ST(), locked = store.bestAll < st.need;
   $('stName').textContent = `${G.stageIx + 1}. ${st.name}`;
   $('stTrait').textContent = `${st.trait}（得点 ×${st.mult}）`;
