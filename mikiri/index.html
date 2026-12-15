@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213y</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213z</div>
   <div class="seg" id="diffSel"></div>
   <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -2821,7 +2821,9 @@ function drawPops() {
     if (p.type !== 'pop') continue;
     const age = p.max - p.life, a = clamp(p.life / 300, 0, 1), sc = 1 + Math.max(0, 1 - age / 120) * .5;
     cx.globalAlpha = a; cx.fillStyle = p.col;
-    cx.font = `bold ${Math.round(p.size * sc)}px ${FONT}`;
+    const fs = Math.round(p.size * sc); cx.font = `bold ${fs}px ${FONT}`;
+    cx.lineJoin = 'round'; cx.lineWidth = Math.max(3, fs * .16); cx.strokeStyle = '#000000b3';   // 月や竹に溶けないよう黒いふち
+    cx.strokeText(p.text, p.x, p.y - age * .02, W * .95);
     cx.fillText(p.text, p.x, p.y - age * .02, W * .95);
   }
   cx.globalAlpha = 1;
@@ -2932,6 +2934,9 @@ function frame(now) {
   if (G.mode === 'play' && G.stage === 0 && G.counters === 0 && diffNow().guide > 0) {
     cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#f1ead8cc';
     cx.font = `${Math.round(u * .36)}px ${FONT}`;
+    cx.lineJoin = 'round'; cx.lineWidth = Math.max(3, u * .08); cx.strokeStyle = '#000000b3';
+    cx.strokeText('白い輪が金の輪に重なる瞬間に、画面のどこでもタップ', W / 2, GY + (H - GY) * .4, W * .92);
+    cx.fillStyle = '#f1ead8';
     cx.fillText('白い輪が金の輪に重なる瞬間に、画面のどこでもタップ', W / 2, GY + (H - GY) * .4, W * .92);
   }
   requestAnimationFrame(frame);
