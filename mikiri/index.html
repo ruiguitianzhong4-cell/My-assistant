@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213z</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214a</div>
   <div class="seg" id="diffSel"></div>
   <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -1486,7 +1486,7 @@ function spawn() {
   const from = W - EX + 2 * u;
   E = { def, look: enemyLook(def), hp, maxHp: hp, state: 'enter', t0: gt, off: from, enterFrom: from, pose: { ...STYLES[def.style].idle } };
   if (G.stage % 7 === 0 && lap > 0) pop(`${lap + 1}周目 — 敵が速くなる`, W / 2, H * .2, '#ffd86b', u * .45, 1800);
-  pop(`第${G.stage + 1}戦　${def.name}${def.boss ? '（ボス）' : ''}`, W / 2, H * .26, def.boss ? '#e0624f' : '#f1ead8', u * .6, 1400);
+  pop(`第${G.stage + 1}戦　${def.name}${def.boss ? '（ボス）' : ''}`, W / 2, H * .26, def.boss ? '#e0624f' : '#f1ead8', u * .6, 1400, true);
 }
 function toIdle(f) {
   const [a, b] = E.def.idle;
@@ -2066,7 +2066,7 @@ $('bPrepFoes').onclick = () => openFoes(G.stageIx);
 $('bFoesBack').onclick = () => { $('foes').hidden = true; if (foesBack) foesBack(); };
 
 // ---------- 演出（斬ったときのエフェクト） ----------
-function pop(text, x, y, col, size, life) { fx.push({ type: 'pop', text, x, y, col, size, life, max: life }); }
+function pop(text, x, y, col, size, life, outline) { fx.push({ type: 'pop', text, x, y, col, size, life, max: life, outline }); }   // outline：黒いふち（「第N戦」だけ）
 function hitFx(list, x, y, perfect, eff, uu) {
   const k = uu / 40, part = perfect ? eff.part : 'spark';
   list.push({ type: 'slash', x, y, life: 320, max: 320, col: perfect ? eff.trail : '#fff', ink: perfect && eff.part === 'ink', uu });
@@ -2822,8 +2822,7 @@ function drawPops() {
     const age = p.max - p.life, a = clamp(p.life / 300, 0, 1), sc = 1 + Math.max(0, 1 - age / 120) * .5;
     cx.globalAlpha = a; cx.fillStyle = p.col;
     const fs = Math.round(p.size * sc); cx.font = `bold ${fs}px ${FONT}`;
-    cx.lineJoin = 'round'; cx.lineWidth = Math.max(3, fs * .16); cx.strokeStyle = '#000000b3';   // 月や竹に溶けないよう黒いふち
-    cx.strokeText(p.text, p.x, p.y - age * .02, W * .95);
+    if (p.outline) { cx.lineJoin = 'round'; cx.lineWidth = Math.max(3, fs * .16); cx.strokeStyle = '#000000b3'; cx.strokeText(p.text, p.x, p.y - age * .02, W * .95); }   // 月や竹に溶けないよう
     cx.fillText(p.text, p.x, p.y - age * .02, W * .95);
   }
   cx.globalAlpha = 1;
@@ -2934,9 +2933,6 @@ function frame(now) {
   if (G.mode === 'play' && G.stage === 0 && G.counters === 0 && diffNow().guide > 0) {
     cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillStyle = '#f1ead8cc';
     cx.font = `${Math.round(u * .36)}px ${FONT}`;
-    cx.lineJoin = 'round'; cx.lineWidth = Math.max(3, u * .08); cx.strokeStyle = '#000000b3';
-    cx.strokeText('白い輪が金の輪に重なる瞬間に、画面のどこでもタップ', W / 2, GY + (H - GY) * .4, W * .92);
-    cx.fillStyle = '#f1ead8';
     cx.fillText('白い輪が金の輪に重なる瞬間に、画面のどこでもタップ', W / 2, GY + (H - GY) * .4, W * .92);
   }
   requestAnimationFrame(frame);
