@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214b</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214c</div>
   <div class="seg" id="diffSel"></div>
   <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -276,7 +276,9 @@
 <div id="coinShop" class="ov" hidden>
   <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">銭を買う</h2><div class="stat">所持 <span id="csCoin">0</span> 銭</div><button id="bCoinBack" class="small">もどる</button></div>
   <div class="stat" style="font-size:12px;opacity:.75;max-width:500px">銭は「装い」の解放と「道具」に使えます。大きいパックほどお得。<br>銭は遊んでもたまるので、買わなくても全部遊べます。</div>
+  <div id="csWeb" class="stat" style="font-size:12px;color:#ffd86b;max-width:500px" hidden>ブラウザ版では銭は買えません（アプリ版で買えます）。遊ぶ・広告を見ることで増やせます。</div>
   <div id="packList"></div>
+  <div class="stat" style="font-size:11px;opacity:.6"><a href="#" id="csLaw" style="color:#9fd0ff">特定商取引法に基づく表記</a>　<a href="#" id="csPriv" style="color:#9fd0ff">プライバシーポリシー</a></div>
 </div>
 <div id="rank" class="ov" hidden>
   <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><button id="bRankBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">ランキング</h2><span style="width:72px"></span></div>
@@ -622,7 +624,57 @@ const Ads = {
   },
   interstitial() { Analytics.track('ad_interstitial'); return AdMobNative ? this._native('interstitial') : this._show('広告（ダミー）', 2); },
 };
-const Shop = {        // 本番：App Store / Google Play の課金に置き換える
+// ---------- 課金（アプリ版：App Store / Google Play。ブラウザ版では買えない） ----------
+// ストアの商品ID：mikiri_coin_s など（App Store Connect / Play Console で同じIDの「消耗型」アイテムを作る）
+const IAP = NATIVE && Capacitor.Plugins && Capacitor.Plugins.NativePurchases;
+const IAP_ID = id => 'mikiri_' + id;
+let iapPrices = {};   // ストアの値段の表示（例：¥120）
+function grantIap(tx) {   // 1つの購入につき1回だけ銭を渡す（同じ取引が2回届いても重ならない）
+  if (!tx || !tx.transactionId || tx.revocationDate) return null;
+  const pk = COIN_PACKS.find(p => IAP_ID(p.id) === tx.productIdentifier); if (!pk) return null;
+  const done = J('mikiri.iapDone', []);
+  if (done.includes(tx.transactionId)) return null;
+  const n = Math.max(1, tx.quantity || 1);
+  store.coins = store.coins + pk.coin * n;
+  done.push(tx.transactionId); LS.setItem('mikiri.iapDone', JSON.stringify(done.slice(-300)));
+  Analytics.track('iap', { id: pk.id, yen: pk.yen, n });
+  return { pk, n };
+}
+async function finishIap(tx) {   // ストアに「渡し終わった」と伝える（伝えないと次の起動でまた届く）
+  try {
+    if (Capacitor.getPlatform() === 'android' && tx.purchaseToken) await IAP.consumePurchase({ purchaseToken: tx.purchaseToken });
+    else await IAP.finishTransaction({ transactionId: tx.transactionId });
+  } catch (e) { console.warn('iap finish', e); }
+}
+function gotIap(g) {
+  if (!g) return;
+  SFX.unlock(); toast(`+${fmt(g.pk.coin * g.n)} 銭`);
+  if (!$('coinShop').hidden) renderCoinShop(); else if (!$('shop').hidden) renderShop(); else if (!$('tools').hidden) renderTools(); else renderTitle();
+}
+async function iapInit() {
+  if (!IAP) return;
+  try { await IAP.configure({ autoFinishTransactions: false }); } catch (e) { console.warn('iap configure', e); }
+  try { IAP.addListener('transactionUpdated', async tx => { gotIap(grantIap(tx)); await finishIap(tx); }); } catch (e) { console.warn(e); }
+  try {   // 前回、銭を渡す前にアプリが閉じた購入を受け取る
+    const { transactions } = await IAP.getUnfinishedTransactions();
+    for (const tx of transactions || []) { gotIap(grantIap(tx)); await finishIap(tx); }
+  } catch (e) { console.warn('iap unfinished', e); }
+  try {
+    const { products } = await IAP.getProducts({ productIdentifiers: COIN_PACKS.map(p => IAP_ID(p.id)), productType: 'inapp' });
+    for (const p of products || []) iapPrices[p.identifier] = p.priceString;
+  } catch (e) { console.warn('iap products', e); }
+}
+async function buyIap(pk) {
+  try {
+    const tx = await IAP.purchaseProduct({ productIdentifier: IAP_ID(pk.id), productType: 'inapp', quantity: 1, isConsumable: true, autoAcknowledgePurchases: false });
+    gotIap(grantIap(tx)); if (tx && tx.transactionId) await finishIap(tx);
+  } catch (e) {
+    const m = String(e && (e.message || e.code) || e);
+    if (!/cancel/i.test(m)) toast('購入できませんでした。通信を確かめて、もう一度お試しください');
+    console.warn('iap buy', e);
+  }
+}
+const Shop = {        // ブラウザ版のダミー（今は使わない）
   buy(label, yen) {
     return new Promise(res => {
       $('buyMsg').textContent = `「${label}」を ¥${yen.toLocaleString()} で購入しますか？`;
@@ -633,7 +685,7 @@ const Shop = {        // 本番：App Store / Google Play の課金に置き換�
   }
 };
 // 銭パック：大きいほどお得（本番はストアの価格帯に合わせる）
-const COIN_PACKS = [
+const COIN_PACKS = [   // id はストアの商品ID（mikiri_ + id）にも使う
   { id: 'coin_s',   yen: 120,  coin: 500 },
   { id: 'coin_m',   yen: 370,  coin: 1700 },
   { id: 'coin_l',   yen: 730,  coin: 3600 },
@@ -684,7 +736,7 @@ const HELP = [
     <h3>銭のふやし方</h3>
     <div class="hb"><b>遊ぶ</b><span>100点ごとに1銭。銭袋（道具）で1.5倍</span></div>
     <div class="hb"><b>広告を見る</b><span>終わったあとに銭2倍／タイトルで+50銭（1日3回）／道具屋で道具1つ（1日1回）</span></div>
-    <div class="hb"><b>💰 銭を買う</b><span>お金で銭を買える（¥120〜）。大きいパックほどお得。<b style="background:none;border:0;padding:0;min-width:0">買わなくても全部遊べます</b></span></div>
+    <div class="hb"><b>💰 銭を買う</b><span>お金で銭を買える（¥120〜・アプリ版のみ）。大きいパックほどお得。<b style="background:none;border:0;padding:0;min-width:0">買わなくても全部遊べます</b></span></div>
     <p class="note">銭を買う画面へは、タイトル右上の「💰 ○○銭」、「👘 装い・道具」の中、装い・道具屋の所持銭の横から行けます。</p>
     <h3>道具</h3>
     <div class="hb"><b>🎎 身代わり人形</b><span>ライフが尽きたとき1回だけ復活</span></div>
@@ -740,18 +792,17 @@ function coinPile(rows) {   // 銭（穴あき銭）を三角に積んだ絵。�
 }
 function openCoinShop(after) { audio(); coinShopBack = after || null; renderCoinShop(); $('coinShop').hidden = false; Analytics.track('coinshop_open'); }
 function renderCoinShop() {
-  $('csCoin').textContent = fmt(store.coins);
+  $('csCoin').textContent = fmt(store.coins); $('csWeb').hidden = !!IAP;
   const box = $('packList'); box.innerHTML = '';
   COIN_PACKS.forEach((pk, i) => {
     const bonus = Math.round((pk.coin / (pk.yen * PER_YEN) - 1) * 100);
     const d = document.createElement('div'); d.className = 'pack' + (i === COIN_PACKS.length - 2 ? ' best' : '');
     d.innerHTML = `<div class="pcv"></div><div class="pc">${fmt(pk.coin)} 銭<span class="pb">${bonus > 0 ? `${bonus}% お得` : '　'}${i === COIN_PACKS.length - 2 ? '　いちばん人気' : ''}</span></div>`;
     d.querySelector('.pcv').appendChild(coinPile(i + 1));
-    const b = document.createElement('button'); b.className = 'gold'; b.textContent = `¥${pk.yen.toLocaleString()}`;
+    const b = document.createElement('button'); b.className = 'gold'; b.textContent = iapPrices[IAP_ID(pk.id)] || `¥${pk.yen.toLocaleString()}`;
     b.onclick = async () => {
-      if (!await Shop.buy(`${fmt(pk.coin)} 銭`, pk.yen)) return;
-      store.coins = store.coins + pk.coin; SFX.unlock(); toast(`+${fmt(pk.coin)} 銭`);
-      Analytics.track('iap', { id: pk.id, yen: pk.yen }); renderCoinShop();
+      if (!IAP) { toast('銭はアプリ版（App Store）で買えます。ブラウザ版では、遊ぶ・広告を見ることで増やせます'); return; }
+      b.disabled = true; await buyIap(pk); b.disabled = false;
     };
     d.appendChild(b); box.appendChild(d);
   });
@@ -1693,7 +1744,10 @@ for (const id of ['sheetGear', 'sheetMenu']) $(id).addEventListener('click', e =
 });
 $('bMenuSnd').onclick = () => openSnd();
 $('bMenuName').onclick = () => askName(renderTitle);
-$('bPrivacy').onclick = () => window.open('https://ruiguitianzhong4-cell.github.io/My-assistant/mikiri/privacy.html', '_blank');
+const SITE = 'https://ruiguitianzhong4-cell.github.io/My-assistant/mikiri/';
+$('bPrivacy').onclick = () => window.open(SITE + 'privacy.html', '_blank');
+$('csPriv').onclick = e => { e.preventDefault(); window.open(SITE + 'privacy.html', '_blank'); };
+$('csLaw').onclick = e => { e.preventDefault(); window.open(SITE + 'tokushoho.html', '_blank'); };
 $('bRank').onclick = () => { $('title').hidden = true; openRank(toTitle); };
 $('bORank').onclick = () => openRank(null);
 $('bToolsBack').onclick = () => { $('tools').hidden = true; if (toolsFrom === 'prep') openPrep(); else toTitle(); };
@@ -2942,7 +2996,7 @@ if (!LS.getItem('mikiri.helpSeen') && !AUTO) openHelp(0);   // はじめての�
 requestAnimationFrame(frame);
 // ---------- 新しい版のお知らせ（ホーム画面から開くと古い版が残りやすいので） ----------
 // 一度開けばネットなしでも開けるようにする（sw.js）。アプリ版・テストでは使わない
-if (NATIVE) admobInit();
+if (NATIVE) { admobInit(); iapInit(); }
 if ('serviceWorker' in navigator && location.protocol === 'https:' && !AUTO && !NATIVE) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
 (function checkVersion() {
   if (location.protocol !== 'https:' || AUTO || NATIVE) return;   // アプリ版・テストでは調べない

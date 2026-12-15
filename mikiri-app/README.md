@@ -42,3 +42,7 @@ Node 24 以上が必要。
   - API キーの中身はチャットに貼らない。GitHub の Settings → Secrets and variables → Actions に直接登録する。
 - AdMob のアプリID：`ios/App/App/Info.plist` の `GADApplicationIdentifier`（今はテスト用）。起動時に「トラッキングを許可しますか？」をたずねる。
 - 手元に Mac がある場合：`npm run sync:ios` のあと `npx cap open ios`。
+
+## アプリ内課金
+- 製品 ID：mikiri_coin_s / mikiri_coin_m / mikiri_coin_l / mikiri_coin_xl / mikiri_coin_xxl（消耗型）。App Store Connect で同じ ID を作る。
+- ストアに出す文章・スクショ・プライバシーの答え：store/STORE.md と store/screenshots/
