@@ -27,7 +27,7 @@ const FPS=30;
   #card .u{margin-top:26px;font-size:21px;font-weight:900;background:#ffc21a;color:#1a1430;padding:10px 22px;border-radius:30px}
   #card .m{font-size:15px;opacity:.9}
   #card h1.k{font-size:34px}
-  #note{position:fixed;left:0;right:0;bottom:3px;z-index:55;text-align:center;font:700 10.5px "Noto Sans CJK JP",sans-serif;color:#fff;background:rgba(15,15,35,.7);padding:3px 0;pointer-events:none}`});
+  #note{position:fixed;left:0;right:0;bottom:3px;z-index:55;text-align:center;font:700 10px "Noto Sans CJK JP",sans-serif;color:#fff;background:rgba(15,15,35,.7);padding:3px 0;pointer-events:none}`});
  // 仮想時間: 1コマ=1/30秒。音とタイマーもこの時間で動かす
  await p.evaluate(()=>{
   window.VT=0; window.LOG=[]; window.TQ=[]; let id=1;
@@ -37,7 +37,7 @@ const FPS=30;
   tone=(f,d,ty,v,f2)=>LOG.push([VT,f,d,ty,v,f2||0]);
   const c=document.createElement('div');c.id='cap';document.body.appendChild(c);
   const d=document.createElement('div');d.id='card';d.innerHTML='<h1>陣形攻城戦</h1><div class="s">〜リアルタイム戦略〜</div><div class="u">unityroomで無料で遊べる</div><div class="m">スマホ・PC対応</div>';document.body.appendChild(d);
-  const nt=document.createElement('div');nt.id='note';nt.textContent='※ブラウザ版で撮影しています。unityroom版とは見た目が少しちがいます';document.body.appendChild(nt);
+  const nt=document.createElement('div');nt.id='note';nt.textContent='※ブラウザ版で撮影。unityroom版とは見た目が少しちがいます';document.body.appendChild(nt);
   window.capT=0; window.CQ=[]; window.cap=(t,dur)=>{CQ.push([t,Math.max(dur,3.8)])};
   window.tick=()=>{ if(S&&!S.over){paused=true;const n=Math.max(1,Math.ceil(spd/30/.03));for(let i=0;i<n&&!S.over;i++)step(spd/30/n)}
    VT+=1/30; const due=TQ.filter(q=>q.t<=VT);TQ=TQ.filter(q=>q.t>VT);due.forEach(q=>{try{q.fn()}catch(e){}});
@@ -55,7 +55,7 @@ const FPS=30;
  const cap=(t,d)=>p.evaluate(([t,d])=>cap(t,d),[t,d]);
 
  // --- デッキ選択画面 → 開始 ---
- await cap('デッキを選んで<b>スタート</b>',2.6); await fr(60);
+ await cap('デッキを選んで<b>スタート</b>',3.8); await fr(116);
  await press('#go'); await fr(6);
  const wx=await p.evaluate(()=>S.wx); console.error('weather',wx);
  await cap('コストがたまったら<br>兵を<b>1体ずつ召喚</b>',3.5);
@@ -107,7 +107,7 @@ const FPS=30;
  // --- エンドカード ---
  await p.evaluate(()=>{CQ=[];document.getElementById('cap').style.display='none';document.getElementById('card').style.display='flex'});
  await fr(Math.round(FPS*4));
- await p.evaluate(()=>{document.getElementById('card').innerHTML='<div class="m">作者がつくっている別のゲーム</div><h1 class="k">サクットファイターズ</h1><div class="s">ただいま開発中！</div><div class="u">紹介動画・ライブ配信はチャンネルで</div><div class="m">チャンネル登録よろしくお願いします</div>'});
+ await p.evaluate(()=>{document.getElementById('card').innerHTML='<div class="m">作者がつくっている別のゲーム</div><h1 class="k">サクットファイターズ</h1><div class="s">ただいま開発中！</div><div class="u" style="font-size:16px;white-space:nowrap">紹介動画・ライブ配信はチャンネルで</div><div class="m">チャンネル登録よろしくお願いします</div>'});
  await fr(Math.round(FPS*4.5));
  const res=await p.evaluate(()=>({over:S.over,t:Math.round(S.t),hp:Math.round(S.hp),txt:$('ot').innerText,log:LOG}));
  ff.stdin.end(); await new Promise(r=>ff.on('close',r)); await b.close();
