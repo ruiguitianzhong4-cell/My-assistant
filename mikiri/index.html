@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214a</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214b</div>
   <div class="seg" id="diffSel"></div>
   <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -2865,7 +2865,6 @@ function drawHUD() {
     cx.textAlign = 'center';
     const x = EX + E.off, y = GY - 4.2 * u * (E.def.big || 1);
     cx.font = `bold ${Math.round(u * .34)}px ${FONT}`; cx.textBaseline = 'bottom';
-    cx.lineJoin = 'round'; cx.lineWidth = Math.max(3, u * .09); cx.strokeStyle = '#000000cc'; cx.strokeText(E.def.name, x, y);   // 背景に溶けないよう黒いふち
     cx.fillStyle = '#ffd86b'; cx.fillText(E.def.name, x, y);
     if (G.tools.shingan && E.feint && (E.state === 'wind' || E.state === 'feint' || E.state === 'step')) {   // 心眼の札
       cx.fillStyle = '#ff5a4a'; cx.font = `bold ${Math.round(u * .8)}px ${FONT}`;
