@@ -14,12 +14,17 @@ on:
       - 'mikiri-app/**'
       - '.github/workflows/mikiri-ios.yml'
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'GitHub の Mac の種類（Apple シリコン macos-26 / macos-15 は混みやすい）'
+        default: 'macos-15-intel'
 concurrency:
   group: mikiri-ios
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-latest
+    # Apple シリコンの Mac（macos-latest）は混んでいて順番が来ないことが多いので、Intel の Mac を使う
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 60
     defaults:
       run:
@@ -28,6 +33,11 @@ jobs:
       HAS_APPLE: ${{ secrets.APPSTORE_API_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
     steps:
       - uses: actions/checkout@v4
+      - name: いちばん新しい Xcode を使う
+        working-directory: .
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "使う Xcode: $X"; sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version
       - uses: actions/setup-node@v4
         with:
           node-version: 24
