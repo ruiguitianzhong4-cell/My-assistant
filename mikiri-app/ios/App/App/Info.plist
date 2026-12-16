@@ -47,7 +47,7 @@
 	<false/>
 	<!-- AdMob のアプリID。今は Google のテスト用（iOS）。本番の ID（ca-app-pub-...~...）に差し替える -->
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-2791704410041047~3652785337</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>あなたに合った広告を表示するために使います。許可しなくても、すべて遊べます。</string>
 	<key>SKAdNetworkItems</key>

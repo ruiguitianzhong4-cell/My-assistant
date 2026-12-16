@@ -271,3 +271,8 @@
 - ストアの値段が取れたらボタンに出す（取れなければ ¥ の目安）。キャンセルはなにも言わない。
 - ブラウザ版の「無料で買えるダミー」はやめた。押すと「アプリ版で買えます」と出す。
 - 特定商取引法の表記：mikiri/tokushoho.html（銭を買う画面からリンク）。
+
+## 本物の AdMob ID（v1214d）
+- iPhone：アプリ ID と広告ユニット（リワード・インタースティシャル）を本物にした。Info.plist の GADApplicationIdentifier も本物。
+- ただし index.html の ADMOB_LIVE が false のあいだは Google のテスト広告を出す（TestFlight で自分が本物の広告を押して AdMob を止められないように）。App Store に出す版で true にする。
+- Android はまだテスト用。
