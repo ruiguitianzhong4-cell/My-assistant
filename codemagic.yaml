@@ -1,0 +1,54 @@
+# 見切り：iPhone 版を Codemagic の Mac でビルドして TestFlight に送る
+# - Codemagic の画面で「Start new build」→ ワークフロー「mikiri-ios」を選んで動かす（手動のみ）
+# - Codemagic の Environment variables に、グループ「appstore」で次の 4 つを入れておく（どれも Secret）
+#     APPSTORE_ISSUER_ID / APPSTORE_KEY_ID / APPSTORE_API_KEY_P8 / APPLE_TEAM_ID
+# - 署名は Xcode の自動署名（App Store Connect の API キーで証明書・プロファイルを自動で作る）
+workflows:
+  mikiri-ios:
+    name: 見切り iOS → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      groups:
+        - appstore
+      node: 24
+      xcode: latest
+    scripts:
+      - name: 部品を入れる
+        script: cd mikiri-app && npm ci
+      - name: ゲームを iPhone 用の入れ物に入れる
+        script: cd mikiri-app && npm run sync:ios
+      - name: API キーを置く
+        script: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$APPSTORE_API_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8
+      - name: 署名してアーカイブ
+        script: |
+          cd mikiri-app
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath $CM_BUILD_DIR/App.xcarchive \
+            DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION=$((100 + BUILD_NUMBER)) \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8 \
+            -authenticationKeyID $APPSTORE_KEY_ID -authenticationKeyIssuerID $APPSTORE_ISSUER_ID \
+            archive | tail -n 40
+          test ${PIPESTATUS[0]} -eq 0
+      - name: TestFlight に送る
+        script: |
+          cat > $CM_BUILD_DIR/export.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath $CM_BUILD_DIR/App.xcarchive \
+            -exportOptionsPlist $CM_BUILD_DIR/export.plist -exportPath $CM_BUILD_DIR/out \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8 \
+            -authenticationKeyID $APPSTORE_KEY_ID -authenticationKeyIssuerID $APPSTORE_ISSUER_ID | tail -n 40
+          test ${PIPESTATUS[0]} -eq 0

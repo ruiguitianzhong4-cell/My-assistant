@@ -46,3 +46,8 @@ Node 24 以上が必要。
 ## アプリ内課金
 - 製品 ID：mikiri_coin_s / mikiri_coin_m / mikiri_coin_l / mikiri_coin_xl / mikiri_coin_xxl（消耗型）。App Store Connect で同じ ID を作る。
 - ストアに出す文章・スクショ・プライバシーの答え：store/STORE.md と store/screenshots/
+
+## TestFlight に送る（Codemagic）
+- GitHub の Mac が割り当てられなくなったので、iPhone 版は Codemagic（リポジトリ直下の codemagic.yaml）でビルドする。
+- Codemagic：アプリ My-assistant → Environment variables にグループ「appstore」で APPSTORE_ISSUER_ID / APPSTORE_KEY_ID / APPSTORE_API_KEY_P8 / APPLE_TEAM_ID（Secret）。
+- 「Start new build」→ ワークフロー mikiri-ios → main で動かす。

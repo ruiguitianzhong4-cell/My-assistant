@@ -7,12 +7,9 @@ name: mikiri-ios
 # GitHub の Mac は混んでいて待たされやすいので、むだに動かさない：
 # - main への push で、アプリの入れ物（mikiri-app/）かこのファイルが変わったときだけ
 # - ゲームの更新を TestFlight に送りたいときは、Actions → mikiri-ios → Run workflow で手動で動かす
+# ※ 2026-12 から GitHub の Mac がまったく割り当てられないので、TestFlight へは Codemagic（codemagic.yaml）で送る。
+#   これは手動のときだけ動く予備。
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'mikiri-app/**'
-      - '.github/workflows/mikiri-ios.yml'
   workflow_dispatch:
     inputs:
       runner:
