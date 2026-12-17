@@ -280,3 +280,11 @@
 ## App Store 提出版（v1214e）
 - ADMOB_LIVE を true にした。iPhone アプリは本物の AdMob 広告を出す（自分では押さないこと）。
 - この版を Codemagic でビルドして App Store の審査に出す。
+
+## 通報・非表示（v1214f、App Review 2.1 / 1.2 対策）
+- ランキングの名前はユーザーが書く内容（UGC）なので、Apple の指針 1.2 に合わせて「フィルタ・通報・ブロック」をそろえた
+- フィルタ：名前の NG ワード（`nameProblem`）。名前の入力欄に「不適切な名前は禁止・通報されたら削除」と明記
+- 通報：ランキングで他人の名前をタップ →「この名前を通報する」。Firestore `reports/{自動ID}` に `by, board, target, name, at` を書く（読めるのはコンソールだけ）。通報した名前は自分の画面から消える
+- 非表示：同じ画面の「この人を非表示にする」。端末の `mikiri.blocked`（uid の配列）。ランキング下の「非表示にした名前を戻す」で解除
+- 運営の対応：Firebase コンソール → Firestore → `reports` を見て、該当の `boards/*/entries/{target}` を削除する（24時間以内が目安）
+- `firestore.rules` に `reports` のルールを足したので、コンソールのルールを貼り替えること

@@ -20,5 +20,16 @@ service cloud.firestore {
         && (resource == null || request.resource.data.score >= resource.data.score);
       allow delete: if false;
     }
+    // 不適切な名前の通報。書くだけで、読むのは運営（Firebase コンソール）だけ
+    match /reports/{id} {
+      allow read, update, delete: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['by', 'board', 'target', 'name', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.board is string && request.resource.data.board.size() <= 40
+        && request.resource.data.target is string && request.resource.data.target.size() <= 128
+        && request.resource.data.name is string && request.resource.data.name.size() <= 12
+        && request.resource.data.at is timestamp;
+    }
   }
 }

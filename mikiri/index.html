@@ -161,10 +161,10 @@
   .rk.me{background:#ffd86b22;color:#ffd86b}
   .rk.top1 .no{color:#ffd86b}.rk.top2 .no{color:#d8dde6}.rk.top3 .no{color:#d89a6a}
   #rkMe{font-size:14px;color:#ffd86b;min-height:1em;white-space:pre-line;text-align:center}
-  #nameBox{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:26;font-family:-apple-system,sans-serif}
-  #nameBox .box{background:#1b1e2e;border-radius:16px;padding:20px;width:290px;display:flex;flex-direction:column;gap:10px;text-align:center}
+  #nameBox,#rkActBox{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:26;font-family:-apple-system,sans-serif}
+  #nameBox .box,#rkActBox .box{background:#1b1e2e;border-radius:16px;padding:20px;width:290px;display:flex;flex-direction:column;gap:10px;text-align:center}
   #nameBox input{font-size:18px;padding:10px;border-radius:10px;border:1px solid #fff4;background:#0d0f1a;color:#fff;text-align:center}
-  #nameBox button{min-width:0}
+  #nameBox button,#rkActBox button{min-width:0}
   #oRank{font-size:14px;color:#9fd0ff;white-space:pre-line}
   #buy{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:25;font-family:-apple-system,sans-serif}
   #buy .box{background:#1b1e2e;border-radius:16px;padding:20px;max-width:320px;display:flex;flex-direction:column;gap:10px;text-align:center}
@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214e</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214f</div>
   <div class="seg" id="diffSel"></div>
   <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -290,8 +290,10 @@
   <div id="rkList"></div>
   <div id="rkMe"></div>
   <div id="rkFoot" class="stat" style="font-size:11px;opacity:.5"></div>
+  <button id="bUnblock" class="ghost" style="font-size:12px;min-width:0;padding:4px 10px" hidden></button>
 </div>
-<div id="nameBox" hidden><div class="box"><div id="nameTitle" style="font-size:17px;font-weight:700">名前</div><div style="font-size:12px;opacity:.7">ランキングに出る名前です（12文字まで・あとで変えられる）</div><input id="nameIn" maxlength="12" autocomplete="off"><div id="nameErr" style="font-size:13px;color:#ff7a6a;min-height:1em"></div><button id="nameOk">決める</button><button id="nameNo" class="ghost">やめる</button></div></div>
+<div id="rkActBox" class="nbox" hidden><div class="box"><div id="rkActName" style="font-size:17px;font-weight:700;word-break:break-all"></div><div style="font-size:12px;opacity:.7">不適切な名前は通報してください。運営が確認して削除します</div><button id="rkActRep">🚩 この名前を通報する</button><button id="rkActBlk" class="ghost">この人を非表示にする</button><div id="rkActMsg" style="font-size:13px;color:#ffd86b;min-height:1em"></div><button id="rkActNo" class="ghost">やめる</button></div></div>
+<div id="nameBox" hidden><div class="box"><div id="nameTitle" style="font-size:17px;font-weight:700">名前</div><div style="font-size:12px;opacity:.7">ランキングに出る名前です（12文字まで・あとで変えられる）<br>人を傷つける名前・不適切な名前は禁止です。通報された名前は削除します</div><input id="nameIn" maxlength="12" autocomplete="off"><div id="nameErr" style="font-size:13px;color:#ff7a6a;min-height:1em"></div><button id="nameOk">決める</button><button id="nameNo" class="ghost">やめる</button></div></div>
 <div id="titles" class="ov" hidden>
   <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><button id="bTitlesBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">称号</h2><span id="ttCount" class="stat" style="width:72px"></span></div>
   <div class="stat" style="font-size:12px;opacity:.75;max-width:500px">手に入れた称号をタップすると、ランキングで名前の前に出ます。</div>
@@ -885,7 +887,12 @@ const Cloud = {
       from: [{ collectionId: 'entries' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: n } });
     return res.filter(x => x.document).map(x => ({
       name: x.document.fields.name.stringValue, score: +x.document.fields.score.integerValue,
-      title: x.document.fields.title ? x.document.fields.title.stringValue : '', me: x.document.name.endsWith('/' + a.uid) }));
+      title: x.document.fields.title ? x.document.fields.title.stringValue : '', uid: x.document.name.split('/').pop(), me: x.document.name.endsWith('/' + a.uid) }));
+  },
+  async report(board, target, name) {   // 不適切な名前の通報（運営が Firebase コンソールで確認して消す）
+    const a = await this.auth();
+    await this.call('/reports', 'POST', { fields: { by: { stringValue: a.uid }, board: { stringValue: board }, target: { stringValue: target },
+      name: { stringValue: String(name).slice(0, 12) }, at: { timestampValue: new Date().toISOString() } } });
   },
   async above(board, score) {     // 自分より上の人数
     const res = await this.call(`/boards/${board}:runAggregationQuery`, 'POST', { structuredAggregationQuery: {
@@ -1192,7 +1199,8 @@ async function renderRank() {
   seg('rkMode', [['pure', '真剣勝負'], ['items', '道具あり']], 'mode');
   seg('rkPeriod', [['week', `今週（第${weekNo()}回）`], ['all', '全期間']], 'period');
   $('rkNote').textContent = (rkSel.period === 'week' ? `第${weekNo()}回 週間ランキング（${weekRange()}）・` : '') + (rkSel.mode === 'pure' ? '道具・復活なしの記録だけ' : '道具・広告での復活を使った記録だけ') + '。初級・中級・上級はいっしょ（得点に倍率つき）';
-  $('rkFoot').textContent = Cloud.on ? '' : '試作：ランキングはこの端末の中だけ。ほかの名前は仮の相手です';
+  $('rkFoot').textContent = Cloud.on ? '名前をタップすると、通報・非表示ができます' : '試作：ランキングはこの端末の中だけ。ほかの名前は仮の相手です';
+  $('bUnblock').hidden = !blocked().length; $('bUnblock').textContent = `非表示にした名前を戻す（${blocked().length}）`;
   $('bRankName').textContent = `✎ ${store.name}`;
   $('bRankTitle').innerHTML = myTitle() ? `🎖 ${ttHtml(myTitle())}` : '🎖 称号をつける';
   const box = $('rkList'), sel = JSON.stringify(rkSel);
@@ -1203,8 +1211,10 @@ async function renderRank() {
   if (sel !== JSON.stringify(rkSel)) return;   // 読み込み中に切り替えた
   box.innerHTML = '';
   if (!list.length) box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">まだだれも載っていない。一番乗りのチャンス</div>';
-  list.filter(e => !e.outside).slice(0, 50).forEach(e => {
+  const blk = blocked();
+  list.filter(e => !e.outside && !(e.uid && blk.includes(e.uid))).slice(0, 50).forEach(e => {
     const d = document.createElement('div'); d.className = 'rk' + (e.me ? ' me' : '') + (e.no <= 3 ? ' top' + e.no : '');
+    if (!e.me && e.uid) { d.style.cursor = 'pointer'; d.onclick = () => openRkAct(e, boardKey(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period)); }
     d.innerHTML = `<span class="no">${e.no}</span><span class="nm">${liveHtml(liveTitle(e.no, rkSel.period, n))}${ttHtml(e.title)}<span></span></span><span class="sc">${fmt(e.score)}</span>`;
     d.querySelector('.nm span:last-child').textContent = e.name; box.appendChild(d);
   });
@@ -1214,6 +1224,26 @@ async function renderRank() {
   const lt = me && liveTitle(me.no, rkSel.period, n);
   if (lt) $('rkMe').textContent += rkSel.period === 'week' ? `\n今は「${lt.name}」。このまま週が終われば自分のものに` : `\n今は「${lt.name}」が付いている`;
 }
+// ---------- 通報・非表示（ランキングの名前はユーザーが書いたものなので、通報とブロックができるようにする） ----------
+const blocked = () => J('mikiri.blocked', []);
+let rkAct = null;
+function openRkAct(e, board) {
+  rkAct = { e, board };
+  $('rkActName').textContent = e.name; $('rkActMsg').textContent = '';
+  $('rkActRep').disabled = false; $('rkActBox').hidden = false;
+}
+function blockUid(uid) { const b = blocked(); if (!b.includes(uid)) { b.push(uid); LS.setItem('mikiri.blocked', JSON.stringify(b)); } }
+$('rkActRep').onclick = async () => {
+  if (!rkAct) return; const { e, board } = rkAct;
+  $('rkActRep').disabled = true; $('rkActMsg').textContent = '送信中…';
+  try { await Cloud.report(board, e.uid, e.name); blockUid(e.uid); $('rkActMsg').textContent = '通報しました。確認して対応します。この名前はあなたの画面に出なくなります';
+    setTimeout(() => { $('rkActBox').hidden = true; renderRank(); }, 1600); }
+  catch (err) { console.warn(err); $('rkActRep').disabled = false; $('rkActMsg').textContent = '送れませんでした。通信できる場所でもう一度どうぞ'; }
+};
+$('rkActBlk').onclick = () => { if (!rkAct) return; blockUid(rkAct.e.uid); $('rkActBox').hidden = true; renderRank(); };
+$('rkActNo').onclick = () => { $('rkActBox').hidden = true; rkAct = null; };
+$('bUnblock').onclick = () => { LS.removeItem('mikiri.blocked'); renderRank(); };
+
 let nameAfter = null;
 function askName(after, first) {
   nameAfter = after || null;
