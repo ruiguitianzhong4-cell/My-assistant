@@ -1,0 +1,22 @@
+{
+  "name": "monster-chain",
+  "private": true,
+  "version": "0.1.0",
+  "description": "モンスター連鎖パズルゲーム（スマホ向けパズルバトル）。Web で作り、後で Capacitor でアプリ化する",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "npm run build && node scripts/e2e-smoke.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

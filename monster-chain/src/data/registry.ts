@@ -1,0 +1,126 @@
+// ゲームデータの窓口。master（仕様で決まった情報）と provisional（仮データ）を組み合わせて、
+// ID で引ける形にする。UI やロジックはここからデータを読む。
+
+import type { AreaDef, ElementDef, ElementId, MonsterBase, MonsterForm, RouteIndex, SkillDef, StageDef } from './types';
+import { BALANCE, ELEMENT_ORDER } from './balance';
+import { ELEMENTS } from './master/elements';
+import { MONSTER_PROFILES } from './master/monsters';
+import { MONSTER_TUNING, buildForms } from './provisional/monsterTuning';
+import { SKILLS } from './provisional/skills';
+import { AREAS, INITIAL_STAGES, STAGES } from './provisional/stages';
+
+export interface GameData {
+  elements: ReadonlyMap<ElementId, ElementDef>;
+  monsters: ReadonlyMap<string, MonsterBase>;
+  /** 図鑑番号順 */
+  monsterList: readonly MonsterBase[];
+  forms: ReadonlyMap<string, MonsterForm>;
+  skills: ReadonlyMap<string, SkillDef>;
+  stages: ReadonlyMap<string, StageDef>;
+  areas: readonly AreaDef[];
+  initialStages: readonly string[];
+  starterMonsters: readonly string[];
+}
+
+function byId<T extends { id: string }>(items: readonly T[]): Map<string, T> {
+  const m = new Map<string, T>();
+  for (const it of items) {
+    if (m.has(it.id)) throw new Error(`ID が重複しています: ${it.id}`);
+    m.set(it.id, it);
+  }
+  return m;
+}
+
+export function buildGameData(): GameData {
+  const forms: MonsterForm[] = [];
+  const monsters: MonsterBase[] = MONSTER_PROFILES.map(p => {
+    const t = MONSTER_TUNING[p.id];
+    if (!t) throw new Error(`monsterTuning がありません: ${p.id}`);
+    const fs = buildForms(p.id, p.name);
+    forms.push(...fs);
+    return {
+      ...p,
+      rarity: t.rarity,
+      glyph: t.glyph,
+      forms: {
+        baby: fs.find(f => f.stage === 'baby')!.id,
+        adult: fs.find(f => f.stage === 'adult')!.id,
+        finals: [0, 1, 2].map(i => fs.find(f => f.route === i)!.id) as [string, string, string],
+      },
+    };
+  }).sort((a, b) => a.no - b.no);
+
+  return {
+    elements: byId(ELEMENTS) as Map<ElementId, ElementDef>,
+    monsters: byId(monsters),
+    monsterList: monsters,
+    forms: byId(forms),
+    skills: byId(SKILLS),
+    stages: byId(STAGES),
+    areas: [...AREAS].sort((a, b) => a.order - b.order),
+    initialStages: INITIAL_STAGES,
+    starterMonsters: BALANCE.newGame.starterMonsters,
+  };
+}
+
+/** データの食い違いを探す。問題がなければ空の配列 */
+export function validateGameData(d: GameData): string[] {
+  const errors: string[] = [];
+  const err = (s: string) => errors.push(s);
+
+  for (const e of ELEMENT_ORDER) if (!d.elements.has(e)) err(`属性がありません: ${e}`);
+  const nos = new Set<number>();
+  for (const m of d.monsterList) {
+    if (nos.has(m.no)) err(`図鑑番号が重複: ${m.no}`);
+    nos.add(m.no);
+    if (!d.elements.has(m.element)) err(`${m.id}: 属性 ${m.element} がない`);
+    const ids = [m.forms.baby, m.forms.adult, ...m.forms.finals];
+    for (const fid of ids) {
+      const f = d.forms.get(fid);
+      if (!f) { err(`${m.id}: 姿 ${fid} がない`); continue; }
+      if (f.monsterId !== m.id) err(`${fid}: monsterId が違う`);
+      if (!d.skills.has(f.skillId)) err(`${fid}: スキル ${f.skillId} がない`);
+      if (!(f.attack > 0) || !(f.hp > 0)) err(`${fid}: 攻撃力かHPが不正`);
+    }
+    if (new Set(m.forms.finals).size !== 3) err(`${m.id}: 最終進化が3つない`);
+  }
+  for (const s of d.stages.values()) {
+    if (s.elements.length === 0) err(`${s.id}: 出現属性が空`);
+    for (const e of s.elements) if (!d.elements.has(e)) err(`${s.id}: 属性 ${e} がない`);
+    for (const u of s.unlocks) if (!d.stages.has(u)) err(`${s.id}: 解放先 ${u} がない`);
+    const expected = s.kind === 'normal' ? BALANCE.stage.normalBattleCount : 1;
+    if (s.battleCount !== expected) err(`${s.id}: 戦闘数が ${expected} ではない`);
+    const r = s.commonPieceRates;
+    if (r.energy < 0 || r.heal < 0 || r.evolve < 0 || r.energy + r.heal + r.evolve >= 1) err(`${s.id}: 共通ピース割合が不正`);
+  }
+  for (const a of d.areas) {
+    for (const sid of a.stageIds) if (!d.stages.has(sid)) err(`${a.id}: ステージ ${sid} がない`);
+    if (a.stageIds.length !== BALANCE.stage.stagesPerArea) err(`${a.id}: ステージが ${BALANCE.stage.stagesPerArea} 個ではない`);
+  }
+  for (const id of d.initialStages) if (!d.stages.has(id)) err(`最初のステージ ${id} がない`);
+  for (const id of d.starterMonsters) if (!d.monsters.has(id)) err(`最初のモンスター ${id} がない`);
+  if (d.starterMonsters.length < BALANCE.team.size) err('最初のモンスターが1編成ぶんない');
+  return errors;
+}
+
+/** 進化段階とルートから姿を引く */
+export function formFor(d: GameData, monsterId: string, stage: 'baby' | 'adult' | 'final', route: RouteIndex = 0): MonsterForm {
+  const m = d.monsters.get(monsterId);
+  if (!m) throw new Error(`モンスターがいません: ${monsterId}`);
+  const id = stage === 'final' ? m.forms.finals[route] : m.forms[stage];
+  return d.forms.get(id)!;
+}
+
+/** 攻撃側の属性が防御側に対して何倍か（仕様：有利1.25／不利0.8／通常1.0） */
+export function elementMultiplier(d: GameData, attacker: ElementId, defender: ElementId): number {
+  if (d.elements.get(attacker)?.strongAgainst.includes(defender)) return BALANCE.element.advantage;
+  if (d.elements.get(defender)?.strongAgainst.includes(attacker)) return BALANCE.element.disadvantage;
+  return BALANCE.element.neutral;
+}
+
+let cached: GameData | null = null;
+/** アプリ全体で使うゲームデータ（1回だけ作る） */
+export function gameData(): GameData {
+  if (!cached) cached = buildGameData();
+  return cached;
+}

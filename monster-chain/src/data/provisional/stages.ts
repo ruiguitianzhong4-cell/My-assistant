@@ -1,0 +1,37 @@
+// 仮データ：エリア1のステージ。名前・出現属性・共通ピース割合は仮。
+// 構成（通常5＋大型ボス1、通常は3戦・大型ボスは1戦）は仕様どおり。
+// 敵の構成はフェーズ3・5で追加する。
+
+import type { AreaDef, CommonPieceRates, StageDef } from '../types';
+import { BALANCE } from '../balance';
+
+const DEFAULT_RATES: CommonPieceRates = { energy: 0.06, heal: 0.05, evolve: 0.05 };
+
+const normal = (order: number, name: string, elements: StageDef['elements'], next: string,
+  rates: CommonPieceRates = DEFAULT_RATES): StageDef => ({
+  id: `a1_s${order}`, areaId: 'area1', order, name, kind: 'normal', elements,
+  commonPieceRates: rates, battleCount: BALANCE.stage.normalBattleCount, unlocks: [next],
+});
+
+export const STAGES: readonly StageDef[] = [
+  normal(1, 'はじまりの草原', ['fire', 'water', 'wood', 'light', 'dark'], 'a1_s2'),
+  normal(2, '火山のふもと', ['fire', 'water', 'wood', 'light'], 'a1_s3'),
+  normal(3, '霧の湖', ['fire', 'water', 'wood', 'dark'], 'a1_s4'),
+  normal(4, '古い森', ['water', 'wood', 'light', 'dark'], 'a1_s5'),
+  normal(5, '黄昏の丘', ['fire', 'water', 'wood', 'light', 'dark'], 'a1_boss',
+    { energy: 0.05, heal: 0.07, evolve: 0.05 }),
+  {
+    id: 'a1_boss', areaId: 'area1', order: 6, name: '大型ボス：古竜の巣', kind: 'bigBoss',
+    elements: ['fire', 'water', 'wood', 'light', 'dark'],
+    commonPieceRates: { energy: 0.07, heal: 0.06, evolve: 0.06 },
+    battleCount: 1,
+    unlocks: [], // 次のエリアを追加したら、その最初のステージをここに入れる
+  },
+];
+
+export const AREAS: readonly AreaDef[] = [
+  { id: 'area1', order: 1, name: 'エリア1　翠の大地', stageIds: STAGES.filter(s => s.areaId === 'area1').map(s => s.id) },
+];
+
+/** 新しいセーブで最初から挑戦できるステージ */
+export const INITIAL_STAGES: readonly string[] = ['a1_s1'];

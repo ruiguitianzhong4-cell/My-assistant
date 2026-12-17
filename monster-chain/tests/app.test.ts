@@ -1,0 +1,110 @@
+// アプリ全体を jsdom で動かし、12画面すべてに遷移できること・保存が効くことを確かめる
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp } from '../src/ui/app';
+import { MemoryStorage } from '../src/save/storage';
+import { SAVE_KEY } from '../src/save/saveManager';
+
+let root: HTMLElement;
+let storage: MemoryStorage;
+const screenId = () => root.querySelector('[data-screen]')!.getAttribute('data-screen');
+const click = (sel: string) => {
+  const el = root.querySelector<HTMLElement>(sel);
+  if (!el) throw new Error(`見つからない: ${sel}`);
+  el.click();
+};
+
+beforeEach(() => {
+  root = document.createElement('div');
+  storage = new MemoryStorage();
+});
+
+describe('アプリ（画面遷移）', () => {
+  it('タイトル → ホーム → 各メニュー', () => {
+    createApp(root, storage);
+    expect(screenId()).toBe('title');
+    click('#start');
+    expect(screenId()).toBe('home');
+    for (const id of ['stageSelect', 'party', 'monsterList', 'training', 'gacha', 'settings']) {
+      click(`[data-go="${id}"]`);
+      expect(screenId()).toBe(id);
+      click('.back');
+      expect(screenId()).toBe('home');
+    }
+  });
+
+  it('ステージ選択 → 出撃準備（進化ルート）→ バトル → リザルト → ステージ選択', () => {
+    createApp(root, storage);
+    click('#start');
+    click('[data-go="stageSelect"]');
+    expect(root.querySelector<HTMLButtonElement>('[data-stage="a1_s2"]')!.disabled).toBe(true); // 未解放
+    click('[data-stage="a1_s1"]');
+    expect(screenId()).toBe('evolutionRoute');
+    expect(root.textContent).toContain('はじまりの草原');
+    click('#sortie');
+    expect(screenId()).toBe('battle');
+    click('#debug-win');
+    expect(screenId()).toBe('result');
+    expect(root.textContent).toContain('クリア！');
+    click('#to-stages');
+    expect(screenId()).toBe('stageSelect');
+    click('.back');
+    expect(screenId()).toBe('home');
+  });
+
+  it('モンスター一覧 → 図鑑（所持と未所持）', () => {
+    createApp(root, storage);
+    click('#start');
+    click('[data-go="monsterList"]');
+    expect(root.querySelectorAll('[data-monster]')).toHaveLength(15);
+    click('[data-monster="volg"]');
+    expect(screenId()).toBe('monsterDetail');
+    expect(root.textContent).toContain('炎竜ヴォルグ');
+    expect(root.textContent).toContain('覇炎竜ヴォルグ');
+    click('.back');
+    click('[data-monster="gladio"]');
+    expect(root.textContent).toContain('まだ仲間になっていません');
+  });
+
+  it('編成プリセットの選択は保存され、再起動しても残る', () => {
+    createApp(root, storage);
+    click('#start');
+    click('[data-go="party"]');
+    click('[data-preset="2"]');
+    expect(JSON.parse(storage.getItem(SAVE_KEY)!).selectedPreset).toBe(2);
+    // 空の編成では出撃できない
+    click('.back');
+    click('[data-go="stageSelect"]');
+    click('[data-stage="a1_s1"]');
+    expect(root.querySelector('#sortie')).toBeNull();
+
+    const root2 = document.createElement('div');
+    const ctx2 = createApp(root2, storage);
+    expect(ctx2.store.save.selectedPreset).toBe(2);
+  });
+
+  it('設定の変更が保存され、セーブ消去で初期化される', () => {
+    const ctx = createApp(root, storage);
+    click('#start');
+    click('[data-go="settings"]');
+    const bgm = root.querySelector<HTMLInputElement>('#bgm')!;
+    bgm.value = '30';
+    bgm.dispatchEvent(new Event('change'));
+    const vib = root.querySelector<HTMLInputElement>('#vibration')!;
+    vib.checked = false;
+    vib.dispatchEvent(new Event('change'));
+    expect(ctx.store.save.settings).toMatchObject({ bgmVolume: 0.3, vibration: false });
+    expect(JSON.parse(storage.getItem(SAVE_KEY)!).settings.bgmVolume).toBe(0.3);
+
+    vi.stubGlobal('confirm', () => true);
+    click('#reset-save');
+    vi.unstubAllGlobals();
+    expect(screenId()).toBe('title');
+    expect(ctx.store.save.settings.bgmVolume).toBe(0.7);
+  });
+
+  it('壊れたセーブで起動するとタイトルでお知らせする', () => {
+    storage.setItem(SAVE_KEY, '{oops');
+    createApp(root, storage);
+    expect(root.textContent).toContain('新しく始めます');
+  });
+});
