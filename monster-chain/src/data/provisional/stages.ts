@@ -1,6 +1,6 @@
-// 仮データ：エリア1のステージ。名前・出現属性・共通ピース割合は仮。
+// 仮データ：エリア1のステージ。名前・出現属性・共通ピース割合・クリア報酬は仮。
 // 構成（通常5＋大型ボス1、通常は3戦・大型ボスは1戦）は仕様どおり。
-// 敵の構成はフェーズ3・5で追加する。
+// 敵の構成は enemies.ts。
 
 import type { AreaDef, CommonPieceRates, StageDef } from '../types';
 import { BALANCE } from '../balance';
@@ -11,6 +11,7 @@ const normal = (order: number, name: string, elements: StageDef['elements'], nex
   rates: CommonPieceRates = DEFAULT_RATES): StageDef => ({
   id: `a1_s${order}`, areaId: 'area1', order, name, kind: 'normal', elements,
   commonPieceRates: rates, battleCount: BALANCE.stage.normalBattleCount, unlocks: [next],
+  clearReward: { coin: 100 + order * 20, firstClearGem: 30 },
 });
 
 export const STAGES: readonly StageDef[] = [
@@ -26,6 +27,7 @@ export const STAGES: readonly StageDef[] = [
     commonPieceRates: { energy: 0.07, heal: 0.06, evolve: 0.06 },
     battleCount: 1,
     unlocks: [], // 次のエリアを追加したら、その最初のステージをここに入れる
+    clearReward: { coin: 500, firstClearGem: 100 },
   },
 ];
 

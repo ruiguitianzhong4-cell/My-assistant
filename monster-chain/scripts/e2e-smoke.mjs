@@ -85,6 +85,7 @@ try {
   await touchCheck(browser, check);
   await battleChecks(browser, check);
   await evolutionChecks(browser, check);
+  await stageChecks(browser, check);
 
   check(errors.length === 0, `ブラウザのエラーなし ${errors.join(' / ')}`);
   console.log(`\n全 ${ok} 項目 OK`);
@@ -310,17 +311,22 @@ async function battleChecks(browser, check) {
   await page.screenshot({ path: `${SHOTS}/22-win.png` });
   await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
   check(await page.textContent('#outcome') === '勝利！', '敵をすべて倒すと勝利');
+  check(await page.locator('#heal-info').count() === 1, '第1戦のあとにHPが回復する');
 
-  // 敗北：HPが0
-  await page.click('#retry');
+  // 敗北：第2戦でHPが0
+  await page.click('#next-battle');
   await page.waitForFunction(() => window.__puzzle && window.__puzzle.battle.time > 0);
+  check((await page.textContent('#battle-stage')).includes('第2戦'), '次の戦闘（第2戦）へ進む');
   await B(() => { const b = window.__puzzle.battle; b.hp = 1; const e = b.enemies[0]; e.timer = e.def.attackIntervalSec - 0.1; });
   await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
   check(await page.textContent('#outcome') === '敗北…', 'HPが0になると敗北');
+  check(await page.locator('#fail-info').count() === 1, '敗北したバトルの報酬はない（お知らせ）');
 
   // 時間切れ
   await page.click('#retry');
   await page.waitForFunction(() => window.__puzzle && window.__puzzle.battle.time > 0);
+  await B(() => { const b = window.__puzzle.battle; b.time = b.timeLimitSec - 0.3; });
+  check((await page.textContent('#battle-stage')).includes('第1戦'), '再挑戦は第1戦から');
   await B(() => { const b = window.__puzzle.battle; b.time = b.timeLimitSec - 0.3; });
   await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
   check(await page.textContent('#outcome') === '時間切れ…', '制限時間が終わると敗北（時間切れ）');
@@ -377,5 +383,105 @@ async function evolutionChecks(browser, check) {
   check((await page.textContent('[data-stage-badge="0"]')).includes('★'), '最終進化後のゲージで必殺技が強化される');
 
   check(errors.length === 0, `進化のブラウザのエラーなし ${errors.join(' / ')}`);
+  await ctx.close();
+}
+
+// ---- フェーズ5：ステージ攻略（3連戦・クリア・解放・難易度・大型ボス） ----
+async function stageChecks(browser, check) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(`${URL}?debug&seed=5`);
+  await page.click('#start');
+  await page.click('[data-go="stageSelect"]');
+  await page.click('[data-stage="a1_s1"]');
+  check(await page.locator('[data-difficulty="hard"]:disabled').count() === 1, '未クリアのステージはハードを選べない');
+  check((await page.textContent('#enemy-info')).includes('大角カブト'), '出撃準備で敵の情報（第3戦のボス）が見える');
+  await page.screenshot({ path: `${SHOTS}/40-prepare.png`, fullPage: true });
+  await page.click('#sortie');
+  const B = (fn, arg) => page.evaluate(fn, arg);
+  const win = async () => {
+    await page.waitForFunction(() => window.__puzzle && window.__puzzle.battle.running);
+    await B(() => {
+      const b = window.__puzzle.battle;
+      b.enemies.forEach(e => { e.hp = 1; });
+      for (let i = 0; i < b.enemies.length; i++) b.applyClear({ key: 'm:arseon', kind: { type: 'monster', monsterId: 'arseon' }, count: 3, combo: 1, pieces: [], time: 0 });
+    });
+    await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
+  };
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.ctl.board.settled);
+  // 第1戦でダメージを受けて進化 → 第2戦に HP と進化を引き継ぐ
+  await B(() => {
+    const b = window.__puzzle.battle;
+    b.applyClear({ key: 'c:evolve', kind: { type: 'common', common: 'evolve' }, count: 20, combo: 1, pieces: [], time: 0 });
+    b.hp = Math.round(b.maxHp * 0.4);
+  });
+  await page.waitForFunction(() => !window.__puzzle.battle.paused);
+  const hp1 = await B(() => ({ hp: window.__puzzle.battle.hp, max: window.__puzzle.battle.maxHp }));
+  await win();
+  await page.screenshot({ path: `${SHOTS}/41-between.png` });
+  await page.click('#next-battle');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.battle.running);
+  const hp2 = await B(() => window.__puzzle.battle.hp);
+  check(hp2 === hp1.hp + Math.round(hp1.max * 0.3), `第2戦はHPを引き継いで30%回復（${hp1.hp}→${hp2}）`);
+  check(await page.textContent('[data-stage-badge="0"]') === '成', '第2戦に進化を引き継ぐ');
+  check(await B(() => window.__puzzle.battle.enemies.some(e => e.def.rank === 'strong')), '第2戦は強敵');
+  await page.screenshot({ path: `${SHOTS}/42-battle2.png` });
+  await win();
+  await page.click('#next-battle');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.battle.running);
+  check(await B(() => window.__puzzle.battle.enemies.map(e => e.def.id).join()) === 'b_beetle', '第3戦は固定のステージボス');
+  await win();
+  check(await page.textContent('#outcome') === 'ステージクリア！', '3戦勝つとステージクリア');
+  check((await page.textContent('#unlocked')).includes('火山のふもと'), '次のステージが解放される');
+  await page.screenshot({ path: `${SHOTS}/43-clear.png` });
+  const save = await B(() => JSON.parse(localStorage.getItem('monsterChain.save')));
+  check(save.stageClears.a1_s1?.normal === true && save.currency.coin > 0 && save.currency.gem > 0, 'クリア記録と報酬がセーブされる');
+  await page.click('#to-stages');
+  check(await page.locator('[data-stage="a1_s2"]:disabled').count() === 0, 'ステージ選択で解放済みになる');
+  await page.click('[data-stage="a1_s1"]');
+  check(await page.locator('[data-difficulty="hard"]:disabled').count() === 0, 'クリアするとハードを選べる');
+  await page.click('[data-difficulty="hard"]');
+  await page.click('#sortie');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.battle.running);
+  check((await page.textContent('#battle-stage')).includes('ハード'), 'ハードで出撃できる');
+
+  // 大型ボス：編成に闇がいない状態にして（属性ピースの確認）、解放済みにする
+  await B(() => {
+    const s = JSON.parse(localStorage.getItem('monsterChain.save'));
+    s.unlockedStages.push('a1_s2', 'a1_s3', 'a1_s4', 'a1_s5', 'a1_boss');
+    s.unlockedMonsters.push('gladio');
+    s.presets[s.selectedPreset].members = ['volg', 'nereis', 'balgros', 'arseon', 'gladio'];
+    localStorage.setItem('monsterChain.save', JSON.stringify(s));
+  });
+  await page.goto(`${URL}?debug&seed=9`);
+  await page.click('#start');
+  await page.click('[data-go="stageSelect"]');
+  await page.click('[data-stage="a1_boss"]');
+  check((await page.textContent('#element-pieces')).includes('闇'), '編成にいない属性のピースが出ることを知らせる');
+  await page.click('#sortie');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.ctl.board.settled);
+  check(await B(() => window.__puzzle.ctl.board.all().some(p => p.kind.type === 'element' && p.kind.element === 'dark')), '編成にいない属性（闇）のピースも盤面に出る');
+  check((await page.textContent('#battle-stage')).includes('大型ボス戦'), '大型ボスは専用の1戦');
+  // 特殊攻撃の予告 → 条件を満たして阻止
+  await B(() => { const b = window.__puzzle.battle; b.enemies[0].hp = b.enemies[0].maxHp = 1e9; b.enemies[0].attack = 1; b.enemies[0].specialTimer = 9.9; });
+  await page.waitForSelector('#boss-warning.show', { timeout: 3000 });
+  check((await page.textContent('#boss-warning')).includes('古竜の息吹'), '特殊攻撃を予告する（阻止条件つき）');
+  await page.screenshot({ path: `${SHOTS}/44-boss-warning.png` });
+  const hpB = await B(() => window.__puzzle.battle.hp);
+  await B(() => window.__puzzle.battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 7, combo: 1, pieces: [], time: 0 }));
+  await page.waitForSelector('#boss-warning.show', { state: 'hidden', timeout: 3000 });
+  check(await B(() => window.__puzzle.battle.hp) === hpB, '7個チェーンで特殊攻撃を阻止（ダメージなし）');
+  // 次の予告（妨害攻撃）は防がない → ピースが封じられる
+  await B(() => { window.__puzzle.battle.enemies[0].specialTimer = 13.9; });
+  await page.waitForSelector('#boss-warning.show', { timeout: 3000 });
+  await B(() => { window.__puzzle.battle.special.remaining = 0.1; });
+  await page.waitForFunction(() => window.__puzzle.ctl.lockedCount > 0, null, { timeout: 3000 });
+  check(await B(() => window.__puzzle.ctl.lockedCount) === 8, '防げなかった妨害攻撃でピースが封じられる');
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: `${SHOTS}/45-boss-jam.png` });
+  check(errors.length === 0, `ステージ攻略のブラウザのエラーなし ${errors.join(' / ')}`);
   await ctx.close();
 }

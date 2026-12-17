@@ -4,7 +4,7 @@ import { SAVE_VERSION } from '../../save/schema';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
 
-export const APP_VERSION = '0.1.0（フェーズ1）';
+export const APP_VERSION = '0.5.0（フェーズ5）';
 
 export const settingsScreen: ScreenFactory<AppContext> = ctx => {
   const st = ctx.store.save.settings;

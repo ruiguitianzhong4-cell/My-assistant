@@ -183,3 +183,28 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .evo-form small { color: #e6dcff; font-size: 11px; }
 @keyframes evo-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes evo-pop { 0% { transform: scale(.4); filter: brightness(4); } 60% { transform: scale(1.12); } 100% { transform: scale(1); filter: none; } }
+
+/* ---- フェーズ5：ステージ攻略 ---- */
+.small { font-size: 12px; }
+.notice.good { background: #4cb04f2e; border-color: #4cb04f; }
+.area.locked { opacity: .5; }
+.encounter { display: flex; flex-direction: column; gap: 6px; padding: 6px 0; border-top: 1px solid var(--line); }
+.encounter:first-of-type { border-top: none; }
+.enc-title { font-weight: 700; font-size: 14px; }
+.enc-random { display: flex; flex-direction: column; gap: 6px; padding-left: 10px; border-left: 2px dashed var(--line); }
+.enemy-line { display: flex; align-items: center; gap: 8px; }
+.enemy-line .ability { display: block; color: #ffb26b; }
+.enemy-line .ability.special { color: #ff8a7a; }
+.enemy-tag { position: absolute; top: 0; right: 4px; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 6px; background: #2a2245; border: 1px solid #ffb26b; color: #ffb26b; }
+.enemy-tag.regen { border-color: #8af0a8; color: #8af0a8; }
+.enemy-tag.guard { border-color: #9cc4ff; color: #9cc4ff; }
+.battle-stage .diff { font-size: 11px; padding: 1px 6px; border-radius: 6px; background: #2a2245; }
+.battle-stage .diff.hard { background: #8a2b2b; }
+.boss-warning { position: absolute; left: 6px; right: 6px; top: 6px; padding: 6px 10px; border-radius: 10px; background: #8a1f1fe6; border: 1px solid #ff8a7a; color: #fff; font-size: 13px; font-weight: 700; text-align: center; pointer-events: none; display: none; z-index: 2; animation: warnpulse 1s infinite alternate; }
+.boss-warning.show { display: block; }
+.boss-warning.half { background: #8a6a1fe6; border-color: #ffd04a; }
+@keyframes warnpulse { from { box-shadow: 0 0 0 #ff5a4a; } to { box-shadow: 0 0 14px #ff5a4a; } }
+.pop.info.jam { color: #c9c2e6; font-size: 16px; top: 45%; }
+.pop.info.warn { color: #ff8a7a; font-size: 20px; top: 40%; }
+.pop.info.good { color: #ffd04a; font-size: 20px; top: 40%; }
+.reward-list { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }

@@ -1,17 +1,22 @@
 // バトル画面。上：敵・チームHP・エネルギー・スキル・制限時間、下：パズル盤面。
 // ゲームの時間は BattleSession だけが進める（スキル演出中はバトルもパズルも止まる）。
-// いまはステージの第1戦だけを戦う（3連戦・報酬はフェーズ5）。進化は挑戦前に選んだルートで進む。
+// 挑戦中のステージ（ctx.run）の次の戦闘を戦う。終わったら結果をセーブに書いてリザルトへ。
 
 import { h } from '../dom';
 import { enemyIcon, monsterIcon, monsterPortrait } from '../components/monsterIcon';
 import { activeParty } from '../party';
+import { startStageRun } from '../stageRun';
+import { DIFF_NAME } from './evolutionRoute';
+import { abilityText, counterText } from '../text/enemyText';
+import { applyBattleReport } from '../../systems/stage/progress';
+import type { EnemyAbility } from '../../data/types';
 import { BALANCE } from '../../data/balance';
 import { Board } from '../../systems/puzzle/board';
 import { PuzzleController } from '../../systems/puzzle/controller';
 import { createSpawner, spawnTable } from '../../systems/puzzle/spawner';
 import { mulberry32 } from '../../systems/puzzle/rng';
 import { Battle } from '../../systems/battle/battle';
-import { BattleSession, evolutionForStage, setupForStage } from '../../systems/battle/session';
+import { BattleSession } from '../../systems/battle/session';
 import type { BattleEvent } from '../../systems/battle/types';
 import { BoardView } from '../puzzle/boardView';
 import type { ScreenFactory } from '../../core/router';
@@ -24,7 +29,9 @@ function debugParams() {
   return { debug: q.has('debug'), seed: Number.isFinite(seed) && q.has('seed') ? seed : undefined };
 }
 
-const BUFF_NAME: Record<string, string> = { atkUp: '攻撃UP', defUp: '防御UP', enemyAtkDown: '敵攻撃DOWN' };
+const BUFF_NAME: Record<string, string> = { atkUp: '攻撃UP', defUp: '防御UP', enemyAtkDown: '敵攻撃DOWN', atkDown: '攻撃DOWN' };
+const ABILITY_TAG: Record<EnemyAbility['kind'], string> = { guard: '防御', regen: '回復', jam: '妨害', drain: '吸収' };
+const SPECIAL_RESULT = { blocked: '阻止！', weakened: '弱体化！', hit: '', cancelled: '' } as const;
 const END_TEXT = { win: '勝利！', lose: '敗北…', timeout: '時間切れ…' } as const;
 const END_DELAY_MS = 1400;
 
@@ -44,10 +51,14 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
 
   const dbg = debugParams();
   const rng = mulberry32(dbg.seed ?? (Date.now() & 0x7fffffff));
-  const ctl = new PuzzleController(new Board(createSpawner(spawnTable(party, stage), rng)));
-  const evolution = evolutionForStage(ctx.data, party, ctx.store.save.evolutionRoutes[stage.id] ?? {});
-  const battle = new Battle(ctx.data, setupForStage(ctx.data, stage, party, 0, 'normal', evolution));
-  const session = new BattleSession(battle, ctl);
+  // 挑戦中のステージの次の戦闘。挑戦していなければ（直接開いたとき）ノーマルで新しく始める
+  const cur = ctx.run;
+  const run = cur && cur.stage.id === stage.id && cur.status === 'ready' ? cur : startStageRun(ctx, stage, 'normal', rng)!;
+  const ctl = new PuzzleController(new Board(createSpawner(spawnTable(run.party, stage), rng)));
+  const evolution = run.evolution;
+  const battle = new Battle(ctx.data, run.startBattle());
+  const session = new BattleSession(battle, ctl, rng);
+  const boss = stage.kind === 'bigBoss';
   const view = new BoardView(ctl, ctx.data);
   let timeScale = 1;
   let endTimer: ReturnType<typeof setTimeout> | null = null;
@@ -57,8 +68,10 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
   const enemyCards = battle.enemies.map((e, i) => {
     const hpBar = h('div', { class: 'meter-fill enemy-hp' });
     const atkBar = h('div', { class: 'meter-fill enemy-atk' });
-    const card = h('div', { class: 'enemy-card', 'data-enemy': i },
+    const a = e.def.ability;
+    const card = h('div', { class: 'enemy-card', 'data-enemy': i, title: a ? abilityText(a) : '' },
       enemyIcon(ctx.data, e.def, e.def.rank === 'bigBoss' ? 96 : e.def.rank === 'boss' ? 84 : 64),
+      a ? h('span', { class: `enemy-tag ${a.kind}` }, ABILITY_TAG[a.kind]) : null,
       h('div', { class: 'enemy-name' }, e.def.name),
       h('div', { class: 'meter' }, hpBar),
       h('div', { class: 'meter thin', title: '攻撃まで' }, atkBar),
@@ -88,16 +101,19 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
     h('div', { class: 'meter thin evo' }, gaugeFills[i]),
   ));
   const evoOverlay = h('div', { class: 'evo-overlay' });
+  const warnEl = h('div', { class: 'boss-warning', id: 'boss-warning' });
   const banner = h('div', { class: 'skill-banner' });
   const endOverlay = h('div', { class: 'end-overlay' });
   const chainEl = h('span', { class: 'chain-count' }, '');
   const comboEl = h('span', { class: 'combo-count' }, '');
   const comboBar = h('div', { class: 'combo-bar' });
 
-  const boardWrap = h('div', { class: 'board-wrap' }, view.canvas, banner);
+  const boardWrap = h('div', { class: 'board-wrap' }, view.canvas, banner, warnEl);
   const el = h('div', { class: 'screen battle-screen' },
     h('div', { class: 'battle-head' },
-      h('span', { class: 'battle-stage' }, `${stage.name}　第1戦`),
+      h('span', { class: 'battle-stage', id: 'battle-stage' },
+        `${stage.name}　${boss ? '大型ボス戦' : `第${run.battleIndex + 1}戦／${run.battleCount}`}　`,
+        h('small', { class: `diff ${run.difficulty}` }, DIFF_NAME[run.difficulty])),
       timerEl,
     ),
     h('div', { class: 'enemy-row' }, ...enemyCards.map(c => c.card)),
@@ -145,6 +161,27 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
       case 'enemyDefeated':
         enemyCards[ev.enemy].card.classList.add('defeated');
         break;
+      case 'enemyHeal':
+        popup(enemyCards[ev.enemy].card, `+${ev.amount}`, 'heal');
+        break;
+      case 'jam':
+        popup(boardWrap, `ピース封印 ×${ev.count}`, 'info jam');
+        break;
+      case 'drain':
+        popup(teamRow, `エネルギー -${Math.round(ev.amount)}`, 'dmg enemy');
+        break;
+      case 'specialWarn':
+        popup(boardWrap, `⚠ ${ev.special.name}`, 'info warn');
+        break;
+      case 'specialResolve':
+        if (ev.result === 'blocked' || ev.result === 'weakened') popup(boardWrap, `${ev.special.name} ${SPECIAL_RESULT[ev.result]}`, 'info good');
+        if (ev.result === 'hit' || ev.result === 'weakened') {
+          if (ev.damage) popup(teamRow, `-${ev.damage}`, 'dmg enemy');
+          el.classList.remove('shake');
+          void el.offsetWidth;
+          el.classList.add('shake');
+        }
+        break;
       case 'skillStart': {
         const m = battle.members[ev.member];
         banner.replaceChildren(h('div', { class: 'banner-inner' }, h('small', {}, m.name), h('strong', {}, m.skill.name)));
@@ -183,11 +220,15 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
         evoOverlay.classList.remove('show');
         endOverlay.textContent = END_TEXT[ev.outcome];
         endOverlay.className = `end-overlay show ${ev.outcome}`;
-        endTimer = setTimeout(() => ctx.router.replace('result', {
-          stageId: stage.id, outcome: ev.outcome,
-          defeated: battle.enemies.filter(e => e.hp <= 0).length,
-          timeLeft: Math.ceil(battle.timeLeftSec),
-        }), END_DELAY_MS);
+        {
+          // 結果はすぐセーブに書く（演出中に画面を閉じても報酬・クリアが残るように）
+          const report = run.finishBattle(battle);
+          let unlocked: string[] = [];
+          ctx.store.update(dr => { unlocked = applyBattleReport(dr, stage, run.difficulty, report); });
+          endTimer = setTimeout(() => ctx.router.replace('result', {
+            stageId: stage.id, unlocked: unlocked.join(','), timeLeft: Math.ceil(battle.timeLeftSec),
+          }), END_DELAY_MS);
+        }
         break;
     }
   });
@@ -219,6 +260,14 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
       b.dataset.evoStage = p.stage;
       b.title = `${m.form.name}｜${m.skill.name}：${m.skill.description}`;
     });
+    const w = battle.special;
+    warnEl.classList.toggle('show', !!w);
+    if (w) {
+      const c = w.def.counter;
+      const goal = c.type === 'chain' ? c.min : c.count;
+      warnEl.textContent = `⚠ ${w.def.name}　あと${Math.ceil(w.remaining)}秒｜阻止：${counterText(c)}（${Math.min(w.progress, goal)}/${goal}）`;
+      warnEl.classList.toggle('half', battle.counterRatio(w) >= BALANCE.enemy.counterWeakenAt);
+    }
     chainEl.textContent = ctl.chaining ? String(ctl.chainLength) : '—';
     chainEl.classList.toggle('ok', ctl.chainLength >= BALANCE.board.minChain);
     comboEl.textContent = ctl.combo > 0 ? `${ctl.combo} コンボ` : '';
@@ -244,7 +293,7 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
   if (typeof requestAnimationFrame !== 'undefined') {
     requestAnimationFrame(() => { fit(); raf = requestAnimationFrame(frame); });
   }
-  if (dbg.debug) (globalThis as Record<string, unknown>).__puzzle = { ctl, view, battle, session };
+  if (dbg.debug) (globalThis as Record<string, unknown>).__puzzle = { ctl, view, battle, session, run };
 
   return {
     el,

@@ -1,29 +1,70 @@
+// リザルト：バトルの結果と報酬。3連戦の途中なら次の戦闘へ、クリアなら解放されたステージを出す。
+
 import { h } from '../dom';
-import { screen, notYet } from '../components/layout';
+import { screen } from '../components/layout';
+import { startStageRun } from '../stageRun';
+import { DIFF_NAME } from './evolutionRoute';
+import { BALANCE } from '../../data/balance';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
 
-const TEXT = {
+const OUTCOME = {
   win: { title: '勝利！', cls: 'win' },
   lose: { title: '敗北…', cls: 'lose' },
   timeout: { title: '時間切れ…', cls: 'lose' },
 } as const;
 
+const rewardText = (coin: number, gem: number) => [coin ? `🪙${coin}` : '', gem ? `💎${gem}` : ''].filter(Boolean).join('　') || 'なし';
+
 export const resultScreen: ScreenFactory<AppContext> = (ctx, params) => {
-  const outcome = (params.outcome as keyof typeof TEXT) in TEXT ? (params.outcome as keyof typeof TEXT) : 'lose';
-  const t = TEXT[outcome];
-  const stage = ctx.data.stages.get(String(params.stageId));
-  const el = screen(ctx, 'リザルト', [
+  const run = ctx.run;
+  const report = run?.lastReport;
+  const stage = run?.stage ?? ctx.data.stages.get(String(params.stageId));
+  const toStages = () => { ctx.run = null; ctx.router.reset('home'); ctx.router.navigate('stageSelect'); };
+  const toHome = () => { ctx.run = null; ctx.router.reset('home'); };
+  if (!run || !report || !stage) {
+    return { el: screen(ctx, 'リザルト', [h('p', {}, '結果がありません'), h('button', { class: 'btn big', id: 'to-home', onclick: toHome }, 'ホームへ')], { back: false }) };
+  }
+  const t = OUTCOME[report.outcome];
+  const boss = stage.kind === 'bigBoss';
+  const unlocked = String(params.unlocked ?? '').split(',').filter(id => ctx.data.stages.has(id));
+  const retry = () => {
+    if (startStageRun(ctx, stage, run.difficulty)) ctx.router.replace('battle', { stageId: stage.id });
+  };
+
+  const body: (Node | null)[] = [
     h('section', { class: 'card center' },
-      h('h2', { class: t.cls, id: 'outcome' }, t.title),
-      stage ? h('p', {}, `${stage.name}　第1戦`) : null,
-      params.defeated !== undefined ? h('p', { class: 'muted' }, `倒した敵：${params.defeated}体　残り時間：${params.timeLeft}秒`) : null,
-      h('p', { class: 'muted' }, 'いまは各ステージの第1戦だけを戦います。クリア状況は保存されません。'),
-      notYet(5, '3連戦・報酬・クリア記録・ステージ解放'),
+      h('h2', { class: t.cls, id: 'outcome' }, report.status === 'cleared' ? 'ステージクリア！' : t.title),
+      h('p', { id: 'result-stage' }, `${stage.name}　${boss ? '大型ボス戦' : `第${report.battleIndex + 1}戦／${run.battleCount}`}　${DIFF_NAME[run.difficulty]}`),
+      h('p', { class: 'muted' }, `倒した敵：${report.defeated}体${params.timeLeft !== undefined ? `　残り時間：${params.timeLeft}秒` : ''}`),
+      h('div', { class: 'reward-list' },
+        h('div', { id: 'battle-reward' }, `このバトルの報酬：${rewardText(report.reward.coin, report.reward.gem)}`),
+        report.clearReward ? h('div', { id: 'clear-reward' },
+          `ステージクリア報酬：${rewardText(report.clearReward.coin, report.clearReward.gem)}${report.firstClear ? '（初回クリア）' : ''}`) : null,
+        h('div', { class: 'muted', id: 'run-total' }, `このステージで獲得：${rewardText(run.total.coin, run.total.gem)}`),
+      ),
+      report.status === 'ready' ? h('p', { class: 'notice good', id: 'heal-info' },
+        `チームのHPが ${report.healed} 回復しました（最大HPの${Math.round(BALANCE.stage.interBattleHealRatio * 100)}%）。HPと進化は次の戦闘に引き継がれます`) : null,
+      report.status === 'failed' ? h('p', { class: 'muted', id: 'fail-info' },
+        'このバトルの報酬はもらえません。それまでに倒した敵の報酬は獲得済みです。進化は初期状態に戻ります') : null,
+      report.status === 'cleared' && unlocked.length ? h('p', { class: 'notice good', id: 'unlocked' },
+        `新しいステージ解放：${unlocked.map(id => ctx.data.stages.get(id)!.name).join('・')}`) : null,
+      report.status === 'cleared' && boss && stage.unlocks.length === 0 ? h('p', { class: 'muted', id: 'next-area' },
+        '次のエリアは準備中です（エリアを追加すると、ここで解放されます）') : null,
     ),
-    h('button', { class: 'btn primary big', id: 'retry', onclick: () => ctx.router.replace('battle', { stageId: params.stageId }) }, 'もう一度'),
-    h('button', { class: 'btn big', id: 'to-stages', onclick: () => { ctx.router.reset('home'); ctx.router.navigate('stageSelect'); } }, 'ステージ選択へ'),
-    h('button', { class: 'btn big', id: 'to-home', onclick: () => ctx.router.reset('home') }, 'ホームへ'),
-  ], { back: false });
-  return { el };
+  ];
+  if (report.status === 'ready') {
+    body.push(
+      h('button', { class: 'btn primary big', id: 'next-battle', onclick: () => ctx.router.replace('battle', { stageId: stage.id }) },
+        `次の戦闘へ（第${run.battleIndex + 1}戦）`),
+      h('button', { class: 'btn big', id: 'to-stages', onclick: toStages }, '撤退してステージ選択へ'),
+    );
+  } else {
+    body.push(
+      h('button', { class: 'btn primary big', id: 'retry', onclick: retry }, report.status === 'cleared' ? 'もう一度挑戦' : '再挑戦'),
+      h('button', { class: 'btn big', id: 'to-stages', onclick: toStages }, 'ステージ選択へ'),
+      h('button', { class: 'btn big', id: 'to-home', onclick: toHome }, 'ホームへ'),
+    );
+  }
+  return { el: screen(ctx, 'リザルト', body.filter((n): n is Node => n !== null), { back: false }) };
 };

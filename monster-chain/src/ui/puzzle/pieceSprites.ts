@@ -41,6 +41,24 @@ export class PieceSprites {
       g.strokeText(m.glyph, 50, lay.y);
       g.fillStyle = '#fff';
       g.fillText(m.glyph, 50, lay.y);
+    } else if (kind.type === 'element') {
+      // 編成にいない属性：属性の形を暗めに描き、属性の字を1文字
+      const el = this.data.elements.get(kind.element)!;
+      const path = new Path2D(ELEMENT_SHAPES[kind.element]);
+      g.globalAlpha = 0.55;
+      g.fillStyle = el.color;
+      g.fill(path);
+      g.globalAlpha = 1;
+      g.setLineDash([8, 6]);
+      g.strokeStyle = '#ffffffcc';
+      g.lineWidth = 4;
+      g.stroke(path);
+      g.setLineDash([]);
+      const lay = GLYPH_LAYOUT[kind.element];
+      g.font = `800 ${lay.size + 8}px -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif`;
+      g.textAlign = 'center';
+      g.fillStyle = '#ffffffdd';
+      g.fillText(el.name, 50, lay.y + 3);
     } else {
       const art = COMMON_ART[kind.common];
       g.beginPath();

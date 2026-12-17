@@ -151,6 +151,7 @@ export class BoardView {
       const dim = this.ctl.chaining && !inChain.has(p.id) && p.key !== chain[0]?.key;
       g.globalAlpha = dim ? 0.45 : 1; // なぞり中は違う種類を少し暗く
       g.drawImage(this.sprites.get(p.key, p.kind), c.x - s / 2, c.y - s / 2, s, s);
+      if (this.ctl.isLocked(p.id)) this.drawLock(g, c.x, c.y, s);
     }
     g.globalAlpha = 1;
 
@@ -198,6 +199,24 @@ export class BoardView {
       g.fillText(pp.text, c.x, c.y - t * cell);
     }
     g.globalAlpha = 1;
+  }
+
+  /** 封じられたピース：暗くして鎖の印 */
+  private drawLock(g: CanvasRenderingContext2D, x: number, y: number, s: number): void {
+    g.save();
+    g.globalAlpha = 1;
+    g.fillStyle = 'rgba(20,16,40,0.6)';
+    g.beginPath();
+    g.arc(x, y, s * 0.46, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = '#c9c2e6';
+    g.lineWidth = Math.max(2, s * 0.07);
+    for (const dx of [-0.14, 0.14]) {
+      g.beginPath();
+      g.ellipse(x + dx * s, y, s * 0.16, s * 0.1, 0, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.restore();
   }
 
   private drawChainLine(g: CanvasRenderingContext2D, pts: { x: number; y: number }[]): void {

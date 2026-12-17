@@ -1,9 +1,13 @@
 // パズルの型。パズルは UI にもバトルにも依存しない（座標の単位はマス）。
 
+import type { ElementId } from '../../data/types';
+
 export type CommonPieceType = 'energy' | 'heal' | 'evolve';
 
 export type PieceKind =
   | { type: 'monster'; monsterId: string }
+  /** 出現属性だが編成にその属性のモンスターがいないときのピース（攻撃はしない） */
+  | { type: 'element'; element: ElementId }
   | { type: 'common'; common: CommonPieceType };
 
 export interface Piece {
@@ -36,4 +40,5 @@ export interface ClearEvent {
   time: number;
 }
 
-export const kindKey = (k: PieceKind): string => (k.type === 'monster' ? `m:${k.monsterId}` : `c:${k.common}`);
+export const kindKey = (k: PieceKind): string =>
+  k.type === 'monster' ? `m:${k.monsterId}` : k.type === 'element' ? `e:${k.element}` : `c:${k.common}`;

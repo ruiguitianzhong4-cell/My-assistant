@@ -8,6 +8,8 @@
 // - 指を離したときだけ消去を確定（3個以上）。長さの上限なし
 // - 前のチェーン終了から5秒以内に次のチェーンを始めるとコンボが続く
 //
+// - 封じられたピース（敵の妨害）は、効果が切れるまでなぞれない（チェーンの始点にも途中にもならない）
+//
 // 時間は update(dt) でしか進まない（フェーズ3でバトルの時計から dt を渡す。止めるときは dt=0）。
 
 import { BALANCE } from '../../data/balance';
@@ -47,6 +49,8 @@ export class PuzzleController {
   /** 現在のコンボ数（0＝なし） */
   combo = 0;
   private lastClearTime = -Infinity;
+  /** 封じられたピース（ID → 残り秒数） */
+  private locks = new Map<number, number>();
 
   constructor(readonly board: Board, readonly config: ControllerConfig = DEFAULT_CONTROLLER_CONFIG) {}
 
@@ -87,9 +91,40 @@ export class PuzzleController {
     return Math.max(0, this.config.comboWindowMs - (this.time - this.lastClearTime));
   }
 
+  /** ピースが封じられているか */
+  isLocked(id: number): boolean {
+    return this.locks.has(id);
+  }
+
+  /** 封じられているピースの数 */
+  get lockedCount(): number {
+    return this.locks.size;
+  }
+
+  /**
+   * 盤面のピースをランダムに count 個、seconds 秒なぞれなくする（敵の妨害）。
+   * なぞり中のピースとすでに封じられたピースは選ばない。封じたピースの ID を返す。
+   */
+  lockRandom(count: number, seconds: number, rng: () => number): number[] {
+    const chain = new Set(this.chainIds);
+    const candidates = this.board.all().filter(p => !chain.has(p.id) && !this.locks.has(p.id));
+    const picked: number[] = [];
+    for (let i = 0; i < count && candidates.length > 0; i++) {
+      const j = Math.floor(rng() * candidates.length);
+      const p = candidates.splice(j, 1)[0];
+      this.locks.set(p.id, seconds);
+      picked.push(p.id);
+    }
+    return picked;
+  }
+
   update(dt: number): void {
     if (dt <= 0) return;
     this.time += dt * 1000;
+    for (const [id, t] of this.locks) {
+      if (t - dt <= 0 || !this.board.get(id)) this.locks.delete(id);
+      else this.locks.set(id, t - dt);
+    }
     this.board.update(dt);
     if (this.combo > 0 && !this.chaining && this.time - this.lastClearTime > this.config.comboWindowMs) this.combo = 0;
     // 消せる組み合わせがなくなったら盤面を入れかえる（落ち着いていて、なぞっていないときだけ）
@@ -101,7 +136,7 @@ export class PuzzleController {
     if (!this.enabled) return;
     const p = this.board.pick(x, y, this.config.startHitRadius);
     this.lastPointer = { x, y };
-    if (!p) return;
+    if (!p || this.locks.has(p.id)) return;
     this.chainContinuesCombo = this.time - this.lastClearTime <= this.config.comboWindowMs;
     this.push(p);
   }
@@ -169,6 +204,7 @@ export class PuzzleController {
     }
     if (this.chainSet.has(p.id)) return; // 一度通ったピース
     if (p.key !== last.key) return; // 違う種類は無視
+    if (this.locks.has(p.id)) return; // 封じられたピース
     if (!this.adjacent(last, p)) return;
     this.push(p);
   }

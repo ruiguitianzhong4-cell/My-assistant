@@ -1,4 +1,4 @@
-import type { Difficulty, ElementId, EnemyDef, MonsterForm, SkillDef } from '../../data/types';
+import type { BossSpecialDef, Difficulty, ElementId, EnemyDef, MonsterForm, SkillDef } from '../../data/types';
 import type { EvolutionState } from '../evolution/evolution';
 
 export interface BattleMember {
@@ -16,14 +16,33 @@ export interface BattleEnemy {
   attack: number;
   /** 攻撃タイマー（秒）。attackIntervalSec に達したら攻撃して 0 に戻る */
   timer: number;
+  /** 自己回復のタイマー（秒） */
+  regenTimer: number;
+  /** 次の特殊攻撃の予告までのタイマー（秒） */
+  specialTimer: number;
+  /** 次に使う特殊攻撃の番号 */
+  specialIndex: number;
 }
+
+/** 大型ボスの特殊攻撃の予告中の状態 */
+export interface SpecialWarning {
+  enemy: number;
+  def: BossSpecialDef;
+  /** 発動までの残り秒数 */
+  remaining: number;
+  /** 阻止条件の進み具合（chain：いちばん長いチェーン／pieces：消した合計） */
+  progress: number;
+}
+
+/** 特殊攻撃の結果：阻止・弱体化（効果が弱まる）・命中・中断（ボスを倒した） */
+export type SpecialResult = 'blocked' | 'weakened' | 'hit' | 'cancelled';
 
 export interface BattleSetup {
   members: BattleMember[];
   enemies: EnemyDef[];
   timeLimitSec: number;
   difficulty: Difficulty;
-  /** 開始時のチームHP（省略で最大）。3連戦の引き継ぎ用（フェーズ5） */
+  /** 開始時のチームHP（省略で最大）。3連戦の引き継ぎ用 */
   startHp?: number;
   /** 進化の状態（ステージの3戦で引き継ぐ）。メンバーの姿はここから決まる */
   evolution: EvolutionState;
@@ -48,4 +67,9 @@ export type BattleEvent =
   | { type: 'skillStart'; member: number }
   | { type: 'skillEnd'; member: number }
   | { type: 'enemyDefeated'; enemy: number }
+  | { type: 'enemyHeal'; enemy: number; amount: number }
+  | { type: 'jam'; enemy: number; count: number; seconds: number }
+  | { type: 'drain'; enemy: number; amount: number }
+  | { type: 'specialWarn'; enemy: number; special: BossSpecialDef }
+  | { type: 'specialResolve'; enemy: number; special: BossSpecialDef; result: SpecialResult; damage?: number }
   | { type: 'end'; outcome: BattleOutcome };

@@ -2,7 +2,7 @@
 // 「仕様」= 仕様書で決まっている値。変えるときは仕様書から。
 // 「仮」 = 仕様書に数字がない値。プレイテストで調整する。
 
-import type { Difficulty, ElementId } from './types';
+import type { Difficulty, ElementId, EnemyRank } from './types';
 
 export const BALANCE = {
   team: {
@@ -56,6 +56,8 @@ export const BALANCE = {
     comboBonusMax: 2.0,
     /** 消したピース1個あたりのエネルギー（モンスター／エネルギーピース） */
     energyPerMonsterPiece: 2,
+    /** 仮：編成にいない属性のピース1個で増えるエネルギー（攻撃はしない） */
+    energyPerElementPiece: 2,
     energyPerEnergyPiece: 8,
     /** 回復ピース1個あたりの回復（チーム最大HPの割合） */
     healPerPiece: 0.03,
@@ -99,6 +101,17 @@ export const BALANCE = {
     /** 第1戦後・第2戦後の回復（仕様：最大HPの30%） */
     interBattleHealRatio: 0.3,
     stagesPerArea: 6,
+  },
+  reward: {
+    /** 仮：倒した敵1体ぶんのコイン（勝ったバトルのぶんだけもらえる） */
+    enemyCoin: { normal: 10, strong: 30, boss: 80, bigBoss: 300 } satisfies Record<EnemyRank, number>,
+  },
+  enemy: {
+    /** 仮：大型ボスの特殊攻撃。阻止条件をこの割合以上満たすと「弱体化」（効果が weakenedRatio 倍） */
+    counterWeakenAt: 0.5,
+    weakenedRatio: 0.5,
+    /** 仮：最初の特殊攻撃の予告までの秒数 */
+    firstSpecialSec: 10,
   },
   growth: {
     /** 専用レベルの上限（仕様） */

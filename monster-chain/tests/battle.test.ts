@@ -308,7 +308,9 @@ describe('バトル＋パズル（時間の一元管理）', () => {
 describe('ステージのバトル設定', () => {
   it('第1戦の敵と全員「幼体」で始まる', () => {
     const s = setupForStage(d, d.stages.get('a1_s1')!, party());
-    expect(s.enemies.map(e => e.id)).toEqual(d.encounters.a1_s1[0]);
+    const enc = d.encounters.a1_s1[0];
+    expect(s.enemies).toHaveLength(enc.fixed.length + (enc.pick ?? 0));
+    for (const e of s.enemies) expect([...enc.fixed, ...(enc.pool ?? [])]).toContain(e.id);
     expect(s.members.every(m => m.form.stage === 'baby')).toBe(true);
   });
 

@@ -26,7 +26,7 @@ export function createApp(root: HTMLElement, storage: KeyValueStorage = defaultS
 
   const store = new GameStore(data, new SaveManager(storage, data));
   const router = new Router<AppContext>(root);
-  const ctx: AppContext = { store, router, data };
+  const ctx: AppContext = { store, router, data, run: null };
   router.ctx = ctx;
   router
     .register('title', titleScreen)

@@ -95,6 +95,40 @@ export interface SkillDef {
 
 export type EnemyRank = 'normal' | 'strong' | 'boss' | 'bigBoss';
 
+/** 敵の特殊能力（一部の敵だけ。強敵に多め） */
+export type EnemyAbility =
+  /** 防御：受けるダメージを ratio だけ減らす */
+  | { kind: 'guard'; ratio: number }
+  /** 回復：intervalSec ごとに最大HPの ratio を回復 */
+  | { kind: 'regen'; ratio: number; intervalSec: number }
+  /** 妨害：攻撃のたびに盤面のピースを count 個、durationSec 秒なぞれなくする */
+  | { kind: 'jam'; count: number; durationSec: number }
+  /** 吸収：攻撃のたびにスキルエネルギーを amount 減らす */
+  | { kind: 'drain'; amount: number };
+
+/** 大型ボスの特殊攻撃の種類（防げなかったときのペナルティが変わる） */
+export type BossSpecialKind = 'strong' | 'jam' | 'weaken' | 'energy';
+
+/** 特殊攻撃を防ぐパズルの条件。予告中に満たせば阻止、半分以上で弱体化 */
+export type BossCounter =
+  /** min 個以上のチェーンを1回つくる */
+  | { type: 'chain'; min: number }
+  /** 合計 count 個のピースを消す */
+  | { type: 'pieces'; count: number };
+
+export interface BossSpecialDef {
+  id: string;
+  name: string;
+  kind: BossSpecialKind;
+  /** 予告してから発動するまでの秒数 */
+  warnSec: number;
+  counter: BossCounter;
+  /** strong：ボスの攻撃力の倍率／jam：ピース数／weaken：味方攻撃力の低下率／energy：減らすエネルギー */
+  power: number;
+  /** jam・weaken の効果時間（秒） */
+  durationSec?: number;
+}
+
 export interface EnemyDef {
   id: string;
   name: string;
@@ -106,6 +140,25 @@ export interface EnemyDef {
   attackIntervalSec: number;
   /** 仮アイコンの文字 */
   glyph: string;
+  ability?: EnemyAbility;
+  /** 大型ボスの特殊攻撃（順番にくり返す） */
+  specials?: BossSpecialDef[];
+  /** 特殊攻撃の間隔（前の特殊攻撃が終わってから次の予告まで、秒） */
+  specialIntervalSec?: number;
+}
+
+/** 1戦ぶんの敵の構成：fixed は必ず出る。pool から pick 体をランダムに足す（重複なし） */
+export interface EncounterDef {
+  fixed: string[];
+  pool?: string[];
+  pick?: number;
+}
+
+/** ステージクリア報酬（ステージボス／大型ボスを倒したときだけ） */
+export interface StageReward {
+  coin: number;
+  /** 初回クリアのときだけもらえる */
+  firstClearGem: number;
 }
 
 export type StageKind = 'normal' | 'bigBoss';
@@ -131,6 +184,7 @@ export interface StageDef {
   battleCount: number;
   /** クリアで解放されるステージ */
   unlocks: string[];
+  clearReward: StageReward;
 }
 
 export interface AreaDef {

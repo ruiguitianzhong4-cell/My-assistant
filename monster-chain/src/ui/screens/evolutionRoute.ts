@@ -1,36 +1,82 @@
-// 出撃準備：ステージ情報の確認と進化ルートの確認。ルートの変更はフェーズ6で実装する。
+// 出撃準備：ステージ情報（出現属性・敵）の確認、難易度、進化ルートの設定、出撃。
 
 import { h } from '../dom';
-import { screen, notYet } from '../components/layout';
+import { screen } from '../components/layout';
 import { elementBadge } from '../components/elementBadge';
-import { monsterIcon } from '../components/monsterIcon';
+import { enemyIcon, monsterIcon } from '../components/monsterIcon';
 import { activeParty } from '../party';
+import { startStageRun } from '../stageRun';
+import { abilityText, counterText, RANK_NAME, specialEffectText } from '../text/enemyText';
 import { formFor } from '../../data/registry';
-import type { RouteIndex } from '../../data/types';
-import { BALANCE } from '../../data/balance';
+import type { Difficulty, EnemyDef, RouteIndex } from '../../data/types';
+import { BALANCE, DIFFICULTIES } from '../../data/balance';
+import { canChallenge, isCleared } from '../../systems/stage/progress';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
+
+export const DIFF_NAME: Record<Difficulty, string> = { normal: 'ノーマル', hard: 'ハード' };
+const BATTLE_NAME = ['第1戦（通常敵）', '第2戦（強敵）', '第3戦（ステージボス）'];
+
+function enemyLine(ctx: AppContext, e: EnemyDef): HTMLElement {
+  return h('div', { class: 'enemy-line', 'data-enemy-info': e.id },
+    enemyIcon(ctx.data, e, 36),
+    h('div', {},
+      h('div', {}, e.name, ' ', elementBadge(ctx.data, e.element), h('small', { class: 'muted' }, `　${RANK_NAME[e.rank]}`)),
+      e.ability ? h('small', { class: 'ability' }, abilityText(e.ability)) : null,
+      ...(e.specials ?? []).map(sp => h('small', { class: 'ability special' },
+        `特殊攻撃「${sp.name}」${specialEffectText(sp)}／阻止：${counterText(sp.counter)}`)),
+    ),
+  );
+}
 
 export const evolutionRouteScreen: ScreenFactory<AppContext> = (ctx, params) => {
   const stage = ctx.data.stages.get(String(params.stageId));
   if (!stage) return { el: screen(ctx, '出撃準備', [h('p', {}, 'ステージが見つかりません')]) };
-  const routes = ctx.store.save.evolutionRoutes[stage.id] ?? {};
+  const save = ctx.store.save;
+  const routes = save.evolutionRoutes[stage.id] ?? {};
   const party = activeParty(ctx);
   const ready = party.every(m => m !== null);
   const boss = stage.kind === 'bigBoss';
+  const wanted = DIFFICULTIES.includes(params.difficulty as Difficulty) ? params.difficulty as Difficulty : 'normal';
+  const difficulty: Difficulty = canChallenge(save, stage.id, wanted) ? wanted : 'normal';
+  const members = party.filter(m => m !== null);
+  const outside = members.filter(m => !stage.elements.includes(m.element));
+  const missing = stage.elements.filter(e => !members.some(m => m.element === e));
+  const d = BALANCE.difficulty[difficulty];
 
   const el = screen(ctx, '出撃準備', [
     h('section', { class: 'card' },
       h('div', { class: 'card-title' }, stage.name),
       h('p', {}, boss ? `大型ボス戦（1戦・${BALANCE.battle.timeLimitSec.bigBoss}秒）` : `${stage.battleCount}連戦（各${BALANCE.battle.timeLimitSec.normal}秒）`),
       h('div', { class: 'row' }, '出現属性：', ...stage.elements.map(e => elementBadge(ctx.data, e))),
-      ...(() => {
-        const absent = party.filter(m => m && !stage.elements.includes(m.element));
-        return absent.length
-          ? [h('p', { class: 'notice', id: 'absent-pieces' }, `このステージでは ${absent.map(m => m!.name).join('・')} のピースは出ません`)]
-          : [];
-      })(),
-      notYet(5, '敵の情報の表示'),
+      h('p', { class: 'muted small' }, '出現属性の割合は均等です。同じ属性のモンスターが複数いると、その属性のピースを分け合います。'),
+      outside.length ? h('p', { class: 'notice', id: 'absent-pieces' }, `このステージでは ${outside.map(m => m.name).join('・')} のピースは出ません`) : null,
+      missing.length ? h('p', { class: 'notice', id: 'element-pieces' },
+        `編成にいない属性（${missing.map(e => ctx.data.elements.get(e)!.name).join('・')}）のピースも出ます。攻撃はしませんが、消すとエネルギーがたまります`) : null,
+    ),
+    h('section', { class: 'card' },
+      h('div', { class: 'card-title' }, '難易度'),
+      h('div', { class: 'route-choices' }, ...DIFFICULTIES.map(dif => {
+        const ok = canChallenge(save, stage.id, dif);
+        return h('button', {
+          class: dif === difficulty ? 'route-choice on' : 'route-choice',
+          'data-difficulty': dif,
+          disabled: !ok,
+          onclick: () => ctx.router.replace('evolutionRoute', { stageId: stage.id, difficulty: dif }),
+        }, h('strong', {}, DIFF_NAME[dif]), h('span', {}, ok ? (isCleared(save, stage.id, dif) ? 'クリア済み★' : '未クリア') : 'ノーマルクリアで解放'));
+      })),
+      h('p', { class: 'muted small', id: 'difficulty-info' },
+        `敵HP×${d.enemyHp}・敵攻撃力×${d.enemyAttack}・報酬×${d.reward}　初回クリア報酬：💎${stage.clearReward.firstClearGem}`),
+    ),
+    h('section', { class: 'card', id: 'enemy-info' },
+      h('div', { class: 'card-title' }, '出現する敵'),
+      ...ctx.data.encounters[stage.id].map((enc, i) => h('div', { class: 'encounter' },
+        h('div', { class: 'enc-title' }, boss ? '大型ボス戦' : BATTLE_NAME[i] ?? `第${i + 1}戦`),
+        ...enc.fixed.map(id => enemyLine(ctx, ctx.data.enemies.get(id)!)),
+        enc.pick ? h('div', { class: 'enc-random' },
+          h('small', { class: 'muted' }, `${enc.fixed.length ? 'ほかに' : ''}次の中からランダムで${enc.pick}体`),
+          ...(enc.pool ?? []).map(id => enemyLine(ctx, ctx.data.enemies.get(id)!))) : null,
+      )),
     ),
     h('section', { class: 'card' },
       h('div', { class: 'card-title' }, '進化ルート（このステージ用）'),
@@ -39,7 +85,7 @@ export const evolutionRouteScreen: ScreenFactory<AppContext> = (ctx, params) => 
         const route = routes[m.id] ?? 0;
         const f = formFor(ctx.data, m.id, 'final', route);
         const pick = (r: RouteIndex) => {
-          ctx.store.update(d => { (d.evolutionRoutes[stage.id] ??= {})[m.id] = r; });
+          ctx.store.update(dr => { (dr.evolutionRoutes[stage.id] ??= {})[m.id] = r; });
           ctx.router.refresh();
         };
         return h('div', { class: 'route-block' },
@@ -60,7 +106,10 @@ export const evolutionRouteScreen: ScreenFactory<AppContext> = (ctx, params) => 
       h('p', { class: 'muted' }, 'ルートはステージごとに保存され、次回も引き継がれます。'),
     ),
     ready
-      ? h('button', { class: 'btn primary big', id: 'sortie', onclick: () => ctx.router.navigate('battle', { stageId: stage.id }) }, '出撃')
+      ? h('button', {
+        class: 'btn primary big', id: 'sortie',
+        onclick: () => { if (startStageRun(ctx, stage, difficulty)) ctx.router.navigate('battle', { stageId: stage.id }); },
+      }, `出撃（${DIFF_NAME[difficulty]}）`)
       : h('p', { class: 'notice' }, '編成に空きがあります'),
   ]);
   return { el };

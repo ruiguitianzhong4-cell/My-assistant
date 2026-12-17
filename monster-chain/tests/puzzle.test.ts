@@ -5,7 +5,7 @@ import { PuzzleController } from '../src/systems/puzzle/controller';
 import { createSpawner, spawnTable } from '../src/systems/puzzle/spawner';
 import { mulberry32 } from '../src/systems/puzzle/rng';
 import { buildGameData } from '../src/data/registry';
-import type { ClearEvent } from '../src/systems/puzzle/types';
+import type { ClearEvent, PieceKind } from '../src/systems/puzzle/types';
 
 // 上の行が row 0。x=列, y=行
 const LAYOUT = [
@@ -284,22 +284,44 @@ describe('ピースの出現', () => {
   const m = (id: string) => d.monsters.get(id)!;
   const rates = { energy: 0.06, heal: 0.05, evolve: 0.05 };
 
-  it('出現属性ごとに均等。同じ属性が複数いればその枠を分ける。編成の偏りで属性の割合は変わらない', () => {
+  const keyOf = (k: PieceKind) => (k.type === 'monster' ? k.monsterId : k.type === 'element' ? `el:${k.element}` : k.common);
+  const weights = (table: { kind: PieceKind; weight: number }[]) => Object.fromEntries(table.map(e => [keyOf(e.kind), e.weight]));
+
+  it('4属性ステージに4属性で編成：属性ごとに均等、同じ属性が複数いればその枠を分ける', () => {
     const party = [m('volg'), m('gladio'), m('nereis'), m('balgros'), m('arseon')]; // 火2・水・木・光
-    const table = spawnTable(party, { elements: ['fire', 'water', 'wood', 'light', 'dark'], commonPieceRates: rates });
-    const w = Object.fromEntries(table.map(e => [e.kind.type === 'monster' ? e.kind.monsterId : e.kind.common, e.weight]));
+    const w = weights(spawnTable(party, { elements: ['fire', 'water', 'wood', 'light'], commonPieceRates: rates }));
     const per = (1 - 0.16) / 4;
     expect(w.volg).toBeCloseTo(per / 2);
     expect(w.gladio).toBeCloseTo(per / 2);
     expect(w.nereis).toBeCloseTo(per);
+    expect(w.balgros).toBeCloseTo(per);
     expect(w.arseon).toBeCloseTo(per);
     expect(w.energy).toBe(0.06);
+  });
+
+  it('4属性ステージに3属性だけで編成しても、4属性が均等に出る（足りない属性は属性ピース）', () => {
+    const party = [m('volg'), m('gladio'), m('nereis'), m('lumiera'), m('balgros')]; // 火2・水2・木（光なし）
+    const w = weights(spawnTable(party, { elements: ['fire', 'water', 'wood', 'light'], commonPieceRates: rates }));
+    const per = (1 - 0.16) / 4;
+    expect(w.volg + w.gladio).toBeCloseTo(per);
+    expect(w.nereis + w.lumiera).toBeCloseTo(per);
+    expect(w.balgros).toBeCloseTo(per);
+    expect(w['el:light']).toBeCloseTo(per);
+  });
+
+  it('5属性ステージ：編成にいない属性の割合も同じ（編成の偏りで属性の割合は変わらない）', () => {
+    const party = [m('volg'), m('gladio'), m('nereis'), m('balgros'), m('arseon')]; // 闇なし
+    const w = weights(spawnTable(party, { elements: ['fire', 'water', 'wood', 'light', 'dark'], commonPieceRates: rates }));
+    const per = (1 - 0.16) / 5;
+    expect(w.volg + w.gladio).toBeCloseTo(per);
+    expect(w['el:dark']).toBeCloseTo(per);
   });
 
   it('ステージの出現属性にない属性のモンスターは出ない', () => {
     const party = [m('volg'), m('nereis'), m('balgros'), m('arseon'), m('zelgard')];
     const table = spawnTable(party, { elements: ['fire', 'water', 'wood', 'light'], commonPieceRates: rates });
     expect(table.some(e => e.kind.type === 'monster' && e.kind.monsterId === 'zelgard')).toBe(false);
+    expect(table.some(e => e.kind.type === 'element')).toBe(false);
   });
 
   it('実際に引いた割合が設定どおり（乱数で10万回）', () => {
@@ -309,7 +331,7 @@ describe('ピースの出現', () => {
     const count: Record<string, number> = {};
     for (let i = 0; i < n; i++) {
       const k = spawn();
-      const key = k.type === 'monster' ? k.monsterId : k.common;
+      const key = keyOf(k);
       count[key] = (count[key] ?? 0) + 1;
     }
     for (const id of ['volg', 'nereis', 'balgros', 'arseon', 'zelgard']) expect(count[id] / n).toBeCloseTo(0.84 / 5, 2);

@@ -46,21 +46,78 @@ describe('アプリ（画面遷移）', () => {
     expect(screenId()).toBe('battle');
     expect(root.querySelectorAll('[data-enemy]')).toHaveLength(2); // a1_s1 第1戦は2体
     expect(root.querySelectorAll('[data-skill]')).toHaveLength(5);
-    // 敵を全員倒す → 少し待つとリザルトへ
-    const { battle } = (globalThis as unknown as { __puzzle: { battle: import('../src/systems/battle/battle').Battle } }).__puzzle;
-    for (const e of battle.enemies) e.hp = 1;
-    battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 3, combo: 1, pieces: [], time: 0 });
-    battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 3, combo: 1, pieces: [], time: 0 });
-    expect(battle.outcome).toBe('win');
-    vi.advanceTimersByTime(2000);
-    vi.useRealTimers();
-    window.history.replaceState({}, '', '/');
+    type P = { battle: import('../src/systems/battle/battle').Battle };
+    const puzzle = () => (globalThis as unknown as { __puzzle: P }).__puzzle;
+    const winNow = () => {
+      const { battle } = puzzle();
+      for (const e of battle.enemies) e.hp = 1;
+      for (let i = 0; i < battle.enemies.length; i++) battle.applyClear({ key: 'm:arseon', kind: { type: 'monster', monsterId: 'arseon' }, count: 3, combo: 1, pieces: [], time: 0 });
+      expect(battle.outcome).toBe('win');
+      vi.advanceTimersByTime(2000);
+    };
+    // 第1戦：勝つ → リザルト（HP回復・次の戦闘へ）
+    expect(root.querySelector('#battle-stage')!.textContent).toContain('第1戦／3');
+    winNow();
     expect(screenId()).toBe('result');
     expect(root.querySelector('#outcome')!.textContent).toBe('勝利！');
+    expect(root.querySelector('#heal-info')).not.toBeNull();
+    const coin1 = JSON.parse(storage.getItem('monsterChain.save')!).currency.coin;
+    expect(coin1).toBe(20); // 通常敵2体ぶん（報酬はバトルごとに保存）
+    // 第2戦（強敵）
+    click('#next-battle');
+    expect(screenId()).toBe('battle');
+    expect(root.querySelector('#battle-stage')!.textContent).toContain('第2戦／3');
+    expect(puzzle().battle.enemies.some(e => e.def.rank === 'strong')).toBe(true);
+    winNow();
+    // 第3戦（ステージボス・固定）
+    click('#next-battle');
+    expect(puzzle().battle.enemies.map(e => e.def.id)).toEqual(['b_beetle']);
+    winNow();
+    expect(root.querySelector('#outcome')!.textContent).toBe('ステージクリア！');
+    expect(root.querySelector('#clear-reward')!.textContent).toContain('初回クリア');
+    expect(root.querySelector('#unlocked')!.textContent).toContain('火山のふもと');
+    vi.useRealTimers();
+    window.history.replaceState({}, '', '/');
+    const save = JSON.parse(storage.getItem('monsterChain.save')!);
+    expect(save.stageClears.a1_s1).toEqual({ normal: true });
+    expect(save.unlockedStages).toContain('a1_s2');
+    expect(save.currency.gem).toBe(30);
     click('#to-stages');
     expect(screenId()).toBe('stageSelect');
+    expect(root.querySelector<HTMLButtonElement>('[data-stage="a1_s2"]')!.disabled).toBe(false);
+    // ノーマルをクリアしたのでハードが選べる
+    click('[data-stage="a1_s1"]');
+    expect(root.querySelector<HTMLButtonElement>('[data-difficulty="hard"]')!.disabled).toBe(false);
+    click('[data-difficulty="hard"]');
+    expect(root.querySelector('#sortie')!.textContent).toContain('ハード');
+    click('.back');
     click('.back');
     expect(screenId()).toBe('home');
+  });
+
+  it('負けたらステージ失敗：報酬なし・再挑戦は第1戦から。ハードは未クリアだと選べない', () => {
+    createApp(root, storage);
+    click('#start');
+    click('[data-go="stageSelect"]');
+    click('[data-stage="a1_s1"]');
+    expect(root.querySelector<HTMLButtonElement>('[data-difficulty="hard"]')!.disabled).toBe(true);
+    expect(root.querySelector('#enemy-info')!.textContent).toContain('大角カブト');
+    vi.useFakeTimers();
+    window.history.replaceState({}, '', '/?debug');
+    click('#sortie');
+    const { battle } = (globalThis as unknown as { __puzzle: { battle: import('../src/systems/battle/battle').Battle } }).__puzzle;
+    battle.hp = 1;
+    for (let i = 0; i < 200 && battle.running; i++) battle.update(0.1);
+    expect(battle.outcome).toBe('lose');
+    vi.advanceTimersByTime(2000);
+    expect(root.querySelector('#outcome')!.textContent).toBe('敗北…');
+    expect(root.querySelector('#fail-info')).not.toBeNull();
+    expect(JSON.parse(storage.getItem('monsterChain.save')!).currency.coin).toBe(0);
+    click('#retry');
+    expect(screenId()).toBe('battle');
+    expect(root.querySelector('#battle-stage')!.textContent).toContain('第1戦／3');
+    vi.useRealTimers();
+    window.history.replaceState({}, '', '/');
   });
 
   it('モンスター一覧 → 図鑑（所持と未所持）', () => {
@@ -132,6 +189,17 @@ describe('出撃準備：出現しないピースのお知らせ', () => {
     expect(root.querySelector('#absent-pieces')!.textContent).toContain('影竜ゼルガード');
     ctx.router.navigate('evolutionRoute', { stageId: 'a1_s1' });
     expect(root.querySelector('#absent-pieces')).toBeNull();
+    expect(root.querySelector('#element-pieces')).toBeNull();
+  });
+
+  it('編成にいない出現属性は「属性ピース」として出ることを知らせる', () => {
+    const storage = new MemoryStorage();
+    const root = document.createElement('div');
+    const ctx = createApp(root, storage);
+    ctx.store.update(d => { d.presets[d.selectedPreset].members = ['volg', 'nereis', 'balgros', 'arseon', null]; }); // 闇なし
+    ctx.router.reset('home');
+    ctx.router.navigate('evolutionRoute', { stageId: 'a1_s1' });
+    expect(root.querySelector('#element-pieces')!.textContent).toContain('闇');
   });
 });
 

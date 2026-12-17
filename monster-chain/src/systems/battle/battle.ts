@@ -11,13 +11,16 @@ import { BALANCE } from '../../data/balance';
 import { elementMultiplier, type GameData } from '../../data/registry';
 import type { ClearEvent } from '../puzzle/types';
 import type { EvolutionChange, EvolutionState } from '../evolution/evolution';
-import type { BattleEnemy, BattleEvent, BattleMember, BattleOutcome, BattleSetup } from './types';
+import type { BossSpecialDef } from '../../data/types';
+import type { BattleEnemy, BattleEvent, BattleMember, BattleOutcome, BattleSetup, SpecialResult, SpecialWarning } from './types';
 
 type Listener = (e: BattleEvent) => void;
-type BuffEffect = 'atkUp' | 'defUp' | 'enemyAtkDown';
+/** 味方にかかる効果（atkDown は大型ボスの弱体化攻撃） */
+type BuffEffect = 'atkUp' | 'defUp' | 'enemyAtkDown' | 'atkDown';
 
 const B = BALANCE.battle;
 const EV = BALANCE.evolution;
+const EN = BALANCE.enemy;
 
 /** 時間が止まる演出（スキル・進化）。1つずつ順番に出す */
 type Presentation =
@@ -61,6 +64,8 @@ export class Battle {
   readonly evolutionQueue: number[][] = [];
   readonly evolution: EvolutionState;
   readonly buffs = new Map<BuffEffect, { value: number; remaining: number }>();
+  /** 大型ボスの特殊攻撃の予告中（なければ null） */
+  special: SpecialWarning | null = null;
   private listeners = new Set<Listener>();
   private readonly energyBonus: number;
 
@@ -81,6 +86,9 @@ export class Battle {
       hp: Math.round(def.hp * diff.enemyHp),
       attack: Math.round(def.attack * diff.enemyAttack),
       timer: def.attackIntervalSec * B.enemyTimerStart,
+      regenTimer: 0,
+      specialTimer: 0,
+      specialIndex: 0,
     }));
     this.hp = Math.min(this.maxHp, setup.startHp ?? this.maxHp);
     this.timeLimitSec = setup.timeLimitSec;
@@ -160,22 +168,122 @@ export class Battle {
         e.timer -= e.def.attackIntervalSec;
         this.enemyAttack(i);
       }
+      const a = e.def.ability;
+      if (a?.kind === 'regen' && this.running) {
+        e.regenTimer += dt;
+        if (e.regenTimer >= a.intervalSec) {
+          e.regenTimer -= a.intervalSec;
+          const before = e.hp;
+          e.hp = Math.min(e.maxHp, e.hp + Math.round(e.maxHp * a.ratio));
+          if (e.hp > before) this.emit({ type: 'enemyHeal', enemy: i, amount: e.hp - before });
+        }
+      }
+      if (e.def.specials?.length && this.running) this.updateSpecial(i, dt);
     });
     if (this.running && this.time >= this.timeLimitSec) this.finish('timeout');
     return dt;
   }
 
+  /** 敵の攻撃が味方に当たるときのダメージ（敵攻撃DOWN・防御UPを反映） */
+  private incomingDamage(raw: number): number {
+    return Math.round(raw * (1 - this.buffValue('enemyAtkDown')) * (1 - this.buffValue('defUp')));
+  }
+
   private enemyAttack(i: number): void {
     const e = this.enemies[i];
-    const damage = Math.round(e.attack * (1 - this.buffValue('enemyAtkDown')) * (1 - this.buffValue('defUp')));
+    const damage = this.incomingDamage(e.attack);
     this.hp = Math.max(0, this.hp - damage);
     this.emit({ type: 'enemyAttack', enemy: i, damage });
+    if (this.hp <= 0) { this.finish('lose'); return; }
+    const a = e.def.ability;
+    if (a?.kind === 'jam') this.emit({ type: 'jam', enemy: i, count: a.count, seconds: a.durationSec });
+    if (a?.kind === 'drain') this.loseEnergy(i, a.amount);
+  }
+
+  private loseEnergy(enemy: number, amount: number): void {
+    const before = this.energy;
+    this.energy = Math.max(0, this.energy - amount);
+    if (before > this.energy) this.emit({ type: 'drain', enemy, amount: before - this.energy });
+  }
+
+  // ---- 大型ボスの特殊攻撃 ----
+  // 一定時間ごとに予告 → warnSec 秒後に発動。予告中にパズルの条件を満たすと阻止、半分以上なら弱体化。
+  // 予告の残り時間もバトル時間で進む（スキル・進化の演出中は止まる）。
+
+  private updateSpecial(i: number, dt: number): void {
+    const e = this.enemies[i];
+    const w = this.special;
+    if (w && w.enemy === i) {
+      w.remaining -= dt;
+      if (w.remaining <= 0) this.resolveSpecial(this.counterRatio(w) >= EN.counterWeakenAt ? 'weakened' : 'hit');
+      return;
+    }
+    if (w) return; // ほかの敵が予告中
+    e.specialTimer += dt;
+    const wait = e.specialIndex === 0 ? EN.firstSpecialSec : e.def.specialIntervalSec!;
+    if (e.specialTimer >= wait) {
+      e.specialTimer = 0;
+      const def = e.def.specials![e.specialIndex % e.def.specials!.length];
+      e.specialIndex++;
+      this.special = { enemy: i, def, remaining: def.warnSec, progress: 0 };
+      this.emit({ type: 'specialWarn', enemy: i, special: def });
+    }
+  }
+
+  /** 阻止条件の達成率（0〜1） */
+  counterRatio(w: SpecialWarning = this.special!): number {
+    const c = w.def.counter;
+    return Math.min(1, w.progress / (c.type === 'chain' ? c.min : c.count));
+  }
+
+  private resolveSpecial(result: SpecialResult): void {
+    const w = this.special;
+    if (!w) return;
+    this.special = null;
+    const e = this.enemies[w.enemy];
+    let damage: number | undefined;
+    if (result === 'hit' || result === 'weakened') {
+      const f = result === 'weakened' ? EN.weakenedRatio : 1;
+      damage = this.applySpecialEffect(w.enemy, e, w.def, f);
+    }
+    this.emit({ type: 'specialResolve', enemy: w.enemy, special: w.def, result, damage });
     if (this.hp <= 0) this.finish('lose');
+  }
+
+  private applySpecialEffect(i: number, e: BattleEnemy, sp: BossSpecialDef, f: number): number | undefined {
+    switch (sp.kind) {
+      case 'strong': {
+        const damage = this.incomingDamage(e.attack * sp.power * f);
+        this.hp = Math.max(0, this.hp - damage);
+        return damage;
+      }
+      case 'jam':
+        this.emit({ type: 'jam', enemy: i, count: Math.max(1, Math.round(sp.power * f)), seconds: sp.durationSec! });
+        return undefined;
+      case 'weaken': {
+        const value = Math.min(B.buffCap, sp.power * f);
+        const cur = this.buffs.get('atkDown');
+        this.buffs.set('atkDown', { value: Math.max(value, cur?.value ?? 0), remaining: Math.max(sp.durationSec!, cur?.remaining ?? 0) });
+        return undefined;
+      }
+      case 'energy':
+        this.loseEnergy(i, sp.power * f);
+        return undefined;
+    }
+  }
+
+  /** 消去で特殊攻撃の阻止条件を進める。満たしたらその場で阻止 */
+  private progressCounter(ev: ClearEvent): void {
+    const w = this.special;
+    if (!w) return;
+    w.progress = w.def.counter.type === 'chain' ? Math.max(w.progress, ev.count) : w.progress + ev.count;
+    if (this.counterRatio(w) >= 1) this.resolveSpecial('blocked');
   }
 
   /** パズルで消したときの効果 */
   applyClear(ev: ClearEvent): void {
     if (!this.running) return;
+    this.progressCounter(ev);
     const cb = chainBonus(ev.count) * comboBonus(ev.combo);
     if (ev.kind.type === 'monster') {
       const monsterId = ev.kind.monsterId;
@@ -188,6 +296,9 @@ export class Battle {
       }
       // 攻撃のあとで進化ゲージ（進化した姿は次の攻撃から）
       this.gainGauge([mi], ev.count * EV.gaugePerMonsterPiece * cb);
+    } else if (ev.kind.type === 'element') {
+      // 編成にいない属性のピース：攻撃・進化ゲージはなし。エネルギーだけ（コンボは続く）
+      this.gainEnergy(ev.count * B.energyPerElementPiece * cb);
     } else if (ev.kind.common === 'energy') {
       this.gainEnergy(ev.count * B.energyPerEnergyPiece * cb);
     } else if (ev.kind.common === 'heal') {
@@ -246,20 +357,29 @@ export class Battle {
     const m = this.members[mi];
     const target = this.enemies[ti];
     const multiplier = elementMultiplier(this.data, m.element, target.def.element);
-    const damage = Math.max(1, Math.round(m.form.attack * scale * bonus * multiplier * (1 + this.buffValue('atkUp'))));
-    this.damageEnemy(ti, damage);
+    const damage = this.damageEnemy(ti, m.form.attack * scale * bonus * multiplier * this.attackModifier());
     this.emit({ type: 'attack', member: mi, enemy: ti, damage, multiplier, assist });
     this.checkWin(ti);
   }
 
-  private damageEnemy(i: number, damage: number): void {
+  /** 味方の攻撃力の倍率（攻撃UP・攻撃DOWN） */
+  private attackModifier(): number {
+    return (1 + this.buffValue('atkUp')) * (1 - this.buffValue('atkDown'));
+  }
+
+  /** 敵にダメージを与える（防御の特殊能力を反映）。与えたダメージを返す */
+  private damageEnemy(i: number, raw: number): number {
     const e = this.enemies[i];
+    const guard = e.def.ability?.kind === 'guard' ? e.def.ability.ratio : 0;
+    const damage = Math.max(1, Math.round(raw * (1 - guard)));
     e.hp = Math.max(0, e.hp - damage);
+    return damage;
   }
 
   private checkWin(i: number): void {
     if (this.enemies[i].hp > 0) return;
     this.emit({ type: 'enemyDefeated', enemy: i });
+    if (this.special?.enemy === i) this.resolveSpecial('cancelled');
     if (this.enemies.every(e => e.hp <= 0)) this.finish('win');
   }
 
@@ -322,8 +442,7 @@ export class Battle {
         const ti = this.targetIndex;
         if (ti < 0) return;
         const multiplier = elementMultiplier(this.data, m.element, this.enemies[ti].def.element);
-        const damage = Math.max(1, Math.round(m.form.attack * power * multiplier * (1 + this.buffValue('atkUp'))));
-        this.damageEnemy(ti, damage);
+        const damage = this.damageEnemy(ti, m.form.attack * power * multiplier * this.attackModifier());
         this.emit({ type: 'skillDamage', member: mi, enemy: ti, damage, multiplier });
         this.checkWin(ti);
         return;
@@ -353,6 +472,7 @@ export class Battle {
     if (!this.running) return;
     this.outcome = outcome;
     this.presentation = null;
+    this.special = null;
     this.skillQueue.length = 0;
     this.evolutionQueue.length = 0;
     this.emit({ type: 'end', outcome });

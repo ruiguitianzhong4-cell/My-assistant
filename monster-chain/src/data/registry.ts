@@ -1,7 +1,7 @@
 // ゲームデータの窓口。master（仕様で決まった情報）と provisional（仮データ）を組み合わせて、
 // ID で引ける形にする。UI やロジックはここからデータを読む。
 
-import type { AreaDef, ElementDef, ElementId, EnemyDef, MonsterBase, MonsterForm, RouteIndex, SkillDef, StageDef } from './types';
+import type { AreaDef, ElementDef, EncounterDef, ElementId, EnemyDef, MonsterBase, MonsterForm, RouteIndex, SkillDef, StageDef } from './types';
 import { BALANCE, ELEMENT_ORDER } from './balance';
 import { ELEMENTS } from './master/elements';
 import { MONSTER_PROFILES } from './master/monsters';
@@ -20,7 +20,7 @@ export interface GameData {
   stages: ReadonlyMap<string, StageDef>;
   enemies: ReadonlyMap<string, EnemyDef>;
   /** ステージID → 戦闘ごとの敵ID */
-  encounters: Readonly<Record<string, string[][]>>;
+  encounters: Readonly<Record<string, EncounterDef[]>>;
   areas: readonly AreaDef[];
   initialStages: readonly string[];
   starterMonsters: readonly string[];
@@ -100,17 +100,39 @@ export function validateGameData(d: GameData): string[] {
     if (!enc) err(`${s.id}: 敵の並びがない`);
     else {
       if (enc.length !== s.battleCount) err(`${s.id}: 敵の並びが ${s.battleCount} 戦ぶんない`);
-      for (const battle of enc) {
-        if (battle.length === 0) err(`${s.id}: 敵のいない戦闘がある`);
-        for (const eid of battle) if (!d.enemies.has(eid)) err(`${s.id}: 敵 ${eid} がない`);
-      }
+      enc.forEach((battle, bi) => {
+        const pick = battle.pick ?? 0;
+        const pool = battle.pool ?? [];
+        if (battle.fixed.length + pick === 0) err(`${s.id}: 第${bi + 1}戦に敵がいない`);
+        if (pick < 0 || pick > new Set(pool).size) err(`${s.id}: 第${bi + 1}戦のランダム枠が候補より多い`);
+        for (const eid of [...battle.fixed, ...pool]) if (!d.enemies.has(eid)) err(`${s.id}: 敵 ${eid} がない`);
+        // 第3戦（ステージボス）は固定
+        if (s.kind === 'normal' && bi === s.battleCount - 1 && (pick > 0 || !battle.fixed.some(id => d.enemies.get(id)?.rank === 'boss'))) {
+          err(`${s.id}: 最終戦のボスが固定になっていない`);
+        }
+        if (s.kind === 'bigBoss' && !battle.fixed.some(id => d.enemies.get(id)?.rank === 'bigBoss')) err(`${s.id}: 大型ボスがいない`);
+      });
     }
+    if (!(s.clearReward.coin >= 0) || !(s.clearReward.firstClearGem >= 0)) err(`${s.id}: クリア報酬が不正`);
     const r = s.commonPieceRates;
     if (r.energy < 0 || r.heal < 0 || r.evolve < 0 || r.energy + r.heal + r.evolve >= 1) err(`${s.id}: 共通ピース割合が不正`);
   }
   for (const e of d.enemies.values()) {
     if (!d.elements.has(e.element)) err(`${e.id}: 属性 ${e.element} がない`);
     if (!(e.hp > 0) || !(e.attack >= 0) || !(e.attackIntervalSec > 0)) err(`${e.id}: 能力値が不正`);
+    const a = e.ability;
+    if (a && ((a.kind === 'guard' && !(a.ratio > 0 && a.ratio < 1)) || (a.kind === 'regen' && !(a.ratio > 0 && a.intervalSec > 0))
+      || (a.kind === 'jam' && !(a.count > 0 && a.durationSec > 0)) || (a.kind === 'drain' && !(a.amount > 0)))) err(`${e.id}: 特殊能力の値が不正`);
+    if (e.specials?.length) {
+      if (!(e.specialIntervalSec! > 0)) err(`${e.id}: 特殊攻撃の間隔がない`);
+      for (const sp of e.specials) {
+        if (!(sp.warnSec > 0)) err(`${e.id}/${sp.id}: 予告時間がない`);
+        if (!(sp.power > 0)) err(`${e.id}/${sp.id}: 威力が不正`);
+        if ((sp.kind === 'jam' || sp.kind === 'weaken') && !(sp.durationSec! > 0)) err(`${e.id}/${sp.id}: 効果時間がない`);
+        const c = sp.counter;
+        if ((c.type === 'chain' && !(c.min >= BALANCE.board.minChain)) || (c.type === 'pieces' && !(c.count > 0))) err(`${e.id}/${sp.id}: 阻止条件が不正`);
+      }
+    }
   }
   for (const sk of d.skills.values()) {
     if (!(sk.energyCost > 0) || sk.energyCost > BALANCE.battle.energyMax) err(`${sk.id}: 消費エネルギーが不正`);

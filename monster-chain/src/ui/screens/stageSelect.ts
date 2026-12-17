@@ -2,14 +2,18 @@ import { h } from '../dom';
 import { screen } from '../components/layout';
 import { elementBadge } from '../components/elementBadge';
 import { BALANCE, DIFFICULTIES } from '../../data/balance';
+import { isAreaUnlocked } from '../../systems/stage/progress';
+import { DIFF_NAME } from './evolutionRoute';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
 
-const DIFF_NAME = { normal: 'ノーマル', hard: 'ハード' } as const;
 
 export const stageSelectScreen: ScreenFactory<AppContext> = ctx => {
   const s = ctx.store.save;
-  const body = ctx.data.areas.map(area => h('section', { class: 'area' },
+  const body = ctx.data.areas.map(area => !isAreaUnlocked(s, area)
+    ? h('section', { class: 'area locked', 'data-area': area.id }, h('h2', {}, `${area.name}（未解放）`),
+      h('p', { class: 'muted' }, '前のエリアの大型ボスを倒すと解放されます'))
+    : h('section', { class: 'area', 'data-area': area.id },
     h('h2', {}, area.name),
     ...area.stageIds.map(id => {
       const st = ctx.data.stages.get(id)!;
