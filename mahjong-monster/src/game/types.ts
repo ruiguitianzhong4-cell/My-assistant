@@ -1,0 +1,106 @@
+// ゲームで使うデータの「形」を定義するファイル。
+// 画面（React）からは独立している。
+
+export type PlayerId = 'p1' | 'p2';
+
+export type Rarity = 'common' | 'uncommon' | 'rare' | 'superRare' | 'legend';
+
+/** カードの定義（カード図鑑に載る情報。対戦中に変化しない） */
+export interface MonsterCardDef {
+  id: string;
+  name: string;
+  type: 'monster';
+  rarity: Rarity;
+  cost: number;
+  attribute: string; // 属性（Phase 1 では表示のみ）
+  tribe: string; // 種族（Phase 1 では表示のみ）
+  atk: number;
+  hp: number;
+  text?: string; // フレーバーテキスト。Phase 1 では効果なし
+}
+
+/** 対戦中の1枚1枚のカード（同じカードが3枚あっても instanceId で区別する） */
+export interface CardInstance {
+  instanceId: string;
+  cardId: string;
+}
+
+/** フィールドに出ているモンスター */
+export interface FieldMonster {
+  instanceId: string;
+  cardId: string;
+  atk: number;
+  maxHp: number;
+  hp: number;
+  /** 攻撃してタップ（横向き）になっているか */
+  tapped: boolean;
+  /** このターンに場に出た（召喚酔い） */
+  summonedThisTurn: boolean;
+}
+
+export interface PlayerState {
+  id: PlayerId;
+  name: string;
+  hp: number;
+  maxEnergy: number;
+  energy: number;
+  deck: CardInstance[]; // 先頭がデッキの一番上
+  hand: CardInstance[];
+  field: FieldMonster[];
+  graveyard: CardInstance[]; // モンスターカード墓地
+  normalSummonsUsed: number;
+  /** 初期手札の引き直しが済んだか */
+  mulliganDone: boolean;
+}
+
+export type GamePhase =
+  | 'mulligan' // 初期手札の引き直し
+  | 'main' // メインフェイズ
+  | 'discard' // 手札上限を超えたので捨てる
+  | 'gameOver';
+
+export interface GameResult {
+  winner: PlayerId | 'draw';
+  reason: 'hp' | 'maxTurns';
+}
+
+export interface LogEntry {
+  turn: number;
+  text: string;
+}
+
+export interface GameState {
+  players: Record<PlayerId, PlayerState>;
+  /** 親（＝先攻）。Phase 1 では麻雀がないので先攻を表すだけ */
+  dealer: PlayerId;
+  currentPlayer: PlayerId;
+  /** 通算ターン数（各プレイヤーの手番1回で +1） */
+  turn: number;
+  phase: GamePhase;
+  /** 引き直し中のプレイヤー（phase === 'mulligan' のとき） */
+  mulliganPlayer: PlayerId | null;
+  result: GameResult | null;
+  log: LogEntry[];
+  /** 乱数の状態（同じ種なら同じ展開になる＝テストや不具合調査がしやすい） */
+  rngSeed: number;
+  /** instanceId を作るための通し番号 */
+  nextInstanceNo: number;
+}
+
+/** プレイヤーが行える操作。ゲーム状態はこの操作を通してだけ変わる */
+export type GameAction =
+  | { type: 'mulligan'; player: PlayerId; returnInstanceIds: string[] }
+  | { type: 'summon'; player: PlayerId; handInstanceId: string }
+  | {
+      type: 'attack';
+      player: PlayerId;
+      attackerId: string;
+      target: { kind: 'player' } | { kind: 'monster'; instanceId: string };
+    }
+  | { type: 'discard'; player: PlayerId; handInstanceId: string }
+  | { type: 'endTurn'; player: PlayerId };
+
+/** 操作の結果。不正な操作は ok:false で理由を返し、状態は変えない */
+export type ActionResult =
+  | { ok: true; state: GameState }
+  | { ok: false; error: string };
