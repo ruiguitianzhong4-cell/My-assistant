@@ -160,3 +160,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes hit { 0%, 100% { transform: none; } 30% { transform: translateX(-5px) scale(.95); filter: brightness(2); } 60% { transform: translateX(4px); } }
 @keyframes lunge { 50% { transform: translateY(-8px) scale(1.1); } }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+.route-block { display: flex; flex-direction: column; gap: 4px; padding: 4px 0 8px; border-bottom: 1px solid var(--line); }
+.route-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.route-choice { display: flex; flex-direction: column; align-items: center; padding: 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg2); font-size: 11px; }
+.route-choice strong { font-size: 14px; }
+.route-choice.on { background: var(--accent); color: #2a1600; border-color: var(--accent); }
+
+.stage-badge { position: absolute; top: 2px; left: 4px; font-size: 10px; font-weight: 900; color: #fff; background: #0009; border-radius: 6px; padding: 0 4px; }
+.skill-btn[data-evo-stage="adult"] .mon-icon { filter: drop-shadow(0 0 3px #fff); }
+.skill-btn[data-evo-stage="final"] .mon-icon { filter: drop-shadow(0 0 5px #ffd04a) drop-shadow(0 0 2px #fff); }
+.skill-btn .meter.evo { width: 80%; margin-top: 2px; }
+.evo-gauge { background: linear-gradient(90deg, #9b6bff, #e0a0ff); }
+.evo-overlay { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 4; pointer-events: none;
+  background: radial-gradient(circle at 50% 50%, #ffe9a0aa 0, #6a3fd0cc 28%, #0b0818ee 62%); }
+.evo-overlay.show { display: flex; animation: evo-in .3s ease-out; }
+.evo-title { font-size: 34px; font-weight: 900; color: #ffe27a; text-shadow: 0 0 18px #ffb547; letter-spacing: .2em; }
+.evo-forms { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.evo-form { display: flex; flex-direction: column; align-items: center; gap: 2px; animation: evo-pop .5s ease-out; }
+.evo-form strong, .evo-form small { background: #140f28d9; padding: 1px 8px; border-radius: 8px; }
+.evo-form strong { font-size: 16px; text-shadow: 0 2px 4px #000; }
+.evo-form small { color: #e6dcff; font-size: 11px; }
+@keyframes evo-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes evo-pop { 0% { transform: scale(.4); filter: brightness(4); } 60% { transform: scale(1.12); } 100% { transform: scale(1); filter: none; } }

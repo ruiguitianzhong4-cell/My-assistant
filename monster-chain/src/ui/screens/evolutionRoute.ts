@@ -6,6 +6,7 @@ import { elementBadge } from '../components/elementBadge';
 import { monsterIcon } from '../components/monsterIcon';
 import { activeParty } from '../party';
 import { formFor } from '../../data/registry';
+import type { RouteIndex } from '../../data/types';
 import { BALANCE } from '../../data/balance';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
@@ -37,12 +38,26 @@ export const evolutionRouteScreen: ScreenFactory<AppContext> = (ctx, params) => 
         if (!m) return h('div', { class: 'route-row' }, h('div', { class: 'empty-slot' }, '空き'));
         const route = routes[m.id] ?? 0;
         const f = formFor(ctx.data, m.id, 'final', route);
-        return h('div', { class: 'route-row' },
-          monsterIcon(ctx.data, m, { size: 40 }),
-          h('div', {}, h('div', {}, m.name), h('small', {}, `最終進化：${f.name}（${f.routeLabel}）`)),
+        const pick = (r: RouteIndex) => {
+          ctx.store.update(d => { (d.evolutionRoutes[stage.id] ??= {})[m.id] = r; });
+          ctx.router.refresh();
+        };
+        return h('div', { class: 'route-block' },
+          h('div', { class: 'route-row' },
+            monsterIcon(ctx.data, m, { size: 40 }),
+            h('div', {}, h('div', {}, m.name), h('small', { 'data-route-name': m.id }, `最終進化：${f.name}（${f.routeLabel}）`)),
+          ),
+          h('div', { class: 'route-choices' }, ...([0, 1, 2] as const).map(r => {
+            const rf = formFor(ctx.data, m.id, 'final', r);
+            return h('button', {
+              class: r === route ? 'route-choice on' : 'route-choice',
+              'data-route': `${m.id}:${r}`,
+              onclick: () => pick(r),
+            }, h('strong', {}, 'ABC'[r]), h('span', {}, rf.routeLabel ?? ''));
+          })),
         );
       }),
-      notYet(6, '進化ルートの変更'),
+      h('p', { class: 'muted' }, 'ルートはステージごとに保存され、次回も引き継がれます。'),
     ),
     ready
       ? h('button', { class: 'btn primary big', id: 'sortie', onclick: () => ctx.router.navigate('battle', { stageId: stage.id }) }, '出撃')

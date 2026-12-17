@@ -134,3 +134,34 @@ describe('出撃準備：出現しないピースのお知らせ', () => {
     expect(root.querySelector('#absent-pieces')).toBeNull();
   });
 });
+
+describe('進化ルート設定（出撃準備）', () => {
+  it('ルートを選ぶとステージごとに保存され、次回も引き継がれ、バトルで使われる', () => {
+    const storage = new MemoryStorage();
+    const root = document.createElement('div');
+    const ctx = createApp(root, storage);
+    ctx.router.reset('home');
+    ctx.router.navigate('evolutionRoute', { stageId: 'a1_s1' });
+    expect(root.querySelector('[data-route="volg:0"]')!.classList.contains('on')).toBe(true); // 初期はルートA
+    root.querySelector<HTMLElement>('[data-route="volg:2"]')!.click();
+    expect(root.querySelector('[data-route="volg:2"]')!.classList.contains('on')).toBe(true);
+    expect(root.querySelector('[data-route-name="volg"]')!.textContent).toContain('竜騎王ヴォルグ');
+    expect(JSON.parse(storage.getItem(SAVE_KEY)!).evolutionRoutes).toEqual({ a1_s1: { volg: 2 } });
+    // 別のステージは別に保存される
+    ctx.store.update(d => { d.unlockedStages.push('a1_s2'); });
+    ctx.router.navigate('evolutionRoute', { stageId: 'a1_s2' });
+    expect(root.querySelector('[data-route="volg:0"]')!.classList.contains('on')).toBe(true);
+    // 再起動しても残る
+    const root2 = document.createElement('div');
+    const ctx2 = createApp(root2, storage);
+    expect(ctx2.store.save.evolutionRoutes.a1_s1.volg).toBe(2);
+    // バトルで使われる
+    window.history.replaceState({}, '', '/?debug');
+    ctx2.router.reset('home');
+    ctx2.router.navigate('battle', { stageId: 'a1_s1' });
+    const { battle } = (globalThis as unknown as { __puzzle: { battle: import('../src/systems/battle/battle').Battle } }).__puzzle;
+    expect(battle.evolution.route('volg')).toBe(2);
+    ctx2.router.reset('home');
+    window.history.replaceState({}, '', '/');
+  });
+});

@@ -69,6 +69,22 @@ export const BALANCE = {
     /** 敵の攻撃タイマーが最初に何割たまった状態で始まるか（開幕すぐ攻撃されないように 0） */
     enemyTimerStart: 0,
   },
+  evolution: {
+    // 以下は仮（プレイテストで調整）
+    /** 幼体→成体、成体→最終進化に必要な進化ゲージ */
+    gaugeToAdult: 100,
+    gaugeToFinal: 150,
+    /** 最終進化後、必殺技（固有スキル）を1段階強化するのに必要なゲージ（最大 BALANCE.growth.maxSpecialBoost 段階） */
+    gaugePerBoost: 200,
+    /** そのモンスターのピース1個で増えるゲージ（チェーン・コンボのボーナスが掛かる） */
+    gaugePerMonsterPiece: 6,
+    /** 進化ピース1個で、編成の全員に増えるゲージ（チェーン・コンボのボーナスが掛かる） */
+    gaugePerEvolvePiece: 5,
+    /** 必殺技の強化1段階ごとのスキル威力アップ */
+    boostSkillPerLevel: 0.2,
+    /** 進化演出の長さ（秒）。この間はスキルと同じく時間が止まる */
+    pauseSec: 1.3,
+  },
   element: {
     /** 属性倍率（仕様） */
     advantage: 1.25,

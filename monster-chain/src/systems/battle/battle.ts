@@ -10,12 +10,19 @@
 import { BALANCE } from '../../data/balance';
 import { elementMultiplier, type GameData } from '../../data/registry';
 import type { ClearEvent } from '../puzzle/types';
+import type { EvolutionChange, EvolutionState } from '../evolution/evolution';
 import type { BattleEnemy, BattleEvent, BattleMember, BattleOutcome, BattleSetup } from './types';
 
 type Listener = (e: BattleEvent) => void;
 type BuffEffect = 'atkUp' | 'defUp' | 'enemyAtkDown';
 
 const B = BALANCE.battle;
+const EV = BALANCE.evolution;
+
+/** 時間が止まる演出（スキル・進化）。1つずつ順番に出す */
+type Presentation =
+  | { kind: 'skill'; member: number; remaining: number }
+  | { kind: 'evolution'; members: number[]; remaining: number };
 
 /** チェーンボーナス（3個で1.0、以降1個ごとに増える。上限あり） */
 export function chainBonus(count: number): number {
@@ -39,17 +46,20 @@ export function sameElementEnergyBonus(members: readonly { element: string }[]):
 export class Battle {
   readonly members: BattleMember[];
   readonly enemies: BattleEnemy[];
-  readonly maxHp: number;
+  maxHp = 0;
   readonly timeLimitSec: number;
   hp: number;
   energy = 0;
   /** バトルの経過時間（秒）。スキル演出中は止まる */
   time = 0;
   outcome: BattleOutcome | null = null;
-  /** 演出中のスキル（メンバー番号）と残り時間 */
-  activeSkill: { member: number; remaining: number } | null = null;
+  /** いま出している演出（スキル・進化）。この間は時間が止まる */
+  presentation: Presentation | null = null;
   /** 発動待ちのスキル（メンバー番号、順番どおり） */
   readonly skillQueue: number[] = [];
+  /** 出す予定の進化演出（同じ消去で進化したメンバーはまとめて1回） */
+  readonly evolutionQueue: number[][] = [];
+  readonly evolution: EvolutionState;
   readonly buffs = new Map<BuffEffect, { value: number; remaining: number }>();
   private listeners = new Set<Listener>();
   private readonly energyBonus: number;
@@ -58,6 +68,12 @@ export class Battle {
     if (setup.members.length === 0) throw new Error('メンバーがいません');
     if (setup.enemies.length === 0) throw new Error('敵がいません');
     this.members = setup.members;
+    this.evolution = setup.evolution;
+    for (const m of this.members) {
+      m.form = this.evolution.form(m.monsterId);
+      m.skill = data.skills.get(m.form.skillId)!;
+    }
+    this.maxHp = this.members.reduce((s, m) => s + m.form.hp, 0);
     const diff = BALANCE.difficulty[setup.difficulty];
     this.enemies = setup.enemies.map(def => ({
       def,
@@ -66,7 +82,6 @@ export class Battle {
       attack: Math.round(def.attack * diff.enemyAttack),
       timer: def.attackIntervalSec * B.enemyTimerStart,
     }));
-    this.maxHp = setup.members.reduce((s, m) => s + m.form.hp, 0);
     this.hp = Math.min(this.maxHp, setup.startHp ?? this.maxHp);
     this.timeLimitSec = setup.timeLimitSec;
     this.energyBonus = sameElementEnergyBonus(setup.members);
@@ -85,9 +100,21 @@ export class Battle {
     return this.outcome === null;
   }
 
-  /** スキル演出中（時間が止まっている） */
+  /** スキル・進化の演出中（時間が止まっている） */
   get paused(): boolean {
-    return this.activeSkill !== null;
+    return this.presentation !== null;
+  }
+
+  /** 演出中のスキル（なければ null） */
+  get activeSkill(): { member: number; remaining: number } | null {
+    const p = this.presentation;
+    return p?.kind === 'skill' ? { member: p.member, remaining: p.remaining } : null;
+  }
+
+  /** 演出中の進化（なければ null） */
+  get activeEvolution(): number[] | null {
+    const p = this.presentation;
+    return p?.kind === 'evolution' ? p.members : null;
   }
 
   get timeLeftSec(): number {
@@ -109,13 +136,14 @@ export class Battle {
    */
   update(realDt: number): number {
     if (!this.running || realDt <= 0) return 0;
-    if (this.activeSkill) {
-      this.activeSkill.remaining -= realDt;
-      if (this.activeSkill.remaining <= 0) {
-        const member = this.activeSkill.member;
-        this.activeSkill = null;
-        this.emit({ type: 'skillEnd', member });
-        this.startNextSkill();
+    if (this.presentation) {
+      this.presentation.remaining -= realDt;
+      if (this.presentation.remaining <= 0) {
+        const p = this.presentation;
+        this.presentation = null;
+        if (p.kind === 'skill') this.emit({ type: 'skillEnd', member: p.member });
+        else this.emit({ type: 'evolutionShowEnd', members: p.members });
+        this.startNextPresentation();
       }
       return 0; // 演出中はゲーム時間を進めない（演出が終わったフレームも進めない）
     }
@@ -158,14 +186,58 @@ export class Battle {
       if (ev.count >= B.assistMinChain || ev.combo >= B.assistMinCombo) {
         this.members.forEach((_, j) => { if (j !== mi) this.memberAttack(j, B.assistRatio, 1, true); });
       }
+      // 攻撃のあとで進化ゲージ（進化した姿は次の攻撃から）
+      this.gainGauge([mi], ev.count * EV.gaugePerMonsterPiece * cb);
     } else if (ev.kind.common === 'energy') {
       this.gainEnergy(ev.count * B.energyPerEnergyPiece * cb);
     } else if (ev.kind.common === 'heal') {
       this.heal(ev.count * B.healPerPiece * this.maxHp);
     } else {
-      // 進化ゲージはフェーズ4で使う。いまは知らせるだけ
-      this.emit({ type: 'evolvePieces', count: ev.count });
+      // 進化ピース：編成の全員の進化ゲージが増える
+      this.gainGauge(this.members.map((_, i) => i), ev.count * EV.gaugePerEvolvePiece * cb);
     }
+  }
+
+  /** 進化ゲージを足し、進化したらその場で能力を切りかえて演出を予約する */
+  private gainGauge(memberIdx: number[], amount: number): void {
+    const evolved: number[] = [];
+    for (const mi of memberIdx) {
+      const m = this.members[mi];
+      const changes: EvolutionChange[] = this.evolution.addGauge(m.monsterId, amount);
+      this.emit({ type: 'gauge', member: mi, amount });
+      for (const c of changes) {
+        if (c.type === 'evolve') {
+          this.refreshMember(m);
+          this.emit({ type: 'evolve', member: mi, from: c.from, to: c.to });
+          if (!evolved.includes(mi)) evolved.push(mi);
+        } else {
+          this.emit({ type: 'specialBoost', member: mi, level: c.level });
+        }
+      }
+    }
+    if (evolved.length && this.running) {
+      this.evolutionQueue.push(evolved);
+      if (!this.presentation) this.startNextPresentation();
+    }
+  }
+
+  /**
+   * メンバーの姿を進化の状態に合わせる。
+   * HP は最大HPが増えたぶんだけ今のHPも増やす（受けたダメージはそのまま）。
+   */
+  private refreshMember(m: BattleMember): void {
+    const form = this.evolution.form(m.monsterId);
+    m.form = form;
+    m.skill = this.data.skills.get(form.skillId)!;
+    const maxHp = this.members.reduce((s, x) => s + x.form.hp, 0);
+    if (maxHp !== this.maxHp) this.hp = Math.min(maxHp, this.hp + (maxHp - this.maxHp));
+    this.maxHp = maxHp;
+  }
+
+  /** スキル威力の倍率（進化の姿 × 必殺技の強化段階） */
+  skillPower(mi: number): number {
+    const m = this.members[mi];
+    return m.skill.power * m.form.skillPower * this.evolution.skillBoostMultiplier(m.monsterId);
   }
 
   private memberAttack(mi: number, scale: number, bonus: number, assist: boolean): void {
@@ -221,15 +293,22 @@ export class Battle {
     this.energy -= this.members[mi].skill.energyCost;
     this.skillQueue.push(mi);
     this.emit({ type: 'skillQueued', member: mi });
-    if (!this.activeSkill) this.startNextSkill();
+    if (!this.presentation) this.startNextPresentation();
     return true;
   }
 
-  private startNextSkill(): void {
-    if (!this.running) { this.skillQueue.length = 0; return; }
+  /** 次の演出を始める。進化の演出を先に出す（変わった姿をすぐ見せる） */
+  private startNextPresentation(): void {
+    if (!this.running) { this.skillQueue.length = 0; this.evolutionQueue.length = 0; return; }
+    const evo = this.evolutionQueue.shift();
+    if (evo) {
+      this.presentation = { kind: 'evolution', members: evo, remaining: EV.pauseSec };
+      this.emit({ type: 'evolutionShow', members: evo });
+      return;
+    }
     const mi = this.skillQueue.shift();
     if (mi === undefined) return;
-    this.activeSkill = { member: mi, remaining: B.skillPauseSec };
+    this.presentation = { kind: 'skill', member: mi, remaining: B.skillPauseSec };
     this.emit({ type: 'skillStart', member: mi });
     this.applySkill(mi);
   }
@@ -237,7 +316,7 @@ export class Battle {
   private applySkill(mi: number): void {
     const m = this.members[mi];
     const sk = m.skill;
-    const power = sk.power * m.form.skillPower;
+    const power = this.skillPower(mi);
     switch (sk.effect) {
       case 'damage': {
         const ti = this.targetIndex;
@@ -273,8 +352,9 @@ export class Battle {
   private finish(outcome: BattleOutcome): void {
     if (!this.running) return;
     this.outcome = outcome;
-    this.activeSkill = null;
+    this.presentation = null;
     this.skillQueue.length = 0;
+    this.evolutionQueue.length = 0;
     this.emit({ type: 'end', outcome });
   }
 }

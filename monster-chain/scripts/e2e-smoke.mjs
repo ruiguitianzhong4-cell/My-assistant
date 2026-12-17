@@ -84,6 +84,7 @@ try {
   await puzzleChecks(browser, check);
   await touchCheck(browser, check);
   await battleChecks(browser, check);
+  await evolutionChecks(browser, check);
 
   check(errors.length === 0, `ブラウザのエラーなし ${errors.join(' / ')}`);
   console.log(`\n全 ${ok} 項目 OK`);
@@ -326,5 +327,55 @@ async function battleChecks(browser, check) {
   await page.screenshot({ path: `${SHOTS}/23-result.png` });
 
   check(errors.length === 0, `バトル中のブラウザのエラーなし ${errors.join(' / ')}`);
+  await ctx.close();
+}
+
+// ---- フェーズ4：進化 ----
+async function evolutionChecks(browser, check) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto(`${URL}?debug&seed=11`);
+  await page.click('#start');
+  await page.click('[data-go="stageSelect"]');
+  await page.click('[data-stage="a1_s1"]');
+  // 進化ルートを選ぶ（ヴォルグ＝ルートC）
+  await page.click('[data-route="volg:2"]');
+  check(await page.getAttribute('[data-route="volg:2"]', 'class') === 'route-choice on', '出撃準備で進化ルートを選べる');
+  await page.screenshot({ path: `${SHOTS}/30-route.png` });
+  await page.click('#sortie');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.ctl.board.settled);
+  await page.evaluate(() => window.__puzzle.battle.enemies.forEach(e => { e.hp = e.maxHp = 1e9; e.attack = 0; }));
+  const B = (fn, arg) => page.evaluate(fn, arg);
+  check(await page.textContent('[data-stage-badge="0"]') === '幼', 'はじめは幼体');
+
+  // 進化ピース相当のゲージ → 全員が成体へ。演出中は時間が止まる
+  const evolveClear = (count) => B(c => window.__puzzle.battle.applyClear({ key: 'c:evolve', kind: { type: 'common', common: 'evolve' }, count: c, combo: 1, pieces: [], time: 0 }), count);
+  await evolveClear(20);
+  await page.waitForSelector('.evo-overlay.show');
+  const t0 = await B(() => window.__puzzle.battle.time);
+  check(await page.locator('.evo-form').count() === 5, '同時に進化した5体を1回の演出で見せる');
+  await page.screenshot({ path: `${SHOTS}/31-evolve.png` });
+  await page.waitForTimeout(600);
+  check(await B(() => window.__puzzle.battle.time) === t0, '進化演出の間は時間が止まる');
+  await page.waitForSelector('.evo-overlay.show', { state: 'hidden', timeout: 4000 });
+  check(await page.textContent('[data-stage-badge="0"]') === '成', '演出後、成体になっている');
+
+  // 最終進化：選んだルートC
+  await B(() => window.__puzzle.battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 25, combo: 1, pieces: [], time: 0 }));
+  await page.waitForSelector('.evo-overlay.show');
+  check((await page.textContent('.evo-overlay')).includes('竜騎王ヴォルグ'), '選んだルートの最終進化になる（竜騎王ヴォルグ）');
+  await page.screenshot({ path: `${SHOTS}/32-final.png` });
+  await page.waitForSelector('.evo-overlay.show', { state: 'hidden', timeout: 4000 });
+  check((await page.textContent('[data-stage-badge="0"]')).startsWith('終'), '最終進化のしるしが出る');
+  check(await B(() => window.__puzzle.battle.members[0].form.id) === 'volg_final2', 'バトル中の能力が最終進化（ルートC）に切りかわる');
+
+  // 必殺技の強化
+  await B(() => window.__puzzle.battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 40, combo: 1, pieces: [], time: 0 }));
+  await page.waitForTimeout(100);
+  check((await page.textContent('[data-stage-badge="0"]')).includes('★'), '最終進化後のゲージで必殺技が強化される');
+
+  check(errors.length === 0, `進化のブラウザのエラーなし ${errors.join(' / ')}`);
   await ctx.close();
 }

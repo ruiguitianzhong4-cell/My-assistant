@@ -1,9 +1,9 @@
 // バトル画面。上：敵・チームHP・エネルギー・スキル・制限時間、下：パズル盤面。
 // ゲームの時間は BattleSession だけが進める（スキル演出中はバトルもパズルも止まる）。
-// フェーズ3ではステージの第1戦だけを戦う（3連戦・報酬はフェーズ5、進化はフェーズ4）。
+// いまはステージの第1戦だけを戦う（3連戦・報酬はフェーズ5）。進化は挑戦前に選んだルートで進む。
 
 import { h } from '../dom';
-import { enemyIcon, monsterIcon } from '../components/monsterIcon';
+import { enemyIcon, monsterIcon, monsterPortrait } from '../components/monsterIcon';
 import { activeParty } from '../party';
 import { BALANCE } from '../../data/balance';
 import { Board } from '../../systems/puzzle/board';
@@ -11,7 +11,7 @@ import { PuzzleController } from '../../systems/puzzle/controller';
 import { createSpawner, spawnTable } from '../../systems/puzzle/spawner';
 import { mulberry32 } from '../../systems/puzzle/rng';
 import { Battle } from '../../systems/battle/battle';
-import { BattleSession, setupForStage } from '../../systems/battle/session';
+import { BattleSession, evolutionForStage, setupForStage } from '../../systems/battle/session';
 import type { BattleEvent } from '../../systems/battle/types';
 import { BoardView } from '../puzzle/boardView';
 import type { ScreenFactory } from '../../core/router';
@@ -45,7 +45,8 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
   const dbg = debugParams();
   const rng = mulberry32(dbg.seed ?? (Date.now() & 0x7fffffff));
   const ctl = new PuzzleController(new Board(createSpawner(spawnTable(party, stage), rng)));
-  const battle = new Battle(ctx.data, setupForStage(ctx.data, stage, party, 0, 'normal'));
+  const evolution = evolutionForStage(ctx.data, party, ctx.store.save.evolutionRoutes[stage.id] ?? {});
+  const battle = new Battle(ctx.data, setupForStage(ctx.data, stage, party, 0, 'normal', evolution));
   const session = new BattleSession(battle, ctl);
   const view = new BoardView(ctl, ctx.data);
   let timeScale = 1;
@@ -74,14 +75,19 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
     h('div', { class: 'meter mid' }, enFill, enText),
     buffEl,
   );
+  const gaugeFills = battle.members.map(() => h('div', { class: 'meter-fill evo-gauge' }));
+  const stageBadges = battle.members.map((_, i) => h('span', { class: 'stage-badge', 'data-stage-badge': i }));
   const skillBtns = battle.members.map((m, i) => h('button', {
     class: 'skill-btn', 'data-skill': i,
     title: `${m.skill.name}：${m.skill.description}`,
     onclick: () => battle.requestSkill(i),
   },
     monsterIcon(ctx.data, ctx.data.monsters.get(m.monsterId)!, { size: 44 }),
+    stageBadges[i],
     h('span', { class: 'skill-cost' }, String(m.skill.energyCost)),
+    h('div', { class: 'meter thin evo' }, gaugeFills[i]),
   ));
+  const evoOverlay = h('div', { class: 'evo-overlay' });
   const banner = h('div', { class: 'skill-banner' });
   const endOverlay = h('div', { class: 'end-overlay' });
   const chainEl = h('span', { class: 'chain-count' }, '');
@@ -109,6 +115,7 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
       } }), 'スロー'),
       h('button', { class: 'btn small', id: 'debug-energy', onclick: () => { battle.energy = BALANCE.battle.energyMax; } }, 'エネルギー満タン'),
     ) : null,
+    evoOverlay,
     endOverlay,
   );
 
@@ -135,9 +142,6 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
       case 'heal':
         if (ev.amount > 0) popup(teamRow, `+${ev.amount}`, 'heal');
         break;
-      case 'evolvePieces':
-        popup(teamRow, '進化ゲージはフェーズ4', 'info');
-        break;
       case 'enemyDefeated':
         enemyCards[ev.enemy].card.classList.add('defeated');
         break;
@@ -150,8 +154,33 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
       case 'skillEnd':
         banner.classList.remove('show');
         break;
+      case 'evolutionShow': {
+        // 進化した瞬間：新しい姿を画面中央に大きく見せる（鳴き声はフェーズ8で効果音と一緒に入れる）
+        const size = ev.members.length > 2 ? 84 : 130;
+        evoOverlay.replaceChildren(
+          h('div', { class: 'evo-title' }, '進化！'),
+          h('div', { class: 'evo-forms' }, ...ev.members.map(mi => {
+            const m = battle.members[mi];
+            return h('div', { class: 'evo-form', 'data-evolved': m.monsterId },
+              monsterPortrait(ctx.data, ctx.data.monsters.get(m.monsterId)!, m.form, size),
+              h('strong', {}, m.form.name),
+              m.form.routeLabel ? h('small', {}, `${m.form.routeLabel}ルート`) : null,
+              h('small', {}, `攻撃：${m.form.attackStyle}`),
+            );
+          })),
+        );
+        evoOverlay.classList.add('show');
+        break;
+      }
+      case 'evolutionShowEnd':
+        evoOverlay.classList.remove('show');
+        break;
+      case 'specialBoost':
+        popup(skillBtns[ev.member], `必殺技 Lv${ev.level}`, 'info');
+        break;
       case 'end':
         banner.classList.remove('show');
+        evoOverlay.classList.remove('show');
         endOverlay.textContent = END_TEXT[ev.outcome];
         endOverlay.className = `end-overlay show ${ev.outcome}`;
         endTimer = setTimeout(() => ctx.router.replace('result', {
@@ -183,6 +212,12 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
       b.classList.toggle('ready', battle.canUseSkill(i));
       b.classList.toggle('queued', battle.skillQueue.includes(i) || battle.activeSkill?.member === i);
       (b as HTMLButtonElement).disabled = !battle.canUseSkill(i);
+      const m = battle.members[i];
+      const p = evolution.get(m.monsterId);
+      gaugeFills[i].style.width = `${evolution.ratio(m.monsterId) * 100}%`;
+      stageBadges[i].textContent = p.stage === 'baby' ? '幼' : p.stage === 'adult' ? '成' : `終${'★'.repeat(p.boost)}`;
+      b.dataset.evoStage = p.stage;
+      b.title = `${m.form.name}｜${m.skill.name}：${m.skill.description}`;
     });
     chainEl.textContent = ctl.chaining ? String(ctl.chainLength) : '—';
     chainEl.classList.toggle('ok', ctl.chainLength >= BALANCE.board.minChain);

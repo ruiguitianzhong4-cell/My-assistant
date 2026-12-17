@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildGameData } from '../src/data/registry';
 import { Battle, chainBonus, comboBonus, sameElementEnergyBonus } from '../src/systems/battle/battle';
-import { BattleSession, membersFromParty, setupForStage } from '../src/systems/battle/session';
+import { BattleSession, evolutionForStage, membersFromParty, setupForStage } from '../src/systems/battle/session';
 import type { BattleEvent } from '../src/systems/battle/types';
 import type { EnemyDef } from '../src/data/types';
 import type { ClearEvent, PieceKind } from '../src/systems/puzzle/types';
@@ -17,7 +17,7 @@ const enemy = (o: Partial<EnemyDef> = {}): EnemyDef => ({
 const mkBattle = (o: { enemies?: EnemyDef[]; ids?: string[]; time?: number } = {}) => {
   const b = new Battle(d, {
     members: membersFromParty(d, party(o.ids)), enemies: o.enemies ?? [enemy()],
-    timeLimitSec: o.time ?? 90, difficulty: 'normal',
+    timeLimitSec: o.time ?? 90, difficulty: 'normal', evolution: evolutionForStage(d, party(o.ids)),
   });
   const events: BattleEvent[] = [];
   b.on(e => events.push(e));
@@ -247,7 +247,7 @@ describe('バトル：勝敗と制限時間', () => {
 describe('バトル＋パズル（時間の一元管理）', () => {
   it('なぞって消すと攻撃が届く', () => {
     const { ctl } = makePuzzle(Array(7).fill('volg volg volg nereis nereis nereis nereis'), 'volg');
-    const battle = new Battle(d, { members: membersFromParty(d, party()), enemies: [enemy()], timeLimitSec: 90, difficulty: 'normal' });
+    const battle = new Battle(d, { members: membersFromParty(d, party()), enemies: [enemy()], timeLimitSec: 90, difficulty: 'normal', evolution: evolutionForStage(d, party()) });
     const s = new BattleSession(battle, ctl);
     drag(ctl, [[0, 0], [1, 0], [2, 0]]);
     ctl.pointerUp();
@@ -259,7 +259,7 @@ describe('バトル＋パズル（時間の一元管理）', () => {
 
   it('スキル中はパズルの時間（落下・コンボ猶予）も止まり、入力も受け付けない', () => {
     const { board, ctl } = makePuzzle(Array(7).fill('volg volg volg nereis nereis nereis nereis'), 'volg');
-    const battle = new Battle(d, { members: membersFromParty(d, party()), enemies: [enemy()], timeLimitSec: 90, difficulty: 'normal' });
+    const battle = new Battle(d, { members: membersFromParty(d, party()), enemies: [enemy()], timeLimitSec: 90, difficulty: 'normal', evolution: evolutionForStage(d, party()) });
     const s = new BattleSession(battle, ctl);
     drag(ctl, [[0, 6], [1, 6], [2, 6]]);
     ctl.pointerUp(); // 落下が始まる
@@ -285,7 +285,7 @@ describe('バトル＋パズル（時間の一元管理）', () => {
 
   it('なぞっている間も時間は普通に進む', () => {
     const { ctl } = makePuzzle(Array(7).fill('volg volg volg nereis nereis nereis nereis'), 'volg');
-    const battle = new Battle(d, { members: membersFromParty(d, party()), enemies: [enemy()], timeLimitSec: 90, difficulty: 'normal' });
+    const battle = new Battle(d, { members: membersFromParty(d, party()), enemies: [enemy()], timeLimitSec: 90, difficulty: 'normal', evolution: evolutionForStage(d, party()) });
     const s = new BattleSession(battle, ctl);
     drag(ctl, [[0, 0], [1, 0]]);
     for (let i = 0; i < 10; i++) s.update(0.1);
@@ -295,7 +295,7 @@ describe('バトル＋パズル（時間の一元管理）', () => {
 
   it('バトルが終わったら入力を止める', () => {
     const { ctl } = makePuzzle(Array(7).fill('volg volg volg nereis nereis nereis nereis'), 'volg');
-    const battle = new Battle(d, { members: membersFromParty(d, party()), enemies: [enemy({ hp: 1 })], timeLimitSec: 90, difficulty: 'normal' });
+    const battle = new Battle(d, { members: membersFromParty(d, party()), enemies: [enemy({ hp: 1 })], timeLimitSec: 90, difficulty: 'normal', evolution: evolutionForStage(d, party()) });
     const s = new BattleSession(battle, ctl);
     drag(ctl, [[0, 0], [1, 0], [2, 0]]);
     ctl.pointerUp();

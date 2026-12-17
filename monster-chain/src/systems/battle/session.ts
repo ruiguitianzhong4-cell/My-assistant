@@ -3,7 +3,8 @@
 
 import type { GameData } from '../../data/registry';
 import { formFor } from '../../data/registry';
-import type { Difficulty, MonsterBase, StageDef } from '../../data/types';
+import type { Difficulty, MonsterBase, RouteIndex, StageDef } from '../../data/types';
+import { EvolutionState } from '../evolution/evolution';
 import { BALANCE } from '../../data/balance';
 import type { PuzzleController } from '../puzzle/controller';
 import { Battle } from './battle';
@@ -28,7 +29,7 @@ export class BattleSession {
   }
 }
 
-/** 編成からバトルのメンバーを作る。フェーズ3では全員「幼体」から始める（開始進化段階はフェーズ6） */
+/** 編成からバトルのメンバーを作る。姿はバトル開始時に進化の状態から決まる（ここでは幼体を仮に入れる） */
 export function membersFromParty(d: GameData, party: readonly MonsterBase[]): BattleMember[] {
   return party.map(m => {
     const form = formFor(d, m.id, 'baby');
@@ -36,8 +37,14 @@ export function membersFromParty(d: GameData, party: readonly MonsterBase[]): Ba
   });
 }
 
-/** ステージの指定した戦闘のバトル設定を作る */
-export function setupForStage(d: GameData, stage: StageDef, party: readonly MonsterBase[], battleIndex = 0, difficulty: Difficulty = 'normal'): BattleSetup {
+/** ステージ挑戦1回ぶんの進化の状態を作る（ルートは挑戦前に設定したもの） */
+export function evolutionForStage(d: GameData, party: readonly MonsterBase[], routes: Readonly<Record<string, RouteIndex>> = {}): EvolutionState {
+  return new EvolutionState(d, party.map(m => m.id), routes);
+}
+
+/** ステージの指定した戦闘のバトル設定を作る。evolution を渡すと進化の状態を引き継ぐ */
+export function setupForStage(d: GameData, stage: StageDef, party: readonly MonsterBase[], battleIndex = 0,
+  difficulty: Difficulty = 'normal', evolution: EvolutionState = evolutionForStage(d, party)): BattleSetup {
   const ids = d.encounters[stage.id]?.[battleIndex];
   if (!ids) throw new Error(`${stage.id} の第${battleIndex + 1}戦がありません`);
   return {
@@ -45,5 +52,6 @@ export function setupForStage(d: GameData, stage: StageDef, party: readonly Mons
     enemies: ids.map(id => d.enemies.get(id)!),
     timeLimitSec: stage.kind === 'bigBoss' ? BALANCE.battle.timeLimitSec.bigBoss : BALANCE.battle.timeLimitSec.normal,
     difficulty,
+    evolution,
   };
 }
