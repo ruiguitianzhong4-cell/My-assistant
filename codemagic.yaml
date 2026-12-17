@@ -18,6 +18,17 @@ workflows:
         script: cd mikiri-app && npm ci
       - name: ゲームを iPhone 用の入れ物に入れる
         script: cd mikiri-app && npm run sync:ios
+      - name: Xcode と iPhone 用の部品を確かめる
+        script: |
+          xcodebuild -version
+          xcodebuild -showsdks
+          # iPhone 用の部品（iOS プラットフォーム）が入っていなければ入れる
+          if ! xcodebuild -showsdks | grep -q iphoneos; then
+            echo "iOS プラットフォームがないので入れます"
+            xcodebuild -downloadPlatform iOS
+            xcodebuild -showsdks
+          fi
+          xcodebuild -project mikiri-app/ios/App/App.xcodeproj -list
       - name: API キーを置く
         script: |
           mkdir -p ~/.appstoreconnect/private_keys
@@ -32,8 +43,7 @@ workflows:
             -allowProvisioningUpdates \
             -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8 \
             -authenticationKeyID $APPSTORE_KEY_ID -authenticationKeyIssuerID $APPSTORE_ISSUER_ID \
-            archive | tail -n 40
-          test ${PIPESTATUS[0]} -eq 0
+            -quiet archive
       - name: TestFlight に送る
         script: |
           cat > $CM_BUILD_DIR/export.plist <<PLIST
@@ -50,5 +60,4 @@ workflows:
             -exportOptionsPlist $CM_BUILD_DIR/export.plist -exportPath $CM_BUILD_DIR/out \
             -allowProvisioningUpdates \
             -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8 \
-            -authenticationKeyID $APPSTORE_KEY_ID -authenticationKeyIssuerID $APPSTORE_ISSUER_ID | tail -n 40
-          test ${PIPESTATUS[0]} -eq 0
+            -authenticationKeyID $APPSTORE_KEY_ID -authenticationKeyIssuerID $APPSTORE_ISSUER_ID
