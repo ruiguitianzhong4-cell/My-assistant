@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214d</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214e</div>
   <div class="seg" id="diffSel"></div>
   <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -566,7 +566,7 @@ const IOS = NATIVE && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios'
 // iPhone は本物の広告ユニット（AdMob「見切り」）。ADMOB_LIVE が false のあいだは Google のテスト広告を出す
 // （自分で本物の広告を押すと AdMob のアカウントが止められることがあるので、App Store に出すときに true にする）
 // Android はまだテスト用（アプリIDは android/…/strings.xml の admob_app_id、iPhone は ios/App/App/Info.plist の GADApplicationIdentifier）
-const ADMOB_LIVE = false;
+const ADMOB_LIVE = true;
 const ADMOB = !IOS ? {
   rewarded: 'ca-app-pub-3940256099942544/5224354917',
   interstitial: 'ca-app-pub-3940256099942544/1033173712',

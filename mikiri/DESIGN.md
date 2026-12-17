@@ -276,3 +276,7 @@
 - iPhone：アプリ ID と広告ユニット（リワード・インタースティシャル）を本物にした。Info.plist の GADApplicationIdentifier も本物。
 - ただし index.html の ADMOB_LIVE が false のあいだは Google のテスト広告を出す（TestFlight で自分が本物の広告を押して AdMob を止められないように）。App Store に出す版で true にする。
 - Android はまだテスト用。
+
+## App Store 提出版（v1214e）
+- ADMOB_LIVE を true にした。iPhone アプリは本物の AdMob 広告を出す（自分では押さないこと）。
+- この版を Codemagic でビルドして App Store の審査に出す。
