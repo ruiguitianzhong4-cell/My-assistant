@@ -2,7 +2,9 @@
 # - Codemagic の画面で「Start new build」→ ワークフロー「mikiri-ios」を選んで動かす（手動のみ）
 # - Codemagic の Environment variables に、グループ「appstore」で次の 4 つを入れておく（どれも Secret）
 #     APPSTORE_ISSUER_ID / APPSTORE_KEY_ID / APPSTORE_API_KEY_P8 / APPLE_TEAM_ID
-# - 署名は Xcode の自動署名（App Store Connect の API キーで証明書・プロファイルを自動で作る）
+# - 署名：Codemagic の道具（app-store-connect / keychain / xcode-project）で、API キーを使って
+#   配布用の証明書とプロファイルをその場で作る。証明書の秘密鍵はビルドごとに作り直すので、
+#   前のビルドで作った配布用の証明書は最初に消す（もう使えないため。送ったビルドには影響しない）
 workflows:
   mikiri-ios:
     name: 見切り iOS → TestFlight
@@ -18,46 +20,41 @@ workflows:
         script: cd mikiri-app && npm ci
       - name: ゲームを iPhone 用の入れ物に入れる
         script: cd mikiri-app && npm run sync:ios
-      - name: Xcode と iPhone 用の部品を確かめる
+      - name: Xcode を確かめる
         script: |
           xcodebuild -version
           xcodebuild -showsdks
-          # iPhone 用の部品（iOS プラットフォーム）が入っていなければ入れる
-          if ! xcodebuild -showsdks | grep -q iphoneos; then
-            echo "iOS プラットフォームがないので入れます"
-            xcodebuild -downloadPlatform iOS
-            xcodebuild -showsdks
-          fi
-          xcodebuild -project mikiri-app/ios/App/App.xcodeproj -list
-      - name: API キーを置く
+      - name: 署名の準備（証明書とプロファイルを作る）
         script: |
-          mkdir -p ~/.appstoreconnect/private_keys
-          printf '%s\n' "$APPSTORE_API_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8
-      - name: 署名してアーカイブ
+          set -e
+          export APP_STORE_CONNECT_ISSUER_ID="$APPSTORE_ISSUER_ID"
+          export APP_STORE_CONNECT_KEY_IDENTIFIER="$APPSTORE_KEY_ID"
+          export APP_STORE_CONNECT_PRIVATE_KEY="$APPSTORE_API_KEY_P8"
+          # 前のビルドで作った配布用の証明書を消す（秘密鍵が残っていないので使えない）
+          for T in DISTRIBUTION IOS_DISTRIBUTION; do
+            app-store-connect certificates list --type $T --json \
+              | python3 -c "import json,sys; [print(c['id']) for c in json.load(sys.stdin)]" \
+              | while read -r ID; do echo "古い証明書を消す: $ID"; app-store-connect certificates delete "$ID" --ignore-not-found; done
+          done
+          # 新しい秘密鍵 → 証明書とプロファイルを作って入れる
+          ssh-keygen -t rsa -b 2048 -m PEM -f $CM_BUILD_DIR/cert_key -q -N ""
+          export CERTIFICATE_PRIVATE_KEY="$(cat $CM_BUILD_DIR/cert_key)"
+          keychain initialize
+          app-store-connect fetch-signing-files com.mikiri.game --type IOS_APP_STORE --create --delete-stale-profiles
+          keychain add-certificates
+          xcode-project use-profiles --project mikiri-app/ios/App/App.xcodeproj
+      - name: アーカイブして ipa を作る
         script: |
-          cd mikiri-app
-          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath $CM_BUILD_DIR/App.xcarchive \
-            DEVELOPMENT_TEAM=$APPLE_TEAM_ID CODE_SIGN_STYLE=Automatic \
-            CURRENT_PROJECT_VERSION=$((100 + BUILD_NUMBER)) \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8 \
-            -authenticationKeyID $APPSTORE_KEY_ID -authenticationKeyIssuerID $APPSTORE_ISSUER_ID \
-            -quiet archive
+          xcode-project build-ipa \
+            --project mikiri-app/ios/App/App.xcodeproj --scheme App --config Release \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$((100 + BUILD_NUMBER))" \
+            --ipa-directory $CM_BUILD_DIR/ipa
       - name: TestFlight に送る
         script: |
-          cat > $CM_BUILD_DIR/export.plist <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
-            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
-            <key>signingStyle</key><string>automatic</string>
-          </dict></plist>
-          PLIST
-          xcodebuild -exportArchive -archivePath $CM_BUILD_DIR/App.xcarchive \
-            -exportOptionsPlist $CM_BUILD_DIR/export.plist -exportPath $CM_BUILD_DIR/out \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${APPSTORE_KEY_ID}.p8 \
-            -authenticationKeyID $APPSTORE_KEY_ID -authenticationKeyIssuerID $APPSTORE_ISSUER_ID
+          export APP_STORE_CONNECT_ISSUER_ID="$APPSTORE_ISSUER_ID"
+          export APP_STORE_CONNECT_KEY_IDENTIFIER="$APPSTORE_KEY_ID"
+          export APP_STORE_CONNECT_PRIVATE_KEY="$APPSTORE_API_KEY_P8"
+          app-store-connect publish --path $CM_BUILD_DIR/ipa/*.ipa
+    artifacts:
+      - ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
