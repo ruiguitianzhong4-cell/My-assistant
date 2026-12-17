@@ -21,7 +21,7 @@ export function PlayerPanel({ player, isDealer, isTurn, isOpponent, targetable, 
     >
       <div className="pp-name">
         {player.name}
-        <span className={`badge ${isDealer ? 'dealer' : 'child'}`}>{isDealer ? '親' : '子'}</span>
+        <span className={`badge ${isDealer ? 'dealer' : 'child'}`}>{isDealer ? '親・東' : '子・西'}</span>
         {isTurn && <span className="badge turn-badge">手番</span>}
       </div>
       <div className="pp-hp">
@@ -39,6 +39,8 @@ export function PlayerPanel({ player, isDealer, isTurn, isOpponent, targetable, 
         {isOpponent && <span>手札 {player.hand.length}</span>}
         <span>山札 {player.deck.length}</span>
         <span>墓地 {player.graveyard.length}</span>
+        {isOpponent && <span>手牌 {player.tileHand.length}</span>}
+        <span>牌山 {player.tileWall.length}</span>
       </div>
       {targetable && <div className="target-hint">ここをタップして直接攻撃</div>}
     </button>

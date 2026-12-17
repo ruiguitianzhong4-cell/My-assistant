@@ -6,6 +6,9 @@ import { getMonsterCard } from '../cards/monsters';
 import { canMonsterAttack, resolveMonsterAttack } from '../rules/combat';
 import { canPay, gainTurnEnergy, pay } from '../rules/energy';
 import { checkHpVictory, judgeByHp } from '../rules/victory';
+import type { TileSpec } from '../cards/tileDecks';
+import { tileName, type Tile } from '../rules/mahjong/tiles';
+import { drawTile, mustDiscardTile } from './tileOps';
 import { GAME_CONFIG } from './config';
 import { nextRandom, shuffle } from './rng';
 import type {
@@ -25,21 +28,27 @@ export interface NewGameOptions {
   seed?: number;
   p1Deck: string[]; // cardId の配列（50枚）
   p2Deck: string[];
+  p1TileDeck: TileSpec[]; // 麻雀牌デッキ（48枚）
+  p2TileDeck: TileSpec[];
   p1Name?: string;
   p2Name?: string;
   /** テスト用：親（先攻）を固定する。省略するとランダム */
   dealer?: PlayerId;
 }
 
-/** 新しい対戦を作る。親をランダムに決め、デッキをシャッフルして6枚ずつ配る */
+/** 新しい対戦を作る。親をランダムに決め、デッキをシャッフルしてカード6枚・牌13枚を配り、ドラ表示牌を1枚めくる */
 export function createGame(options: NewGameOptions): GameState {
   let seed = options.seed ?? Math.floor(Math.random() * 2 ** 31);
   let instanceNo = 1;
 
-  const makePlayer = (id: PlayerId, name: string, cardIds: string[]): PlayerState => {
+  const makePlayer = (id: PlayerId, name: string, cardIds: string[], tileSpecs: TileSpec[]): PlayerState => {
     const instances: CardInstance[] = cardIds.map((cardId) => ({ instanceId: `c${instanceNo++}`, cardId }));
     const [deck, nextSeed] = shuffle(instances, seed);
     seed = nextSeed;
+    const tiles: Tile[] = tileSpecs.map((t) => ({ id: `t${instanceNo++}`, kind: t.kind, red: t.red }));
+    const [wall, nextSeed2] = shuffle(tiles, seed);
+    seed = nextSeed2;
+    const handSize = GAME_CONFIG.startingTileHandSize;
     return {
       id,
       name,
@@ -52,12 +61,17 @@ export function createGame(options: NewGameOptions): GameState {
       field: [],
       graveyard: [],
       normalSummonsUsed: 0,
+      tileHand: wall.slice(0, handSize),
+      doraIndicators: wall.slice(handSize, handSize + 1),
+      tileWall: wall.slice(handSize + 1),
+      river: [],
+      drawnTileId: null,
       mulliganDone: false,
     };
   };
 
-  const p1 = makePlayer('p1', options.p1Name ?? 'プレイヤー1', options.p1Deck);
-  const p2 = makePlayer('p2', options.p2Name ?? 'プレイヤー2', options.p2Deck);
+  const p1 = makePlayer('p1', options.p1Name ?? 'プレイヤー1', options.p1Deck, options.p1TileDeck);
+  const p2 = makePlayer('p2', options.p2Name ?? 'プレイヤー2', options.p2Deck, options.p2TileDeck);
 
   let dealer = options.dealer;
   if (!dealer) {
@@ -78,7 +92,8 @@ export function createGame(options: NewGameOptions): GameState {
     rngSeed: seed,
     nextInstanceNo: instanceNo,
   };
-  addLog(state, `${state.players[dealer].name} が親（先攻）に決まりました`);
+  addLog(state, `${state.players[dealer].name} が親（先攻・東）に決まりました`);
+  for (const p of [p1, p2]) addLog(state, `${p.name} のドラ表示牌：${tileName(p.doraIndicators[0].kind, p.doraIndicators[0].red)}`);
   return state;
 }
 
@@ -111,6 +126,11 @@ const handlers: { [K in GameAction['type']]: Handler<K> } = {
     const returning = p.hand.filter((c) => a.returnInstanceIds.includes(c.instanceId));
     if (returning.length !== new Set(a.returnInstanceIds).size) return '手札にないカードが指定されています';
 
+    // 麻雀牌の引き直し（最大3枚・山に戻してシャッフルしてから補充。仕様書 6）
+    const returningTiles = p.tileHand.filter((t) => a.returnTileIds.includes(t.id));
+    if (returningTiles.length !== new Set(a.returnTileIds).size) return '手牌にない牌が指定されています';
+    if (returningTiles.length > GAME_CONFIG.maxTileMulligan) return `牌の引き直しは ${GAME_CONFIG.maxTileMulligan} 枚までです`;
+    // ここから先は状態を書き換える（上のチェックをすべて通ってから）
     if (returning.length > 0) {
       p.hand = p.hand.filter((c) => !a.returnInstanceIds.includes(c.instanceId));
       // 引き直したカードはデッキに戻してシャッフルしてから補充（仕様書 6）
@@ -119,8 +139,15 @@ const handlers: { [K in GameAction['type']]: Handler<K> } = {
       p.deck = deck;
       p.hand.push(...p.deck.splice(0, returning.length));
     }
+    if (returningTiles.length > 0) {
+      p.tileHand = p.tileHand.filter((t) => !a.returnTileIds.includes(t.id));
+      const [wall, seed] = shuffle([...p.tileWall, ...returningTiles], s.rngSeed);
+      s.rngSeed = seed;
+      p.tileWall = wall;
+      p.tileHand.push(...p.tileWall.splice(0, returningTiles.length));
+    }
     p.mulliganDone = true;
-    addLog(s, `${p.name} は手札を ${returning.length} 枚引き直しました`);
+    addLog(s, `${p.name} はカードを ${returning.length} 枚、牌を ${returningTiles.length} 枚引き直しました`);
 
     const other = s.players[opponentOf(a.player)];
     if (!other.mulliganDone) {
@@ -200,6 +227,20 @@ const handlers: { [K in GameAction['type']]: Handler<K> } = {
     return undefined;
   },
 
+  discardTile(s, a) {
+    const err = checkMyMainPhase(s, a.player);
+    if (err) return err;
+    const p = s.players[a.player];
+    const tile = p.tileHand.find((t) => t.id === a.tileId);
+    if (!tile) return 'その牌は手牌にありません';
+    if (!mustDiscardTile(p)) return '今は牌を捨てる必要がありません（1枚引いたら1枚捨てます）';
+    p.tileHand = p.tileHand.filter((t) => t.id !== tile.id);
+    p.river.push(tile);
+    p.drawnTileId = null;
+    addLog(s, `${p.name} は ${tileName(tile.kind, tile.red)} を捨てました`);
+    return undefined;
+  },
+
   discard(s, a) {
     if (s.phase !== 'discard') return '今は手札を捨てる時間ではありません';
     if (s.currentPlayer !== a.player) return 'あなたのターンではありません';
@@ -216,6 +257,7 @@ const handlers: { [K in GameAction['type']]: Handler<K> } = {
   endTurn(s, a) {
     const err = checkMyMainPhase(s, a.player);
     if (err) return err;
+    if (mustDiscardTile(s.players[a.player])) return '先に麻雀牌を1枚捨ててください';
     addLog(s, `${s.players[a.player].name} のターン終了`);
 
     if (s.turn >= GAME_CONFIG.maxTurns) {
@@ -248,6 +290,8 @@ function startTurn(s: GameState, playerId: PlayerId): void {
   // 5. モンスターカードを1枚ドロー（先攻の最初のターンは引かない）
   const isFirstPlayersFirstTurn = s.turn === 1;
   if (!isFirstPlayersFirstTurn) drawMonsterCard(s, p);
+  // 6. 麻雀牌を1枚ドロー（両プレイヤーとも、最初のターンから引く）
+  drawTile(s, p, addLog);
 
   if (p.hand.length > GAME_CONFIG.handLimit) s.phase = 'discard';
 }

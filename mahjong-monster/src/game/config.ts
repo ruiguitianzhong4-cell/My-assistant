@@ -28,6 +28,13 @@ export const GAME_CONFIG = {
   maxCopiesPerCard: 3,
   maxCopiesLegend: 1,
 
+  /** 麻雀牌 */
+  tileDeckSize: 48,
+  maxCopiesPerTile: 4,
+  maxRedFives: 3,
+  startingTileHandSize: 13,
+  maxTileMulligan: 3,
+
   /** フィールド */
   fieldLimit: 5,
   normalSummonsPerTurn: 1,

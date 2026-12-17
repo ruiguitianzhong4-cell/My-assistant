@@ -1,6 +1,8 @@
 // ゲームで使うデータの「形」を定義するファイル。
 // 画面（React）からは独立している。
 
+import type { Tile } from '../rules/mahjong/tiles';
+
 export type PlayerId = 'p1' | 'p2';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'superRare' | 'legend';
@@ -52,6 +54,19 @@ export interface PlayerState {
   field: FieldMonster[];
   graveyard: CardInstance[]; // モンスターカード墓地
   normalSummonsUsed: number;
+
+  // ── 麻雀牌（プレイヤーごとに自分の牌デッキを使う） ──
+  /** 牌山（先頭から引く。嶺上牌は Phase 2c で最後尾から引く予定） */
+  tileWall: Tile[];
+  /** 手牌（鳴いた面子は Phase 2c で別に管理する） */
+  tileHand: Tile[];
+  /** 捨て牌。【暫定】牌墓地も兼ねる（牌山が尽きたらここを山に戻す） */
+  river: Tile[];
+  /** 自分の牌山から出したドラ表示牌（相手にも公開）。カンで増える（Phase 2c） */
+  doraIndicators: Tile[];
+  /** このターンに引いた牌（画面で右端に離して表示するため） */
+  drawnTileId: string | null;
+
   /** 初期手札の引き直しが済んだか */
   mulliganDone: boolean;
 }
@@ -92,7 +107,8 @@ export interface GameState {
 
 /** プレイヤーが行える操作。ゲーム状態はこの操作を通してだけ変わる */
 export type GameAction =
-  | { type: 'mulligan'; player: PlayerId; returnInstanceIds: string[] }
+  | { type: 'mulligan'; player: PlayerId; returnInstanceIds: string[]; returnTileIds: string[] }
+  | { type: 'discardTile'; player: PlayerId; tileId: string }
   | { type: 'summon'; player: PlayerId; handInstanceId: string }
   | {
       type: 'attack';

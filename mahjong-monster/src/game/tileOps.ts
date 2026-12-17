@@ -1,0 +1,37 @@
+// 麻雀牌の操作（引く・山の作り直し）。engine.ts から呼ばれる。
+
+import { GAME_CONFIG } from './config';
+import { shuffle } from './rng';
+import type { GameState, PlayerState } from './types';
+
+type Logger = (s: GameState, text: string) => void;
+
+/**
+ * 牌山から1枚引く（仕様書 10）。
+ * 牌山が空なら、牌墓地（＝捨て牌）を山に戻してシャッフルしてから引く。手牌・ドラ表示牌は戻さない。
+ * それでも牌がなければ引けない。
+ */
+export function drawTile(s: GameState, p: PlayerState, log: Logger): void {
+  if (p.tileWall.length === 0 && p.river.length > 0) {
+    const [wall, seed] = shuffle(p.river, s.rngSeed);
+    s.rngSeed = seed;
+    p.tileWall = wall;
+    p.river = [];
+    log(s, `${p.name} の牌山が尽きたので、捨て牌 ${wall.length} 枚を山に戻してシャッフルしました`);
+  }
+  const tile = p.tileWall.shift();
+  if (!tile) {
+    p.drawnTileId = null;
+    log(s, `${p.name} は牌を引けませんでした（牌山も捨て牌も空）`);
+    return;
+  }
+  p.tileHand.push(tile);
+  p.drawnTileId = tile.id;
+  // 引いた牌の中身は相手に見せないので、ログには枚数だけ書く
+  log(s, `${p.name} は牌を1枚引きました`);
+}
+
+/** 手牌が基本枚数（13枚）より多い＝1枚捨てる必要がある */
+export function mustDiscardTile(p: PlayerState): boolean {
+  return p.tileHand.length > GAME_CONFIG.startingTileHandSize;
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { expandDeck, TEST_DECK, validateDeck } from '../src/cards/decks';
+import { expandTileDeck, TEST_TILE_DECK } from '../src/cards/tileDecks';
 import { GAME_CONFIG } from '../src/game/config';
 import { applyAction, createGame } from '../src/game/engine';
 import type { FieldMonster, GameAction, GameState } from '../src/game/types';
@@ -7,7 +8,14 @@ import { resolveMonsterAttack } from '../src/rules/combat';
 
 // ── テスト用の小道具 ──
 function newGame(seed = 1): GameState {
-  return createGame({ seed, p1Deck: expandDeck(TEST_DECK), p2Deck: expandDeck(TEST_DECK), dealer: 'p1' });
+  return createGame({
+    seed,
+    p1Deck: expandDeck(TEST_DECK),
+    p2Deck: expandDeck(TEST_DECK),
+    p1TileDeck: expandTileDeck(TEST_TILE_DECK),
+    p2TileDeck: expandTileDeck(TEST_TILE_DECK),
+    dealer: 'p1',
+  });
 }
 function act(state: GameState, action: GameAction): GameState {
   const r = applyAction(state, action);
@@ -16,8 +24,8 @@ function act(state: GameState, action: GameAction): GameState {
 }
 function started(seed = 1): GameState {
   let s = newGame(seed);
-  s = act(s, { type: 'mulligan', player: 'p1', returnInstanceIds: [] });
-  s = act(s, { type: 'mulligan', player: 'p2', returnInstanceIds: [] });
+  s = act(s, { type: 'mulligan', player: 'p1', returnInstanceIds: [], returnTileIds: [] });
+  s = act(s, { type: 'mulligan', player: 'p2', returnInstanceIds: [], returnTileIds: [] });
   return s;
 }
 /** 手番のプレイヤーがターンを終える（手札上限なら先に1枚捨てる） */
@@ -27,6 +35,8 @@ function pass(state: GameState): GameState {
     const p = s.players[s.currentPlayer];
     s = act(s, { type: 'discard', player: p.id, handInstanceId: p.hand[0].instanceId });
   }
+  const p = s.players[s.currentPlayer];
+  if (p.drawnTileId) s = act(s, { type: 'discardTile', player: p.id, tileId: p.drawnTileId }); // ツモ切り
   return act(s, { type: 'endTurn', player: s.currentPlayer });
 }
 function monster(id: string, atk: number, hp: number, extra: Partial<FieldMonster> = {}): FieldMonster {
@@ -57,13 +67,13 @@ describe('デッキ・初期手札', () => {
   it('引き直し：選んだ枚数だけ入れ替わり、合計枚数は変わらない。1回だけ', () => {
     let s = newGame();
     const back = s.players.p1.hand.slice(0, 3).map((c) => c.instanceId);
-    s = act(s, { type: 'mulligan', player: 'p1', returnInstanceIds: back });
+    s = act(s, { type: 'mulligan', player: 'p1', returnInstanceIds: back, returnTileIds: [] });
     expect(s.players.p1.hand).toHaveLength(6);
     expect(s.players.p1.deck).toHaveLength(44);
     const all = [...s.players.p1.hand, ...s.players.p1.deck].map((c) => c.instanceId);
     expect(new Set(all).size).toBe(50);
     // 2回目はできない（もう相手の番）
-    expect(applyAction(s, { type: 'mulligan', player: 'p1', returnInstanceIds: [] }).ok).toBe(false);
+    expect(applyAction(s, { type: 'mulligan', player: 'p1', returnInstanceIds: [], returnTileIds: [] }).ok).toBe(false);
   });
   it('引き直し前は召喚できない', () => {
     const s = newGame();
@@ -77,7 +87,7 @@ describe('ターン進行・エネルギー', () => {
     expect(s.turn).toBe(1);
     expect(s.currentPlayer).toBe('p1');
     expect(s.players.p1.hand).toHaveLength(6);
-    s = act(s, { type: 'endTurn', player: 'p1' });
+    s = pass(s);
     expect(s.currentPlayer).toBe('p2');
     expect(s.players.p2.hand).toHaveLength(7);
   });
@@ -114,7 +124,7 @@ describe('ターン進行・エネルギー', () => {
     let s = started();
     // p2 の手札を7枚にしておくと、ドローで8枚になる
     s.players.p2.hand.push(s.players.p2.deck.shift()!);
-    s = act(s, { type: 'endTurn', player: 'p1' });
+    s = pass(s);
     expect(s.players.p2.hand).toHaveLength(8);
     expect(s.phase).toBe('discard');
     expect(applyAction(s, { type: 'endTurn', player: 'p2' }).ok).toBe(false);
@@ -195,16 +205,16 @@ describe('戦闘', () => {
     s.players.p1.field = [monster('a', 100, 1000)];
     s = act(s, { type: 'attack', player: 'p1', attackerId: 'a', target: { kind: 'player' } });
     expect(applyAction(s, { type: 'attack', player: 'p1', attackerId: 'a', target: { kind: 'player' } }).ok).toBe(false);
-    s = act(s, { type: 'endTurn', player: 'p1' });
+    s = pass(s);
     expect(s.players.p1.field[0].tapped).toBe(true); // 相手ターン中はタップのまま
-    s = act(s, { type: 'endTurn', player: 'p2' });
+    s = pass(s);
     expect(s.players.p1.field[0].tapped).toBe(false);
   });
   it('モンスターのHPはターンが変わっても自然回復しない', () => {
     let s = started();
     s.players.p2.field = [monster('b', 100, 3000, { hp: 1000 })];
-    s = act(s, { type: 'endTurn', player: 'p1' });
-    s = act(s, { type: 'endTurn', player: 'p2' });
+    s = pass(s);
+    s = pass(s);
     expect(s.players.p2.field[0].hp).toBe(1000);
   });
 });
@@ -225,13 +235,13 @@ describe('勝敗', () => {
     s.turn = GAME_CONFIG.maxTurns;
     s.players.p1.hp = 3000;
     s.players.p2.hp = 4000;
-    s = act(s, { type: 'endTurn', player: 'p1' });
+    s = pass(s);
     expect(s.result).toEqual({ winner: 'p2', reason: 'maxTurns' });
   });
   it('最大ターン数到達：同じHPなら引き分け', () => {
     let s = started();
     s.turn = GAME_CONFIG.maxTurns;
-    s = act(s, { type: 'endTurn', player: 'p1' });
+    s = pass(s);
     expect(s.result).toEqual({ winner: 'draw', reason: 'maxTurns' });
   });
   it('最後まで通しで遊べる（全部直接攻撃していくとどちらかが勝つか、40ターンで終わる）', () => {
@@ -256,7 +266,7 @@ describe('勝敗', () => {
         if (r.ok) s = r.state;
         if (s.phase === 'gameOver') break;
       }
-      if (s.phase !== 'gameOver') s = act(s, { type: 'endTurn', player: me });
+      if (s.phase !== 'gameOver') s = pass(s);
     }
     expect(s.phase).toBe('gameOver');
     expect(s.turn).toBeLessThanOrEqual(GAME_CONFIG.maxTurns);

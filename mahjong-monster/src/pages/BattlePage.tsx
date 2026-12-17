@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react';
 import { expandDeck, TEST_DECK } from '../cards/decks';
+import { expandTileDeck, TEST_TILE_DECK } from '../cards/tileDecks';
+import { DoraInfo, River, TileHand } from '../components/TileViews';
+import { mustDiscardTile } from '../game/tileOps';
+import { tileName } from '../rules/mahjong/tiles';
 import { getMonsterCard } from '../cards/monsters';
 import { FieldCard, HandCard } from '../components/CardViews';
 import { LogPanel } from '../components/LogPanel';
@@ -16,7 +20,12 @@ interface Props {
 // 対戦画面。ここではルール判定をせず、操作を applyAction / canDo に渡すだけ。
 export function BattlePage({ onExit, onRematch }: Props) {
   const [state, setState] = useState<GameState>(() =>
-    createGame({ p1Deck: expandDeck(TEST_DECK), p2Deck: expandDeck(TEST_DECK) }),
+    createGame({
+      p1Deck: expandDeck(TEST_DECK),
+      p2Deck: expandDeck(TEST_DECK),
+      p1TileDeck: expandTileDeck(TEST_TILE_DECK),
+      p2TileDeck: expandTileDeck(TEST_TILE_DECK),
+    }),
   );
   const [error, setError] = useState<string | null>(null);
   /** 端末の受け渡し：いま画面を見てよいと確認されたプレイヤー */
@@ -24,6 +33,8 @@ export function BattlePage({ onExit, onRematch }: Props) {
   const [selectedHand, setSelectedHand] = useState<string | null>(null);
   const [selectedAttacker, setSelectedAttacker] = useState<string | null>(null);
   const [mulliganPick, setMulliganPick] = useState<string[]>([]);
+  const [tilePick, setTilePick] = useState<string[]>([]);
+  const [selectedTile, setSelectedTile] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
 
@@ -41,6 +52,8 @@ export function BattlePage({ onExit, onRematch }: Props) {
     setSelectedHand(null);
     setSelectedAttacker(null);
     setMulliganPick([]);
+    setTilePick([]);
+    setSelectedTile(null);
     setState(r.state);
   };
 
@@ -88,12 +101,24 @@ export function BattlePage({ onExit, onRematch }: Props) {
   if (state.phase === 'mulligan') {
     const toggle = (id: string) =>
       setMulliganPick((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
+    const toggleTile = (id: string) =>
+      setTilePick((p) =>
+        p.includes(id) ? p.filter((x) => x !== id) : p.length >= GAME_CONFIG.maxTileMulligan ? p : [...p, id],
+      );
+    const label =
+      mulliganPick.length === 0 && tilePick.length === 0
+        ? 'このままでOK'
+        : `カード ${mulliganPick.length} 枚・牌 ${tilePick.length} 枚を引き直す`;
     return (
       <div className="mulligan">
         <h2>{me.name}：初期手札の引き直し</h2>
         <p className="small">
-          戻したいカードをタップして選んでください（何枚でも・1回だけ）。戻したカードは山札に混ぜてから同じ枚数を引き直します。
+          戻したいものをタップして選んでください（1回だけ）。戻したものは山に混ぜてから同じ枚数を引き直します。
         </p>
+        <h3>麻雀牌（最大 {GAME_CONFIG.maxTileMulligan} 枚・{tilePick.length} 枚選択中）</h3>
+        <TileHand tiles={me.tileHand} drawnTileId={null} selectedIds={tilePick} onTileClick={toggleTile} />
+        <DoraInfo indicators={me.doraIndicators} label="自分のドラ表示牌" />
+        <h3>モンスターカード（何枚でも）</h3>
         <div className="hand">
           {me.hand.map((c) => (
             <HandCard
@@ -105,8 +130,11 @@ export function BattlePage({ onExit, onRematch }: Props) {
             />
           ))}
         </div>
-        <button className="btn primary" onClick={() => dispatch({ type: 'mulligan', player: active, returnInstanceIds: mulliganPick })}>
-          {mulliganPick.length === 0 ? 'このままでOK' : `${mulliganPick.length} 枚を引き直す`}
+        <button
+          className="btn primary"
+          onClick={() => dispatch({ type: 'mulligan', player: active, returnInstanceIds: mulliganPick, returnTileIds: tilePick })}
+        >
+          {label}
         </button>
       </div>
     );
@@ -114,6 +142,20 @@ export function BattlePage({ onExit, onRematch }: Props) {
 
   const selectedHandCard = me.hand.find((c) => c.instanceId === selectedHand);
   const isDiscard = state.phase === 'discard';
+  const needTileDiscard = state.phase === 'main' && mustDiscardTile(me);
+
+  // 牌：1回タップで選択、同じ牌をもう1回タップで捨てる
+  const onTileClick = (id: string) => {
+    if (!needTileDiscard) {
+      setError('今は牌を捨てる必要がありません（1ターンに1枚引いて1枚捨てます）');
+      return;
+    }
+    setSelectedHand(null);
+    setSelectedAttacker(null);
+    if (selectedTile === id) dispatch({ type: 'discardTile', player: active, tileId: id });
+    else setSelectedTile(id);
+  };
+  const selectedTileObj = me.tileHand.find((t) => t.id === selectedTile);
   const turnsLeftNote = `ターン ${state.turn} / ${GAME_CONFIG.maxTurns}`;
 
   const onHandClick = (id: string) => {
@@ -154,6 +196,10 @@ export function BattlePage({ onExit, onRematch }: Props) {
           targetable={targets.player}
           onClick={targets.player && selectedAttacker ? () => dispatch({ type: 'attack', player: active, attackerId: selectedAttacker, target: { kind: 'player' } }) : undefined}
         />
+        <div className="mahjong-strip">
+          <DoraInfo indicators={foe.doraIndicators} label="相手のドラ表示" />
+          <River tiles={foe.river} label="相手の捨て牌" />
+        </div>
         <div className="field">
           {foe.field.length === 0 && <div className="empty">モンスターなし</div>}
           {foe.field.map((m) => (
@@ -182,6 +228,10 @@ export function BattlePage({ onExit, onRematch }: Props) {
           <span className="error">⚠ {error}</span>
         ) : isDiscard ? (
           <span>手札が {GAME_CONFIG.handLimit} 枚を超えています。捨てるカードをタップしてください。</span>
+        ) : needTileDiscard && selectedTileObj ? (
+          <span>もう一度「{tileName(selectedTileObj.kind, selectedTileObj.red)}」をタップすると捨てます</span>
+        ) : needTileDiscard ? (
+          <span>麻雀牌を1枚捨ててください（牌をタップ→もう一度タップで捨てる）。召喚・攻撃は先にしても後にしてもOK</span>
         ) : selectedAttacker ? (
           <span>攻撃する相手を選んでください（光っているものが選べます）</span>
         ) : (
@@ -205,7 +255,15 @@ export function BattlePage({ onExit, onRematch }: Props) {
             );
           })}
         </div>
+        <div className="mahjong-strip">
+          <DoraInfo indicators={me.doraIndicators} label="自分のドラ表示" />
+          <River tiles={me.river} label="自分の捨て牌" />
+        </div>
         <PlayerPanel player={me} isDealer={state.dealer === me.id} isTurn isOpponent={false} />
+      </section>
+
+      <section className="tile-area">
+        <TileHand tiles={me.tileHand} drawnTileId={me.drawnTileId} selectedIds={selectedTile ? [selectedTile] : []} onTileClick={onTileClick} />
       </section>
 
       <section className="hand-area">
@@ -233,6 +291,7 @@ export function BattlePage({ onExit, onRematch }: Props) {
           {selectedHandCard && !canDo(state, { type: 'summon', player: active, handInstanceId: selectedHandCard.instanceId }) && (
             <span className="small why">{summonBlockReason(state, active, selectedHandCard.instanceId)}</span>
           )}
+          {needTileDiscard && <span className="small why">牌を1枚捨てるとターン終了できます</span>}
           <button
             className="btn end-turn"
             disabled={!canDo(state, { type: 'endTurn', player: active })}

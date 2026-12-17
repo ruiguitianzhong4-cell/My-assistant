@@ -117,3 +117,46 @@ button { font: inherit; color: inherit; }
   .hand-card { width: 116px; height: 148px; }
   .card .name { font-size: 0.9rem; }
 }
+
+/* ───── 麻雀牌 ───── */
+.tile-area { display: flex; justify-content: center; }
+.tile-hand { display: flex; gap: 2px; flex-wrap: nowrap; justify-content: center; align-items: flex-end; padding-top: 10px; }
+.drawn-gap { margin-left: 10px; display: inline-flex; }
+.tile {
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
+  width: min(30px, calc((100vw - 56px) / 14.5)); aspect-ratio: 5 / 7; height: auto; padding: 0; line-height: 1;
+  background: linear-gradient(#fffef8, #ece6d2); color: #1a1a1a;
+  border: 1px solid #b8ad8c; border-radius: 5px; box-shadow: 0 3px 0 #c9b27a, 0 4px 4px #0006;
+  font-weight: bold; font-family: 'Hiragino Mincho ProN', 'Noto Serif JP', serif;
+  transition: transform 0.12s;
+}
+button.tile { cursor: pointer; }
+.tile .t-top { font-size: 15px; }
+.tile .t-bottom { font-size: 11px; margin-top: 2px; }
+.tile.suit-m .t-bottom { color: #b3261e; }
+.tile.suit-p .t-bottom { color: #1f5fa8; }
+.tile.suit-s .t-bottom { color: #1d7a42; }
+.tile.suit-z .t-top { font-size: 18px; }
+.tile.kind-z5 .t-top { color: #6a8caf; }
+.tile.kind-z6 .t-top { color: #1d7a42; }
+.tile.kind-z7 .t-top { color: #b3261e; }
+.tile.red .t-top, .tile.red .t-bottom { color: #e0241b; }
+.tile.red { box-shadow: 0 3px 0 #e0241b, 0 4px 4px #0006; }
+.tile.selected { transform: translateY(-10px); outline: 2px solid var(--accent); }
+.tile-small { width: 22px; border-radius: 4px; box-shadow: 0 2px 0 #c9b27a; }
+.tile-small .t-top { font-size: 11px; }
+.tile-small .t-bottom { font-size: 8px; margin-top: 1px; }
+.tile-small.suit-z .t-top { font-size: 13px; }
+.mahjong-strip { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; background: #0003; border-radius: 10px; padding: 4px 8px; }
+.river, .dora-info { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.river-label { font-size: 0.72rem; color: var(--muted); margin-right: 4px; }
+.river-empty { font-size: 0.72rem; color: #fff5; }
+.dora-pair { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; }
+.dora-pair .arrow { font-size: 0.75rem; color: var(--accent); }
+.mulligan h3 { margin: 4px 0 0; font-size: 1rem; }
+@media (min-width: 720px) {
+  .tile { width: 38px; }
+  .tile .t-top { font-size: 19px; }
+  .tile .t-bottom { font-size: 13px; }
+  .tile.suit-z .t-top { font-size: 22px; }
+}
