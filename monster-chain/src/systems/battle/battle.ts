@@ -1,0 +1,280 @@
+// バトルのルール。画面にもパズルの仕組みにも依存しない（パズルからは ClearEvent だけ受け取る）。
+//
+// 時間の管理はここに一元化する：
+// - update(realDt) が1フレームぶんの実時間を受け取り、ゲームを進める時間（gameDt）を返す
+// - スキル演出中は gameDt = 0：バトル時間・敵の攻撃タイマー・強化の残り時間が止まり、
+//   呼び出し側はパズルにも gameDt を渡すのでパズル（落下・コンボ猶予）も止まる
+// - なぞっている間は普通に進む
+// どれか1つのタイマーだけが進む、ということが起きないよう、時間を進める場所はここだけにする。
+
+import { BALANCE } from '../../data/balance';
+import { elementMultiplier, type GameData } from '../../data/registry';
+import type { ClearEvent } from '../puzzle/types';
+import type { BattleEnemy, BattleEvent, BattleMember, BattleOutcome, BattleSetup } from './types';
+
+type Listener = (e: BattleEvent) => void;
+type BuffEffect = 'atkUp' | 'defUp' | 'enemyAtkDown';
+
+const B = BALANCE.battle;
+
+/** チェーンボーナス（3個で1.0、以降1個ごとに増える。上限あり） */
+export function chainBonus(count: number): number {
+  return Math.min(B.chainBonusMax, 1 + Math.max(0, count - BALANCE.board.minChain) * B.chainBonusPerPiece);
+}
+
+/** コンボボーナス（1コンボ目は1.0） */
+export function comboBonus(combo: number): number {
+  return Math.min(B.comboBonusMax, 1 + Math.max(0, combo - 1) * B.comboBonusPerCombo);
+}
+
+/** 同属性ボーナス（スキルエネルギー）：いちばん多い属性の人数で決める */
+export function sameElementEnergyBonus(members: readonly { element: string }[]): number {
+  const counts = new Map<string, number>();
+  for (const m of members) counts.set(m.element, (counts.get(m.element) ?? 0) + 1);
+  const max = Math.max(0, ...counts.values());
+  const table = BALANCE.element.sameElementEnergyBonus;
+  return table[Math.min(max, table.length - 1)];
+}
+
+export class Battle {
+  readonly members: BattleMember[];
+  readonly enemies: BattleEnemy[];
+  readonly maxHp: number;
+  readonly timeLimitSec: number;
+  hp: number;
+  energy = 0;
+  /** バトルの経過時間（秒）。スキル演出中は止まる */
+  time = 0;
+  outcome: BattleOutcome | null = null;
+  /** 演出中のスキル（メンバー番号）と残り時間 */
+  activeSkill: { member: number; remaining: number } | null = null;
+  /** 発動待ちのスキル（メンバー番号、順番どおり） */
+  readonly skillQueue: number[] = [];
+  readonly buffs = new Map<BuffEffect, { value: number; remaining: number }>();
+  private listeners = new Set<Listener>();
+  private readonly energyBonus: number;
+
+  constructor(private data: GameData, setup: BattleSetup) {
+    if (setup.members.length === 0) throw new Error('メンバーがいません');
+    if (setup.enemies.length === 0) throw new Error('敵がいません');
+    this.members = setup.members;
+    const diff = BALANCE.difficulty[setup.difficulty];
+    this.enemies = setup.enemies.map(def => ({
+      def,
+      maxHp: Math.round(def.hp * diff.enemyHp),
+      hp: Math.round(def.hp * diff.enemyHp),
+      attack: Math.round(def.attack * diff.enemyAttack),
+      timer: def.attackIntervalSec * B.enemyTimerStart,
+    }));
+    this.maxHp = setup.members.reduce((s, m) => s + m.form.hp, 0);
+    this.hp = Math.min(this.maxHp, setup.startHp ?? this.maxHp);
+    this.timeLimitSec = setup.timeLimitSec;
+    this.energyBonus = sameElementEnergyBonus(setup.members);
+  }
+
+  on(l: Listener): () => void {
+    this.listeners.add(l);
+    return () => this.listeners.delete(l);
+  }
+
+  private emit(e: BattleEvent): void {
+    for (const l of this.listeners) l(e);
+  }
+
+  get running(): boolean {
+    return this.outcome === null;
+  }
+
+  /** スキル演出中（時間が止まっている） */
+  get paused(): boolean {
+    return this.activeSkill !== null;
+  }
+
+  get timeLeftSec(): number {
+    return Math.max(0, this.timeLimitSec - this.time);
+  }
+
+  /** いま攻撃の対象になる敵（生きている先頭）。いなければ -1 */
+  get targetIndex(): number {
+    return this.enemies.findIndex(e => e.hp > 0);
+  }
+
+  buffValue(effect: BuffEffect): number {
+    return this.buffs.get(effect)?.value ?? 0;
+  }
+
+  /**
+   * 1フレーム進める。戻り値はゲームを進めた時間（スキル演出中・終了後は 0）。
+   * 呼び出し側は戻り値をそのままパズルの update に渡す。
+   */
+  update(realDt: number): number {
+    if (!this.running || realDt <= 0) return 0;
+    if (this.activeSkill) {
+      this.activeSkill.remaining -= realDt;
+      if (this.activeSkill.remaining <= 0) {
+        const member = this.activeSkill.member;
+        this.activeSkill = null;
+        this.emit({ type: 'skillEnd', member });
+        this.startNextSkill();
+      }
+      return 0; // 演出中はゲーム時間を進めない（演出が終わったフレームも進めない）
+    }
+    const dt = Math.min(realDt, this.timeLeftSec);
+    this.time += dt;
+    for (const [k, b] of this.buffs) {
+      b.remaining -= dt;
+      if (b.remaining <= 0) this.buffs.delete(k);
+    }
+    this.enemies.forEach((e, i) => {
+      if (e.hp <= 0 || !this.running) return;
+      e.timer += dt;
+      if (e.timer >= e.def.attackIntervalSec) {
+        e.timer -= e.def.attackIntervalSec;
+        this.enemyAttack(i);
+      }
+    });
+    if (this.running && this.time >= this.timeLimitSec) this.finish('timeout');
+    return dt;
+  }
+
+  private enemyAttack(i: number): void {
+    const e = this.enemies[i];
+    const damage = Math.round(e.attack * (1 - this.buffValue('enemyAtkDown')) * (1 - this.buffValue('defUp')));
+    this.hp = Math.max(0, this.hp - damage);
+    this.emit({ type: 'enemyAttack', enemy: i, damage });
+    if (this.hp <= 0) this.finish('lose');
+  }
+
+  /** パズルで消したときの効果 */
+  applyClear(ev: ClearEvent): void {
+    if (!this.running) return;
+    const cb = chainBonus(ev.count) * comboBonus(ev.combo);
+    if (ev.kind.type === 'monster') {
+      const monsterId = ev.kind.monsterId;
+      const mi = this.members.findIndex(m => m.monsterId === monsterId);
+      if (mi < 0) return;
+      this.memberAttack(mi, B.piecesPerAttack > 0 ? ev.count / B.piecesPerAttack : 1, cb, false);
+      this.gainEnergy(ev.count * B.energyPerMonsterPiece * cb);
+      if (ev.count >= B.assistMinChain || ev.combo >= B.assistMinCombo) {
+        this.members.forEach((_, j) => { if (j !== mi) this.memberAttack(j, B.assistRatio, 1, true); });
+      }
+    } else if (ev.kind.common === 'energy') {
+      this.gainEnergy(ev.count * B.energyPerEnergyPiece * cb);
+    } else if (ev.kind.common === 'heal') {
+      this.heal(ev.count * B.healPerPiece * this.maxHp);
+    } else {
+      // 進化ゲージはフェーズ4で使う。いまは知らせるだけ
+      this.emit({ type: 'evolvePieces', count: ev.count });
+    }
+  }
+
+  private memberAttack(mi: number, scale: number, bonus: number, assist: boolean): void {
+    const ti = this.targetIndex;
+    if (ti < 0 || !this.running) return;
+    const m = this.members[mi];
+    const target = this.enemies[ti];
+    const multiplier = elementMultiplier(this.data, m.element, target.def.element);
+    const damage = Math.max(1, Math.round(m.form.attack * scale * bonus * multiplier * (1 + this.buffValue('atkUp'))));
+    this.damageEnemy(ti, damage);
+    this.emit({ type: 'attack', member: mi, enemy: ti, damage, multiplier, assist });
+    this.checkWin(ti);
+  }
+
+  private damageEnemy(i: number, damage: number): void {
+    const e = this.enemies[i];
+    e.hp = Math.max(0, e.hp - damage);
+  }
+
+  private checkWin(i: number): void {
+    if (this.enemies[i].hp > 0) return;
+    this.emit({ type: 'enemyDefeated', enemy: i });
+    if (this.enemies.every(e => e.hp <= 0)) this.finish('win');
+  }
+
+  private gainEnergy(amount: number): void {
+    const add = amount * (1 + this.energyBonus);
+    const before = this.energy;
+    this.energy = Math.min(B.energyMax, this.energy + add);
+    if (this.energy > before) this.emit({ type: 'energy', amount: this.energy - before });
+  }
+
+  private heal(amount: number): void {
+    const before = this.hp;
+    this.hp = Math.min(this.maxHp, Math.round(this.hp + amount));
+    this.emit({ type: 'heal', amount: this.hp - before });
+  }
+
+  /** スキルを使えるか（エネルギーが足りて、まだ発動待ちでない） */
+  canUseSkill(mi: number): boolean {
+    const m = this.members[mi];
+    if (!m || !this.running) return false;
+    if (this.activeSkill?.member === mi || this.skillQueue.includes(mi)) return false;
+    return this.energy >= m.skill.energyCost;
+  }
+
+  /**
+   * スキルを使う。エネルギーはすぐ減らし、演出は1体ずつ順番に行う。
+   * 使えなければ false。
+   */
+  requestSkill(mi: number): boolean {
+    if (!this.canUseSkill(mi)) return false;
+    this.energy -= this.members[mi].skill.energyCost;
+    this.skillQueue.push(mi);
+    this.emit({ type: 'skillQueued', member: mi });
+    if (!this.activeSkill) this.startNextSkill();
+    return true;
+  }
+
+  private startNextSkill(): void {
+    if (!this.running) { this.skillQueue.length = 0; return; }
+    const mi = this.skillQueue.shift();
+    if (mi === undefined) return;
+    this.activeSkill = { member: mi, remaining: B.skillPauseSec };
+    this.emit({ type: 'skillStart', member: mi });
+    this.applySkill(mi);
+  }
+
+  private applySkill(mi: number): void {
+    const m = this.members[mi];
+    const sk = m.skill;
+    const power = sk.power * m.form.skillPower;
+    switch (sk.effect) {
+      case 'damage': {
+        const ti = this.targetIndex;
+        if (ti < 0) return;
+        const multiplier = elementMultiplier(this.data, m.element, this.enemies[ti].def.element);
+        const damage = Math.max(1, Math.round(m.form.attack * power * multiplier * (1 + this.buffValue('atkUp'))));
+        this.damageEnemy(ti, damage);
+        this.emit({ type: 'skillDamage', member: mi, enemy: ti, damage, multiplier });
+        this.checkWin(ti);
+        return;
+      }
+      case 'heal':
+        this.heal(this.maxHp * Math.min(1, power));
+        return;
+      case 'atkUp':
+      case 'defUp':
+      case 'enemyAtkDown': {
+        const value = Math.min(B.buffCap, power);
+        const durationSec = sk.durationSec ?? 0;
+        const cur = this.buffs.get(sk.effect);
+        // 同じ効果を重ねたら、強いほうの値と長いほうの時間にする
+        this.buffs.set(sk.effect, { value: Math.max(value, cur?.value ?? 0), remaining: Math.max(durationSec, cur?.remaining ?? 0) });
+        this.emit({ type: 'buff', effect: sk.effect, value, durationSec });
+        return;
+      }
+      case 'enemyDelay':
+        for (const e of this.enemies) if (e.hp > 0) e.timer -= power;
+        this.emit({ type: 'enemyDelay', seconds: power });
+        return;
+    }
+  }
+
+  private finish(outcome: BattleOutcome): void {
+    if (!this.running) return;
+    this.outcome = outcome;
+    this.activeSkill = null;
+    this.skillQueue.length = 0;
+    this.emit({ type: 'end', outcome });
+  }
+}

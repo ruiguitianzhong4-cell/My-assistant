@@ -1,7 +1,7 @@
 // 仮のモンスター表示。本番の画像ができるまで、属性の色と形＋名前の2文字で見分ける。
 // 盤面ピースは常に同じ大きさ。全身表示（portrait）は進化段階で大きさが変わる。
 
-import type { MonsterBase, MonsterForm } from '../../data/types';
+import type { EnemyDef, MonsterBase, MonsterForm } from '../../data/types';
 import { ELEMENT_SHAPES as SHAPES, GLYPH_LAYOUT } from '../art/shapes';
 import type { GameData } from '../../data/registry';
 
@@ -45,4 +45,18 @@ export function monsterPortrait(d: GameData, m: MonsterBase, form: MonsterForm, 
   box.style.width = box.style.height = `${maxSize}px`;
   box.append(monsterIcon(d, m, { size: Math.round(maxSize * form.bodyScale) }));
   return box;
+}
+
+/** 敵の仮アイコン。味方と見分けるため、暗い地に属性の色のふち */
+export function enemyIcon(d: GameData, e: EnemyDef, size = 64): SVGSVGElement {
+  const color = d.elements.get(e.element)!.color;
+  const root = svg('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'enemy-icon' }) as SVGSVGElement;
+  root.setAttribute('role', 'img');
+  root.setAttribute('aria-label', e.name);
+  root.append(svg('path', { d: SHAPES[e.element], fill: '#2b1830', stroke: color, 'stroke-width': 7, 'stroke-linejoin': 'round' }));
+  const lay = GLYPH_LAYOUT[e.element];
+  const text = svg('text', { x: 50, y: lay.y, 'text-anchor': 'middle', 'font-size': lay.size, 'font-weight': 800, fill: color });
+  text.textContent = e.glyph;
+  root.append(text);
+  return root;
 }

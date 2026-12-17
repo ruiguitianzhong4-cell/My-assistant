@@ -41,6 +41,33 @@ export const BALANCE = {
   battle: {
     /** 制限時間（仕様：通常90秒、大型ボス120秒） */
     timeLimitSec: { normal: 90, bigBoss: 120 },
+    // 以下は仮（プレイテストで調整）
+    /** 共通スキルエネルギーの上限 */
+    energyMax: 100,
+    /** スキル1回の演出時間（秒）。この間はバトル時間・敵の攻撃タイマー・パズルが止まる */
+    skillPauseSec: 1.2,
+    /** モンスターのピースを消したときの攻撃：攻撃力 ×（消した数 ÷ この数）× ボーナス */
+    piecesPerAttack: 3,
+    /** チェーンボーナス：3個を超えた1個ごとに +この割合（上限あり）。攻撃・エネルギー・進化ゲージに掛かる */
+    chainBonusPerPiece: 0.05,
+    chainBonusMax: 2.0,
+    /** コンボボーナス：2コンボ目から1コンボごとに +この割合（上限あり）。攻撃・エネルギー・進化ゲージに掛かる */
+    comboBonusPerCombo: 0.1,
+    comboBonusMax: 2.0,
+    /** 消したピース1個あたりのエネルギー（モンスター／エネルギーピース） */
+    energyPerMonsterPiece: 2,
+    energyPerEnergyPiece: 8,
+    /** 回復ピース1個あたりの回復（チーム最大HPの割合） */
+    healPerPiece: 0.03,
+    /** 援護攻撃：この長さ以上のチェーン、またはこのコンボ数以上で、消していない仲間も攻撃する */
+    assistMinChain: 6,
+    assistMinCombo: 8,
+    /** 援護攻撃の強さ（その仲間の攻撃力に対する割合） */
+    assistRatio: 0.3,
+    /** 強化・弱体化の上限（割合） */
+    buffCap: 0.6,
+    /** 敵の攻撃タイマーが最初に何割たまった状態で始まるか（開幕すぐ攻撃されないように 0） */
+    enemyTimerStart: 0,
   },
   element: {
     /** 属性倍率（仕様） */

@@ -36,7 +36,7 @@ try {
   const screen = () => page.getAttribute('[data-screen]', 'data-screen');
   const shot = (n) => page.screenshot({ path: `${SHOTS}/${n}.png` });
 
-  await page.goto(URL);
+  await page.goto(`${URL}?debug`);
   check(await screen() === 'title', 'タイトル画面が出る');
   await shot('01-title');
   await page.tap('#start');
@@ -54,10 +54,11 @@ try {
   check(await screen() === 'evolutionRoute', 'ステージ → 出撃準備');
   await shot('04-evolutionRoute');
   await page.tap('#sortie');
-  check(await screen() === 'battle', '出撃 → バトル（仮）');
+  check(await screen() === 'battle', '出撃 → バトル');
   await shot('05-battle');
-  await page.tap('#debug-lose');
-  check(await screen() === 'result', 'バトル → リザルト');
+  await page.evaluate(() => { const b = window.__puzzle.battle; b.time = b.timeLimitSec - 0.2; });
+  await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
+  check(await screen() === 'result', 'バトル（時間切れ） → リザルト');
   await shot('06-result');
   await page.tap('#to-home');
 
@@ -82,6 +83,7 @@ try {
 
   await puzzleChecks(browser, check);
   await touchCheck(browser, check);
+  await battleChecks(browser, check);
 
   check(errors.length === 0, `ブラウザのエラーなし ${errors.join(' / ')}`);
   console.log(`\n全 ${ok} 項目 OK`);
@@ -105,6 +107,7 @@ async function puzzleChecks(browser, check) {
   await page.click('[data-stage="a1_s1"]');
   await page.click('#sortie');
   await page.waitForFunction(() => window.__puzzle && window.__puzzle.ctl.board.settled);
+  await page.evaluate(() => window.__puzzle.battle.enemies.forEach(e => { e.hp = e.maxHp = 1e9; e.attack = 0; }));
 
   /** 同じ種類で隣どうしの n 個（表示位置で判定）。条件 cond を満たすピースを1つ以上含む */
   const findChain = (n, needFalling) => page.evaluate(([n, needFalling]) => {
@@ -211,6 +214,7 @@ async function touchCheck(browser, check) {
   await page.tap('[data-stage="a1_s1"]');
   await page.tap('#sortie');
   await page.waitForFunction(() => window.__puzzle && window.__puzzle.ctl.board.settled);
+  await page.evaluate(() => window.__puzzle.battle.enemies.forEach(e => { e.hp = e.maxHp = 1e9; e.attack = 0; }));
   const ids = await page.evaluate(() => {
     const ps = window.__puzzle.ctl.board.all();
     const adj = (a, b) => a.key === b.key && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
@@ -233,5 +237,94 @@ async function touchCheck(browser, check) {
   await touch('touchEnd');
   const left = await page.evaluate(ids => ids.filter(id => window.__puzzle.ctl.board.get(id)), ids);
   check(len === 3 && left.length === 0, 'スマホの指（タッチ）でなぞって消せる');
+  await ctx.close();
+}
+
+// ---- フェーズ3：バトル ----
+async function battleChecks(browser, check) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto(`${URL}?debug&seed=7`);
+  await page.click('#start');
+  await page.click('[data-go="stageSelect"]');
+  await page.click('[data-stage="a1_s1"]');
+  await page.click('#sortie');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.ctl.board.settled);
+  const B = (fn, arg) => page.evaluate(fn, arg);
+
+  // 制限時間が進む
+  const t0 = await B(() => window.__puzzle.battle.timeLeftSec);
+  await page.waitForTimeout(1200);
+  const t1 = await B(() => window.__puzzle.battle.timeLeftSec);
+  check(t0 - t1 > 0.9 && t0 - t1 < 1.6, `制限時間が進む（${t0.toFixed(1)}→${t1.toFixed(1)}秒）`);
+
+  // なぞって攻撃する（モンスターのピース3個）
+  const chain = await B(() => {
+    const ps = window.__puzzle.ctl.board.all().filter(p => p.kind.type === 'monster');
+    const adj = (a, b) => a.key === b.key && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+    for (const a of ps) for (const b of ps) for (const c of ps)
+      if (a !== b && b !== c && a !== c && adj(a, b) && adj(b, c)) return [a.id, b.id, c.id];
+    return null;
+  });
+  const hpBefore = await B(() => window.__puzzle.battle.enemies[0].hp);
+  for (const [i, id] of chain.entries()) {
+    const p = await B(id => { const { ctl, view } = window.__puzzle; const q = ctl.board.get(id); return view.toClient(q.x, q.y); }, id);
+    if (i === 0) { await page.mouse.move(p.x, p.y); await page.mouse.down(); } else await page.mouse.move(p.x, p.y, { steps: 4 });
+  }
+  await page.mouse.up();
+  const hpAfter = await B(() => window.__puzzle.battle.enemies[0].hp);
+  check(hpAfter < hpBefore, `なぞって消すと敵にダメージ（${hpBefore}→${hpAfter}）`);
+  check(await page.locator('.pop.dmg').count() > 0, 'ダメージの数字が出る');
+  check(await B(() => window.__puzzle.battle.energy) > 0, 'モンスターのピースでエネルギーがたまる');
+  await page.screenshot({ path: `${SHOTS}/20-battle.png` });
+
+  // 敵の定期攻撃
+  const teamHp = await B(() => window.__puzzle.battle.hp);
+  await B(() => { const e = window.__puzzle.battle.enemies[1]; e.timer = e.def.attackIntervalSec - 0.15; });
+  await page.waitForTimeout(400);
+  check(await B(() => window.__puzzle.battle.hp) < teamHp, '敵が攻撃するとチームHPが減る');
+
+  // スキル：エネルギー満タン → 2体ぶん続けて使う → 順番に発動、その間は時間が止まる
+  await page.click('#debug-energy');
+  await page.click('[data-skill="0"]');
+  await page.click('[data-skill="1"]');
+  const s1 = await B(() => ({ paused: window.__puzzle.battle.paused, active: window.__puzzle.battle.activeSkill?.member, queue: [...window.__puzzle.battle.skillQueue], time: window.__puzzle.battle.time, timer: window.__puzzle.battle.enemies[1].timer, ptime: window.__puzzle.ctl.time, energy: window.__puzzle.battle.energy }));
+  check(s1.paused && s1.active === 0 && s1.queue.join() === '1', 'スキルは1体ずつ順番に発動する');
+  check(s1.energy < 100, 'スキルでエネルギーを消費する');
+  await page.screenshot({ path: `${SHOTS}/21-skill.png` });
+  await page.waitForTimeout(700);
+  const s2 = await B(() => ({ time: window.__puzzle.battle.time, timer: window.__puzzle.battle.enemies[1].timer, ptime: window.__puzzle.ctl.time, active: window.__puzzle.battle.activeSkill?.member }));
+  check(s2.time === s1.time && s2.timer === s1.timer && s2.ptime === s1.ptime, 'スキル中はバトル時間・敵の攻撃タイマー・パズルが止まる');
+  await page.waitForFunction(() => !window.__puzzle.battle.paused, null, { timeout: 5000 });
+  await page.waitForTimeout(300);
+  check(await B(() => window.__puzzle.battle.time) > s1.time, 'スキルが終わると時間が再び進む');
+
+  // 勝利：敵を倒しきる
+  await B(() => window.__puzzle.battle.enemies.forEach(e => { e.hp = 1; }));
+  await B(() => window.__puzzle.battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 3, combo: 1, pieces: [], time: 0 }));
+  await B(() => window.__puzzle.battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 3, combo: 1, pieces: [], time: 0 }));
+  await page.waitForSelector('.end-overlay.show');
+  await page.screenshot({ path: `${SHOTS}/22-win.png` });
+  await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
+  check(await page.textContent('#outcome') === '勝利！', '敵をすべて倒すと勝利');
+
+  // 敗北：HPが0
+  await page.click('#retry');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.battle.time > 0);
+  await B(() => { const b = window.__puzzle.battle; b.hp = 1; const e = b.enemies[0]; e.timer = e.def.attackIntervalSec - 0.1; });
+  await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
+  check(await page.textContent('#outcome') === '敗北…', 'HPが0になると敗北');
+
+  // 時間切れ
+  await page.click('#retry');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.battle.time > 0);
+  await B(() => { const b = window.__puzzle.battle; b.time = b.timeLimitSec - 0.3; });
+  await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
+  check(await page.textContent('#outcome') === '時間切れ…', '制限時間が終わると敗北（時間切れ）');
+  await page.screenshot({ path: `${SHOTS}/23-result.png` });
+
+  check(errors.length === 0, `バトル中のブラウザのエラーなし ${errors.join(' / ')}`);
   await ctx.close();
 }

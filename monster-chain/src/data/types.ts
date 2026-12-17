@@ -67,15 +67,45 @@ export interface MonsterForm {
   art: ArtRef;
 }
 
+/**
+ * スキルの効果。対象はスキルごとに固定（発動時に選ばない）
+ * - damage：先頭の敵にダメージ（power＝攻撃力の倍率）
+ * - heal：チームHPを回復（power＝最大HPの割合）
+ * - atkUp：味方の攻撃力アップ（power＝上がる割合）
+ * - defUp：味方の被ダメージを減らす（power＝減る割合）
+ * - enemyAtkDown：敵の攻撃力ダウン（power＝下がる割合）
+ * - enemyDelay：敵の攻撃を遅らせる（power＝遅らせる秒数）
+ */
+export type SkillEffect = 'damage' | 'heal' | 'atkUp' | 'defUp' | 'enemyAtkDown' | 'enemyDelay';
+
 export interface SkillDef {
   id: string;
   name: string;
+  /** 分類（攻撃・回復・支援・妨害） */
   kind: SkillKind;
+  effect: SkillEffect;
   /** 消費する共通エネルギー */
   energyCost: number;
-  /** 基本威力（意味は kind による。攻撃=攻撃力倍率、回復=最大HP割合など） */
+  /** 基本威力（意味は effect による） */
   power: number;
+  /** 効果が続く秒数（強化・弱体化のとき。バトル時間で数える） */
+  durationSec?: number;
   description: string;
+}
+
+export type EnemyRank = 'normal' | 'strong' | 'boss' | 'bigBoss';
+
+export interface EnemyDef {
+  id: string;
+  name: string;
+  element: ElementId;
+  rank: EnemyRank;
+  hp: number;
+  attack: number;
+  /** 攻撃の間隔（秒） */
+  attackIntervalSec: number;
+  /** 仮アイコンの文字 */
+  glyph: string;
 }
 
 export type StageKind = 'normal' | 'bigBoss';

@@ -90,9 +90,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .route-label { color: var(--accent); }
 .arrow { color: var(--muted); }
 
-.battle-screen { padding: calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom)); gap: 10px; }
-.battle-top { flex: 1; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
-.battle-info { text-align: center; font-weight: 700; }
 .debug-row { display: flex; gap: 8px; align-items: center; justify-content: center; }
 
 .win { color: var(--accent); font-size: 32px; margin: 8px; }
@@ -101,15 +98,65 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .setting { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; }
 .setting input[type=range] { flex: 1; max-width: 220px; }
 
-.battle-screen .battle-top { flex: 1 1 auto; min-height: 0; overflow: hidden; }
-.hud { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
+.battle-screen .hud { display: flex; justify-content: space-between; align-items: center; font-weight: 700; }
 .chain-count { display: inline-block; min-width: 2em; font-size: 22px; color: #fff; }
 .chain-count.ok { color: #ffe27a; }
 .hud-right { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 120px; }
 .combo-count { color: #ffb547; font-size: 18px; min-height: 1.2em; }
 .combo-track { width: 120px; height: 5px; border-radius: 3px; background: #ffffff22; overflow: hidden; }
 .combo-bar { height: 100%; width: 0; background: #ffb547; }
-.clear-log { text-align: center; font-size: 13px; color: var(--muted); min-height: 1.3em; }
-.board-wrap { width: 100%; flex: none; }
 .board-canvas { display: block; border-radius: 12px; touch-action: none; }
 .btn.small { padding: 6px 10px; font-size: 13px; }
+
+/* ---- バトル画面 ---- */
+.battle-screen { position: relative; padding: calc(6px + env(safe-area-inset-top)) 10px calc(8px + env(safe-area-inset-bottom)); gap: 6px; overflow: hidden; }
+.battle-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); }
+.battle-timer { font-size: 22px; font-weight: 900; color: #fff; font-variant-numeric: tabular-nums; }
+.battle-timer.low { color: var(--danger); }
+.battle-timer.paused { opacity: .5; }
+.enemy-row { display: flex; justify-content: center; gap: 10px; min-height: 112px; align-items: flex-end; }
+.enemy-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; width: 96px; transition: opacity .4s, filter .4s; }
+.enemy-card.hit .enemy-icon { animation: hit .25s; }
+.enemy-card.defeated { opacity: .25; filter: grayscale(1); }
+.enemy-name { font-size: 11px; white-space: nowrap; }
+.meter { position: relative; width: 100%; height: 7px; border-radius: 4px; background: #00000066; overflow: hidden; }
+.meter.thin { height: 4px; }
+.meter.big { height: 20px; border-radius: 10px; }
+.meter.mid { height: 14px; border-radius: 7px; }
+.meter-fill { height: 100%; width: 0; transition: width .15s; }
+.enemy-hp { background: linear-gradient(90deg, #e8553d, #ff8a5c); }
+.enemy-atk { background: #ffb547; transition: none; }
+.team-hp { background: linear-gradient(90deg, #3ecf6d, #8af0a8); }
+.energy { background: linear-gradient(90deg, #20b8d0, #7ae8f8); }
+.meter-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+.team-bars { position: relative; display: flex; flex-direction: column; gap: 4px; }
+.buffs { font-size: 11px; color: var(--accent); min-height: 1.1em; text-align: center; }
+.skill-row { display: flex; justify-content: space-between; gap: 4px; }
+.skill-btn { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; padding: 4px 0 2px; border-radius: 12px; border: 2px solid transparent; background: var(--card); opacity: .55; }
+.skill-btn.ready { opacity: 1; border-color: #7ae8f8; box-shadow: 0 0 10px #7ae8f8aa; }
+.skill-btn.queued { opacity: 1; border-color: var(--accent); }
+.skill-btn.attacking .mon-icon { animation: lunge .25s; }
+.skill-btn:disabled { cursor: default; }
+.skill-cost { font-size: 11px; color: #7ae8f8; font-weight: 800; }
+.board-wrap { position: relative; width: 100%; flex: none; }
+.skill-banner { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; }
+.skill-banner.show { opacity: 1; background: #0008; border-radius: 12px; }
+.banner-inner { display: flex; flex-direction: column; align-items: center; padding: 14px 28px; border-radius: 14px; background: linear-gradient(#ffc56b, #f0902a); color: #2a1600; transform: scale(1.05); }
+.banner-inner strong { font-size: 26px; }
+.end-overlay { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; font-size: 44px; font-weight: 900; background: #000a; z-index: 5; }
+.end-overlay.show { display: flex; }
+.end-overlay.win { color: var(--accent); text-shadow: 0 0 24px #ffb547; }
+.end-overlay.lose, .end-overlay.timeout { color: #ccc; }
+.pop { position: absolute; left: 50%; top: 10%; transform: translateX(-50%); font-weight: 900; font-size: 20px; pointer-events: none; text-shadow: 0 2px 3px #000; animation: popup .9s forwards; white-space: nowrap; z-index: 3; }
+.pop.dmg { color: #fff; }
+.pop.dmg.good { color: #ffd04a; font-size: 24px; }
+.pop.dmg.weak { color: #9aa; font-size: 16px; }
+.pop.dmg.assist { font-size: 14px; top: 35%; }
+.pop.dmg.enemy { color: #ff6a5c; top: -6px; }
+.pop.heal { color: #8af0a8; top: -6px; }
+.pop.info { color: #c9b6ff; font-size: 12px; top: 30px; }
+.shake { animation: shake .3s; }
+@keyframes popup { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, -36px); } }
+@keyframes hit { 0%, 100% { transform: none; } 30% { transform: translateX(-5px) scale(.95); filter: brightness(2); } 60% { transform: translateX(4px); } }
+@keyframes lunge { 50% { transform: translateY(-8px) scale(1.1); } }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }

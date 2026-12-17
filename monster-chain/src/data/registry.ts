@@ -1,13 +1,14 @@
 // ゲームデータの窓口。master（仕様で決まった情報）と provisional（仮データ）を組み合わせて、
 // ID で引ける形にする。UI やロジックはここからデータを読む。
 
-import type { AreaDef, ElementDef, ElementId, MonsterBase, MonsterForm, RouteIndex, SkillDef, StageDef } from './types';
+import type { AreaDef, ElementDef, ElementId, EnemyDef, MonsterBase, MonsterForm, RouteIndex, SkillDef, StageDef } from './types';
 import { BALANCE, ELEMENT_ORDER } from './balance';
 import { ELEMENTS } from './master/elements';
 import { MONSTER_PROFILES } from './master/monsters';
 import { MONSTER_TUNING, buildForms } from './provisional/monsterTuning';
 import { SKILLS } from './provisional/skills';
 import { AREAS, INITIAL_STAGES, STAGES } from './provisional/stages';
+import { ENCOUNTERS, ENEMIES } from './provisional/enemies';
 
 export interface GameData {
   elements: ReadonlyMap<ElementId, ElementDef>;
@@ -17,6 +18,9 @@ export interface GameData {
   forms: ReadonlyMap<string, MonsterForm>;
   skills: ReadonlyMap<string, SkillDef>;
   stages: ReadonlyMap<string, StageDef>;
+  enemies: ReadonlyMap<string, EnemyDef>;
+  /** ステージID → 戦闘ごとの敵ID */
+  encounters: Readonly<Record<string, string[][]>>;
   areas: readonly AreaDef[];
   initialStages: readonly string[];
   starterMonsters: readonly string[];
@@ -57,6 +61,8 @@ export function buildGameData(): GameData {
     forms: byId(forms),
     skills: byId(SKILLS),
     stages: byId(STAGES),
+    enemies: byId(ENEMIES),
+    encounters: ENCOUNTERS,
     areas: [...AREAS].sort((a, b) => a.order - b.order),
     initialStages: INITIAL_STAGES,
     starterMonsters: BALANCE.newGame.starterMonsters,
@@ -90,8 +96,25 @@ export function validateGameData(d: GameData): string[] {
     for (const u of s.unlocks) if (!d.stages.has(u)) err(`${s.id}: 解放先 ${u} がない`);
     const expected = s.kind === 'normal' ? BALANCE.stage.normalBattleCount : 1;
     if (s.battleCount !== expected) err(`${s.id}: 戦闘数が ${expected} ではない`);
+    const enc = d.encounters[s.id];
+    if (!enc) err(`${s.id}: 敵の並びがない`);
+    else {
+      if (enc.length !== s.battleCount) err(`${s.id}: 敵の並びが ${s.battleCount} 戦ぶんない`);
+      for (const battle of enc) {
+        if (battle.length === 0) err(`${s.id}: 敵のいない戦闘がある`);
+        for (const eid of battle) if (!d.enemies.has(eid)) err(`${s.id}: 敵 ${eid} がない`);
+      }
+    }
     const r = s.commonPieceRates;
     if (r.energy < 0 || r.heal < 0 || r.evolve < 0 || r.energy + r.heal + r.evolve >= 1) err(`${s.id}: 共通ピース割合が不正`);
+  }
+  for (const e of d.enemies.values()) {
+    if (!d.elements.has(e.element)) err(`${e.id}: 属性 ${e.element} がない`);
+    if (!(e.hp > 0) || !(e.attack >= 0) || !(e.attackIntervalSec > 0)) err(`${e.id}: 能力値が不正`);
+  }
+  for (const sk of d.skills.values()) {
+    if (!(sk.energyCost > 0) || sk.energyCost > BALANCE.battle.energyMax) err(`${sk.id}: 消費エネルギーが不正`);
+    if (['atkUp', 'defUp', 'enemyAtkDown'].includes(sk.effect) && !(sk.durationSec! > 0)) err(`${sk.id}: 効果時間がない`);
   }
   for (const a of d.areas) {
     for (const sid of a.stageIds) if (!d.stages.has(sid)) err(`${a.id}: ステージ ${sid} がない`);

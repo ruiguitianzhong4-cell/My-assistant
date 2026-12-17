@@ -1,22 +1,21 @@
-// バトル画面。フェーズ2：パズル（なぞって消す・落下・コンボ・共通ピース）が動く。
-// 敵・HP・タイマー・スキルはフェーズ3で実装する（上半分は仮表示）。
-// デバッグ用の「仮で勝つ／負ける」は結果を保存しない。
+// バトル画面。上：敵・チームHP・エネルギー・スキル・制限時間、下：パズル盤面。
+// ゲームの時間は BattleSession だけが進める（スキル演出中はバトルもパズルも止まる）。
+// フェーズ3ではステージの第1戦だけを戦う（3連戦・報酬はフェーズ5、進化はフェーズ4）。
 
 import { h } from '../dom';
-import { notYet } from '../components/layout';
-import { monsterIcon } from '../components/monsterIcon';
+import { enemyIcon, monsterIcon } from '../components/monsterIcon';
 import { activeParty } from '../party';
 import { BALANCE } from '../../data/balance';
 import { Board } from '../../systems/puzzle/board';
 import { PuzzleController } from '../../systems/puzzle/controller';
 import { createSpawner, spawnTable } from '../../systems/puzzle/spawner';
 import { mulberry32 } from '../../systems/puzzle/rng';
-import type { ClearEvent } from '../../systems/puzzle/types';
+import { Battle } from '../../systems/battle/battle';
+import { BattleSession, setupForStage } from '../../systems/battle/session';
+import type { BattleEvent } from '../../systems/battle/types';
 import { BoardView } from '../puzzle/boardView';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
-
-const COMMON_NAME = { energy: 'エネルギー', heal: '回復', evolve: '進化' } as const;
 
 /** URL に ?debug があればデバッグ用の機能を出す。?seed=数字 で盤面を固定 */
 function debugParams() {
@@ -25,88 +24,201 @@ function debugParams() {
   return { debug: q.has('debug'), seed: Number.isFinite(seed) && q.has('seed') ? seed : undefined };
 }
 
+const BUFF_NAME: Record<string, string> = { atkUp: '攻撃UP', defUp: '防御UP', enemyAtkDown: '敵攻撃DOWN' };
+const END_TEXT = { win: '勝利！', lose: '敗北…', timeout: '時間切れ…' } as const;
+const END_DELAY_MS = 1400;
+
+/** 数字を浮かせて消す */
+function popup(parent: HTMLElement, text: string, cls: string): void {
+  const el = h('span', { class: `pop ${cls}` }, text);
+  parent.append(el);
+  setTimeout(() => el.remove(), 900);
+}
+
 export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
   const stage = ctx.data.stages.get(String(params.stageId));
   const party = activeParty(ctx).filter(m => m !== null);
-  const finish = (win: boolean) => ctx.router.replace('result', { stageId: stage?.id, win });
   if (!stage || party.length === 0) {
     return { el: h('div', { class: 'screen' }, h('p', {}, '出撃できません'), h('button', { class: 'btn', onclick: () => ctx.router.reset('home') }, 'ホームへ')) };
   }
 
   const dbg = debugParams();
   const rng = mulberry32(dbg.seed ?? (Date.now() & 0x7fffffff));
-  const board = new Board(createSpawner(spawnTable(party, stage), rng));
-  const ctl = new PuzzleController(board);
+  const ctl = new PuzzleController(new Board(createSpawner(spawnTable(party, stage), rng)));
+  const battle = new Battle(ctx.data, setupForStage(ctx.data, stage, party, 0, 'normal'));
+  const session = new BattleSession(battle, ctl);
   const view = new BoardView(ctl, ctx.data);
   let timeScale = 1;
+  let endTimer: ReturnType<typeof setTimeout> | null = null;
 
+  // ---- 上半分 ----
+  const timerEl = h('div', { class: 'battle-timer', id: 'battle-timer' }, '');
+  const enemyCards = battle.enemies.map((e, i) => {
+    const hpBar = h('div', { class: 'meter-fill enemy-hp' });
+    const atkBar = h('div', { class: 'meter-fill enemy-atk' });
+    const card = h('div', { class: 'enemy-card', 'data-enemy': i },
+      enemyIcon(ctx.data, e.def, e.def.rank === 'bigBoss' ? 96 : e.def.rank === 'boss' ? 84 : 64),
+      h('div', { class: 'enemy-name' }, e.def.name),
+      h('div', { class: 'meter' }, hpBar),
+      h('div', { class: 'meter thin', title: '攻撃まで' }, atkBar),
+    );
+    return { card, hpBar, atkBar };
+  });
+  const hpFill = h('div', { class: 'meter-fill team-hp' });
+  const hpText = h('span', { class: 'meter-text', id: 'team-hp' }, '');
+  const enFill = h('div', { class: 'meter-fill energy' });
+  const enText = h('span', { class: 'meter-text', id: 'energy' }, '');
+  const buffEl = h('div', { class: 'buffs' });
+  const teamRow = h('div', { class: 'team-bars' },
+    h('div', { class: 'meter big' }, hpFill, hpText),
+    h('div', { class: 'meter mid' }, enFill, enText),
+    buffEl,
+  );
+  const skillBtns = battle.members.map((m, i) => h('button', {
+    class: 'skill-btn', 'data-skill': i,
+    title: `${m.skill.name}：${m.skill.description}`,
+    onclick: () => battle.requestSkill(i),
+  },
+    monsterIcon(ctx.data, ctx.data.monsters.get(m.monsterId)!, { size: 44 }),
+    h('span', { class: 'skill-cost' }, String(m.skill.energyCost)),
+  ));
+  const banner = h('div', { class: 'skill-banner' });
+  const endOverlay = h('div', { class: 'end-overlay' });
   const chainEl = h('span', { class: 'chain-count' }, '');
   const comboEl = h('span', { class: 'combo-count' }, '');
   const comboBar = h('div', { class: 'combo-bar' });
-  const logEl = h('div', { class: 'clear-log' }, '同じピースを3個以上なぞって消そう');
 
-  ctl.onClear((ev: ClearEvent) => {
-    const name = ev.kind.type === 'monster'
-      ? ctx.data.monsters.get(ev.kind.monsterId)!.name
-      : `${COMMON_NAME[ev.kind.common]}ピース`;
-    logEl.textContent = `${name} ×${ev.count}${ev.combo > 1 ? `（${ev.combo}コンボ）` : ''}`;
-  });
-
-  const boardWrap = h('div', { class: 'board-wrap' }, view.canvas);
+  const boardWrap = h('div', { class: 'board-wrap' }, view.canvas, banner);
   const el = h('div', { class: 'screen battle-screen' },
-    h('div', { class: 'battle-top' },
-      h('div', { class: 'battle-info' }, stage.name),
-      h('div', { class: 'party-row' }, ...party.map(m => monsterIcon(ctx.data, m, { size: 40 }))),
-      notYet(3, '敵・HP・制限時間・スキル・攻撃（消したピースの効果）'),
+    h('div', { class: 'battle-head' },
+      h('span', { class: 'battle-stage' }, `${stage.name}　第1戦`),
+      timerEl,
     ),
+    h('div', { class: 'enemy-row' }, ...enemyCards.map(c => c.card)),
+    teamRow,
+    h('div', { class: 'skill-row' }, ...skillBtns),
     h('div', { class: 'hud' },
       h('div', { class: 'hud-left' }, 'チェーン ', chainEl),
       h('div', { class: 'hud-right' }, comboEl, h('div', { class: 'combo-track' }, comboBar)),
     ),
-    logEl,
     boardWrap,
-    h('div', { class: 'debug-row' },
+    dbg.debug ? h('div', { class: 'debug-row' },
       h('span', { class: 'muted' }, 'デバッグ：'),
       h('label', { class: 'muted' }, h('input', { type: 'checkbox', id: 'debug-slow', onchange: (e: Event) => {
         timeScale = (e.target as HTMLInputElement).checked ? 0.15 : 1;
-      } }), '落下スロー'),
-      h('button', { class: 'btn small', id: 'debug-win', onclick: () => finish(true) }, '仮で勝つ'),
-      h('button', { class: 'btn small', id: 'debug-lose', onclick: () => finish(false) }, '仮で負ける'),
-    ),
+      } }), 'スロー'),
+      h('button', { class: 'btn small', id: 'debug-energy', onclick: () => { battle.energy = BALANCE.battle.energyMax; } }, 'エネルギー満タン'),
+    ) : null,
+    endOverlay,
   );
 
-  const fit = () => {
-    const w = boardWrap.clientWidth || 360;
-    view.resize(w);
+  // ---- バトルの出来事 → 演出 ----
+  battle.on((ev: BattleEvent) => {
+    switch (ev.type) {
+      case 'attack':
+      case 'skillDamage': {
+        const cls = ev.multiplier > 1 ? 'dmg good' : ev.multiplier < 1 ? 'dmg weak' : 'dmg';
+        popup(enemyCards[ev.enemy].card, String(ev.damage), ev.type === 'attack' && ev.assist ? `${cls} assist` : cls);
+        enemyCards[ev.enemy].card.classList.remove('hit');
+        void enemyCards[ev.enemy].card.offsetWidth;
+        enemyCards[ev.enemy].card.classList.add('hit');
+        if (ev.type === 'attack' && !ev.assist) skillBtns[ev.member].classList.add('attacking');
+        setTimeout(() => skillBtns[ev.member]?.classList.remove('attacking'), 250);
+        break;
+      }
+      case 'enemyAttack':
+        popup(teamRow, `-${ev.damage}`, 'dmg enemy');
+        el.classList.remove('shake');
+        void el.offsetWidth;
+        el.classList.add('shake');
+        break;
+      case 'heal':
+        if (ev.amount > 0) popup(teamRow, `+${ev.amount}`, 'heal');
+        break;
+      case 'evolvePieces':
+        popup(teamRow, '進化ゲージはフェーズ4', 'info');
+        break;
+      case 'enemyDefeated':
+        enemyCards[ev.enemy].card.classList.add('defeated');
+        break;
+      case 'skillStart': {
+        const m = battle.members[ev.member];
+        banner.replaceChildren(h('div', { class: 'banner-inner' }, h('small', {}, m.name), h('strong', {}, m.skill.name)));
+        banner.classList.add('show');
+        break;
+      }
+      case 'skillEnd':
+        banner.classList.remove('show');
+        break;
+      case 'end':
+        banner.classList.remove('show');
+        endOverlay.textContent = END_TEXT[ev.outcome];
+        endOverlay.className = `end-overlay show ${ev.outcome}`;
+        endTimer = setTimeout(() => ctx.router.replace('result', {
+          stageId: stage.id, outcome: ev.outcome,
+          defeated: battle.enemies.filter(e => e.hp <= 0).length,
+          timeLeft: Math.ceil(battle.timeLeftSec),
+        }), END_DELAY_MS);
+        break;
+    }
+  });
+
+  // ---- 毎フレームの表示 ----
+  const draw = () => {
+    const t = Math.ceil(battle.timeLeftSec);
+    timerEl.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
+    timerEl.classList.toggle('low', t <= 10);
+    timerEl.classList.toggle('paused', battle.paused);
+    battle.enemies.forEach((e, i) => {
+      enemyCards[i].hpBar.style.width = `${(e.hp / e.maxHp) * 100}%`;
+      enemyCards[i].atkBar.style.width = `${Math.max(0, Math.min(1, e.timer / e.def.attackIntervalSec)) * 100}%`;
+    });
+    hpFill.style.width = `${(battle.hp / battle.maxHp) * 100}%`;
+    hpText.textContent = `HP ${battle.hp} / ${battle.maxHp}`;
+    enFill.style.width = `${(battle.energy / BALANCE.battle.energyMax) * 100}%`;
+    enText.textContent = `エネルギー ${Math.floor(battle.energy)}`;
+    buffEl.textContent = [...battle.buffs.entries()].map(([k, b]) => `${BUFF_NAME[k]} ${Math.ceil(b.remaining)}秒`).join('　');
+    battle.members.forEach((_, i) => {
+      const b = skillBtns[i];
+      b.classList.toggle('ready', battle.canUseSkill(i));
+      b.classList.toggle('queued', battle.skillQueue.includes(i) || battle.activeSkill?.member === i);
+      (b as HTMLButtonElement).disabled = !battle.canUseSkill(i);
+    });
+    chainEl.textContent = ctl.chaining ? String(ctl.chainLength) : '—';
+    chainEl.classList.toggle('ok', ctl.chainLength >= BALANCE.board.minChain);
+    comboEl.textContent = ctl.combo > 0 ? `${ctl.combo} コンボ` : '';
+    comboBar.style.width = `${(ctl.comboRemainingMs / (BALANCE.combo.windowSec * 1000)) * 100}%`;
   };
+
+  const fit = () => view.resize(boardWrap.clientWidth || 360);
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
   ro?.observe(boardWrap);
 
   let raf = 0;
   let last = 0;
   const frame = (t: number) => {
-    // 画面が裏に回ったあとなど、1フレームで大きく進まないようにする
+    // 画面が裏に回ったあとなどに、1フレームで大きく進まないようにする
     const dt = last ? Math.min(0.05, (t - last) / 1000) : 0;
     last = t;
-    ctl.update(dt * timeScale);
+    session.update(dt * timeScale);
     view.render();
-    chainEl.textContent = ctl.chaining ? String(ctl.chainLength) : '—';
-    chainEl.classList.toggle('ok', ctl.chainLength >= BALANCE.board.minChain);
-    comboEl.textContent = ctl.combo > 0 ? `${ctl.combo} コンボ` : '';
-    comboBar.style.width = `${(ctl.comboRemainingMs / (BALANCE.combo.windowSec * 1000)) * 100}%`;
+    draw();
     raf = requestAnimationFrame(frame);
   };
+  draw();
   if (typeof requestAnimationFrame !== 'undefined') {
     requestAnimationFrame(() => { fit(); raf = requestAnimationFrame(frame); });
   }
-  if (dbg.debug) (globalThis as Record<string, unknown>).__puzzle = { ctl, view };
+  if (dbg.debug) (globalThis as Record<string, unknown>).__puzzle = { ctl, view, battle, session };
 
   return {
     el,
     dispose: () => {
       cancelAnimationFrame(raf);
+      if (endTimer) clearTimeout(endTimer);
       ro?.disconnect();
       view.dispose();
+      session.dispose();
       if (dbg.debug) delete (globalThis as Record<string, unknown>).__puzzle;
     },
   };

@@ -55,6 +55,18 @@ export class PuzzleController {
     return () => this.listeners.delete(l);
   }
 
+  private enabled = true;
+
+  /** 入力を受け付けるか。止めると、なぞり中のチェーンは消さずに取り消す（スキル発動中・バトル終了後） */
+  get inputEnabled(): boolean {
+    return this.enabled;
+  }
+
+  set inputEnabled(v: boolean) {
+    if (!v && this.enabled) this.pointerCancel();
+    this.enabled = v;
+  }
+
   get chaining(): boolean {
     return this.chainIds.length > 0;
   }
@@ -86,6 +98,7 @@ export class PuzzleController {
 
   pointerDown(x: number, y: number): void {
     this.cancelChain();
+    if (!this.enabled) return;
     const p = this.board.pick(x, y, this.config.startHitRadius);
     this.lastPointer = { x, y };
     if (!p) return;
@@ -94,7 +107,7 @@ export class PuzzleController {
   }
 
   pointerMove(x: number, y: number): void {
-    if (!this.lastPointer) return;
+    if (!this.lastPointer || !this.enabled) return;
     const from = this.lastPointer;
     this.lastPointer = { x, y };
     // 速く動かしても途中のピースを飛ばさないよう、移動を細かく分けて判定する
@@ -109,6 +122,7 @@ export class PuzzleController {
   /** 指を離した。3個以上なら消去を確定して ClearEvent を返す */
   pointerUp(): ClearEvent | null {
     this.lastPointer = null;
+    if (!this.enabled) { this.cancelChain(); return null; }
     if (this.chainIds.length < this.config.minChain) {
       this.cancelChain();
       return null;

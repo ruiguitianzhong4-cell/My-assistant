@@ -40,11 +40,23 @@ describe('アプリ（画面遷移）', () => {
     click('[data-stage="a1_s1"]');
     expect(screenId()).toBe('evolutionRoute');
     expect(root.textContent).toContain('はじまりの草原');
+    vi.useFakeTimers();
+    window.history.replaceState({}, '', '/?debug');
     click('#sortie');
     expect(screenId()).toBe('battle');
-    click('#debug-win');
+    expect(root.querySelectorAll('[data-enemy]')).toHaveLength(2); // a1_s1 第1戦は2体
+    expect(root.querySelectorAll('[data-skill]')).toHaveLength(5);
+    // 敵を全員倒す → 少し待つとリザルトへ
+    const { battle } = (globalThis as unknown as { __puzzle: { battle: import('../src/systems/battle/battle').Battle } }).__puzzle;
+    for (const e of battle.enemies) e.hp = 1;
+    battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 3, combo: 1, pieces: [], time: 0 });
+    battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 3, combo: 1, pieces: [], time: 0 });
+    expect(battle.outcome).toBe('win');
+    vi.advanceTimersByTime(2000);
+    vi.useRealTimers();
+    window.history.replaceState({}, '', '/');
     expect(screenId()).toBe('result');
-    expect(root.textContent).toContain('クリア！');
+    expect(root.querySelector('#outcome')!.textContent).toBe('勝利！');
     click('#to-stages');
     expect(screenId()).toBe('stageSelect');
     click('.back');
