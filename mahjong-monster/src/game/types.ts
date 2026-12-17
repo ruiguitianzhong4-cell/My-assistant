@@ -1,7 +1,9 @@
 // ゲームで使うデータの「形」を定義するファイル。
 // 画面（React）からは独立している。
 
+import type { Meld } from '../rules/mahjong/hand';
 import type { Tile } from '../rules/mahjong/tiles';
+import type { WinResult } from '../rules/mahjong/yaku';
 
 export type PlayerId = 'p1' | 'p2';
 
@@ -66,8 +68,20 @@ export interface PlayerState {
   tileGraveyard: Tile[];
   /** 自分の牌山から出したドラ表示牌（相手にも公開）。カンで増える（Phase 2c） */
   doraIndicators: Tile[];
-  /** このターンに引いた牌（画面で右端に離して表示するため） */
+  /** このターンに引いた牌（画面で右端に離して表示するため）。ツモ和了の判定にも使う */
   drawnTileId: string | null;
+  /** 鳴き・カンの面子（Phase 2c で作られる。今は常に空） */
+  melds: Meld[];
+
+  // ── 立直 ──
+  riichi: boolean;
+  doubleRiichi: boolean;
+  /** 一発の権利が残っているか */
+  ippatsu: boolean;
+  /** 立直宣言牌（捨て牌で横向きに表示する） */
+  riichiTileId: string | null;
+  /** 立直で支払って預けているHP（和了したら戻る） */
+  riichiHpHeld: number;
 
   /** 初期手札の引き直しが済んだか */
   mulliganDone: boolean;
@@ -77,11 +91,22 @@ export type GamePhase =
   | 'mulligan' // 初期手札の引き直し
   | 'main' // メインフェイズ
   | 'discard' // 手札上限を超えたので捨てる
+  | 'winDiscard' // 和了後、手牌から5枚捨てる
   | 'gameOver';
 
 export interface GameResult {
   winner: PlayerId | 'draw';
   reason: 'hp' | 'maxTurns';
+}
+
+export interface WinRecord {
+  player: PlayerId;
+  isTsumo: boolean;
+  winTile: Tile;
+  /** 和了形（手牌＋面子）。表示用 */
+  hand: Tile[];
+  result: WinResult;
+  uraIndicators: Tile[];
 }
 
 export interface LogEntry {
@@ -100,6 +125,8 @@ export interface GameState {
   /** 引き直し中のプレイヤー（phase === 'mulligan' のとき） */
   mulliganPlayer: PlayerId | null;
   result: GameResult | null;
+  /** 直前の和了（画面で結果を表示するため） */
+  lastWin: WinRecord | null;
   log: LogEntry[];
   /** 乱数の状態（同じ種なら同じ展開になる＝テストや不具合調査がしやすい） */
   rngSeed: number;
@@ -111,6 +138,9 @@ export interface GameState {
 export type GameAction =
   | { type: 'mulligan'; player: PlayerId; returnInstanceIds: string[]; returnTileIds: string[] }
   | { type: 'discardTile'; player: PlayerId; tileId: string }
+  | { type: 'riichi'; player: PlayerId; tileId: string }
+  | { type: 'tsumo'; player: PlayerId }
+  | { type: 'winDiscard'; player: PlayerId; tileIds: string[] }
   | { type: 'summon'; player: PlayerId; handInstanceId: string }
   | {
       type: 'attack';

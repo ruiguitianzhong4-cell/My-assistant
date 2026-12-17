@@ -160,3 +160,21 @@ button.tile { cursor: pointer; }
   .tile .t-bottom { font-size: 13px; }
   .tile.suit-z .t-top { font-size: 22px; }
 }
+
+/* ───── 立直・和了 ───── */
+.mahjong-actions { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; margin-top: 6px; min-height: 0; }
+.btn.tsumo { background: #d33c2f; border-color: transparent; font-weight: bold; font-size: 1.05rem; animation: pulse 0.8s infinite alternate; }
+.btn.riichi { background: #7a3bd8; border-color: transparent; font-weight: bold; }
+.badge.riichi-badge { background: #7a3bd8; }
+.riichi-tile { display: inline-flex; transform: rotate(90deg); margin: 0 5px; }
+.tile-area { flex-direction: column; align-items: center; }
+.win-panel { max-height: 92dvh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.win-panel h3 { margin: 6px 0 0; font-size: 1rem; }
+.win-yaku { min-width: 220px; }
+.yaku-row { display: flex; justify-content: space-between; gap: 24px; padding: 3px 0; border-bottom: 1px solid #fff2; }
+.yaku-row.total { font-weight: bold; color: var(--accent); border-bottom: 0; }
+.yaku-row.yakuman { color: var(--accent); font-weight: bold; font-size: 1.1rem; }
+.win-indicators { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.win-panel .tile-hand { flex-wrap: wrap; }
+.not-yet { color: #ffb37a; }
+.error { color: var(--danger); font-weight: bold; }

@@ -59,14 +59,18 @@ export function TileHand({ tiles, drawnTileId, selectedIds = [], onTileClick }: 
 }
 
 /** 捨て牌（河） */
-export function River({ tiles, label }: { tiles: Tile[]; label: string }) {
+export function River({ tiles, label, riichiTileId }: { tiles: Tile[]; label: string; riichiTileId?: string | null }) {
   return (
     <div className="river">
       <span className="river-label">{label}</span>
       {tiles.length === 0 ? (
         <span className="river-empty">なし</span>
       ) : (
-        tiles.map((t) => <TileView key={t.id} tile={t} size="small" />)
+        tiles.map((t) => (
+          <span key={t.id} className={t.id === riichiTileId ? 'riichi-tile' : undefined} title={t.id === riichiTileId ? '立直宣言牌' : undefined}>
+            <TileView tile={t} size="small" />
+          </span>
+        ))
       )}
     </div>
   );

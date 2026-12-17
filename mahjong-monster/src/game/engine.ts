@@ -9,6 +9,7 @@ import { checkHpVictory, judgeByHp } from '../rules/victory';
 import type { TileSpec } from '../cards/tileDecks';
 import { tileName, type Tile } from '../rules/mahjong/tiles';
 import { drawTile, mustDiscardTile } from './tileOps';
+import { doRiichi, doTsumo, doWinDiscard } from './mahjongActions';
 import { GAME_CONFIG } from './config';
 import { nextRandom, shuffle } from './rng';
 import type {
@@ -67,6 +68,12 @@ export function createGame(options: NewGameOptions): GameState {
       river: [],
       tileGraveyard: [],
       drawnTileId: null,
+      melds: [],
+      riichi: false,
+      doubleRiichi: false,
+      ippatsu: false,
+      riichiTileId: null,
+      riichiHpHeld: 0,
       mulliganDone: false,
     };
   };
@@ -89,6 +96,7 @@ export function createGame(options: NewGameOptions): GameState {
     phase: 'mulligan',
     mulliganPlayer: dealer,
     result: null,
+    lastWin: null,
     log: [],
     rngSeed: seed,
     nextInstanceNo: instanceNo,
@@ -235,11 +243,30 @@ const handlers: { [K in GameAction['type']]: Handler<K> } = {
     const tile = p.tileHand.find((t) => t.id === a.tileId);
     if (!tile) return 'その牌は手牌にありません';
     if (!mustDiscardTile(p)) return '今は牌を捨てる必要がありません（1枚引いたら1枚捨てます）';
+    if (p.riichi && p.drawnTileId && tile.id !== p.drawnTileId) return '立直中は引いた牌をそのまま捨てます（ツモ切り）';
+    p.ippatsu = false; // 立直後、次に自分が牌を捨てたら一発は消える
     p.tileHand = p.tileHand.filter((t) => t.id !== tile.id);
     p.river.push(tile);
     p.drawnTileId = null;
     addLog(s, `${p.name} は ${tileName(tile.kind, tile.red)} を捨てました`);
     return undefined;
+  },
+
+  riichi(s, a) {
+    const err = checkMyMainPhase(s, a.player);
+    if (err) return err;
+    return doRiichi(s, s.players[a.player], a.tileId, addLog);
+  },
+
+  tsumo(s, a) {
+    const err = checkMyMainPhase(s, a.player);
+    if (err) return err;
+    return doTsumo(s, s.players[a.player], addLog);
+  },
+
+  winDiscard(s, a) {
+    if (s.currentPlayer !== a.player) return 'あなたのターンではありません';
+    return doWinDiscard(s, s.players[a.player], a.tileIds, addLog);
   },
 
   discard(s, a) {

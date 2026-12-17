@@ -34,6 +34,11 @@ export const GAME_CONFIG = {
   maxRedFives: 3,
   startingTileHandSize: 13,
   maxTileMulligan: 3,
+  /** 立直で支払うHP（和了したら戻る） */
+  riichiHpCost: 100,
+  /** 和了後に手牌から捨てる枚数・補充する枚数 */
+  winDiscardCount: 5,
+  winRefillCount: 4,
 
   /** フィールド */
   fieldLimit: 5,

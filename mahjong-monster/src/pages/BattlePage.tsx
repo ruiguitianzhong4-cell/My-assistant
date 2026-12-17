@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { expandDeck, TEST_DECK } from '../cards/decks';
 import { expandTileDeck, TEST_TILE_DECK } from '../cards/tileDecks';
 import { DoraInfo, River, TileHand } from '../components/TileViews';
+import { WinPanel } from '../components/WinPanel';
+import { riichiBlockReason } from '../game/mahjongActions';
 import { mustDiscardTile } from '../game/tileOps';
 import { tileName } from '../rules/mahjong/tiles';
 import { getMonsterCard } from '../cards/monsters';
@@ -37,6 +39,12 @@ export function BattlePage({ onExit, onRematch }: Props) {
   const [selectedTile, setSelectedTile] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
+
+  // 開発用（npm run dev のときだけ）：ブラウザのコンソールから状態を見たり差し替えたりできる。公開版には含まれない
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    (window as unknown as { __game: unknown }).__game = { get: () => state, set: setState };
+  }, [state]);
 
   const active: PlayerId = state.phase === 'mulligan' ? state.mulliganPlayer! : state.currentPlayer;
   const me = state.players[active];
@@ -156,6 +164,8 @@ export function BattlePage({ onExit, onRematch }: Props) {
     else setSelectedTile(id);
   };
   const selectedTileObj = me.tileHand.find((t) => t.id === selectedTile);
+  const canTsumo = canDo(state, { type: 'tsumo', player: active });
+  const riichiReason = selectedTileObj && !me.riichi ? riichiBlockReason(state, me, selectedTileObj.id) : undefined;
   const turnsLeftNote = `ターン ${state.turn} / ${GAME_CONFIG.maxTurns}`;
 
   const onHandClick = (id: string) => {
@@ -176,7 +186,9 @@ export function BattlePage({ onExit, onRematch }: Props) {
     <div className="battle">
       <header className="battle-header">
         <span>{turnsLeftNote}</span>
-        <span className="phase-label">{isDiscard ? '手札を捨てる' : 'メインフェイズ'}</span>
+        <span className="phase-label">
+          {isDiscard ? '手札を捨てる' : state.phase === 'winDiscard' ? '和了後の処理' : 'メインフェイズ'}
+        </span>
         <span className="row">
           <button className="btn small" onClick={() => setShowLog((v) => !v)}>
             {showLog ? 'ログを閉じる' : 'ログ'}
@@ -198,7 +210,7 @@ export function BattlePage({ onExit, onRematch }: Props) {
         />
         <div className="mahjong-strip">
           <DoraInfo indicators={foe.doraIndicators} label="相手のドラ表示" />
-          <River tiles={foe.river} label="相手の捨て牌" />
+          <River tiles={foe.river} label="相手の捨て牌" riichiTileId={foe.riichiTileId} />
         </div>
         <div className="field">
           {foe.field.length === 0 && <div className="empty">モンスターなし</div>}
@@ -257,13 +269,36 @@ export function BattlePage({ onExit, onRematch }: Props) {
         </div>
         <div className="mahjong-strip">
           <DoraInfo indicators={me.doraIndicators} label="自分のドラ表示" />
-          <River tiles={me.river} label="自分の捨て牌" />
+          <River tiles={me.river} label="自分の捨て牌" riichiTileId={me.riichiTileId} />
         </div>
         <PlayerPanel player={me} isDealer={state.dealer === me.id} isTurn isOpponent={false} />
       </section>
 
       <section className="tile-area">
         <TileHand tiles={me.tileHand} drawnTileId={me.drawnTileId} selectedIds={selectedTile ? [selectedTile] : []} onTileClick={onTileClick} />
+        <div className="mahjong-actions">
+          {canTsumo && (
+            <button className="btn tsumo" onClick={() => dispatch({ type: 'tsumo', player: active })}>
+              ツモ和了
+            </button>
+          )}
+          {selectedTileObj && needTileDiscard && (
+            <button className="btn" onClick={() => dispatch({ type: 'discardTile', player: active, tileId: selectedTileObj.id })}>
+              {tileName(selectedTileObj.kind, selectedTileObj.red)} を捨てる
+            </button>
+          )}
+          {selectedTileObj && needTileDiscard && !me.riichi && (
+            <button
+              className="btn riichi"
+              disabled={!!riichiReason}
+              title={riichiReason}
+              onClick={() => dispatch({ type: 'riichi', player: active, tileId: selectedTileObj.id })}
+            >
+              捨てて立直（HP −{GAME_CONFIG.riichiHpCost}）
+            </button>
+          )}
+          {selectedTileObj && needTileDiscard && !me.riichi && riichiReason && <span className="small">立直不可：{riichiReason}</span>}
+        </div>
       </section>
 
       <section className="hand-area">
@@ -323,6 +358,17 @@ export function BattlePage({ onExit, onRematch }: Props) {
             </div>
           </div>
         </div>
+      )}
+
+      {state.phase === 'winDiscard' && state.lastWin && (
+        <WinPanel
+          win={state.lastWin}
+          playerName={me.name}
+          hand={me.tileHand}
+          doraIndicators={me.doraIndicators}
+          error={error}
+          onConfirm={(ids) => dispatch({ type: 'winDiscard', player: active, tileIds: ids })}
+        />
       )}
 
       {state.phase === 'gameOver' && state.result && (

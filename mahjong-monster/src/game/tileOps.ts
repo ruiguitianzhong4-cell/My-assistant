@@ -31,7 +31,12 @@ export function drawTile(s: GameState, p: PlayerState, log: Logger): void {
   log(s, `${p.name} は牌を1枚引きました`);
 }
 
-/** 手牌が基本枚数（13枚）より多い＝1枚捨てる必要がある */
+/** 手牌が基本枚数（13枚。鳴いた面子1つにつき3枚減る）より多い＝1枚捨てる必要がある */
 export function mustDiscardTile(p: PlayerState): boolean {
-  return p.tileHand.length > GAME_CONFIG.startingTileHandSize;
+  return p.tileHand.length > GAME_CONFIG.startingTileHandSize - 3 * p.melds.length;
+}
+
+/** 門前（鳴いていない。暗槓は門前のまま） */
+export function isMenzen(p: PlayerState): boolean {
+  return p.melds.every((m) => m.type === 'ankan');
 }
