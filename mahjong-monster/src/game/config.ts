@@ -6,14 +6,19 @@ export const GAME_CONFIG = {
   /** プレイヤーの初期HP */
   startingPlayerHp: 10_000,
 
-  /** 開始時の最大エネルギー・保有エネルギー */
-  startingMaxEnergy: 2,
+  /**
+   * エネルギー（2026-12-17 確定）
+   * - 自分の最初のターンは 2 エネルギーで始まる（回復なし）
+   * - 2回目の自分のターンに 1 回復、3回目に 2 回復、4回目に 3 回復…と増え、回復量は最大 10
+   * - 使わなかった分は持ち越す。保有エネルギーの上限は 20
+   */
   startingEnergy: 2,
-  /** ターン開始時に増える量 */
-  maxEnergyGainPerTurn: 1,
-  energyGainPerTurn: 1,
-  /** 通常の上限 */
-  maxEnergyCap: 10,
+  /** 最初の回復量（2回目のターンで +1 されて 1 になる） */
+  startingEnergyPerTurn: 0,
+  energyPerTurnGain: 1,
+  /** 毎ターンの回復量の上限（＝仕様書の「最大エネルギー 10」） */
+  energyPerTurnCap: 10,
+  /** 保有エネルギーの上限 */
   energyCap: 20,
 
   /** モンスターカード */

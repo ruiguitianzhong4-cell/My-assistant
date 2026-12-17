@@ -32,9 +32,9 @@ export function PlayerPanel({ player, isDealer, isTurn, isOpponent, targetable, 
         </span>
       </div>
       <div className="pp-row">
-        <span title="保有エネルギー / 最大エネルギー">
+        <span title="保有エネルギー（次の自分のターンに回復する量）">
           ⚡ {player.energy}
-          <small> （最大 {player.maxEnergy}）</small>
+          <small> （次 +{player.turnsTaken === 0 ? 0 : Math.min(player.energyPerTurn + 1, GAME_CONFIG.energyPerTurnCap)}）</small>
         </span>
         {isOpponent && <span>手札 {player.hand.length}</span>}
         <span>山札 {player.deck.length}</span>

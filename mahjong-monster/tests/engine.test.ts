@@ -20,6 +20,15 @@ function started(seed = 1): GameState {
   s = act(s, { type: 'mulligan', player: 'p2', returnInstanceIds: [] });
   return s;
 }
+/** 手番のプレイヤーがターンを終える（手札上限なら先に1枚捨てる） */
+function pass(state: GameState): GameState {
+  let s = state;
+  while (s.phase === 'discard') {
+    const p = s.players[s.currentPlayer];
+    s = act(s, { type: 'discard', player: p.id, handInstanceId: p.hand[0].instanceId });
+  }
+  return act(s, { type: 'endTurn', player: s.currentPlayer });
+}
 function monster(id: string, atk: number, hp: number, extra: Partial<FieldMonster> = {}): FieldMonster {
   return { instanceId: id, cardId: 'm001', atk, maxHp: hp, hp, tapped: false, summonedThisTurn: false, ...extra };
 }
@@ -33,14 +42,14 @@ describe('デッキ・初期手札', () => {
     expect(validateDeck({ name: 'x', cards: { ...TEST_DECK.cards, m001: 4, m002: 2 } })).toHaveLength(1);
     expect(validateDeck({ name: 'x', cards: { ...TEST_DECK.cards, m018: 2, m017: 1 } })).toHaveLength(1);
   });
-  it('初期手札6枚・デッキ残り44枚・HP10000・エネルギー2/2', () => {
+  it('初期手札6枚・デッキ残り44枚・HP10000・エネルギー2', () => {
     const s = newGame();
     for (const p of Object.values(s.players)) {
       expect(p.hand).toHaveLength(6);
       expect(p.deck).toHaveLength(44);
       expect(p.hp).toBe(10000);
       expect(p.energy).toBe(2);
-      expect(p.maxEnergy).toBe(2);
+      expect(p.energyPerTurn).toBe(0);
     }
     expect(s.phase).toBe('mulligan');
     expect(s.mulliganPlayer).toBe('p1');
@@ -72,21 +81,29 @@ describe('ターン進行・エネルギー', () => {
     expect(s.currentPlayer).toBe('p2');
     expect(s.players.p2.hand).toHaveLength(7);
   });
-  it('ターン開始で最大・保有エネルギーが+1、未使用分は持ち越し', () => {
+  it('エネルギー：最初のターンは2、その後 +1, +2, +3 … と回復し、未使用分は持ち越す', () => {
     let s = started();
-    expect(s.players.p1.energy).toBe(3);
-    expect(s.players.p1.maxEnergy).toBe(3);
-    s = act(s, { type: 'endTurn', player: 'p1' });
-    s = act(s, { type: 'endTurn', player: 'p2' });
-    expect(s.players.p1.energy).toBe(4); // 3 を使わずに持ち越し +1
+    const seen: number[] = [];
+    // p1 はエネルギーを一切使わずにターンを重ねる
+    for (let i = 0; i < 5; i++) {
+      seen.push(s.players.p1.energy);
+      s = pass(s);
+      s = pass(s);
+    }
+    expect(seen).toEqual([2, 3, 5, 8, 12]); // 2, +1, +2, +3, +4
+    // 後攻も同じ（自分の最初のターンは2）
+    expect(started().players.p2.energy).toBe(2);
   });
-  it('最大エネルギーは10、保有エネルギーは20で止まる', () => {
+  it('回復量は10で止まり、保有エネルギーは20で止まる', () => {
     let s = started();
-    s.players.p1.maxEnergy = 10;
-    s.players.p1.energy = 20;
-    s = act(s, { type: 'endTurn', player: 'p1' });
-    s = act(s, { type: 'endTurn', player: 'p2' });
-    expect(s.players.p1.maxEnergy).toBe(10);
+    s.players.p1.energyPerTurn = 10;
+    s.players.p1.energy = 5;
+    s = pass(s);
+    s = pass(s);
+    expect(s.players.p1.energyPerTurn).toBe(10);
+    expect(s.players.p1.energy).toBe(15);
+    s = pass(s);
+    s = pass(s);
     expect(s.players.p1.energy).toBe(20);
   });
   it('相手のターンには操作できない', () => {
@@ -114,7 +131,7 @@ describe('召喚', () => {
     let s = started();
     s.players.p1.hand[0] = { instanceId: 'x1', cardId: 'm004' }; // コスト2
     s = act(s, { type: 'summon', player: 'p1', handInstanceId: 'x1' });
-    expect(s.players.p1.energy).toBe(1);
+    expect(s.players.p1.energy).toBe(0); // 2 − 2
     expect(s.players.p1.field).toHaveLength(1);
     expect(s.players.p1.hand).toHaveLength(5);
     expect(applyAction(s, { type: 'attack', player: 'p1', attackerId: 'x1', target: { kind: 'player' } }).ok).toBe(false);

@@ -44,7 +44,8 @@ export function createGame(options: NewGameOptions): GameState {
       id,
       name,
       hp: GAME_CONFIG.startingPlayerHp,
-      maxEnergy: GAME_CONFIG.startingMaxEnergy,
+      energyPerTurn: GAME_CONFIG.startingEnergyPerTurn,
+      turnsTaken: 0,
       energy: GAME_CONFIG.startingEnergy,
       deck: deck.slice(GAME_CONFIG.startingHandSize),
       hand: deck.slice(0, GAME_CONFIG.startingHandSize),
@@ -237,6 +238,7 @@ function startTurn(s: GameState, playerId: PlayerId): void {
   addLog(s, `── ターン ${s.turn}：${p.name} ──`);
 
   // 1〜3. エネルギー
+  p.turnsTaken += 1;
   gainTurnEnergy(p);
   // 4. 自分のモンスターをアンタップ（召喚酔いも解除）
   for (const m of p.field) {

@@ -42,7 +42,10 @@ export interface PlayerState {
   id: PlayerId;
   name: string;
   hp: number;
-  maxEnergy: number;
+  /** 毎ターンの回復量（仕様書の「最大エネルギー」。上限 10） */
+  energyPerTurn: number;
+  /** 自分のターンを何回迎えたか（今のターンを含む） */
+  turnsTaken: number;
   energy: number;
   deck: CardInstance[]; // 先頭がデッキの一番上
   hand: CardInstance[];
