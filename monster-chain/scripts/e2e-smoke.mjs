@@ -80,6 +80,9 @@ try {
   await page.reload();
   check((await page.textContent('body')).includes('1つ前のセーブから復元'), '壊れたセーブはバックアップから復元');
 
+  await puzzleChecks(browser, check);
+  await touchCheck(browser, check);
+
   check(errors.length === 0, `ブラウザのエラーなし ${errors.join(' / ')}`);
   console.log(`\n全 ${ok} 項目 OK`);
 } catch (e) {
@@ -88,4 +91,147 @@ try {
 } finally {
   await browser.close();
   server.kill();
+}
+
+// ---- フェーズ2：パズルを本物のマウス操作（pointer イベント）で確かめる ----
+async function puzzleChecks(browser, check) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.goto(`${URL}?debug&seed=5`);
+  await page.click('#start');
+  await page.click('[data-go="stageSelect"]');
+  await page.click('[data-stage="a1_s1"]');
+  await page.click('#sortie');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.ctl.board.settled);
+
+  /** 同じ種類で隣どうしの n 個（表示位置で判定）。条件 cond を満たすピースを1つ以上含む */
+  const findChain = (n, needFalling) => page.evaluate(([n, needFalling]) => {
+    const ps = window.__puzzle.ctl.board.all().filter(p => p.y >= 0);
+    const adj = (a, b) => a.key === b.key && Math.abs(a.x - b.x) <= 1.05 && Math.abs(a.y - b.y) <= 1.05;
+    const dfs = (path) => {
+      if (path.length === n) return needFalling && !path.some(p => p.vy > 0) ? null : path;
+      const last = path[path.length - 1];
+      for (const q of ps) if (!path.includes(q) && adj(last, q)) { const r = dfs([...path, q]); if (r) return r; }
+      return null;
+    };
+    for (const p of ps) { const r = dfs([p]); if (r) return r.map(p => p.id); }
+    return null;
+  }, [n, needFalling]);
+  /** ピースの「いま」の画面位置 */
+  const posOf = (id) => page.evaluate(id => {
+    const { ctl, view } = window.__puzzle;
+    const p = ctl.board.get(id);
+    return view.toClient(p.x, p.y);
+  }, id);
+  const state = () => page.evaluate(() => {
+    const { ctl } = window.__puzzle;
+    return { chain: ctl.chain.map(p => p.id), ids: ctl.board.all().map(p => p.id), errs: ctl.board.checkInvariants(), settled: ctl.board.settled };
+  });
+  const dragIds = async (ids, { via } = {}) => {
+    const a = await posOf(ids[0]);
+    await page.mouse.move(a.x, a.y);
+    await page.mouse.down();
+    for (const [i, id] of ids.slice(1).entries()) {
+      if (via && i === via.at) await page.mouse.move(via.x, via.y, { steps: 4 });
+      const p = await posOf(id); // 動いていても今の位置をねらう
+      await page.mouse.move(p.x, p.y, { steps: 4 });
+    }
+  };
+
+  // 1) 止まっている盤面で3個
+  let ids = await findChain(3, false);
+  check(ids, 'なぞれる3個が見つかる');
+  await dragIds(ids);
+  let st = await state();
+  check(JSON.stringify(st.chain) === JSON.stringify(ids), '本物のなぞり操作で3個つながる');
+  await page.screenshot({ path: `${SHOTS}/10-chain.png` });
+  check(ids.every(id => st.ids.includes(id)), '指を離すまでは消えない');
+  await page.mouse.up();
+  st = await state();
+  check(ids.every(id => !st.ids.includes(id)) && st.ids.length === 49, '指を離すと消えて49個に補充される');
+  check(st.errs.length === 0, '盤面の決まりが守られている');
+
+  // 2) 盤面の外を通ってもチェーンが続く
+  await page.waitForFunction(() => window.__puzzle.ctl.board.settled);
+  ids = await findChain(3, false);
+  const box = await page.locator('canvas.board-canvas').boundingBox();
+  await dragIds(ids, { via: { at: 1, x: box.x + box.width / 2, y: box.y - 80 } });
+  st = await state();
+  check(JSON.stringify(st.chain) === JSON.stringify(ids), '盤面の外に出て戻ってもチェーンが続く');
+  await page.mouse.up();
+
+  // 3) 落下中に操作する（スローにして、落ちている最中のピースを含めてなぞる）
+  await page.check('#debug-slow');
+  let fallingOk = 0, fallingNg = 0, tried = 0;
+  for (let round = 0; round < 30 && fallingOk < 4; round++) {
+    await page.waitForFunction(() => window.__puzzle.ctl.board.settled);
+    const first = await findChain(3, false);
+    await dragIds(first);
+    await page.mouse.up(); // ここから落下が始まる
+    await page.waitForTimeout(80);
+    const fid = await findChain(3, true);
+    if (!fid) continue; // たまたま落下中のピースを含む組がない
+    tried++;
+    await dragIds(fid);
+    st = await state();
+    const sameChain = JSON.stringify(st.chain) === JSON.stringify(fid);
+    const wasFalling = !st.settled;
+    await page.mouse.up();
+    const after = await state();
+    if (sameChain && wasFalling && fid.every(id => !after.ids.includes(id)) && after.errs.length === 0) fallingOk++;
+    else if (!wasFalling) tried--; // なぞり終わる前に落ちきった（判定に使わない）
+    else { fallingNg++; console.log(`  NG詳細: want=${fid} got=${st.chain}`); }
+    if (after.errs.length) throw new Error(`盤面が壊れた: ${after.errs.join(',')}`);
+  }
+  check(fallingOk >= 4 && fallingNg === 0, `落下中のピースをなぞって消せる（成功${fallingOk}・失敗${fallingNg}／${tried}回）`);
+  await page.uncheck('#debug-slow');
+
+  // 4) 落下後、何もしなければ勝手に消えない
+  await page.waitForFunction(() => window.__puzzle.ctl.board.settled);
+  const before = (await state()).ids.sort().join();
+  await page.waitForTimeout(1500);
+  check((await state()).ids.sort().join() === before, '自動で消える連鎖は起きない');
+
+  const combo = await page.textContent('.combo-count');
+  check(errors.length === 0, `パズル中のブラウザのエラーなし ${errors.join(' / ')}`);
+  console.log(`  （最後のコンボ表示: "${combo}"）`);
+  await page.screenshot({ path: `${SHOTS}/11-puzzle.png` });
+  await ctx.close();
+}
+
+// ---- スマホの指（タッチ）で、なぞって消せるか ----
+async function touchCheck(browser, check) {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  await page.goto(`${URL}?debug&seed=9`);
+  await page.tap('#start');
+  await page.tap('[data-go="stageSelect"]');
+  await page.tap('[data-stage="a1_s1"]');
+  await page.tap('#sortie');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.ctl.board.settled);
+  const ids = await page.evaluate(() => {
+    const ps = window.__puzzle.ctl.board.all();
+    const adj = (a, b) => a.key === b.key && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
+    for (const a of ps) for (const b of ps) for (const c of ps)
+      if (a !== b && b !== c && a !== c && adj(a, b) && adj(b, c)) return [a.id, b.id, c.id];
+    return null;
+  });
+  const pts = await page.evaluate(ids => ids.map(id => {
+    const { ctl, view } = window.__puzzle; const p = ctl.board.get(id); return view.toClient(p.x, p.y);
+  }), ids);
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type, p) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p.x, y: p.y }] : [] });
+  await touch('touchStart', pts[0]);
+  for (let i = 1; i < pts.length; i++) {
+    for (let k = 1; k <= 5; k++) {
+      await touch('touchMove', { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k / 5, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * k / 5 });
+    }
+  }
+  const len = await page.evaluate(() => window.__puzzle.ctl.chainLength);
+  await touch('touchEnd');
+  const left = await page.evaluate(ids => ids.filter(id => window.__puzzle.ctl.board.get(id)), ids);
+  check(len === 3 && left.length === 0, 'スマホの指（タッチ）でなぞって消せる');
+  await ctx.close();
 }

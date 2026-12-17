@@ -108,3 +108,17 @@ describe('アプリ（画面遷移）', () => {
     expect(root.textContent).toContain('新しく始めます');
   });
 });
+
+describe('出撃準備：出現しないピースのお知らせ', () => {
+  it('ステージの出現属性にない属性のモンスターを知らせる', () => {
+    const storage = new MemoryStorage();
+    const root = document.createElement('div');
+    const ctx = createApp(root, storage);
+    ctx.store.update(d => { d.unlockedStages.push('a1_s2'); }); // 火水木光（闇なし）
+    ctx.router.reset('home');
+    ctx.router.navigate('evolutionRoute', { stageId: 'a1_s2' });
+    expect(root.querySelector('#absent-pieces')!.textContent).toContain('影竜ゼルガード');
+    ctx.router.navigate('evolutionRoute', { stageId: 'a1_s1' });
+    expect(root.querySelector('#absent-pieces')).toBeNull();
+  });
+});

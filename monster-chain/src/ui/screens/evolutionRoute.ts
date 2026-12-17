@@ -23,6 +23,12 @@ export const evolutionRouteScreen: ScreenFactory<AppContext> = (ctx, params) => 
       h('div', { class: 'card-title' }, stage.name),
       h('p', {}, boss ? `大型ボス戦（1戦・${BALANCE.battle.timeLimitSec.bigBoss}秒）` : `${stage.battleCount}連戦（各${BALANCE.battle.timeLimitSec.normal}秒）`),
       h('div', { class: 'row' }, '出現属性：', ...stage.elements.map(e => elementBadge(ctx.data, e))),
+      ...(() => {
+        const absent = party.filter(m => m && !stage.elements.includes(m.element));
+        return absent.length
+          ? [h('p', { class: 'notice', id: 'absent-pieces' }, `このステージでは ${absent.map(m => m!.name).join('・')} のピースは出ません`)]
+          : [];
+      })(),
       notYet(5, '敵の情報の表示'),
     ),
     h('section', { class: 'card' },
