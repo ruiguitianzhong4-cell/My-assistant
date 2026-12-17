@@ -29,7 +29,7 @@ function started(seed = 7): GameState {
 /** そのプレイヤーの牌を全部（山・手・捨て・ドラ表示）集めた id 一覧 */
 function allTileIds(s: GameState, id: 'p1' | 'p2'): string[] {
   const p = s.players[id];
-  return [...p.tileWall, ...p.tileHand, ...p.river, ...p.doraIndicators].map((t) => t.id);
+  return [...p.tileWall, ...p.tileHand, ...p.river, ...p.tileGraveyard, ...p.doraIndicators].map((t) => t.id);
 }
 
 describe('牌デッキ', () => {
@@ -108,27 +108,28 @@ describe('ツモ・捨て牌', () => {
     const s = started();
     expect(applyAction(s, { type: 'discardTile', player: 'p2', tileId: s.players.p2.tileHand[0].id }).ok).toBe(false);
   });
-  it('牌山が尽きたら捨て牌を山に戻してシャッフルしてから引く（手牌・ドラ表示牌は戻さない）', () => {
+  it('牌山が尽きたら牌墓地を山に戻してシャッフルしてから引く（捨て牌・手牌・ドラ表示牌は戻さない）', () => {
     let s = started();
     s = act(s, { type: 'discardTile', player: 'p1', tileId: s.players.p1.tileHand[0].id });
     s = act(s, { type: 'endTurn', player: 'p1' });
     s = act(s, { type: 'discardTile', player: 'p2', tileId: s.players.p2.tileHand[0].id });
-    // p1 の山を空にして、その分を捨て牌に移しておく
+    // p1 の山を空にして、その分を牌墓地に移しておく
     const p1 = s.players.p1;
-    p1.river.push(...p1.tileWall);
+    p1.tileGraveyard.push(...p1.tileWall);
     p1.tileWall = [];
-    const riverCount = p1.river.length;
+    const graveCount = p1.tileGraveyard.length;
     s = act(s, { type: 'endTurn', player: 'p2' });
     expect(s.players.p1.tileHand).toHaveLength(14);
-    expect(s.players.p1.river).toHaveLength(0);
-    expect(s.players.p1.tileWall).toHaveLength(riverCount - 1);
+    expect(s.players.p1.tileGraveyard).toHaveLength(0);
+    expect(s.players.p1.river).toHaveLength(1); // 捨て牌はそのまま残る
+    expect(s.players.p1.tileWall).toHaveLength(graveCount - 1);
     expect(new Set(allTileIds(s, 'p1')).size).toBe(48);
   });
-  it('山も捨て牌も空なら引けず、捨てずにターンを終えられる', () => {
+  it('山も牌墓地も空なら引けず、捨てずにターンを終えられる', () => {
     let s = started();
     s = act(s, { type: 'discardTile', player: 'p1', tileId: s.players.p1.tileHand[0].id });
     s.players.p1.tileWall = [];
-    s.players.p1.river = [];
+    s.players.p1.tileGraveyard = [];
     s = act(s, { type: 'endTurn', player: 'p1' });
     s = act(s, { type: 'discardTile', player: 'p2', tileId: s.players.p2.tileHand[0].id });
     s = act(s, { type: 'endTurn', player: 'p2' });

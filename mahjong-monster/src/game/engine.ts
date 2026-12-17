@@ -65,6 +65,7 @@ export function createGame(options: NewGameOptions): GameState {
       doraIndicators: wall.slice(handSize, handSize + 1),
       tileWall: wall.slice(handSize + 1),
       river: [],
+      tileGraveyard: [],
       drawnTileId: null,
       mulliganDone: false,
     };

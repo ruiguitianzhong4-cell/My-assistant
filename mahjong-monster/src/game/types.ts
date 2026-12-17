@@ -60,8 +60,10 @@ export interface PlayerState {
   tileWall: Tile[];
   /** 手牌（鳴いた面子は Phase 2c で別に管理する） */
   tileHand: Tile[];
-  /** 捨て牌。【暫定】牌墓地も兼ねる（牌山が尽きたらここを山に戻す） */
+  /** 捨て牌（河）。ずっと残り、相手も見られる */
   river: Tile[];
+  /** 牌墓地。和了後に捨てた牌などが入る。牌山が尽きたらここを山に戻す（捨て牌とは別） */
+  tileGraveyard: Tile[];
   /** 自分の牌山から出したドラ表示牌（相手にも公開）。カンで増える（Phase 2c） */
   doraIndicators: Tile[];
   /** このターンに引いた牌（画面で右端に離して表示するため） */

@@ -8,21 +8,21 @@ type Logger = (s: GameState, text: string) => void;
 
 /**
  * 牌山から1枚引く（仕様書 10）。
- * 牌山が空なら、牌墓地（＝捨て牌）を山に戻してシャッフルしてから引く。手牌・ドラ表示牌は戻さない。
+ * 牌山が空なら、牌墓地を山に戻してシャッフルしてから引く。捨て牌（河）・手牌・ドラ表示牌は戻さない。
  * それでも牌がなければ引けない。
  */
 export function drawTile(s: GameState, p: PlayerState, log: Logger): void {
-  if (p.tileWall.length === 0 && p.river.length > 0) {
-    const [wall, seed] = shuffle(p.river, s.rngSeed);
+  if (p.tileWall.length === 0 && p.tileGraveyard.length > 0) {
+    const [wall, seed] = shuffle(p.tileGraveyard, s.rngSeed);
     s.rngSeed = seed;
     p.tileWall = wall;
-    p.river = [];
-    log(s, `${p.name} の牌山が尽きたので、捨て牌 ${wall.length} 枚を山に戻してシャッフルしました`);
+    p.tileGraveyard = [];
+    log(s, `${p.name} の牌山が尽きたので、牌墓地の ${wall.length} 枚を山に戻してシャッフルしました`);
   }
   const tile = p.tileWall.shift();
   if (!tile) {
     p.drawnTileId = null;
-    log(s, `${p.name} は牌を引けませんでした（牌山も捨て牌も空）`);
+    log(s, `${p.name} は牌を引けませんでした（牌山も牌墓地も空）`);
     return;
   }
   p.tileHand.push(tile);
