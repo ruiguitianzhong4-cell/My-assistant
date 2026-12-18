@@ -2,7 +2,7 @@
 
 import type { Difficulty, RouteIndex } from '../data/types';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface MonsterProgress {
   /** 熟練度（バトル参加で増える） */
@@ -42,6 +42,12 @@ export interface SaveData {
   evolutionRoutes: Record<string, Record<string, RouteIndex>>;
   /** ガチャの天井カウント（ガチャID → 回数） */
   gachaPity: Record<string, number>;
+  /** 無料ガチャを最後に引いた日（端末の日付 YYYY-MM-DD。未使用は空） v2 */
+  freeGachaDate: string;
+  /** 持っているスキン v2 */
+  skins: string[];
+  /** 着ているスキン（モンスターID → スキンID。なければ通常の見た目） v2 */
+  equippedSkins: Record<string, string>;
   settings: Settings;
 }
 

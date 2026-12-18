@@ -195,3 +195,33 @@ export interface AreaDef {
   name: string;
   stageIds: string[];
 }
+
+/** スキン（見た目だけ。能力には影響しない） */
+export interface SkinDef {
+  id: string;
+  monsterId: string;
+  name: string;
+  /** 仮アイコンの塗りとふちの色 */
+  fill: string;
+  stroke: string;
+}
+
+export type GachaPrizeKind = 'legend' | 'rare' | 'common' | 'shards' | 'skin';
+
+export interface GachaBannerDef {
+  id: string;
+  name: string;
+  kind: 'standard' | 'pickup';
+  /** 排出の重み（種類ごと） */
+  rates: Readonly<Record<GachaPrizeKind, number>>;
+  /** 天井：この回数目までにレジェンド（ピックアップはピックアップのモンスター）が出なければ確定 */
+  pity: number;
+  /** 10回引くと、レア以上のモンスターが1体以上出る */
+  tenGuaranteeRare: boolean;
+  /** ピックアップのモンスター（レジェンドに限らない） */
+  pickup?: string[];
+  /** ピックアップのモンスターのレアリティの枠のうち、ピックアップが占める割合 */
+  pickupShare?: number;
+  /** 開催期間（YYYY-MM-DD、両端を含む）。ないものは常設 */
+  period?: { start: string; end: string };
+}

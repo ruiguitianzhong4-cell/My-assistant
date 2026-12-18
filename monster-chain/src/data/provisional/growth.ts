@@ -17,7 +17,7 @@ export interface StartStageRequirement {
 export interface LevelMilestone {
   level: number;
   /** 解放される機能のキー（画面側で使う） */
-  feature: 'frameBronze' | 'frameSilver' | 'skinSlot' | 'frameGold';
+  feature: 'frameBronze' | 'frameSilver' | 'skinReward' | 'frameGold';
   label: string;
 }
 
@@ -43,6 +43,6 @@ export const GROWTH = {
 export const LEVEL_MILESTONES: readonly LevelMilestone[] = [
   { level: 5, feature: 'frameBronze', label: 'アイコンに銅の枠' },
   { level: 10, feature: 'frameSilver', label: 'アイコンに銀の枠' },
-  { level: 15, feature: 'skinSlot', label: 'スキンの着せかえ（フェーズ7で実装）' },
+  { level: 15, feature: 'skinReward', label: '色違いスキンをもらえる' },
   { level: 20, feature: 'frameGold', label: 'アイコンに金の枠' },
 ];

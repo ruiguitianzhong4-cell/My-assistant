@@ -1,7 +1,7 @@
 // ゲームデータの窓口。master（仕様で決まった情報）と provisional（仮データ）を組み合わせて、
 // ID で引ける形にする。UI やロジックはここからデータを読む。
 
-import type { AreaDef, ElementDef, EncounterDef, ElementId, EnemyDef, MonsterBase, MonsterForm, RouteIndex, SkillDef, StageDef } from './types';
+import type { AreaDef, ElementDef, EncounterDef, GachaBannerDef, SkinDef, ElementId, EnemyDef, MonsterBase, MonsterForm, RouteIndex, SkillDef, StageDef } from './types';
 import { BALANCE, ELEMENT_ORDER } from './balance';
 import { ELEMENTS } from './master/elements';
 import { MONSTER_PROFILES } from './master/monsters';
@@ -10,6 +10,8 @@ import { SKILLS } from './provisional/skills';
 import { AREAS, INITIAL_STAGES, STAGES } from './provisional/stages';
 import { ENCOUNTERS, ENEMIES } from './provisional/enemies';
 import { GROWTH } from './provisional/growth';
+import { SKINS } from './provisional/skins';
+import { BANNERS } from './provisional/gacha';
 
 export interface GameData {
   elements: ReadonlyMap<ElementId, ElementDef>;
@@ -25,6 +27,8 @@ export interface GameData {
   areas: readonly AreaDef[];
   initialStages: readonly string[];
   starterMonsters: readonly string[];
+  skins: ReadonlyMap<string, SkinDef>;
+  banners: readonly GachaBannerDef[];
 }
 
 function byId<T extends { id: string }>(items: readonly T[]): Map<string, T> {
@@ -64,6 +68,8 @@ export function buildGameData(): GameData {
     stages: byId(STAGES),
     enemies: byId(ENEMIES),
     encounters: ENCOUNTERS,
+    skins: new Map(SKINS.map(x => [x.id, x])),
+    banners: BANNERS,
     areas: [...AREAS].sort((a, b) => a.order - b.order),
     initialStages: INITIAL_STAGES,
     starterMonsters: BALANCE.newGame.starterMonsters,
@@ -153,6 +159,21 @@ export function validateGameData(d: GameData): string[] {
     if (![...d.stages.values()].some(s => (s.clearReward.shards[m.id] ?? 0) > 0)) err(`${m.id}: 欠片を手に入れるステージがない`);
   }
   for (const r of GROWTH.startStages) if (!d.stages.has(r.clearedStage)) err(`開始進化段階の条件のステージ ${r.clearedStage} がない`);
+  for (const sk of d.skins.values()) if (!d.monsters.has(sk.monsterId)) err(`${sk.id}: スキンのモンスター ${sk.monsterId} がない`);
+  const bannerIds = new Set<string>();
+  for (const b of d.banners) {
+    if (bannerIds.has(b.id)) err(`${b.id}: ガチャのIDが重複`);
+    bannerIds.add(b.id);
+    const total = Object.values(b.rates).reduce((x, y) => x + y, 0);
+    if (!(total > 0) || Object.values(b.rates).some(r => r < 0)) err(`${b.id}: 排出の重みが不正`);
+    if (!(b.pity > 1)) err(`${b.id}: 天井が不正`);
+    if (b.kind === 'pickup') {
+      if (!b.pickup?.length) err(`${b.id}: ピックアップのモンスターがない`);
+      for (const id of b.pickup ?? []) if (!d.monsters.has(id)) err(`${b.id}: ピックアップ ${id} がない`);
+      if (!(b.pickupShare! > 0 && b.pickupShare! <= 1)) err(`${b.id}: ピックアップの割合が不正`);
+    }
+    if (b.period && !(b.period.start <= b.period.end)) err(`${b.id}: 期間が不正`);
+  }
   for (const id of d.initialStages) if (!d.stages.has(id)) err(`最初のステージ ${id} がない`);
   for (const id of d.starterMonsters) if (!d.monsters.has(id)) err(`最初のモンスター ${id} がない`);
   if (d.starterMonsters.length < BALANCE.team.size) err('最初のモンスターが1編成ぶんない');

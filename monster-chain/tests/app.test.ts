@@ -321,3 +321,49 @@ describe('フェーズ6：編成・育成・モンスター解放', () => {
     window.history.replaceState({}, '', '/');
   });
 });
+
+describe('フェーズ7：ガチャ・スキン', () => {
+  const save = () => JSON.parse(storage.getItem(SAVE_KEY)!);
+
+  it('無料1回（1日1回）、ジェムで10回、結果と天井の表示。期間外のピックアップは出ない', () => {
+    window.history.replaceState({}, '', '/?debug&today=2026-12-18');
+    const ctx = createApp(root, storage);
+    click('#start');
+    click('[data-go="gacha"]');
+    expect(root.querySelectorAll('[data-banner]')).toHaveLength(2); // 通常＋期間限定
+    expect(root.querySelector('#rates')!.textContent).toContain('提供割合');
+    expect(root.querySelector<HTMLButtonElement>('#pull-10')!.disabled).toBe(true); // ジェム0
+    click('#pull-free');
+    expect(root.querySelectorAll('#gacha-results [data-result]')).toHaveLength(1);
+    expect(save().freeGachaDate).toBe('2026-12-18');
+    expect(root.querySelector<HTMLButtonElement>('#pull-free')!.disabled).toBe(true);
+    ctx.store.update(d => { d.currency.gem = 500; });
+    ctx.router.refresh();
+    click('#pull-10');
+    expect(root.querySelectorAll('#gacha-results [data-result]')).toHaveLength(10);
+    expect(save().currency.gem).toBe(0);
+    expect(root.querySelector('#pity')!.textContent).toMatch(/あと \d+ 回/);
+    // ピックアップのタブ
+    click('[data-banner="pickup_2026_winter"]');
+    expect(root.querySelector('#period')!.textContent).toContain('2027-01-31');
+    expect(root.querySelector('#pull-free')).toBeNull();
+    // 期間外
+    window.history.replaceState({}, '', '/?debug&today=2027-03-01');
+    ctx.router.refresh();
+    expect(root.querySelectorAll('[data-banner]')).toHaveLength(1);
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('スキンを着せかえるとアイコンが変わる（育成画面）', () => {
+    const ctx = createApp(root, storage);
+    ctx.store.update(d => { d.skins.push('volg_alt'); });
+    click('#start');
+    click('[data-go="training"]');
+    click('[data-train="volg"]');
+    click('[data-skin="volg_alt"]');
+    expect(save().equippedSkins).toEqual({ volg: 'volg_alt' });
+    expect(root.querySelector('svg[data-skin="volg_alt"]')).not.toBeNull();
+    click('[data-skin="none"]');
+    expect(save().equippedSkins).toEqual({});
+  });
+});

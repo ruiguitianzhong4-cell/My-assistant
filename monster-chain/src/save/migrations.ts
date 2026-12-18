@@ -6,7 +6,10 @@ export type RawSave = Record<string, unknown> & { version?: unknown };
 export type Migration = (raw: RawSave) => RawSave;
 
 /** キー＝移行元のバージョン */
-export const MIGRATIONS: Readonly<Record<number, Migration>> = {};
+export const MIGRATIONS: Readonly<Record<number, Migration>> = {
+  // v1 → v2（フェーズ7）：ガチャの無料日・スキンを追加
+  1: raw => ({ ...raw, freeGachaDate: '', skins: [], equippedSkins: {} }),
+};
 
 export class SaveTooNewError extends Error {}
 

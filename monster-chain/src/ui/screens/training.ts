@@ -13,6 +13,7 @@ import {
   canUnlock, checkLevelUp, levelUp, progressOf, shardSources, startStageChecks, startStageOf, unlockMonster, unlockShardCost,
 } from '../../systems/growth/growth';
 import type { MonsterBase } from '../../data/types';
+import { equipSkin, ownedSkins } from '../../systems/growth/skins';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
 
@@ -62,6 +63,25 @@ function listView(ctx: AppContext): HTMLElement {
   ]);
 }
 
+/** スキンの着せかえ（見た目だけ。能力は変わらない） */
+function skinCard(ctx: AppContext, m: MonsterBase): HTMLElement {
+  const s = ctx.store.save;
+  const owned = ownedSkins(ctx.data, s, m.id);
+  const cur = s.equippedSkins[m.id] ?? null;
+  const wear = (id: string | null) => { ctx.store.update(d => { equipSkin(ctx.data, d, m.id, id); }); ctx.router.refresh(); };
+  const choice = (id: string | null, label: string, icon: Node) => h('button', {
+    class: cur === id ? 'route-choice on' : 'route-choice', 'data-skin': id ?? 'none', onclick: () => wear(id),
+  }, icon, h('span', {}, label));
+  return h('section', { class: 'card', id: 'skin-card' },
+    h('div', { class: 'card-title' }, 'スキン（見た目だけ。能力は変わりません）'),
+    h('div', { class: 'route-choices' },
+      choice(null, '通常', monsterIcon(ctx.data, m, { size: 40 })),
+      ...owned.map(sk => choice(sk.id, sk.name, monsterIcon(ctx.data, m, { size: 40, skin: sk })))),
+    owned.length === 0 ? h('p', { class: 'muted small' }, 'スキンはガチャか、専用レベル15の報酬で手に入ります。') : null,
+    h('p', { class: 'muted small' }, '盤面のピースは属性を見分けやすくするため、スキンでは変わりません。'),
+  );
+}
+
 function detailView(ctx: AppContext, m: MonsterBase, msg: string): HTMLElement {
   const s = ctx.store.save;
   const p = progressOf(s, m.id);
@@ -73,8 +93,8 @@ function detailView(ctx: AppContext, m: MonsterBase, msg: string): HTMLElement {
 
   const doLevelUp = () => {
     ctx.store.update(d => {
-      const r = levelUp(d, m.id);
-      if (r) message = `Lv.${r.level} になりました！　💎${r.reward.gem}${r.milestone ? `　新機能：${r.milestone.label}` : ''}`;
+      const r = levelUp(d, m.id, ctx.data);
+      if (r) message = `Lv.${r.level} になりました！　💎${r.reward.gem}${r.milestone ? `　新機能：${r.milestone.label}` : ''}${r.reward.skinId ? `（${ctx.data.skins.get(r.reward.skinId)!.name}）` : ''}`;
     });
     ctx.router.replace('training', { monsterId: m.id, msg: message });
   };
@@ -107,6 +127,7 @@ function detailView(ctx: AppContext, m: MonsterBase, msg: string): HTMLElement {
       h('div', { class: 'milestones' }, ...LEVEL_MILESTONES.map(ms => h('div', { class: 'req-row', 'data-milestone': ms.level },
         mark(p.level >= ms.level), `Lv.${ms.level}：${ms.label}`))),
     ),
+    skinCard(ctx, m),
   ]);
 }
 

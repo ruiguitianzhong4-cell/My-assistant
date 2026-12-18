@@ -9,6 +9,7 @@ import { startStageRun } from '../stageRun';
 import { DIFF_NAME } from './evolutionRoute';
 import { abilityText, counterText } from '../text/enemyText';
 import { applyBattleReport } from '../../systems/stage/progress';
+import { equippedSkin } from '../../systems/growth/skins';
 import type { EnemyAbility } from '../../data/types';
 import { BALANCE } from '../../data/balance';
 import { Board } from '../../systems/puzzle/board';
@@ -199,7 +200,7 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
           h('div', { class: 'evo-forms' }, ...ev.members.map(mi => {
             const m = battle.members[mi];
             return h('div', { class: 'evo-form', 'data-evolved': m.monsterId },
-              monsterPortrait(ctx.data, ctx.data.monsters.get(m.monsterId)!, m.form, size),
+              monsterPortrait(ctx.data, ctx.data.monsters.get(m.monsterId)!, m.form, size, equippedSkin(ctx.data, ctx.store.save, m.monsterId)),
               h('strong', {}, m.form.name),
               m.form.routeLabel ? h('small', {}, `${m.form.routeLabel}ルート`) : null,
               h('small', {}, `攻撃：${m.form.attackStyle}`),

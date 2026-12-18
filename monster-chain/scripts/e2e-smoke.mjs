@@ -87,6 +87,7 @@ try {
   await evolutionChecks(browser, check);
   await stageChecks(browser, check);
   await growthChecks(browser, check);
+  await gachaChecks(browser, check);
 
   check(errors.length === 0, `ブラウザのエラーなし ${errors.join(' / ')}`);
   console.log(`\n全 ${ok} 項目 OK`);
@@ -552,5 +553,53 @@ async function growthChecks(browser, check) {
   const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('monsterChain.save')));
   check(sv.monsters.volg.mastery === 140 && sv.monsters.gladio.mastery === 10, '熟練度がセーブされる');
   check(errors.length === 0, `育成のブラウザのエラーなし ${errors.join(' / ')}`);
+  await ctx.close();
+}
+
+// ---- フェーズ7：ガチャ・スキン ----
+async function gachaChecks(browser, check) {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(`${URL}?debug&today=2026-12-20`);
+  await page.tap('#start');
+  await page.tap('[data-go="gacha"]');
+  check(await page.locator('[data-banner]').count() === 2, '期間中は通常と期間限定ピックアップの2つ');
+  await page.screenshot({ path: `${SHOTS}/60-gacha.png` });
+  await page.tap('#pull-free');
+  check(await page.locator('#gacha-results [data-result]').count() === 1, '無料で1回引ける');
+  check(await page.locator('#pull-free:disabled').count() === 1, '無料は1日1回');
+  await page.tap('#debug-gems');
+  await page.evaluate(() => document.querySelector('main').scrollTo(0, 0));
+  await page.tap('[data-banner="pickup_2026_winter"]');
+  await page.tap('#pull-10');
+  check(await page.locator('#gacha-results [data-result]').count() === 10, 'ジェムで10回引ける');
+  const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('monsterChain.save')));
+  check(sv.currency.gem === 500 && sv.freeGachaDate === '2026-12-20', 'ジェムを使い、無料の日付が保存される');
+  await page.waitForTimeout(1200); // 結果カードの登場アニメーションが終わるのを待つ
+  await page.screenshot({ path: `${SHOTS}/61-gacha-result.png`, fullPage: true });
+  await page.tap('#rates summary');
+  check((await page.textContent('#rates')).includes('ピックアップ 天界守護者オルディア'), '提供割合にピックアップの確率が出る');
+  // 日付が変わるとまた無料、期間が終わるとピックアップは消える
+  await page.goto(`${URL}?debug&today=2027-02-01`);
+  await page.tap('#start');
+  await page.tap('[data-go="gacha"]');
+  check(await page.locator('[data-banner]').count() === 1 && await page.locator('#pull-free:enabled').count() === 1, '期間が終わるとピックアップは消え、無料がまた引ける');
+  // スキン：持たせて着せかえ
+  await page.evaluate(() => {
+    const sv = JSON.parse(localStorage.getItem('monsterChain.save'));
+    sv.skins.push('volg_alt');
+    localStorage.setItem('monsterChain.save', JSON.stringify(sv));
+  });
+  await page.reload();
+  await page.tap('#start');
+  await page.tap('[data-go="training"]');
+  await page.tap('[data-train="volg"]');
+  await page.tap('[data-skin="volg_alt"]');
+  check(await page.locator('svg[data-skin="volg_alt"]').count() > 0, 'スキンを着せかえるとアイコンが変わる');
+  await page.locator('#skin-card').screenshot({ path: `${SHOTS}/62-skin.png` });
+  check(errors.length === 0, `ガチャのブラウザのエラーなし ${errors.join(' / ')}`);
   await ctx.close();
 }

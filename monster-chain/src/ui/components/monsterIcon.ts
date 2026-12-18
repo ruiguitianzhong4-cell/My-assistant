@@ -19,6 +19,8 @@ export interface IconOptions {
   locked?: boolean;
   /** 専用レベルで解放されるアイコン枠 */
   frame?: 'bronze' | 'silver' | 'gold';
+  /** 着ているスキン（見た目だけ） */
+  skin?: { id: string; fill: string; stroke: string };
 }
 
 const FRAME_COLOR = { bronze: '#c8814a', silver: '#d9e2ec', gold: '#ffd04a' } as const;
@@ -26,7 +28,8 @@ const FRAME_COLOR = { bronze: '#c8814a', silver: '#d9e2ec', gold: '#ffd04a' } as
 /** 盤面ピース・一覧用の正方形アイコン */
 export function monsterIcon(d: GameData, m: MonsterBase, opts: IconOptions = {}): SVGSVGElement {
   const size = opts.size ?? 56;
-  const color = opts.locked ? '#555' : d.elements.get(m.element)!.color;
+  const color = opts.locked ? '#555' : opts.skin?.fill ?? d.elements.get(m.element)!.color;
+  const stroke = !opts.locked && opts.skin ? opts.skin.stroke : '#fff';
   const root = svg('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'mon-icon' }) as SVGSVGElement;
   root.setAttribute('role', 'img');
   root.setAttribute('aria-label', opts.locked ? '未解放のモンスター' : m.name);
@@ -35,8 +38,9 @@ export function monsterIcon(d: GameData, m: MonsterBase, opts: IconOptions = {})
     root.append(svg('circle', { cx: 50, cy: 50, r: 47, fill: 'none', stroke: FRAME_COLOR[opts.frame], 'stroke-width': 5 }));
   }
   root.append(
-    svg('path', { d: SHAPES[m.element], fill: color, stroke: '#fff', 'stroke-width': 4, 'stroke-linejoin': 'round' }),
+    svg('path', { d: SHAPES[m.element], fill: color, stroke, 'stroke-width': 4, 'stroke-linejoin': 'round' }),
   );
+  if (opts.skin && !opts.locked) root.setAttribute('data-skin', opts.skin.id);
   const text = svg('text', {
     x: 50, y: GLYPH_LAYOUT[m.element].y, 'text-anchor': 'middle', 'font-size': GLYPH_LAYOUT[m.element].size,
     'font-weight': 800, fill: '#fff', stroke: '#0008', 'stroke-width': 3, 'paint-order': 'stroke',
@@ -47,11 +51,11 @@ export function monsterIcon(d: GameData, m: MonsterBase, opts: IconOptions = {})
 }
 
 /** 全身表示の仮表示。進化段階で大きさが変わる */
-export function monsterPortrait(d: GameData, m: MonsterBase, form: MonsterForm, maxSize = 120): HTMLElement {
+export function monsterPortrait(d: GameData, m: MonsterBase, form: MonsterForm, maxSize = 120, skin?: IconOptions['skin']): HTMLElement {
   const box = document.createElement('div');
   box.className = 'portrait';
   box.style.width = box.style.height = `${maxSize}px`;
-  box.append(monsterIcon(d, m, { size: Math.round(maxSize * form.bodyScale) }));
+  box.append(monsterIcon(d, m, { size: Math.round(maxSize * form.bodyScale), skin }));
   return box;
 }
 

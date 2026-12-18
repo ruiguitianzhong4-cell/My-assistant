@@ -5,6 +5,7 @@ import { monsterIcon, monsterPortrait } from '../components/monsterIcon';
 import { formFor } from '../../data/registry';
 import type { MonsterForm } from '../../data/types';
 import { ownedIcon } from '../components/ownedIcon';
+import { equippedSkin } from '../../systems/growth/skins';
 import { unlockCard } from './training';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
@@ -44,7 +45,7 @@ export const monsterDetailScreen: ScreenFactory<AppContext> = (ctx, params) => {
 
   const el = screen(ctx, '図鑑', [
     h('section', { class: 'card center' },
-      monsterPortrait(ctx.data, m, adult, 120),
+      monsterPortrait(ctx.data, m, adult, 120, equippedSkin(ctx.data, s, m.id)),
       h('h2', {}, m.name, ' ', ownedIcon(ctx, m, 28)),
       h('div', { class: 'row center' }, elementBadge(ctx.data, m.element), h('span', { class: `rarity ${m.rarity}` }, RARITY[m.rarity])),
       h('p', {}, m.description),

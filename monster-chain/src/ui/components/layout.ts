@@ -3,7 +3,7 @@
 import { h } from '../dom';
 import type { AppContext } from '../context';
 
-export function screen(ctx: AppContext, title: string, body: Node[], opts: { back?: boolean } = {}): HTMLElement {
+export function screen(ctx: AppContext, title: string, body: (Node | null)[], opts: { back?: boolean } = {}): HTMLElement {
   const back = opts.back ?? true;
   const s = ctx.store.save;
   return h('div', { class: 'screen' },
@@ -12,7 +12,7 @@ export function screen(ctx: AppContext, title: string, body: Node[], opts: { bac
       h('h1', {}, title),
       h('span', { class: 'wallet', title: 'コイン／ジェム' }, `🪙${s.currency.coin}　💎${s.currency.gem}`),
     ),
-    h('main', { class: 'content' }, ...body),
+    h('main', { class: 'content' }, ...body.filter((n): n is Node => n !== null)),
   );
 }
 

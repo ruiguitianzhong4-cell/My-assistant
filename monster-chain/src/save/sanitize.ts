@@ -107,8 +107,17 @@ export function sanitize(raw: Record<string, unknown>, d: GameData, now: number)
 
   const gachaPity: Record<string, number> = {};
   if (isObj(raw.gachaPity)) {
-    for (const [id, n] of Object.entries(raw.gachaPity)) gachaPity[id] = int(n, 0, Number.MAX_SAFE_INTEGER, 0);
+    for (const [id, n] of Object.entries(raw.gachaPity)) if (d.banners.some(b => b.id === id)) gachaPity[id] = int(n, 0, Number.MAX_SAFE_INTEGER, 0);
   }
+
+  const skins = uniq(strList(raw.skins)).filter(id => d.skins.has(id));
+  const equippedSkins: Record<string, string> = {};
+  if (isObj(raw.equippedSkins)) {
+    for (const [mid, sid] of Object.entries(raw.equippedSkins)) {
+      if (typeof sid === 'string' && skins.includes(sid) && d.skins.get(sid)!.monsterId === mid) equippedSkins[mid] = sid;
+    }
+  }
+  const freeGachaDate = typeof raw.freeGachaDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.freeGachaDate) ? raw.freeGachaDate : '';
 
   const st = isObj(raw.settings) ? raw.settings : {};
   const settings = {
@@ -131,6 +140,9 @@ export function sanitize(raw: Record<string, unknown>, d: GameData, now: number)
     selectedPreset: int(raw.selectedPreset, 0, presets.length - 1, 0),
     evolutionRoutes,
     gachaPity,
+    freeGachaDate,
+    skins,
+    equippedSkins,
     settings,
   };
 }

@@ -76,12 +76,12 @@ export function checkLevelUp(save: Readonly<SaveData>, monsterId: string): Level
 
 export interface LevelUpResult {
   level: number;
-  reward: { gem: number };
+  reward: { gem: number; skinId?: string };
   milestone?: LevelMilestone;
 }
 
 /** 専用レベルを1つ上げる（コインと欠片を使い、報酬をもらう）。できなければ null */
-export function levelUp(save: SaveData, monsterId: string): LevelUpResult | null {
+export function levelUp(save: SaveData, monsterId: string, d?: GameData): LevelUpResult | null {
   const chk = checkLevelUp(save, monsterId);
   if (!chk.ok) return null;
   save.currency.coin -= chk.cost.coin;
@@ -89,9 +89,15 @@ export function levelUp(save: SaveData, monsterId: string): LevelUpResult | null
   if (save.shards[monsterId] <= 0) delete save.shards[monsterId];
   const p = ensureProgress(save, monsterId);
   p.level++;
-  const reward = GROWTH.levelReward(p.level);
+  const reward: LevelUpResult['reward'] = { ...GROWTH.levelReward(p.level) };
   save.currency.gem += reward.gem;
-  return { level: p.level, reward, milestone: LEVEL_MILESTONES.find(m => m.level === p.level) };
+  const milestone = LEVEL_MILESTONES.find(m => m.level === p.level);
+  if (milestone?.feature === 'skinReward' && d) {
+    // そのモンスターのスキンで、まだ持っていないものを1つ
+    const sk = [...d.skins.values()].find(x => x.monsterId === monsterId && !save.skins.includes(x.id));
+    if (sk) { save.skins.push(sk.id); reward.skinId = sk.id; }
+  }
+  return { level: p.level, reward, milestone };
 }
 
 /** そのレベルで使える機能 */
