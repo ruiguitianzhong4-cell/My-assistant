@@ -361,3 +361,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .enemy-name { text-shadow: 0 1px 3px #000; font-weight: 700; }
 .enemy-icon { filter: drop-shadow(0 4px 4px #0008); }
 .mon-icon { overflow: visible; }
+
+/* 画像素材のモンスター：待機中のゆっくりした呼吸（足元を支点に） */
+.mon-portrait .mon-body { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 2.8s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.012, 1.03); } }
+.mon-icon image.mon-img { image-rendering: auto; }
+@media (prefers-reduced-motion: reduce) { .mon-portrait .mon-body { animation: none; } }

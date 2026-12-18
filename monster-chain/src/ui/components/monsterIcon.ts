@@ -7,6 +7,7 @@ import { creatureSvg } from '../art/creatures';
 import { artForEnemy, artForMonster } from '../art/artFor';
 import { darken, lighten, mix } from '../art/color';
 import type { GameData } from '../../data/registry';
+import { monsterImageUrl, STAGE_SCALE } from '../art/images';
 
 const NS = 'http://www.w3.org/2000/svg';
 
@@ -32,6 +33,10 @@ export interface IconOptions {
   form?: MonsterForm;
 }
 
+/** 画像素材（PNG）を SVG の中に置く。x,y,w は 100×100 の座標 */
+const imageTag = (url: string, x: number, y: number, w: number, cls = 'mon-img') =>
+  `<image class="${cls}" href="${url}" x="${x}" y="${y}" width="${w}" height="${w}" preserveAspectRatio="xMidYMax meet" decoding="async"/>`;
+
 const FRAME_COLOR = { bronze: '#c8814a', silver: '#d9e2ec', gold: '#ffd04a' } as const;
 let seq = 0;
 
@@ -52,10 +57,12 @@ export function monsterIcon(d: GameData, m: MonsterBase, opts: IconOptions = {})
   const id = `t${(seq++).toString(36)}`;
   const tile = tileSvg(SHAPES[m.element], mix(elColor, '#241d48', opts.locked ? 0.8 : 0.45), opts.locked ? '#666' : opts.skin?.stroke ?? '#fff', id);
   const form = opts.form;
-  const art = creatureSvg(artForMonster(m.id, m.element, elColor), { stage: form?.stage ?? 'baby', route: form?.route, fill: opts.skin?.fill });
+  const url = monsterImageUrl(m.id, form, opts.skin?.id);
+  const art = url ? imageTag(url, 3, 2, 94)
+    : fit(creatureSvg(artForMonster(m.id, m.element, elColor), { stage: form?.stage ?? 'baby', route: form?.route, fill: opts.skin?.fill }));
   // 未解放は黒いシルエット
   const sil = opts.locked ? `<filter id="${id}k"><feColorMatrix type="matrix" values="0 0 0 0 .08  0 0 0 0 .06  0 0 0 0 .14  0 0 0 1 0"/></filter>` : '';
-  root.innerHTML = tile + sil + `<g${opts.locked ? ` filter="url(#${id}k)"` : ''}>${fit(art)}</g>`
+  root.innerHTML = tile + sil + `<g${opts.locked ? ` filter="url(#${id}k)"` : ''}>${art}</g>`
     + (opts.locked ? '<text x="50" y="62" text-anchor="middle" font-size="30" font-weight="800" fill="#bbb">？</text>' : '')
     + (opts.frame ? `<circle cx="50" cy="50" r="47" fill="none" stroke="${FRAME_COLOR[opts.frame]}" stroke-width="5"/>` : '');
   if (opts.frame) root.setAttribute('data-frame', opts.frame);
@@ -69,8 +76,12 @@ export function monsterPortrait(d: GameData, m: MonsterBase, form: MonsterForm, 
   box.className = 'portrait';
   box.style.width = box.style.height = `${maxSize}px`;
   const root = svgRoot(maxSize, 'mon-icon mon-portrait', form.name);
+  const url = monsterImageUrl(m.id, form, skin?.id);
+  // 画像素材は全部いっぱいに描いてあるので、姿の段階で大きさを変える（足元はそろえる）
+  const k = STAGE_SCALE[form.stage], w = 100 * k;
   root.innerHTML = '<ellipse cx="50" cy="93" rx="30" ry="5" fill="#000" opacity=".3"/>'
-    + creatureSvg(artForMonster(m.id, m.element, d.elements.get(m.element)!.color), { stage: form.stage, route: form.route, fill: skin?.fill });
+    + (url ? `<g class="mon-body">${imageTag(url, 50 - w / 2, 98 - w, w)}</g>`
+      : creatureSvg(artForMonster(m.id, m.element, d.elements.get(m.element)!.color), { stage: form.stage, route: form.route, fill: skin?.fill }));
   if (skin) root.setAttribute('data-skin', skin.id);
   root.setAttribute('data-form', form.id);
   box.append(root);

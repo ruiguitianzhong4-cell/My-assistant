@@ -45,7 +45,7 @@ export const monsterDetailScreen: ScreenFactory<AppContext> = (ctx, params) => {
 
   const el = screen(ctx, '図鑑', [
     h('section', { class: 'card center' },
-      monsterPortrait(ctx.data, m, adult, 120, equippedSkin(ctx.data, s, m.id)),
+      monsterPortrait(ctx.data, m, adult, 200, equippedSkin(ctx.data, s, m.id)),
       h('h2', {}, m.name, ' ', ownedIcon(ctx, m, 28)),
       h('div', { class: 'row center' }, elementBadge(ctx.data, m.element), h('span', { class: `rarity ${m.rarity}` }, RARITY[m.rarity])),
       h('p', {}, m.description),
