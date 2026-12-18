@@ -38,6 +38,13 @@ export function comboBonus(combo: number): number {
 }
 
 /** 同属性ボーナス（スキルエネルギー）：いちばん多い属性の人数で決める */
+/** 同じ属性のモンスターが n 体いるときの1体あたりの倍率（仕様のテスト用設定。4体以上は表の最後の値） */
+export function sameElementRatio(n: number): number {
+  const t = B.sameElementRatio;
+  if (n <= 0) return 0;
+  return t[Math.min(n, t.length - 1)];
+}
+
 export function sameElementEnergyBonus(members: readonly { element: string }[]): number {
   const counts = new Map<string, number>();
   for (const m of members) counts.set(m.element, (counts.get(m.element) ?? 0) + 1);
@@ -285,20 +292,24 @@ export class Battle {
     if (!this.running) return;
     this.progressCounter(ev);
     const cb = chainBonus(ev.count) * comboBonus(ev.combo);
-    if (ev.kind.type === 'monster') {
-      const monsterId = ev.kind.monsterId;
-      const mi = this.members.findIndex(m => m.monsterId === monsterId);
-      if (mi < 0) return;
-      this.memberAttack(mi, B.piecesPerAttack > 0 ? ev.count / B.piecesPerAttack : 1, cb, false);
+    if (ev.kind.type === 'element') {
+      const element = ev.kind.element;
+      const attackers = this.members.flatMap((m, i) => (m.element === element ? [i] : []));
+      if (attackers.length === 0) {
+        // 編成にいない属性の玉：攻撃・進化ゲージはなし。エネルギーだけ（コンボは続く）
+        this.gainEnergy(ev.count * B.energyPerElementPiece * cb);
+        return;
+      }
+      // その属性のモンスター全員が攻撃。1体あたりの倍率は人数で決まる（攻撃力の計算式はそのまま、倍率を1回だけ掛ける）
+      const ratio = sameElementRatio(attackers.length);
+      const scale = B.piecesPerAttack > 0 ? ev.count / B.piecesPerAttack : 1;
+      for (const mi of attackers) this.memberAttack(mi, scale * ratio, cb, false);
       this.gainEnergy(ev.count * B.energyPerMonsterPiece * cb);
       if (ev.count >= B.assistMinChain || ev.combo >= B.assistMinCombo) {
-        this.members.forEach((_, j) => { if (j !== mi) this.memberAttack(j, B.assistRatio, 1, true); });
+        this.members.forEach((_, j) => { if (!attackers.includes(j)) this.memberAttack(j, B.assistRatio, 1, true); });
       }
-      // 攻撃のあとで進化ゲージ（進化した姿は次の攻撃から）
-      this.gainGauge([mi], ev.count * EV.gaugePerMonsterPiece * cb);
-    } else if (ev.kind.type === 'element') {
-      // 編成にいない属性のピース：攻撃・進化ゲージはなし。エネルギーだけ（コンボは続く）
-      this.gainEnergy(ev.count * B.energyPerElementPiece * cb);
+      // 攻撃のあとで進化ゲージ（進化した姿は次の攻撃から）。同じ属性の全員に、人数の倍率を掛けて
+      this.gainGauge(attackers, ev.count * EV.gaugePerMonsterPiece * cb * ratio);
     } else if (ev.kind.common === 'energy') {
       this.gainEnergy(ev.count * B.energyPerEnergyPiece * cb);
     } else if (ev.kind.common === 'heal') {

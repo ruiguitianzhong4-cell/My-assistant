@@ -1,3 +1,4 @@
+import { kindOf } from './helpers/puzzle';
 import { describe, expect, it } from 'vitest';
 import { buildGameData } from '../src/data/registry';
 import { Battle } from '../src/systems/battle/battle';
@@ -27,14 +28,19 @@ const mkBattle = (enemies: EnemyDef[], time = 120) => {
   return { b, events };
 };
 const clear = (kind: PieceKind, count = 3): ClearEvent => ({ key: '', kind, count, combo: 1, pieces: [], time: 0 });
-const mon = (id: string): PieceKind => ({ type: 'monster', monsterId: id });
+/** そのモンスターの属性の玉 */
+const mon = (id: string): PieceKind => kindOf(id);
 const run = (b: Battle, sec: number, step = 0.05) => { for (let t = 0; t < sec - 1e-9; t += step) b.update(Math.min(step, sec - t)); };
 /** 全部の敵を倒して勝たせる */
 const winBattle = (b: Battle) => { for (const e of b.enemies) e.hp = 1; for (let i = 0; i < b.enemies.length && b.running; i++) b.applyClear(clear(mon('arseon'), 3)); };
 
-describe('編成にいない属性のピース', () => {
+describe('編成にいない属性の玉', () => {
   it('攻撃・進化ゲージはなく、エネルギーだけ増える', () => {
-    const { b, events } = mkBattle([enemy()]);
+    // 闇のモンスターがいない編成（火2・水・木・光）
+    const noDark = ['volg', 'gladio', 'nereis', 'balgros', 'arseon'].map(id => d.monsters.get(id)!);
+    const b = new Battle(d, { members: membersFromParty(d, noDark), enemies: [enemy()], timeLimitSec: 120, difficulty: 'normal', evolution: evolutionForStage(d, noDark) });
+    const events: BattleEvent[] = [];
+    b.on(e => events.push(e));
     b.applyClear(clear({ type: 'element', element: 'dark' }, 5));
     expect(events.some(e => e.type === 'attack')).toBe(false);
     expect(events.some(e => e.type === 'gauge')).toBe(false);

@@ -122,7 +122,7 @@ export const gachaScreen: ScreenFactory<AppContext> = (ctx, params) => {
     if (best) setTimeout(() => ctx.sound.play(best), 450);
   }
   if (results.length && typeof requestAnimationFrame !== 'undefined') {
-    requestAnimationFrame(() => el.querySelector('#gacha-results')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+    requestAnimationFrame(() => el.querySelector('#gacha-results')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }));
   }
   return { el };
 };

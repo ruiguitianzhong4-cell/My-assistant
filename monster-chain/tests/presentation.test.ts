@@ -196,8 +196,8 @@ describe('画面とBGM・バトルの演出', () => {
     expect(root.querySelector('#battle-intro.show')).not.toBeNull();
     expect(ctx.sound.stats.se.battleStart).toBe(1);
     const P = (globalThis as unknown as { __puzzle: { ctl: { listeners: Set<(e: ClearEvent) => void> } } }).__puzzle;
-    const pieces = Array.from({ length: 12 }, (_, i) => ({ id: 1000 + i, kind: { type: 'monster' as const, monsterId: 'arseon' }, key: 'm:arseon', x: i % 7, y: Math.floor(i / 7), drawX: 0, drawY: 0 }));
-    const ev: ClearEvent = { key: 'm:arseon', kind: { type: 'monster', monsterId: 'arseon' }, count: 12, combo: 5, pieces: pieces as never, time: 0 };
+    const pieces = Array.from({ length: 12 }, (_, i) => ({ id: 1000 + i, kind: { type: 'element' as const, element: 'light' as const }, key: 'e:light', x: i % 7, y: Math.floor(i / 7), drawX: 0, drawY: 0 }));
+    const ev: ClearEvent = { key: 'e:light', kind: { type: 'element', element: 'light' }, count: 12, combo: 5, pieces: pieces as never, time: 0 };
     for (const l of P.ctl.listeners) l(ev);
     const title = root.querySelector('#chain-title')!;
     expect(title.classList.contains('show')).toBe(true);

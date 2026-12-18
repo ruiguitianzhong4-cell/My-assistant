@@ -5,6 +5,7 @@ import { PuzzleController } from '../src/systems/puzzle/controller';
 import { createSpawner, spawnTable } from '../src/systems/puzzle/spawner';
 import { mulberry32 } from '../src/systems/puzzle/rng';
 import { buildGameData } from '../src/data/registry';
+import { BALANCE } from '../src/data/balance';
 import type { ClearEvent, PieceKind } from '../src/systems/puzzle/types';
 
 // 上の行が row 0。x=列, y=行
@@ -44,7 +45,7 @@ describe('パズル：なぞり操作', () => {
     expect(ids.every(id => board.get(id))).toBe(true); // まだ消えていない
     const ev = ctl.pointerUp()!;
     expect(ev.count).toBe(3);
-    expect(ev.key).toBe('m:A');
+    expect(ev.key).toBe('e:fire');
     expect(ev.pieces.map(p => p.id).sort()).toEqual([...ids].sort());
     expect(ids.some(id => board.get(id))).toBe(false);
     expect(board.all()).toHaveLength(49);
@@ -124,7 +125,7 @@ describe('パズル：なぞり操作', () => {
     const { board, ctl } = makePuzzle(LAYOUT);
     drag(ctl, [[0, 0], [1, 0], [2, 0]]);
     ctl.pointerCancel();
-    expect(board.at(0, 0)!.key).toBe('m:A');
+    expect(board.at(0, 0)!.key).toBe('e:fire');
     expect(ctl.chaining).toBe(false);
   });
 
@@ -148,7 +149,7 @@ describe('パズル：落下・補充', () => {
     expect(above.row).toBe(4);
     expect(above.y).toBe(3);
     const fresh = board.at(0, 0)!;
-    expect(fresh.key).toBe('m:Z');
+    expect(fresh.key).toBe('e:dark');
     expect(fresh.y).toBeLessThan(0);
     for (let i = 0; i < 120; i++) ctl.update(1 / 60);
     expect(board.settled).toBe(true);
@@ -226,11 +227,11 @@ describe('パズル：落下・補充', () => {
 
   it('消せる組み合わせがなくなったら盤面を入れかえる', () => {
     const rows = Array.from({ length: 7 }, (_, r) =>
-      Array.from({ length: 7 }, (_, c) => 'ABCDEFG'[(c + r * 3) % 7]).join(' '));
+      Array.from({ length: 7 }, (_, c) => 'ABCXY'[(c + r * 2) % 5]).join(' '));
     const { board, ctl } = makePuzzle(rows, 'Q');
     expect(board.hasAnyChain()).toBe(false);
     ctl.update(1 / 60);
-    expect(board.all().every(p => p.key === 'm:Q')).toBe(true);
+    expect(board.all().every(p => p.key === 'e:light')).toBe(true);
     for (let i = 0; i < 120; i++) ctl.update(1 / 60);
     expect(board.settled).toBe(true);
     expect(board.checkInvariants()).toEqual([]);
@@ -280,79 +281,64 @@ describe('パズル：連続消去コンボ', () => {
 });
 
 describe('ピースの出現', () => {
-  const d = buildGameData();
-  const m = (id: string) => d.monsters.get(id)!;
   const rates = { energy: 0.06, heal: 0.05, evolve: 0.05 };
+  const S = BALANCE.board.commonRateScale;
 
-  const keyOf = (k: PieceKind) => (k.type === 'monster' ? k.monsterId : k.type === 'element' ? `el:${k.element}` : k.common);
+  const keyOf = (k: PieceKind) => (k.type === 'element' ? k.element : k.common);
   const weights = (table: { kind: PieceKind; weight: number }[]) => Object.fromEntries(table.map(e => [keyOf(e.kind), e.weight]));
 
-  it('4属性ステージに4属性で編成：属性ごとに均等、同じ属性が複数いればその枠を分ける', () => {
-    const party = [m('volg'), m('gladio'), m('nereis'), m('balgros'), m('arseon')]; // 火2・水・木・光
-    const w = weights(spawnTable(party, { elements: ['fire', 'water', 'wood', 'light'], commonPieceRates: rates }));
-    const per = (1 - 0.16) / 4;
-    expect(w.volg).toBeCloseTo(per / 2);
-    expect(w.gladio).toBeCloseTo(per / 2);
-    expect(w.nereis).toBeCloseTo(per);
-    expect(w.balgros).toBeCloseTo(per);
-    expect(w.arseon).toBeCloseTo(per);
-    expect(w.energy).toBe(0.06);
+  it('4属性ステージ：4属性の玉が均等。共通ピースはステージの割合 × 少なめの倍率', () => {
+    const w = weights(spawnTable({ elements: ['fire', 'water', 'wood', 'light'], commonPieceRates: rates }));
+    const per = (1 - 0.16 * S) / 4;
+    for (const el of ['fire', 'water', 'wood', 'light']) expect(w[el]).toBeCloseTo(per);
+    expect(w.dark).toBeUndefined();
+    expect(w.energy).toBeCloseTo(0.06 * S);
+    expect(w.heal).toBeCloseTo(0.05 * S);
   });
 
-  it('4属性ステージに3属性だけで編成しても、4属性が均等に出る（足りない属性は属性ピース）', () => {
-    const party = [m('volg'), m('gladio'), m('nereis'), m('lumiera'), m('balgros')]; // 火2・水2・木（光なし）
-    const w = weights(spawnTable(party, { elements: ['fire', 'water', 'wood', 'light'], commonPieceRates: rates }));
-    const per = (1 - 0.16) / 4;
-    expect(w.volg + w.gladio).toBeCloseTo(per);
-    expect(w.nereis + w.lumiera).toBeCloseTo(per);
-    expect(w.balgros).toBeCloseTo(per);
-    expect(w['el:light']).toBeCloseTo(per);
+  it('共通ピースは少なめ（ステージの割合より少ない）', () => {
+    const w = weights(spawnTable({ elements: ['fire', 'water'], commonPieceRates: rates }));
+    expect(S).toBeLessThan(1);
+    expect(w.energy).toBeLessThan(rates.energy);
   });
 
-  it('5属性ステージ：編成にいない属性の割合も同じ（編成の偏りで属性の割合は変わらない）', () => {
-    const party = [m('volg'), m('gladio'), m('nereis'), m('balgros'), m('arseon')]; // 闇なし
-    const w = weights(spawnTable(party, { elements: ['fire', 'water', 'wood', 'light', 'dark'], commonPieceRates: rates }));
-    const per = (1 - 0.16) / 5;
-    expect(w.volg + w.gladio).toBeCloseTo(per);
-    expect(w['el:dark']).toBeCloseTo(per);
+  it('5属性ステージ：5属性が均等', () => {
+    const w = weights(spawnTable({ elements: ['fire', 'water', 'wood', 'light', 'dark'], commonPieceRates: rates }));
+    const per = (1 - 0.16 * S) / 5;
+    for (const el of ['fire', 'water', 'wood', 'light', 'dark']) expect(w[el]).toBeCloseTo(per);
   });
 
-  it('ステージの出現属性にない属性のモンスターは出ない', () => {
-    const party = [m('volg'), m('nereis'), m('balgros'), m('arseon'), m('zelgard')];
-    const table = spawnTable(party, { elements: ['fire', 'water', 'wood', 'light'], commonPieceRates: rates });
-    expect(table.some(e => e.kind.type === 'monster' && e.kind.monsterId === 'zelgard')).toBe(false);
-    expect(table.some(e => e.kind.type === 'element')).toBe(false);
+  it('玉にモンスターの種類はない（属性玉と共通ピースだけ）', () => {
+    const table = spawnTable({ elements: ['fire', 'water', 'wood', 'light'], commonPieceRates: rates });
+    expect(table.every(e => e.kind.type === 'element' || e.kind.type === 'common')).toBe(true);
   });
 
   it('実際に引いた割合が設定どおり（乱数で10万回）', () => {
-    const party = [m('volg'), m('nereis'), m('balgros'), m('arseon'), m('zelgard')];
-    const spawn = createSpawner(spawnTable(party, { elements: ['fire', 'water', 'wood', 'light', 'dark'], commonPieceRates: rates }), mulberry32(7));
+    const spawn = createSpawner(spawnTable({ elements: ['fire', 'water', 'wood', 'light', 'dark'], commonPieceRates: rates }), mulberry32(7));
     const n = 100000;
     const count: Record<string, number> = {};
     for (let i = 0; i < n; i++) {
-      const k = spawn();
-      const key = keyOf(k);
+      const key = keyOf(spawn());
       count[key] = (count[key] ?? 0) + 1;
     }
-    for (const id of ['volg', 'nereis', 'balgros', 'arseon', 'zelgard']) expect(count[id] / n).toBeCloseTo(0.84 / 5, 2);
-    expect(count.energy / n).toBeCloseTo(0.06, 2);
-    expect(count.heal / n).toBeCloseTo(0.05, 2);
+    for (const el of ['fire', 'water', 'wood', 'light', 'dark']) expect(count[el] / n).toBeCloseTo((1 - 0.16 * S) / 5, 2);
+    expect(count.energy / n).toBeCloseTo(0.06 * S, 2);
+    expect(count.heal / n).toBeCloseTo(0.05 * S, 2);
   });
 });
 
 describe('パズル：でたらめな操作を大量に行っても壊れない', () => {
   it('落下中の操作を含む 6万手', () => {
     const d = buildGameData();
-    const party = ['volg', 'nereis', 'balgros', 'arseon', 'zelgard'].map(id => d.monsters.get(id)!);
     const rng = mulberry32(12345);
-    const board = new Board(createSpawner(spawnTable(party, d.stages.get('a1_s1')!), rng));
+    const board = new Board(createSpawner(spawnTable(d.stages.get('a1_s1')!), rng));
     const ctl = new PuzzleController(board);
     const seen = new Set(board.all().map(p => p.id));
     const removedIds = new Set<number>();
     let clears = 0, fallingClears = 0;
     ctl.onClear(e => {
       clears++;
-      expect(e.count).toBeGreaterThanOrEqual(3);
+      expect(e.count).toBeGreaterThanOrEqual(e.kind.type === 'common' ? 1 : 3);
       expect(new Set(e.pieces.map(p => p.id)).size).toBe(e.count);
       expect(e.pieces.every(p => p.key === e.key)).toBe(true);
       for (const p of e.pieces) { expect(removedIds.has(p.id)).toBe(false); removedIds.add(p.id); }

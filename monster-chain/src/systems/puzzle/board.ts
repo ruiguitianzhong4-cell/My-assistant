@@ -3,6 +3,7 @@
 // - 表示位置は update(dt) で論理位置に向かって落ちていく
 // - 入力判定は表示位置で行う（見た目と判定が常に一致する）
 // 自動で消える連鎖は起こさない（落下後に何かを判定して消す処理はない）。
+// マスは固定グリッド。落下は「論理位置へ向かう表示の動き」だけで、物理演算はしない。
 
 import { BALANCE } from '../../data/balance';
 import { kindKey, type Piece, type PieceKind } from './types';
@@ -148,8 +149,8 @@ export class Board {
     }
   }
 
-  /** いまの盤面で 3個以上つなげられる組み合わせがあるか（論理位置で判定） */
-  hasAnyChain(minChain: number = BALANCE.board.minChain): boolean {
+  /** いまの盤面で消せる組み合わせがあるか（属性玉は minChain 個以上、共通ピースは minCommon 個以上。論理位置で判定） */
+  hasAnyChain(minChain: number = BALANCE.board.minChain, minCommon: number = BALANCE.board.minChainCommon): boolean {
     const seen = new Set<number>();
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
@@ -167,7 +168,7 @@ export class Board {
             if (q && !seen.has(q.id) && q.key === start.key) { seen.add(q.id); stack.push(q); }
           }
         }
-        if (size >= minChain) return true;
+        if (size >= (start.kind.type === 'common' ? minCommon : minChain)) return true;
       }
     }
     return false;

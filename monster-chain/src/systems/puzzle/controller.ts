@@ -3,6 +3,7 @@
 //
 // ルール（仕様）
 // - 同じ種類のピースを8方向につなぐ。違う種類に触れても無視してチェーンを続ける
+// - 属性玉は3個以上、共通ピース（回復・エネルギー・進化）は1個から消せる（タップでも消える）
 // - 一度通ったピースには戻れない。直前のピースに戻ると最後の1個を外す
 // - 盤面の外に指が出ても、離すまではチェーンを続ける
 // - 指を離したときだけ消去を確定（3個以上）。長さの上限なし
@@ -18,6 +19,8 @@ import type { ClearEvent, Piece } from './types';
 
 export interface ControllerConfig {
   minChain: number;
+  /** 共通ピースを消せる最小数 */
+  minChainCommon: number;
   comboWindowMs: number;
   startHitRadius: number;
   moveHitRadius: number;
@@ -27,6 +30,7 @@ export interface ControllerConfig {
 
 export const DEFAULT_CONTROLLER_CONFIG: ControllerConfig = {
   minChain: BALANCE.board.minChain,
+  minChainCommon: BALANCE.board.minChainCommon,
   comboWindowMs: BALANCE.combo.windowSec * 1000,
   startHitRadius: BALANCE.board.startHitRadius,
   moveHitRadius: BALANCE.board.moveHitRadius,
@@ -84,6 +88,17 @@ export class PuzzleController {
     return this.chainIds.length;
   }
 
+  /** その種類のピースを消せる最小数 */
+  minChainOf(p: Pick<Piece, 'kind'>): number {
+    return p.kind.type === 'common' ? this.config.minChainCommon : this.config.minChain;
+  }
+
+  /** いまのチェーンを離せば消えるか */
+  get chainClearable(): boolean {
+    const n = this.chainIds.length;
+    return n > 0 && n >= this.minChainOf(this.board.get(this.chainIds[0])!);
+  }
+
   /** コンボが続く残り時間（ミリ秒）。なぞり中でコンボが続くことが決まっていれば猶予いっぱい */
   get comboRemainingMs(): number {
     if (this.combo === 0) return 0;
@@ -128,7 +143,7 @@ export class PuzzleController {
     this.board.update(dt);
     if (this.combo > 0 && !this.chaining && this.time - this.lastClearTime > this.config.comboWindowMs) this.combo = 0;
     // 消せる組み合わせがなくなったら盤面を入れかえる（落ち着いていて、なぞっていないときだけ）
-    if (!this.chaining && this.board.settled && !this.board.hasAnyChain(this.config.minChain)) this.board.reshuffle();
+    if (!this.chaining && this.board.settled && !this.board.hasAnyChain(this.config.minChain, this.config.minChainCommon)) this.board.reshuffle();
   }
 
   pointerDown(x: number, y: number): void {
@@ -158,7 +173,7 @@ export class PuzzleController {
   pointerUp(): ClearEvent | null {
     this.lastPointer = null;
     if (!this.enabled) { this.cancelChain(); return null; }
-    if (this.chainIds.length < this.config.minChain) {
+    if (!this.chainClearable) {
       this.cancelChain();
       return null;
     }

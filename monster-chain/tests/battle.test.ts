@@ -1,3 +1,4 @@
+import { kindOf } from './helpers/puzzle';
 import { describe, expect, it } from 'vitest';
 import { buildGameData } from '../src/data/registry';
 import { Battle, chainBonus, comboBonus, sameElementEnergyBonus } from '../src/systems/battle/battle';
@@ -25,7 +26,8 @@ const mkBattle = (o: { enemies?: EnemyDef[]; ids?: string[]; time?: number } = {
 };
 const clear = (kind: PieceKind, count = 3, combo = 1): ClearEvent =>
   ({ key: '', kind, count, combo, pieces: [], time: 0 });
-const mon = (id: string): PieceKind => ({ type: 'monster', monsterId: id });
+/** そのモンスターの属性の玉 */
+const mon = (id: string): PieceKind => kindOf(id);
 const run = (b: Battle, sec: number, step = 0.05) => { for (let t = 0; t < sec - 1e-9; t += step) b.update(Math.min(step, sec - t)); };
 
 describe('バトル：攻撃', () => {

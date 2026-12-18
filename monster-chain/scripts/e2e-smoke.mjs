@@ -159,7 +159,7 @@ async function puzzleChecks(browser, check) {
   check(ids.every(id => st.ids.includes(id)), '指を離すまでは消えない');
   await page.mouse.up();
   st = await state();
-  check(ids.every(id => !st.ids.includes(id)) && st.ids.length === 49, '指を離すと消えて49個に補充される');
+  check(ids.every(id => !st.ids.includes(id)) && st.ids.length === 81, '指を離すと消えて81個に補充される');
   check(st.errs.length === 0, '盤面の決まりが守られている');
 
   // 2) 盤面の外を通ってもチェーンが続く
@@ -266,9 +266,9 @@ async function battleChecks(browser, check) {
   const t1 = await B(() => window.__puzzle.battle.timeLeftSec);
   check(t0 - t1 > 0.9 && t0 - t1 < 1.6, `制限時間が進む（${t0.toFixed(1)}→${t1.toFixed(1)}秒）`);
 
-  // なぞって攻撃する（モンスターのピース3個）
+  // なぞって攻撃する（属性玉3個）
   const chain = await B(() => {
-    const ps = window.__puzzle.ctl.board.all().filter(p => p.kind.type === 'monster');
+    const ps = window.__puzzle.ctl.board.all().filter(p => p.kind.type === 'element' && p.y >= 0);
     const adj = (a, b) => a.key === b.key && Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1;
     for (const a of ps) for (const b of ps) for (const c of ps)
       if (a !== b && b !== c && a !== c && adj(a, b) && adj(b, c)) return [a.id, b.id, c.id];
@@ -284,7 +284,7 @@ async function battleChecks(browser, check) {
   check(hpAfter < hpBefore, `なぞって消すと敵にダメージ（${hpBefore}→${hpAfter}）`);
   // ダメージの数字は攻撃の弾が敵に届いてから出る
   check(await page.waitForSelector('.pop.dmg', { timeout: 2000 }).then(() => true, () => false), 'ダメージの数字が出る');
-  check(await B(() => window.__puzzle.battle.energy) > 0, 'モンスターのピースでエネルギーがたまる');
+  check(await B(() => window.__puzzle.battle.energy) > 0, '属性玉でエネルギーがたまる');
   await page.screenshot({ path: `${SHOTS}/20-battle.png` });
 
   // 敵の定期攻撃
@@ -310,8 +310,8 @@ async function battleChecks(browser, check) {
 
   // 勝利：敵を倒しきる
   await B(() => window.__puzzle.battle.enemies.forEach(e => { e.hp = 1; }));
-  await B(() => window.__puzzle.battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 3, combo: 1, pieces: [], time: 0 }));
-  await B(() => window.__puzzle.battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 3, combo: 1, pieces: [], time: 0 }));
+  await B(() => window.__puzzle.battle.applyClear({ key: 'e:fire', kind: { type: 'element', element: 'fire' }, count: 3, combo: 1, pieces: [], time: 0 }));
+  await B(() => window.__puzzle.battle.applyClear({ key: 'e:fire', kind: { type: 'element', element: 'fire' }, count: 3, combo: 1, pieces: [], time: 0 }));
   await page.waitForSelector('.end-overlay.show');
   await page.screenshot({ path: `${SHOTS}/22-win.png` });
   await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
@@ -381,7 +381,7 @@ async function evolutionChecks(browser, check) {
   check(await page.textContent('[data-stage-badge="0"]') === '成', '演出後、成体になっている');
 
   // 最終進化：選んだルートC
-  await B(() => window.__puzzle.battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 25, combo: 1, pieces: [], time: 0 }));
+  await B(() => window.__puzzle.battle.applyClear({ key: 'e:fire', kind: { type: 'element', element: 'fire' }, count: 25, combo: 1, pieces: [], time: 0 }));
   await page.waitForSelector('.evo-overlay.show');
   check((await page.textContent('.evo-overlay')).includes('竜騎王ヴォルグ'), '選んだルートの最終進化になる（竜騎王ヴォルグ）');
   await page.screenshot({ path: `${SHOTS}/32-final.png` });
@@ -390,7 +390,7 @@ async function evolutionChecks(browser, check) {
   check(await B(() => window.__puzzle.battle.members[0].form.id) === 'volg_final2', 'バトル中の能力が最終進化（ルートC）に切りかわる');
 
   // 必殺技の強化
-  await B(() => window.__puzzle.battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 40, combo: 1, pieces: [], time: 0 }));
+  await B(() => window.__puzzle.battle.applyClear({ key: 'e:fire', kind: { type: 'element', element: 'fire' }, count: 40, combo: 1, pieces: [], time: 0 }));
   await page.waitForTimeout(100);
   check((await page.textContent('[data-stage-badge="0"]')).includes('★'), '最終進化後のゲージで必殺技が強化される');
 
@@ -419,7 +419,7 @@ async function stageChecks(browser, check) {
     await B(() => {
       const b = window.__puzzle.battle;
       b.enemies.forEach(e => { e.hp = 1; });
-      for (let i = 0; i < b.enemies.length; i++) b.applyClear({ key: 'm:arseon', kind: { type: 'monster', monsterId: 'arseon' }, count: 3, combo: 1, pieces: [], time: 0 });
+      for (let i = 0; i < b.enemies.length; i++) b.applyClear({ key: 'e:light', kind: { type: 'element', element: 'light' }, count: 3, combo: 1, pieces: [], time: 0 });
     });
     await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
   };
@@ -483,7 +483,7 @@ async function stageChecks(browser, check) {
   check((await page.textContent('#boss-warning')).includes('古竜の息吹'), '特殊攻撃を予告する（阻止条件つき）');
   await page.screenshot({ path: `${SHOTS}/44-boss-warning.png` });
   const hpB = await B(() => window.__puzzle.battle.hp);
-  await B(() => window.__puzzle.battle.applyClear({ key: 'm:volg', kind: { type: 'monster', monsterId: 'volg' }, count: 7, combo: 1, pieces: [], time: 0 }));
+  await B(() => window.__puzzle.battle.applyClear({ key: 'e:fire', kind: { type: 'element', element: 'fire' }, count: 7, combo: 1, pieces: [], time: 0 }));
   await page.waitForSelector('#boss-warning.show', { state: 'hidden', timeout: 3000 });
   check(await B(() => window.__puzzle.battle.hp) === hpB, '7個チェーンで特殊攻撃を阻止（ダメージなし）');
   // 次の予告（妨害攻撃）は防がない → ピースが封じられる
@@ -656,7 +656,7 @@ async function presentationChecks(browser, check) {
   check((await stats()).se.title >= 1 && (await stats()).se.clear >= 1, '称号と消去の効果音');
   await page.waitForTimeout(150);
   await page.screenshot({ path: `${SHOTS}/71-chain-title.png` });
-  await B(() => window.__puzzle.battle.applyClear({ key: 'm:x', kind: { type: 'monster', monsterId: window.__puzzle.battle.members[0].monsterId }, count: 3, combo: 1, pieces: [], time: 0 }));
+  await B(() => window.__puzzle.battle.applyClear({ key: 'e:x', kind: { type: 'element', element: window.__puzzle.battle.members[0].element }, count: 3, combo: 1, pieces: [], time: 0 }));
   check(await page.locator('.pop.dmg').count() === 0, 'ダメージの数字は弾が届くまで出ない');
   check(await page.waitForSelector('.pop.dmg', { timeout: 2000 }).then(() => true, () => false), '攻撃の弾が届くとダメージの数字');
   { const se = (await stats()).se; check((se.hit ?? 0) + (se.hitStrong ?? 0) + (se.hitWeak ?? 0) >= 1, '命中の効果音'); }
@@ -694,8 +694,8 @@ async function presentationChecks(browser, check) {
 
   // 勝ち：BGM が止まり、勝ちの音
   await B(() => { const b = window.__puzzle.battle; b.enemies.forEach(e => { e.hp = 1; }); });
-  await B(() => window.__puzzle.battle.applyClear({ key: 'm:x', kind: { type: 'monster', monsterId: window.__puzzle.battle.members[0].monsterId }, count: 3, combo: 1, pieces: [], time: 0 }));
-  await B(() => window.__puzzle.battle.applyClear({ key: 'm:x', kind: { type: 'monster', monsterId: window.__puzzle.battle.members[0].monsterId }, count: 3, combo: 1, pieces: [], time: 0 }));
+  await B(() => window.__puzzle.battle.applyClear({ key: 'e:x', kind: { type: 'element', element: window.__puzzle.battle.members[0].element }, count: 3, combo: 1, pieces: [], time: 0 }));
+  await B(() => window.__puzzle.battle.applyClear({ key: 'e:x', kind: { type: 'element', element: window.__puzzle.battle.members[0].element }, count: 3, combo: 1, pieces: [], time: 0 }));
   await page.waitForSelector('.end-overlay.show.win');
   await page.waitForTimeout(500);
   check((await stats()).se.win >= 1 && (await stats()).bgm === null, '勝つと勝ちの音（BGMは止まる）');

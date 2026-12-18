@@ -16,7 +16,7 @@ const d = buildGameData();
 const STARTERS = ['volg', 'nereis', 'balgros', 'arseon', 'zelgard'];
 const party = () => STARTERS.map(id => d.monsters.get(id)!);
 const save = () => createNewSave(d, 0);
-const hit: ClearEvent = { key: 'm:arseon', kind: { type: 'monster', monsterId: 'arseon' }, count: 3, combo: 1, pieces: [], time: 0 };
+const hit: ClearEvent = { key: 'e:light', kind: { type: 'element', element: 'light' }, count: 3, combo: 1, pieces: [], time: 0 };
 
 describe('熟練度', () => {
   it('バトルに参加するたびに、勝敗に関係なく全員が得る', () => {

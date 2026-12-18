@@ -1,3 +1,4 @@
+import { kindOf } from './helpers/puzzle';
 import { describe, expect, it } from 'vitest';
 import { buildGameData, formFor } from '../src/data/registry';
 import { EvolutionState } from '../src/systems/evolution/evolution';
@@ -16,7 +17,8 @@ const enemy = (o: Partial<EnemyDef> = {}): EnemyDef => ({
   id: 'x', name: '的', element: 'dark', rank: 'normal', hp: 1e9, attack: 0, attackIntervalSec: 5, glyph: '的', ...o,
 });
 const clear = (kind: PieceKind, count = 3, combo = 1): ClearEvent => ({ key: '', kind, count, combo, pieces: [], time: 0 });
-const mon = (id: string): PieceKind => ({ type: 'monster', monsterId: id });
+/** そのモンスターの属性の玉 */
+const mon = (id: string): PieceKind => kindOf(id);
 const EVOLVE: PieceKind = { type: 'common', common: 'evolve' };
 const mkBattle = (evo = evolutionForStage(d, party), enemies = [enemy()]) => {
   const b = new Battle(d, { members: membersFromParty(d, party), enemies, timeLimitSec: 90, difficulty: 'normal', evolution: evo });

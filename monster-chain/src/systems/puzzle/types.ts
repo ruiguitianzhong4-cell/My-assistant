@@ -5,9 +5,9 @@ import type { ElementId } from '../../data/types';
 export type CommonPieceType = 'energy' | 'heal' | 'evolve';
 
 export type PieceKind =
-  | { type: 'monster'; monsterId: string }
-  /** 出現属性だが編成にその属性のモンスターがいないときのピース（攻撃はしない） */
+  /** 属性玉。消すと、編成にいるその属性のモンスター全員が攻撃する（いなければエネルギーだけ） */
   | { type: 'element'; element: ElementId }
+  /** 共通ピース（回復・エネルギー・進化）。1個から消せる */
   | { type: 'common'; common: CommonPieceType };
 
 export interface Piece {
@@ -41,4 +41,4 @@ export interface ClearEvent {
 }
 
 export const kindKey = (k: PieceKind): string =>
-  k.type === 'monster' ? `m:${k.monsterId}` : k.type === 'element' ? `e:${k.element}` : `c:${k.common}`;
+  k.type === 'element' ? `e:${k.element}` : `c:${k.common}`;

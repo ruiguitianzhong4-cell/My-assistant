@@ -1,11 +1,11 @@
 // 新しいピースの種類を決める。
-// - 共通ピース：ステージごとの割合で完全ランダム
-// - モンスターのピース：ステージの出現属性ごとに均等（編成の属性で出現率は変えない）
-//   ・同じ属性のモンスターが複数いれば、その属性の枠を均等に分ける
-//   ・編成にいない属性も同じ割合で出る（「属性ピース」：攻撃はしないが消せる）。編成が出現属性に合っていなくても遊べる
-//   ・出現属性でないモンスターのピースは出ない
+// - 属性玉：ステージの出現属性ごとに均等（編成の属性で出現率は変えない）
+//   ・編成にいない属性の玉も同じ割合で出る（攻撃はしないが消せる）。編成が出現属性に合っていなくても遊べる
+//   ・出現属性でない属性の玉は出ない
+// - 共通ピース：ステージごとの割合 × BALANCE.board.commonRateScale（少なめ）で完全ランダム
 
-import type { CommonPieceRates, ElementId, MonsterBase, StageDef } from '../../data/types';
+import { BALANCE } from '../../data/balance';
+import type { CommonPieceRates, ElementId, StageDef } from '../../data/types';
 import type { PieceKind } from './types';
 import type { Rng } from './rng';
 
@@ -14,21 +14,18 @@ export interface SpawnEntry {
   weight: number;
 }
 
-export function spawnTable(party: readonly MonsterBase[], stage: Pick<StageDef, 'elements' | 'commonPieceRates'>): SpawnEntry[] {
+export function spawnTable(stage: Pick<StageDef, 'elements' | 'commonPieceRates'>, commonScale: number = BALANCE.board.commonRateScale): SpawnEntry[] {
   const rates: CommonPieceRates = stage.commonPieceRates;
-  const commonTotal = rates.energy + rates.heal + rates.evolve;
+  const s = Math.max(0, commonScale);
   const entries: SpawnEntry[] = [
-    { kind: { type: 'common', common: 'energy' }, weight: rates.energy },
-    { kind: { type: 'common', common: 'heal' }, weight: rates.heal },
-    { kind: { type: 'common', common: 'evolve' }, weight: rates.evolve },
+    { kind: { type: 'common', common: 'energy' }, weight: rates.energy * s },
+    { kind: { type: 'common', common: 'heal' }, weight: rates.heal * s },
+    { kind: { type: 'common', common: 'evolve' }, weight: rates.evolve * s },
   ];
+  const commonTotal = entries.reduce((t, e) => t + e.weight, 0);
   const elements = [...new Set<ElementId>(stage.elements)];
   const perElement = (1 - commonTotal) / Math.max(1, elements.length);
-  for (const el of elements) {
-    const ms = party.filter(m => m.element === el);
-    if (ms.length === 0) entries.push({ kind: { type: 'element', element: el }, weight: perElement });
-    for (const m of ms) entries.push({ kind: { type: 'monster', monsterId: m.id }, weight: perElement / ms.length });
-  }
+  for (const el of elements) entries.push({ kind: { type: 'element', element: el }, weight: perElement });
   return entries.filter(e => e.weight > 0);
 }
 

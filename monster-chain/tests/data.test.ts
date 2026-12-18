@@ -65,7 +65,9 @@ describe('ゲームデータ', () => {
   });
 
   it('仕様の定数', () => {
-    expect(BALANCE.board.cols * BALANCE.board.rows).toBe(49);
+    expect(BALANCE.board.cols * BALANCE.board.rows).toBe(81);
+    expect(BALANCE.board.minChain).toBe(3);
+    expect(BALANCE.battle.sameElementRatio.slice(1)).toEqual([1.0, 0.75, 0.625, 0.625]);
     expect(BALANCE.board.minChain).toBe(3);
     expect(BALANCE.combo.windowSec).toBe(5);
     expect(BALANCE.battle.timeLimitSec).toEqual({ normal: 90, bigBoss: 120 });

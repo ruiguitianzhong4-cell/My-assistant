@@ -70,7 +70,7 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
   // 挑戦中のステージの次の戦闘。挑戦していなければ（直接開いたとき）ノーマルで新しく始める
   const cur = ctx.run;
   const run = cur && cur.stage.id === stage.id && cur.status === 'ready' ? cur : startStageRun(ctx, stage, 'normal', rng)!;
-  const ctl = new PuzzleController(new Board(createSpawner(spawnTable(run.party, stage), rng)));
+  const ctl = new PuzzleController(new Board(createSpawner(spawnTable(stage), rng)));
   const evolution = run.evolution;
   const battle = new Battle(ctx.data, run.startBattle());
   const session = new BattleSession(battle, ctl, rng);
@@ -434,7 +434,7 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
     const live = chainTitleFor(ctl.chaining ? ctl.chainLength : 0);
     chainEl.style.color = live ? live.color : '';
     chainEl.textContent = ctl.chaining ? String(ctl.chainLength) : '—';
-    chainEl.classList.toggle('ok', ctl.chainLength >= BALANCE.board.minChain);
+    chainEl.classList.toggle('ok', ctl.chainClearable);
     comboEl.textContent = ctl.combo > 0 ? `${ctl.combo} コンボ` : '';
     comboBar.style.width = `${(ctl.comboRemainingMs / (BALANCE.combo.windowSec * 1000)) * 100}%`;
   };

@@ -51,7 +51,7 @@ describe('アプリ（画面遷移）', () => {
     const winNow = () => {
       const { battle } = puzzle();
       for (const e of battle.enemies) e.hp = 1;
-      for (let i = 0; i < battle.enemies.length; i++) battle.applyClear({ key: 'm:arseon', kind: { type: 'monster', monsterId: 'arseon' }, count: 3, combo: 1, pieces: [], time: 0 });
+      for (let i = 0; i < battle.enemies.length; i++) battle.applyClear({ key: 'e:light', kind: { type: 'element', element: 'light' }, count: 3, combo: 1, pieces: [], time: 0 });
       expect(battle.outcome).toBe('win');
       vi.advanceTimersByTime(2000);
     };

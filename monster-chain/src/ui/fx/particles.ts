@@ -1,7 +1,8 @@
 // 画面効果の粒（火花・光の輪・飛んでいく弾・画面の光）。見た目だけで、ゲームの時間には関係しない。
 // 盤面（BoardView）とバトル画面全体の効果（FxLayer）の両方で使う。
 
-export type Shape = 'dot' | 'star' | 'spark';
+/** dot=丸 / star=星 / spark=線 / ember=光る粒（加算） / leaf=葉 / drop=しずく / smoke=広がる煙 */
+export type Shape = 'dot' | 'star' | 'spark' | 'ember' | 'leaf' | 'drop' | 'smoke';
 
 interface Particle {
   x: number; y: number; vx: number; vy: number;
@@ -143,6 +144,10 @@ export class Particles {
       const a = 1 - (now - p.t0) / p.life;
       if (p.shape === 'star') this.drawStar(g, p.x, p.y, p.size, p.color, a, p.spin + (now - p.t0) / 200);
       else if (p.shape === 'spark') this.drawSpark(g, p, a);
+      else if (p.shape === 'ember') this.drawEmber(g, p, a);
+      else if (p.shape === 'leaf') this.drawLeaf(g, p, a, p.spin + (now - p.t0) / 140);
+      else if (p.shape === 'drop') this.drawDrop(g, p, a);
+      else if (p.shape === 'smoke') this.drawSmoke(g, p, a);
       else this.drawDot(g, p.x, p.y, p.size * (0.5 + a * 0.5), p.color, a, false);
     }
     g.globalAlpha = 1;
@@ -181,6 +186,72 @@ export class Particles {
     }
     g.closePath();
     g.fill();
+  }
+
+  private drawEmber(g: CanvasRenderingContext2D, p: Particle, a: number): void {
+    const r = Math.max(1, p.size * (0.6 + a * 0.6));
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = a;
+    const grad = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.4);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(0.3, p.color);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.fillRect(p.x - r * 2.4, p.y - r * 2.4, r * 4.8, r * 4.8);
+    g.restore();
+  }
+
+  private drawLeaf(g: CanvasRenderingContext2D, p: Particle, a: number, rot: number): void {
+    g.save();
+    g.globalAlpha = a;
+    g.translate(p.x, p.y);
+    g.rotate(rot);
+    g.scale(1, 0.55 + 0.45 * Math.abs(Math.sin(rot * 1.7))); // ひらひら
+    g.fillStyle = p.color;
+    g.beginPath();
+    g.moveTo(-p.size, 0);
+    g.quadraticCurveTo(0, -p.size * 0.8, p.size, 0);
+    g.quadraticCurveTo(0, p.size * 0.8, -p.size, 0);
+    g.fill();
+    g.strokeStyle = 'rgba(255,255,255,0.5)';
+    g.lineWidth = Math.max(0.6, p.size * 0.12);
+    g.beginPath();
+    g.moveTo(-p.size * 0.8, 0);
+    g.lineTo(p.size * 0.8, 0);
+    g.stroke();
+    g.restore();
+  }
+
+  private drawDrop(g: CanvasRenderingContext2D, p: Particle, a: number): void {
+    const ang = Math.atan2(p.vy, p.vx);
+    const r = p.size;
+    g.save();
+    g.globalAlpha = a;
+    g.translate(p.x, p.y);
+    g.rotate(ang);
+    g.fillStyle = p.color;
+    g.beginPath();
+    g.moveTo(r * 2.2, 0);
+    g.quadraticCurveTo(r * 0.2, -r, -r * 0.2, -r * 0.9);
+    g.arc(-r * 0.2, 0, r * 0.9, -Math.PI / 2, Math.PI / 2, true);
+    g.quadraticCurveTo(r * 0.2, r, r * 2.2, 0);
+    g.fill();
+    g.fillStyle = 'rgba(255,255,255,0.75)';
+    g.beginPath();
+    g.arc(-r * 0.35, -r * 0.3, r * 0.28, 0, Math.PI * 2);
+    g.fill();
+    g.restore();
+  }
+
+  private drawSmoke(g: CanvasRenderingContext2D, p: Particle, a: number): void {
+    const r = p.size * (1 + (1 - a) * 1.8);
+    g.globalAlpha = a * 0.55;
+    const grad = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+    grad.addColorStop(0, p.color);
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.fillRect(p.x - r, p.y - r, r * 2, r * 2);
   }
 
   private drawSpark(g: CanvasRenderingContext2D, p: Particle, a: number): void {
