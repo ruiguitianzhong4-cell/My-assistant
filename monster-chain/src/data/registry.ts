@@ -9,6 +9,7 @@ import { MONSTER_TUNING, buildForms } from './provisional/monsterTuning';
 import { SKILLS } from './provisional/skills';
 import { AREAS, INITIAL_STAGES, STAGES } from './provisional/stages';
 import { ENCOUNTERS, ENEMIES } from './provisional/enemies';
+import { GROWTH } from './provisional/growth';
 
 export interface GameData {
   elements: ReadonlyMap<ElementId, ElementDef>;
@@ -114,6 +115,10 @@ export function validateGameData(d: GameData): string[] {
       });
     }
     if (!(s.clearReward.coin >= 0) || !(s.clearReward.firstClearGem >= 0)) err(`${s.id}: クリア報酬が不正`);
+    for (const [mid, n] of Object.entries(s.clearReward.shards)) {
+      if (!d.monsters.has(mid)) err(`${s.id}: 欠片のモンスター ${mid} がない`);
+      if (!(n > 0)) err(`${s.id}: 欠片の数が不正`);
+    }
     const r = s.commonPieceRates;
     if (r.energy < 0 || r.heal < 0 || r.evolve < 0 || r.energy + r.heal + r.evolve >= 1) err(`${s.id}: 共通ピース割合が不正`);
   }
@@ -142,6 +147,12 @@ export function validateGameData(d: GameData): string[] {
     for (const sid of a.stageIds) if (!d.stages.has(sid)) err(`${a.id}: ステージ ${sid} がない`);
     if (a.stageIds.length !== BALANCE.stage.stagesPerArea) err(`${a.id}: ステージが ${BALANCE.stage.stagesPerArea} 個ではない`);
   }
+  // 無課金でも全モンスターを入手できる（仕様）：はじめから持っていないモンスターは、どこかのステージで欠片が出る
+  for (const m of d.monsterList) {
+    if (d.starterMonsters.includes(m.id)) continue;
+    if (![...d.stages.values()].some(s => (s.clearReward.shards[m.id] ?? 0) > 0)) err(`${m.id}: 欠片を手に入れるステージがない`);
+  }
+  for (const r of GROWTH.startStages) if (!d.stages.has(r.clearedStage)) err(`開始進化段階の条件のステージ ${r.clearedStage} がない`);
   for (const id of d.initialStages) if (!d.stages.has(id)) err(`最初のステージ ${id} がない`);
   for (const id of d.starterMonsters) if (!d.monsters.has(id)) err(`最初のモンスター ${id} がない`);
   if (d.starterMonsters.length < BALANCE.team.size) err('最初のモンスターが1編成ぶんない');

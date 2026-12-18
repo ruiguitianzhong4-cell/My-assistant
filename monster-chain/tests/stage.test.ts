@@ -242,7 +242,7 @@ describe('ステージの進行（3連戦）', () => {
     winBattle(b3);
     const last = r.finishBattle(b3);
     expect(last).toMatchObject({ status: 'cleared', healed: 0, firstClear: true, unlocks: ['a1_s2'] });
-    expect(last.clearReward).toEqual({ coin: st.clearReward.coin, gem: st.clearReward.firstClearGem });
+    expect(last.clearReward).toMatchObject({ coin: st.clearReward.coin, gem: st.clearReward.firstClearGem });
     expect(r.evolution.get('volg').stage).toBe('baby'); // ステージ終了で初期状態
     expect(() => r.startBattle()).toThrow();
   });
@@ -275,7 +275,7 @@ describe('ステージの進行（3連戦）', () => {
     winBattle(b);
     const rep = r.finishBattle(b);
     expect(rep.status).toBe('cleared');
-    expect(rep.clearReward).toEqual({ coin: boss.clearReward.coin * 2, gem: 0 });
+    expect(rep.clearReward).toMatchObject({ coin: boss.clearReward.coin * 2, gem: 0 });
     expect(rep.reward.coin).toBe(BALANCE.reward.enemyCoin.bigBoss * 2);
     expect(r.evolution.get('volg').stage).toBe('baby');
   });
@@ -289,7 +289,7 @@ describe('ステージの進行（3連戦）', () => {
     for (let i = 0; i < 3; i++) {
       const b = new Battle(d, r.startBattle());
       winBattle(b);
-      const unlocked = applyBattleReport(save, st, 'normal', r.finishBattle(b));
+      const unlocked = applyBattleReport(save, st, 'normal', r.finishBattle(b), STARTERS);
       expect(unlocked).toEqual(i === 2 ? ['a1_s2'] : []);
     }
     expect(save.currency.coin).toBe(r.total.coin);

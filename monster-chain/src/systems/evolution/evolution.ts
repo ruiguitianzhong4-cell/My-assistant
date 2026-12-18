@@ -30,13 +30,13 @@ export class EvolutionState {
   /**
    * @param monsterIds 編成のモンスター
    * @param routes モンスターごとの最終進化ルート（挑戦前に設定。ないものはルートA）
-   * @param startStage 開始進化段階（フェーズ6で熟練度により解放。いまは幼体）
+   * @param startStage 開始進化段階（全員同じ段階、またはモンスターごと。ないものは幼体）。熟練度とアカウントの進行度で解放
    */
   constructor(
     private data: GameData,
     readonly monsterIds: readonly string[],
     readonly routes: Readonly<Record<string, RouteIndex>> = {},
-    private startStage: EvolutionStage = 'baby',
+    private startStage: EvolutionStage | Readonly<Record<string, EvolutionStage>> = 'baby',
   ) {
     this.reset();
   }
@@ -44,7 +44,12 @@ export class EvolutionState {
   /** 初期状態に戻す */
   reset(): void {
     this.progress.clear();
-    for (const id of this.monsterIds) this.progress.set(id, { stage: this.startStage, gauge: 0, boost: 0 });
+    for (const id of this.monsterIds) this.progress.set(id, { stage: this.startOf(id), gauge: 0, boost: 0 });
+  }
+
+  /** 開始進化段階 */
+  startOf(monsterId: string): EvolutionStage {
+    return typeof this.startStage === 'string' ? this.startStage : this.startStage[monsterId] ?? 'baby';
   }
 
   get(monsterId: string): Readonly<EvolutionProgress> {

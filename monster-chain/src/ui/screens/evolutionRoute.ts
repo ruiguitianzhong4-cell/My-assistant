@@ -3,7 +3,7 @@
 import { h } from '../dom';
 import { screen } from '../components/layout';
 import { elementBadge } from '../components/elementBadge';
-import { enemyIcon, monsterIcon } from '../components/monsterIcon';
+import { enemyIcon } from '../components/monsterIcon';
 import { activeParty } from '../party';
 import { startStageRun } from '../stageRun';
 import { abilityText, counterText, RANK_NAME, specialEffectText } from '../text/enemyText';
@@ -11,9 +11,13 @@ import { formFor } from '../../data/registry';
 import type { Difficulty, EnemyDef, RouteIndex } from '../../data/types';
 import { BALANCE, DIFFICULTIES } from '../../data/balance';
 import { canChallenge, isCleared } from '../../systems/stage/progress';
+import { effectiveRoute, isRouteUnlocked, startStageOf } from '../../systems/growth/growth';
+import { GROWTH } from '../../data/provisional/growth';
+import { ownedIcon } from '../components/ownedIcon';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
 
+export const STAGE_NAME = { baby: '幼体', adult: '成体', final: '最終進化' } as const;
 export const DIFF_NAME: Record<Difficulty, string> = { normal: 'ノーマル', hard: 'ハード' };
 const BATTLE_NAME = ['第1戦（通常敵）', '第2戦（強敵）', '第3戦（ステージボス）'];
 
@@ -82,28 +86,32 @@ export const evolutionRouteScreen: ScreenFactory<AppContext> = (ctx, params) => 
       h('div', { class: 'card-title' }, '進化ルート（このステージ用）'),
       ...party.map(m => {
         if (!m) return h('div', { class: 'route-row' }, h('div', { class: 'empty-slot' }, '空き'));
-        const route = routes[m.id] ?? 0;
+        const route = effectiveRoute(save, m.id, routes[m.id]);
         const f = formFor(ctx.data, m.id, 'final', route);
+        const start = startStageOf(save, m.id);
         const pick = (r: RouteIndex) => {
           ctx.store.update(dr => { (dr.evolutionRoutes[stage.id] ??= {})[m.id] = r; });
           ctx.router.refresh();
         };
         return h('div', { class: 'route-block' },
           h('div', { class: 'route-row' },
-            monsterIcon(ctx.data, m, { size: 40 }),
-            h('div', {}, h('div', {}, m.name), h('small', { 'data-route-name': m.id }, `最終進化：${f.name}（${f.routeLabel}）`)),
+            ownedIcon(ctx, m, 40),
+            h('div', {}, h('div', {}, m.name), h('small', { 'data-route-name': m.id }, `最終進化：${f.name}（${f.routeLabel}）`),
+              h('small', { class: 'muted start-stage', 'data-start-stage': m.id }, `　開始：${STAGE_NAME[start]}`)),
           ),
           h('div', { class: 'route-choices' }, ...([0, 1, 2] as const).map(r => {
             const rf = formFor(ctx.data, m.id, 'final', r);
+            const open = isRouteUnlocked(save, m.id, r);
             return h('button', {
-              class: r === route ? 'route-choice on' : 'route-choice',
+              class: r === route ? 'route-choice on' : open ? 'route-choice' : 'route-choice locked',
               'data-route': `${m.id}:${r}`,
+              disabled: !open,
               onclick: () => pick(r),
-            }, h('strong', {}, 'ABC'[r]), h('span', {}, rf.routeLabel ?? ''));
+            }, h('strong', {}, 'ABC'[r]), h('span', {}, open ? rf.routeLabel ?? '' : `熟練度${GROWTH.routeMastery[r]}で解放`));
           })),
         );
       }),
-      h('p', { class: 'muted' }, 'ルートはステージごとに保存され、次回も引き継がれます。'),
+      h('p', { class: 'muted' }, 'ルートはステージごとに保存され、次回も引き継がれます。ルートBとCは熟練度で解放されます。'),
     ),
     ready
       ? h('button', {

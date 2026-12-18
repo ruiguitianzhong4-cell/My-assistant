@@ -7,11 +7,13 @@
 // ステージ終了（クリア・敗北）で進化の状態を初期状態に戻す。
 //
 // 報酬：勝ったバトルで倒した敵のぶんだけもらえる（負けたバトルのぶんはなし）。
-//       ステージクリア報酬は最後のボスを倒したときだけ。初回クリアならジェムも。
+//       ステージクリア報酬（コイン・欠片）は最後のボスを倒したときだけ。初回クリアならジェムも。
+// 熟練度：戦闘に参加するたびに、勝敗に関係なく編成の全員が得る。
 
 import { BALANCE } from '../../data/balance';
 import type { GameData } from '../../data/registry';
-import type { Difficulty, EnemyDef, MonsterBase, RouteIndex, StageDef } from '../../data/types';
+import type { Difficulty, EnemyDef, EvolutionStage, MonsterBase, RouteIndex, StageDef } from '../../data/types';
+import { GROWTH } from '../../data/provisional/growth';
 import { EvolutionState } from '../evolution/evolution';
 import type { Battle } from '../battle/battle';
 import { rollEncounter, setupForStage } from '../battle/session';
@@ -20,6 +22,8 @@ import type { BattleOutcome, BattleSetup } from '../battle/types';
 export interface Reward {
   coin: number;
   gem: number;
+  /** モンスターの欠片（モンスターID → 個数） */
+  shards: Record<string, number>;
 }
 
 export type RunStatus = 'ready' | 'fighting' | 'cleared' | 'failed';
@@ -34,6 +38,8 @@ export interface BattleReport {
   reward: Reward;
   /** 次の戦闘の前に回復した HP（なければ 0） */
   healed: number;
+  /** 編成の全員が得た熟練度（勝敗に関係なく、参加した戦闘ごと） */
+  mastery: number;
   /** バトル後のステージの状態 */
   status: RunStatus;
   /** ステージクリア報酬（クリアしたときだけ） */
@@ -49,9 +55,11 @@ export interface StageRunOptions {
   rng?: () => number;
   /** この難易度をすでにクリアしているか（初回クリア報酬の判定） */
   alreadyCleared?: boolean;
+  /** 開始進化段階（モンスターごと） */
+  startStages?: Readonly<Record<string, EvolutionStage>>;
 }
 
-const ZERO: Reward = { coin: 0, gem: 0 };
+const zero = (): Reward => ({ coin: 0, gem: 0, shards: {} });
 
 export class StageRun {
   readonly difficulty: Difficulty;
@@ -61,7 +69,9 @@ export class StageRun {
   /** 次の戦闘の開始HP（第1戦は満タン） */
   hp: number | undefined;
   /** このステージ挑戦でもらった報酬の合計 */
-  readonly total: Reward = { coin: 0, gem: 0 };
+  readonly total: Reward = zero();
+  /** このステージ挑戦で1体が得た熟練度の合計 */
+  totalMastery = 0;
   readonly reports: BattleReport[] = [];
   /** いま戦っている（最後に戦った）敵 */
   enemies: EnemyDef[] = [];
@@ -73,7 +83,7 @@ export class StageRun {
     this.difficulty = opts.difficulty ?? 'normal';
     this.rng = opts.rng ?? Math.random;
     this.alreadyCleared = opts.alreadyCleared ?? false;
-    this.evolution = new EvolutionState(data, party.map(m => m.id), opts.routes ?? {});
+    this.evolution = new EvolutionState(data, party.map(m => m.id), opts.routes ?? {}, opts.startStages ?? 'baby');
   }
 
   get battleCount(): number {
@@ -106,7 +116,8 @@ export class StageRun {
     const defeated = battle.enemies.filter(e => e.hp <= 0);
     const report: BattleReport = {
       battleIndex: this.battleIndex, outcome, defeated: defeated.length,
-      reward: { ...ZERO }, healed: 0, status: 'failed', unlocks: [],
+      reward: zero(), healed: 0, status: 'failed', unlocks: [],
+      mastery: GROWTH.masteryPerBattle[this.stage.kind],
     };
     if (outcome === 'win') {
       report.reward.coin = Math.round(defeated.reduce((s, e) => s + BALANCE.reward.enemyCoin[e.def.rank], 0) * mult);
@@ -114,7 +125,10 @@ export class StageRun {
         report.status = 'cleared';
         const first = !this.alreadyCleared;
         report.firstClear = first;
-        report.clearReward = { coin: Math.round(this.stage.clearReward.coin * mult), gem: first ? this.stage.clearReward.firstClearGem : 0 };
+        const shards: Record<string, number> = {};
+        for (const [id, n] of Object.entries(this.stage.clearReward.shards)) shards[id] = Math.round(n * mult);
+        for (const m of this.party) shards[m.id] = (shards[m.id] ?? 0) + GROWTH.clearShardsPerMember;
+        report.clearReward = { coin: Math.round(this.stage.clearReward.coin * mult), gem: first ? this.stage.clearReward.firstClearGem : 0, shards };
         report.unlocks = [...this.stage.unlocks];
         this.evolution.reset();
       } else {
@@ -128,10 +142,12 @@ export class StageRun {
       this.evolution.reset();
     }
     this.status = report.status;
-    for (const r of [report.reward, report.clearReward ?? ZERO]) {
+    for (const r of [report.reward, report.clearReward ?? zero()]) {
       this.total.coin += r.coin;
       this.total.gem += r.gem;
+      for (const [id, n] of Object.entries(r.shards)) this.total.shards[id] = (this.total.shards[id] ?? 0) + n;
     }
+    this.totalMastery += report.mastery;
     this.reports.push(report);
     return report;
   }

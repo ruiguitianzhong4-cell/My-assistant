@@ -211,6 +211,9 @@ describe('進化ルート設定（出撃準備）', () => {
     ctx.router.reset('home');
     ctx.router.navigate('evolutionRoute', { stageId: 'a1_s1' });
     expect(root.querySelector('[data-route="volg:0"]')!.classList.contains('on')).toBe(true); // 初期はルートA
+    expect(root.querySelector<HTMLButtonElement>('[data-route="volg:2"]')!.disabled).toBe(true); // 熟練度が足りない
+    ctx.store.update(d => { d.monsters.volg.mastery = 60; });
+    ctx.router.refresh();
     root.querySelector<HTMLElement>('[data-route="volg:2"]')!.click();
     expect(root.querySelector('[data-route="volg:2"]')!.classList.contains('on')).toBe(true);
     expect(root.querySelector('[data-route-name="volg"]')!.textContent).toContain('竜騎王ヴォルグ');
@@ -230,6 +233,91 @@ describe('進化ルート設定（出撃準備）', () => {
     const { battle } = (globalThis as unknown as { __puzzle: { battle: import('../src/systems/battle/battle').Battle } }).__puzzle;
     expect(battle.evolution.route('volg')).toBe(2);
     ctx2.router.reset('home');
+    window.history.replaceState({}, '', '/');
+  });
+});
+
+describe('フェーズ6：編成・育成・モンスター解放', () => {
+  const save = () => JSON.parse(storage.getItem(SAVE_KEY)!);
+
+  it('編成：枠を選んでメンバーを入れる・入れかえる・はずす。名前を変える', () => {
+    const ctx = createApp(root, storage);
+    ctx.store.update(d => { d.unlockedMonsters.push('gladio'); });
+    click('#start');
+    click('[data-go="party"]');
+    // 5番目（ゼルガード）をグラディオにする
+    click('[data-slot="4"]');
+    expect(root.querySelector('#picker')).not.toBeNull();
+    click('[data-pick="gladio"]');
+    expect(save().presets[0].members).toEqual(['volg', 'nereis', 'balgros', 'arseon', 'gladio']);
+    // 1番目にネレイス（2番目にいる）を選ぶと入れかわる（同じモンスターは1体まで）
+    click('[data-slot="0"]');
+    click('[data-pick="nereis"]');
+    expect(save().presets[0].members).toEqual(['nereis', 'volg', 'balgros', 'arseon', 'gladio']);
+    // はずすと出撃できない
+    click('[data-slot="2"]');
+    click('#slot-clear');
+    expect(save().presets[0].members[2]).toBeNull();
+    expect(root.querySelector('#party-incomplete')).not.toBeNull();
+    // 名前の変更
+    const input = root.querySelector<HTMLInputElement>('#preset-name')!;
+    input.value = '火パーティ';
+    input.dispatchEvent(new Event('change'));
+    expect(save().presets[0].name).toBe('火パーティ');
+    expect(root.querySelector('[data-preset="0"]')!.textContent).toBe('火パーティ');
+  });
+
+  it('欠片がたまると一覧・図鑑から仲間にでき、編成に入れられる', () => {
+    const ctx = createApp(root, storage);
+    ctx.store.update(d => { d.shards.gladio = 10; d.shards.ordia = 3; });
+    click('#start');
+    click('[data-go="monsterList"]');
+    expect(root.querySelector('[data-monster="gladio"]')!.textContent).toContain('仲間にできる');
+    expect(root.querySelector('[data-monster="ordia"]')!.textContent).toContain('欠片 3/30');
+    click('[data-monster="ordia"]');
+    expect(root.querySelector<HTMLButtonElement>('[data-unlock="ordia"]')!.disabled).toBe(true);
+    expect(root.textContent).toContain('黄昏の丘'); // 欠片の入手先
+    click('.back');
+    click('[data-monster="gladio"]');
+    click('[data-unlock="gladio"]');
+    expect(save().unlockedMonsters).toContain('gladio');
+    expect(save().shards.gladio).toBeUndefined();
+    expect(root.textContent).toContain('溶岩獣グラディオ');
+    expect(root.textContent).not.toContain('まだ仲間になっていません');
+  });
+
+  it('育成：専用レベルを上げると報酬。熟練度でルートと開始進化段階の条件が見える', () => {
+    const ctx = createApp(root, storage);
+    ctx.store.update(d => { d.currency.coin = 1000; d.shards.volg = 4; d.monsters.volg.mastery = 130; d.stageClears.a1_s3 = { normal: true }; });
+    click('#start');
+    click('[data-go="training"]');
+    expect(root.querySelector('[data-train="volg"]')!.textContent).toContain('Lv UP可');
+    click('[data-train="volg"]');
+    expect(root.querySelector('#start-stage')!.textContent).toContain('成体');
+    expect(root.querySelector('[data-route-req="2"]')!.textContent).toContain('✓');
+    click('#level-up');
+    expect(root.querySelector('#level')!.textContent).toBe('Lv.2');
+    expect(root.querySelector('#level-msg')!.textContent).toContain('Lv.2');
+    expect(save().monsters.volg.level).toBe(2);
+    expect(save().currency).toEqual({ coin: 900, gem: 5 });
+    // 欠片が足りなくなるまで
+    click('#level-up');
+    expect(save().monsters.volg.level).toBe(3);
+    expect(root.querySelector<HTMLButtonElement>('#level-up')!.textContent).toBe('欠片が足りません');
+  });
+
+  it('開始進化段階は出撃準備とバトルに反映される', () => {
+    const ctx = createApp(root, storage);
+    ctx.store.update(d => { d.monsters.volg.mastery = 130; d.stageClears.a1_s3 = { normal: true }; });
+    ctx.router.reset('home');
+    ctx.router.navigate('evolutionRoute', { stageId: 'a1_s1' });
+    expect(root.querySelector('[data-start-stage="volg"]')!.textContent).toContain('成体');
+    window.history.replaceState({}, '', '/?debug');
+    click('#sortie');
+    const { battle } = (globalThis as unknown as { __puzzle: { battle: import('../src/systems/battle/battle').Battle } }).__puzzle;
+    expect(battle.members[0].form.stage).toBe('adult');
+    expect(battle.members[1].form.stage).toBe('baby');
+    ctx.router.reset('home');
     window.history.replaceState({}, '', '/');
   });
 });

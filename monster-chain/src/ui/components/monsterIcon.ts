@@ -17,7 +17,11 @@ function svg(tag: string, attrs: Record<string, string | number>): SVGElement {
 export interface IconOptions {
   size?: number;
   locked?: boolean;
+  /** 専用レベルで解放されるアイコン枠 */
+  frame?: 'bronze' | 'silver' | 'gold';
 }
+
+const FRAME_COLOR = { bronze: '#c8814a', silver: '#d9e2ec', gold: '#ffd04a' } as const;
 
 /** 盤面ピース・一覧用の正方形アイコン */
 export function monsterIcon(d: GameData, m: MonsterBase, opts: IconOptions = {}): SVGSVGElement {
@@ -26,6 +30,10 @@ export function monsterIcon(d: GameData, m: MonsterBase, opts: IconOptions = {})
   const root = svg('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'mon-icon' }) as SVGSVGElement;
   root.setAttribute('role', 'img');
   root.setAttribute('aria-label', opts.locked ? '未解放のモンスター' : m.name);
+  if (opts.frame) {
+    root.setAttribute('data-frame', opts.frame);
+    root.append(svg('circle', { cx: 50, cy: 50, r: 47, fill: 'none', stroke: FRAME_COLOR[opts.frame], 'stroke-width': 5 }));
+  }
   root.append(
     svg('path', { d: SHAPES[m.element], fill: color, stroke: '#fff', 'stroke-width': 4, 'stroke-linejoin': 'round' }),
   );

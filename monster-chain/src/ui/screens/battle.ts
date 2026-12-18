@@ -224,7 +224,7 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
           // 結果はすぐセーブに書く（演出中に画面を閉じても報酬・クリアが残るように）
           const report = run.finishBattle(battle);
           let unlocked: string[] = [];
-          ctx.store.update(dr => { unlocked = applyBattleReport(dr, stage, run.difficulty, report); });
+          ctx.store.update(dr => { unlocked = applyBattleReport(dr, stage, run.difficulty, report, run.party.map(m => m.id)); });
           endTimer = setTimeout(() => ctx.router.replace('result', {
             stageId: stage.id, unlocked: unlocked.join(','), timeLeft: Math.ceil(battle.timeLeftSec),
           }), END_DELAY_MS);

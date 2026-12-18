@@ -159,6 +159,8 @@ export interface StageReward {
   coin: number;
   /** 初回クリアのときだけもらえる */
   firstClearGem: number;
+  /** モンスターの欠片（モンスターID → 個数）。難易度の報酬倍率が掛かる */
+  shards: Record<string, number>;
 }
 
 export type StageKind = 'normal' | 'bigBoss';

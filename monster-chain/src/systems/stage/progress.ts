@@ -3,6 +3,7 @@
 import type { AreaDef, Difficulty, StageDef } from '../../data/types';
 import type { SaveData } from '../../save/schema';
 import type { BattleReport } from './stageRun';
+import { addMastery, addShards } from '../growth/growth';
 
 /** その難易度で挑戦できるか。ハードはノーマルをクリアしたステージだけ（仮） */
 export function canChallenge(save: SaveData, stageId: string, difficulty: Difficulty): boolean {
@@ -20,12 +21,15 @@ export function isCleared(save: SaveData, stageId: string, difficulty: Difficult
 }
 
 /**
- * バトル1回の結果をセーブに書く。新しく解放したステージIDを返す。
+ * バトル1回の結果（報酬・欠片・熟練度・クリア）をセーブに書く。新しく解放したステージIDを返す。
  * 報酬はバトルごとに書くので、途中で負けたりやめたりしても、それまでの報酬は残る。
  */
-export function applyBattleReport(save: SaveData, stage: StageDef, difficulty: Difficulty, report: BattleReport): string[] {
+export function applyBattleReport(save: SaveData, stage: StageDef, difficulty: Difficulty, report: BattleReport, partyIds: readonly string[]): string[] {
   save.currency.coin += report.reward.coin + (report.clearReward?.coin ?? 0);
   save.currency.gem += report.reward.gem + (report.clearReward?.gem ?? 0);
+  addShards(save, report.reward.shards);
+  if (report.clearReward) addShards(save, report.clearReward.shards);
+  addMastery(save, partyIds, report.mastery);
   const unlocked: string[] = [];
   if (report.status === 'cleared') {
     (save.stageClears[stage.id] ??= {})[difficulty] = true;

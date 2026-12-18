@@ -4,6 +4,8 @@ import { elementBadge } from '../components/elementBadge';
 import { monsterIcon, monsterPortrait } from '../components/monsterIcon';
 import { formFor } from '../../data/registry';
 import type { MonsterForm } from '../../data/types';
+import { ownedIcon } from '../components/ownedIcon';
+import { unlockCard } from './training';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
 
@@ -21,6 +23,7 @@ export const monsterDetailScreen: ScreenFactory<AppContext> = (ctx, params) => {
         monsterIcon(ctx.data, m, { size: 96, locked: true }),
         h('h2', {}, `No.${String(m.no).padStart(3, '0')}　？？？`),
         h('p', { class: 'muted' }, 'まだ仲間になっていません'),
+        unlockCard(ctx, m, () => ctx.router.refresh()),
       ),
     ]) };
   }
@@ -42,7 +45,7 @@ export const monsterDetailScreen: ScreenFactory<AppContext> = (ctx, params) => {
   const el = screen(ctx, '図鑑', [
     h('section', { class: 'card center' },
       monsterPortrait(ctx.data, m, adult, 120),
-      h('h2', {}, m.name),
+      h('h2', {}, m.name, ' ', ownedIcon(ctx, m, 28)),
       h('div', { class: 'row center' }, elementBadge(ctx.data, m.element), h('span', { class: `rarity ${m.rarity}` }, RARITY[m.rarity])),
       h('p', {}, m.description),
       h('dl', { class: 'props' },
@@ -52,7 +55,9 @@ export const monsterDetailScreen: ScreenFactory<AppContext> = (ctx, params) => {
         h('dt', {}, 'スキル'), h('dd', {}, `${skillOf(adult).name}：${skillOf(adult).description}`),
         h('dt', {}, '熟練度'), h('dd', { 'data-mastery': '' }, String(prog.mastery)),
         h('dt', {}, '専用レベル'), h('dd', {}, `Lv.${prog.level}`),
+        h('dt', {}, '欠片'), h('dd', {}, String(s.shards[m.id] ?? 0)),
       ),
+      h('button', { class: 'btn', id: 'to-training', onclick: () => ctx.router.navigate('training', { monsterId: m.id }) }, '育成へ'),
     ),
     h('section', { class: 'card' },
       h('div', { class: 'card-title' }, '進化（能力値は仮）'),

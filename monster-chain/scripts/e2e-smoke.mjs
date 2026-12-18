@@ -86,6 +86,7 @@ try {
   await battleChecks(browser, check);
   await evolutionChecks(browser, check);
   await stageChecks(browser, check);
+  await growthChecks(browser, check);
 
   check(errors.length === 0, `ブラウザのエラーなし ${errors.join(' / ')}`);
   console.log(`\n全 ${ok} 項目 OK`);
@@ -343,6 +344,13 @@ async function evolutionChecks(browser, check) {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto(`${URL}?debug&seed=11`);
+  // ルートCは熟練度60で解放（フェーズ6）
+  await page.evaluate(() => {
+    const sv = JSON.parse(localStorage.getItem('monsterChain.save'));
+    sv.monsters.volg.mastery = 60;
+    localStorage.setItem('monsterChain.save', JSON.stringify(sv));
+  });
+  await page.reload();
   await page.click('#start');
   await page.click('[data-go="stageSelect"]');
   await page.click('[data-stage="a1_s1"]');
@@ -483,5 +491,66 @@ async function stageChecks(browser, check) {
   await page.waitForTimeout(200);
   await page.screenshot({ path: `${SHOTS}/45-boss-jam.png` });
   check(errors.length === 0, `ステージ攻略のブラウザのエラーなし ${errors.join(' / ')}`);
+  await ctx.close();
+}
+
+// ---- フェーズ6：編成・育成・モンスター解放 ----
+async function growthChecks(browser, check) {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  await page.goto(`${URL}?debug&seed=3`);
+  await page.evaluate(() => {
+    const sv = JSON.parse(localStorage.getItem('monsterChain.save'));
+    Object.assign(sv.shards, { gladio: 10, fenira: 7, volg: 30 });
+    sv.currency.coin = 3000;
+    sv.monsters.volg.mastery = 130;
+    sv.stageClears.a1_s3 = { normal: true };
+    sv.unlockedStages.push('a1_s2', 'a1_s3');
+    localStorage.setItem('monsterChain.save', JSON.stringify(sv));
+  });
+  await page.reload();
+  await page.tap('#start');
+  // 欠片で解放
+  await page.tap('[data-go="monsterList"]');
+  check((await page.textContent('[data-monster="gladio"]')).includes('仲間にできる'), '欠片がたまったモンスターは一覧で分かる');
+  await page.screenshot({ path: `${SHOTS}/50-list.png` });
+  await page.tap('[data-monster="gladio"]');
+  await page.tap('[data-unlock="gladio"]');
+  check((await page.textContent('body')).includes('溶岩獣グラディオ') && !(await page.textContent('body')).includes('まだ仲間になっていません'), '欠片を使って仲間にできる');
+  await page.tap('.back');
+  await page.tap('.back');
+  // 編成：5番目をグラディオに
+  await page.tap('[data-go="party"]');
+  await page.tap('[data-slot="4"]');
+  await page.screenshot({ path: `${SHOTS}/51-party-pick.png` });
+  await page.tap('[data-pick="gladio"]');
+  check((await page.textContent('[data-slot="4"]')).includes('グラディオ'), '編成のメンバーを入れかえられる');
+  await page.tap('.back');
+  // 育成：レベルアップ5回で銅の枠
+  await page.tap('[data-go="training"]');
+  await page.tap('[data-train="volg"]');
+  for (let i = 0; i < 4; i++) await page.tap('#level-up');
+  check((await page.textContent('#level')) === 'Lv.5', '専用レベルを上げられる');
+  check((await page.textContent('#level-msg')).includes('銅の枠'), 'Lv.5で新機能（銅の枠）が解放される');
+  check(await page.locator('svg[data-frame="bronze"]').count() > 0, 'アイコンに銅の枠がつく');
+  check((await page.textContent('#start-stage')).includes('成体'), '熟練度と進行度で開始進化段階が成体になる');
+  await page.screenshot({ path: `${SHOTS}/52-training.png`, fullPage: true });
+  // バトルで成体から始まり、終わると熟練度が増える
+  await page.tap('.back');
+  await page.tap('.back');
+  await page.tap('[data-go="stageSelect"]');
+  await page.tap('[data-stage="a1_s1"]');
+  await page.tap('#sortie');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.battle.running);
+  check(await page.textContent('[data-stage-badge="0"]') === '成', '開始進化段階（成体）でバトルが始まる');
+  await page.evaluate(() => { const b = window.__puzzle.battle; b.time = b.timeLimitSec - 0.2; });
+  await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
+  check((await page.textContent('#mastery-gain')).includes('+10'), '負けても熟練度がもらえる');
+  const sv = await page.evaluate(() => JSON.parse(localStorage.getItem('monsterChain.save')));
+  check(sv.monsters.volg.mastery === 140 && sv.monsters.gladio.mastery === 10, '熟練度がセーブされる');
+  check(errors.length === 0, `育成のブラウザのエラーなし ${errors.join(' / ')}`);
   await ctx.close();
 }

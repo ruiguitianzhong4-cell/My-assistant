@@ -208,3 +208,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pop.info.warn { color: #ff8a7a; font-size: 20px; top: 40%; }
 .pop.info.good { color: #ffd04a; font-size: 20px; top: 40%; }
 .reward-list { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }
+
+/* ---- フェーズ6：収集・育成 ---- */
+.slot-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 12px; background: none; color: inherit; }
+.slot-row.on { border-color: var(--accent); background: #ffb34722; }
+.mon-cell.on { border-color: var(--accent); }
+.text-input { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line); background: #0004; color: inherit; font-size: 15px; }
+.route-choice.locked { opacity: .5; }
+.route-choice.locked span { font-size: 10px; }
+.unlock-card { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 320px; margin: 8px auto 0; }
+.shard-count { font-size: 10px; color: var(--muted); }
+.shard-count.ready { color: var(--accent); font-weight: 700; }
+.badge-new { font-size: 10px; font-weight: 700; color: #2a1600; background: var(--accent); border-radius: 8px; padding: 1px 6px; }
+.req-row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; font-size: 13px; padding: 3px 0; }
+.ok-mark { color: #8af0a8; font-weight: 900; }
+.ng-mark { color: var(--muted); }
+.milestones { display: flex; flex-direction: column; margin-top: 8px; }

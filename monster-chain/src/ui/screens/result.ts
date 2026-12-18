@@ -5,6 +5,7 @@ import { screen } from '../components/layout';
 import { startStageRun } from '../stageRun';
 import { DIFF_NAME } from './evolutionRoute';
 import { BALANCE } from '../../data/balance';
+import type { Reward } from '../../systems/stage/stageRun';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
 
@@ -14,7 +15,10 @@ const OUTCOME = {
   timeout: { title: '時間切れ…', cls: 'lose' },
 } as const;
 
-const rewardText = (coin: number, gem: number) => [coin ? `🪙${coin}` : '', gem ? `💎${gem}` : ''].filter(Boolean).join('　') || 'なし';
+export const rewardText = (ctx: AppContext, r: Reward) => [
+  r.coin ? `🪙${r.coin}` : '', r.gem ? `💎${r.gem}` : '',
+  ...Object.entries(r.shards).map(([id, n]) => `${ctx.data.monsters.get(id)?.name ?? id}の欠片×${n}`),
+].filter(Boolean).join('　') || 'なし';
 
 export const resultScreen: ScreenFactory<AppContext> = (ctx, params) => {
   const run = ctx.run;
@@ -38,10 +42,11 @@ export const resultScreen: ScreenFactory<AppContext> = (ctx, params) => {
       h('p', { id: 'result-stage' }, `${stage.name}　${boss ? '大型ボス戦' : `第${report.battleIndex + 1}戦／${run.battleCount}`}　${DIFF_NAME[run.difficulty]}`),
       h('p', { class: 'muted' }, `倒した敵：${report.defeated}体${params.timeLeft !== undefined ? `　残り時間：${params.timeLeft}秒` : ''}`),
       h('div', { class: 'reward-list' },
-        h('div', { id: 'battle-reward' }, `このバトルの報酬：${rewardText(report.reward.coin, report.reward.gem)}`),
+        h('div', { id: 'battle-reward' }, `このバトルの報酬：${rewardText(ctx, report.reward)}`),
         report.clearReward ? h('div', { id: 'clear-reward' },
-          `ステージクリア報酬：${rewardText(report.clearReward.coin, report.clearReward.gem)}${report.firstClear ? '（初回クリア）' : ''}`) : null,
-        h('div', { class: 'muted', id: 'run-total' }, `このステージで獲得：${rewardText(run.total.coin, run.total.gem)}`),
+          `ステージクリア報酬：${rewardText(ctx, report.clearReward)}${report.firstClear ? '（初回クリア）' : ''}`) : null,
+        h('div', { id: 'mastery-gain' }, `熟練度：編成の全員 +${report.mastery}（勝敗に関係なく）`),
+        h('div', { class: 'muted', id: 'run-total' }, `このステージで獲得：${rewardText(ctx, run.total)}`),
       ),
       report.status === 'ready' ? h('p', { class: 'notice good', id: 'heal-info' },
         `チームのHPが ${report.healed} 回復しました（最大HPの${Math.round(BALANCE.stage.interBattleHealRatio * 100)}%）。HPと進化は次の戦闘に引き継がれます`) : null,
