@@ -1,17 +1,24 @@
-// 仮のモンスター表示。本番の画像ができるまで、属性の色と形＋名前の2文字で見分ける。
-// 盤面ピースは常に同じ大きさ。全身表示（portrait）は進化段階で大きさが変わる。
+// モンスター・敵の表示。属性の形の台座（色が見分けにくい人のため形でも属性がわかる）の上に、モンスターの絵を描く。
+// 全身表示（portrait）は台座なしで絵だけ。進化段階で体の大きさが変わる。
 
 import type { EnemyDef, MonsterBase, MonsterForm } from '../../data/types';
-import { ELEMENT_SHAPES as SHAPES, GLYPH_LAYOUT } from '../art/shapes';
+import { ELEMENT_SHAPES as SHAPES } from '../art/shapes';
+import { creatureSvg } from '../art/creatures';
+import { artForEnemy, artForMonster } from '../art/artFor';
+import { darken, lighten, mix } from '../art/color';
 import type { GameData } from '../../data/registry';
 
 const NS = 'http://www.w3.org/2000/svg';
 
-
-function svg(tag: string, attrs: Record<string, string | number>): SVGElement {
-  const el = document.createElementNS(NS, tag);
-  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
-  return el;
+function svgRoot(size: number, cls: string, label: string): SVGSVGElement {
+  const root = document.createElementNS(NS, 'svg') as SVGSVGElement;
+  root.setAttribute('viewBox', '0 0 100 100');
+  root.setAttribute('width', String(size));
+  root.setAttribute('height', String(size));
+  root.setAttribute('class', cls);
+  root.setAttribute('role', 'img');
+  root.setAttribute('aria-label', label);
+  return root;
 }
 
 export interface IconOptions {
@@ -21,54 +28,62 @@ export interface IconOptions {
   frame?: 'bronze' | 'silver' | 'gold';
   /** 着ているスキン（見た目だけ） */
   skin?: { id: string; fill: string; stroke: string };
+  /** 描く姿（省略で幼体） */
+  form?: MonsterForm;
 }
 
 const FRAME_COLOR = { bronze: '#c8814a', silver: '#d9e2ec', gold: '#ffd04a' } as const;
+let seq = 0;
 
-/** 盤面ピース・一覧用の正方形アイコン */
+/** 属性の形の台座（SVG の文字列） */
+export function tileSvg(shape: string, color: string, edge: string, id: string): string {
+  return `<defs><radialGradient id="${id}" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="${lighten(color, 0.15)}"/><stop offset="1" stop-color="${darken(color, 0.35)}"/></radialGradient></defs>`
+    + `<path d="${shape}" fill="url(#${id})" stroke="${edge}" stroke-width="4" stroke-linejoin="round"/>`;
+}
+
+/** 絵の大きさをアイコンの中に合わせる */
+const fit = (inner: string, scale = 0.9, dy = 2) => `<g transform="translate(${50 - 50 * scale} ${50 - 50 * scale + dy}) scale(${scale})">${inner}</g>`;
+
+/** 一覧・ボタン用の正方形アイコン */
 export function monsterIcon(d: GameData, m: MonsterBase, opts: IconOptions = {}): SVGSVGElement {
   const size = opts.size ?? 56;
-  const color = opts.locked ? '#555' : opts.skin?.fill ?? d.elements.get(m.element)!.color;
-  const stroke = !opts.locked && opts.skin ? opts.skin.stroke : '#fff';
-  const root = svg('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'mon-icon' }) as SVGSVGElement;
-  root.setAttribute('role', 'img');
-  root.setAttribute('aria-label', opts.locked ? '未解放のモンスター' : m.name);
-  if (opts.frame) {
-    root.setAttribute('data-frame', opts.frame);
-    root.append(svg('circle', { cx: 50, cy: 50, r: 47, fill: 'none', stroke: FRAME_COLOR[opts.frame], 'stroke-width': 5 }));
-  }
-  root.append(
-    svg('path', { d: SHAPES[m.element], fill: color, stroke, 'stroke-width': 4, 'stroke-linejoin': 'round' }),
-  );
+  const elColor = d.elements.get(m.element)!.color;
+  const root = svgRoot(size, 'mon-icon', opts.locked ? '未解放のモンスター' : m.name);
+  const id = `t${(seq++).toString(36)}`;
+  const tile = tileSvg(SHAPES[m.element], mix(elColor, '#241d48', opts.locked ? 0.8 : 0.45), opts.locked ? '#666' : opts.skin?.stroke ?? '#fff', id);
+  const form = opts.form;
+  const art = creatureSvg(artForMonster(m.id, m.element, elColor), { stage: form?.stage ?? 'baby', route: form?.route, fill: opts.skin?.fill });
+  // 未解放は黒いシルエット
+  const sil = opts.locked ? `<filter id="${id}k"><feColorMatrix type="matrix" values="0 0 0 0 .08  0 0 0 0 .06  0 0 0 0 .14  0 0 0 1 0"/></filter>` : '';
+  root.innerHTML = tile + sil + `<g${opts.locked ? ` filter="url(#${id}k)"` : ''}>${fit(art)}</g>`
+    + (opts.locked ? '<text x="50" y="62" text-anchor="middle" font-size="30" font-weight="800" fill="#bbb">？</text>' : '')
+    + (opts.frame ? `<circle cx="50" cy="50" r="47" fill="none" stroke="${FRAME_COLOR[opts.frame]}" stroke-width="5"/>` : '');
+  if (opts.frame) root.setAttribute('data-frame', opts.frame);
   if (opts.skin && !opts.locked) root.setAttribute('data-skin', opts.skin.id);
-  const text = svg('text', {
-    x: 50, y: GLYPH_LAYOUT[m.element].y, 'text-anchor': 'middle', 'font-size': GLYPH_LAYOUT[m.element].size,
-    'font-weight': 800, fill: '#fff', stroke: '#0008', 'stroke-width': 3, 'paint-order': 'stroke',
-  });
-  text.textContent = opts.locked ? '？' : m.glyph;
-  root.append(text);
   return root;
 }
 
-/** 全身表示の仮表示。進化段階で大きさが変わる */
+/** 全身表示。台座なしで、足元に影 */
 export function monsterPortrait(d: GameData, m: MonsterBase, form: MonsterForm, maxSize = 120, skin?: IconOptions['skin']): HTMLElement {
   const box = document.createElement('div');
   box.className = 'portrait';
   box.style.width = box.style.height = `${maxSize}px`;
-  box.append(monsterIcon(d, m, { size: Math.round(maxSize * form.bodyScale), skin }));
+  const root = svgRoot(maxSize, 'mon-icon mon-portrait', form.name);
+  root.innerHTML = '<ellipse cx="50" cy="93" rx="30" ry="5" fill="#000" opacity=".3"/>'
+    + creatureSvg(artForMonster(m.id, m.element, d.elements.get(m.element)!.color), { stage: form.stage, route: form.route, fill: skin?.fill });
+  if (skin) root.setAttribute('data-skin', skin.id);
+  root.setAttribute('data-form', form.id);
+  box.append(root);
   return box;
 }
 
-/** 敵の仮アイコン。味方と見分けるため、暗い地に属性の色のふち */
+/** 敵のアイコン。味方と見分けるため、暗い台座に属性の色のふち */
 export function enemyIcon(d: GameData, e: EnemyDef, size = 64): SVGSVGElement {
   const color = d.elements.get(e.element)!.color;
-  const root = svg('svg', { viewBox: '0 0 100 100', width: size, height: size, class: 'enemy-icon' }) as SVGSVGElement;
-  root.setAttribute('role', 'img');
-  root.setAttribute('aria-label', e.name);
-  root.append(svg('path', { d: SHAPES[e.element], fill: '#2b1830', stroke: color, 'stroke-width': 7, 'stroke-linejoin': 'round' }));
-  const lay = GLYPH_LAYOUT[e.element];
-  const text = svg('text', { x: 50, y: lay.y, 'text-anchor': 'middle', 'font-size': lay.size, 'font-weight': 800, fill: color });
-  text.textContent = e.glyph;
-  root.append(text);
+  const root = svgRoot(size, 'enemy-icon', e.name);
+  const id = `t${(seq++).toString(36)}`;
+  const stage = e.rank === 'normal' || e.rank === 'strong' ? 'adult' : 'final';
+  root.innerHTML = tileSvg(SHAPES[e.element], '#2b1830', color, id)
+    + fit(creatureSvg(artForEnemy(e.id, e.element, color), { stage, enemy: true }), 0.92, 1);
   return root;
 }

@@ -1,4 +1,6 @@
-// 効果音・BGM・鳴き声・振動。音はブラウザの音源（Web Audio）でその場で作る（音声ファイルなし）。
+// 効果音・BGM・鳴き声・振動。
+// 音は public/audio/ の音声ファイル（scripts/make-audio.py で作ったもの）を鳴らす。
+// ファイルが読めないとき・読みこみ中は、ブラウザの音源（Web Audio）でその場で作った音で代わりに鳴らす。
 // - ブラウザは最初の操作まで音を出せないので、最初のタップで unlock() する。それまでに頼まれた BGM は覚えておく
 // - 音量・振動は設定画面の値をそのまま使う（変えたら applySettings()）
 // - 音を出せない環境（テストなど）でも、何を鳴らそうとしたかは stats に残す
@@ -8,6 +10,23 @@ import type { ElementId, EvolutionStage } from '../../data/types';
 import { BGM, CRY, SE, type BgmDef, type BgmName, type SeName, type ToneDef } from '../../data/provisional/sound';
 
 type AudioFactory = () => AudioContext | null;
+
+/** 音声ファイルの一覧（scripts/make-audio.py が書き出す） */
+interface AudioManifest {
+  /** BGM の前後の余白（秒） */
+  pad: number;
+  /** BGM の名前 → ループの長さ（秒） */
+  bgm: Record<string, number>;
+  se: string[];
+  cries: string[];
+}
+
+/** 音声ファイルの置き場所。テスト環境では使わない */
+function defaultBase(): string | null {
+  const ok = typeof fetch === 'function' && /^https?:$/.test(globalThis.location?.protocol ?? '')
+    && !/jsdom/.test(globalThis.navigator?.userAgent ?? '');
+  return ok ? './audio/' : null;
+}
 
 const defaultFactory: AudioFactory = () => {
   const C = (globalThis as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext
@@ -64,8 +83,17 @@ export class SoundSystem {
   private wanted: BgmName | null = null;
   private loop: { name: BgmName; timer: ReturnType<typeof setInterval>; next: number; step: number } | null = null;
   private lastPlayed = new Map<string, number>();
+  private manifest: Promise<AudioManifest | null> | null = null;
+  private loading = new Map<string, Promise<AudioBuffer | null>>();
+  private decoded = new Map<string, AudioBuffer>();
+  private current: { name: BgmName; stop: () => void } | null = null;
 
-  constructor(private settings: () => Settings, private factory: AudioFactory = defaultFactory) {}
+  constructor(private settings: () => Settings, private factory: AudioFactory = defaultFactory, private base: string | null = defaultBase()) {}
+
+  /** 読みこみ済みの音声ファイルの数（テスト用） */
+  get loadedFiles(): number {
+    return this.decoded.size;
+  }
 
   get available(): boolean {
     return this.ac !== null;
@@ -81,9 +109,13 @@ export class SoundSystem {
       this.seGain.connect(this.ac.destination);
       this.bgmGain.connect(this.ac.destination);
       this.applySettings();
+      this.preload();
     }
     if (this.ac.state === 'suspended') void this.ac.resume().catch(() => undefined);
-    if (this.wanted && this.loop?.name !== this.wanted) this.startLoop(this.wanted);
+    if (this.wanted && this.current?.name !== this.wanted) {
+      this.current?.stop();
+      this.startBgm(this.wanted);
+    }
   }
 
   applySettings(): void {
@@ -108,7 +140,9 @@ export class SoundSystem {
     const key = `${name}:${pitch.toFixed(2)}`;
     if (now - (this.lastPlayed.get(key) ?? -1) < 0.03) return;
     this.lastPlayed.set(key, now);
-    for (const t of SE[name] as ToneDef[]) this.tone(t, now, pitch, this.seGain);
+    const buf = this.decoded.get(`se/${name}`);
+    if (buf) this.playBuffer(buf, pitch);
+    else for (const t of SE[name] as ToneDef[]) this.tone(t, now, pitch, this.seGain);
   }
 
   /** モンスターの鳴き声。モンスターごとに音色と音程の動きが決まっていて、進化するほど低く長くなる */
@@ -116,6 +150,8 @@ export class SoundSystem {
     this.stats.cries.push(`${monsterId}:${stage}`);
     const ac = this.ac;
     if (!ac || !this.seGain || this.settings().seVolume <= 0) return;
+    const file = this.decoded.get(`cry/${monsterId}_${stage}`);
+    if (file) { this.playBuffer(file, 1); return; }
     const hsh = hash(monsterId);
     const base = CRY.elementBase[element] * (1 + (hsh % 7) * 0.05) * CRY.stagePitch[stage];
     const len = CRY.stageLength[stage];
@@ -148,9 +184,10 @@ export class SoundSystem {
   bgm(name: BgmName | null): void {
     this.wanted = name;
     this.stats.bgm = name;
-    if (this.loop?.name === name) return;
-    this.stopLoop();
-    if (name && this.ac) this.startLoop(name);
+    if (this.current?.name === name) return;
+    this.current?.stop();
+    this.current = null;
+    if (name && this.ac) this.startBgm(name);
   }
 
   vibrate(ms: number): void {
@@ -160,9 +197,94 @@ export class SoundSystem {
   }
 
   dispose(): void {
+    this.current?.stop();
     this.stopLoop();
     void this.ac?.close().catch(() => undefined);
     this.ac = null;
+  }
+
+  private loadManifest(): Promise<AudioManifest | null> {
+    if (!this.manifest) {
+      this.manifest = this.base
+        ? fetch(`${this.base}manifest.json`).then(r => (r.ok ? r.json() as Promise<AudioManifest> : null)).catch(() => null)
+        : Promise.resolve(null);
+    }
+    return this.manifest;
+  }
+
+  /** 音声ファイルを読んで音にする（同じファイルは1回だけ） */
+  private load(path: string): Promise<AudioBuffer | null> {
+    let p = this.loading.get(path);
+    if (!p) {
+      const ac = this.ac;
+      p = !ac || !this.base ? Promise.resolve(null) : fetch(`${this.base}${path}.mp3`)
+        .then(r => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        // 古い Safari は Promise 版がないので、知らせを受ける形で呼ぶ
+        .then(data => new Promise<AudioBuffer | null>(res => { ac.decodeAudioData(data, b => res(b), () => res(null)); }))
+        .catch(() => null)
+        .then(b => { if (b) this.decoded.set(path, b); return b; });
+      this.loading.set(path, p);
+    }
+    return p;
+  }
+
+  /** 効果音と鳴き声は最初にまとめて読んでおく（BGM は流すときに読む） */
+  private preload(): void {
+    void this.loadManifest().then(m => {
+      if (!m) return;
+      for (const n of m.se) void this.load(`se/${n}`);
+      for (const c of m.cries) void this.load(`cry/${c}`);
+    });
+  }
+
+  private playBuffer(buf: AudioBuffer, rate: number): void {
+    const ac = this.ac!;
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = rate;
+    src.connect(this.seGain!);
+    src.start();
+  }
+
+  /** BGM を流す。音声ファイルがあれば読みこんでから、つなぎ目なくくり返す。なければ合成の曲 */
+  private startBgm(name: BgmName): void {
+    if (!this.base) {
+      this.startLoop(name);
+      this.current = { name, stop: () => this.stopLoop() };
+      return;
+    }
+    let cancelled = false;
+    const cur = { name, stop: () => { cancelled = true; } };
+    this.current = cur;
+    void this.loadManifest().then(async m => {
+      const len = m?.bgm[name];
+      const buf = len ? await this.load(`bgm/${name}`) : null;
+      if (cancelled || this.current !== cur || !this.ac) return;
+      if (!m || !buf || !len) {
+        this.startLoop(name);
+        cur.stop = () => this.stopLoop();
+        return;
+      }
+      const ac = this.ac;
+      const g = ac.createGain();
+      g.gain.setValueAtTime(0, ac.currentTime);
+      g.gain.linearRampToValueAtTime(1, ac.currentTime + 0.6);
+      const src = ac.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      // ファイルは「終わり0.5秒＋本体＋頭0.5秒」。本体だけをくり返す
+      src.loopStart = m.pad;
+      src.loopEnd = m.pad + len;
+      src.connect(g).connect(this.bgmGain!);
+      src.start(0, m.pad);
+      cur.stop = () => {
+        const t = ac.currentTime;
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(g.gain.value, t);
+        g.gain.linearRampToValueAtTime(0, t + 0.4);
+        src.stop(t + 0.45);
+      };
+    });
   }
 
   private tone(t: ToneDef, start: number, pitch: number, dest: AudioNode): void {

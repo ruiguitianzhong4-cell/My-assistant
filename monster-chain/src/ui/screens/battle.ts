@@ -22,6 +22,7 @@ import { BattleSession } from '../../systems/battle/session';
 import type { BattleEvent } from '../../systems/battle/types';
 import { BoardView } from '../puzzle/boardView';
 import { FxLayer } from '../fx/fxLayer';
+import { sceneUrl } from '../art/scenes';
 import { RAINBOW, reducedMotion } from '../fx/particles';
 import { FX, chainTitleFor, isComboMilestone } from '../../data/provisional/presentation';
 import { VIBRATION } from '../../data/provisional/sound';
@@ -112,7 +113,7 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
     title: `${m.skill.name}：${m.skill.description}`,
     onclick: () => battle.requestSkill(i),
   },
-    monsterIcon(ctx.data, ctx.data.monsters.get(m.monsterId)!, { size: 44 }),
+    monsterIcon(ctx.data, ctx.data.monsters.get(m.monsterId)!, { size: 44, form: m.form, skin: equippedSkin(ctx.data, ctx.store.save, m.monsterId) }),
     stageBadges[i],
     h('span', { class: 'skill-cost' }, String(m.skill.energyCost)),
     h('div', { class: 'meter thin evo' }, gaugeFills[i]),
@@ -156,6 +157,7 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
     evoOverlay,
     endOverlay,
   );
+  el.style.setProperty('--scene', sceneUrl(stage.id)); // ステージの景色
   const fxl = new FxLayer(el);
   const sound = ctx.sound;
   const colorOf = (el: string) => ctx.data.elements.get(el as never)?.color ?? '#ffffff';
@@ -344,6 +346,13 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
       case 'evolutionShowEnd':
         evoOverlay.classList.remove('show');
         break;
+      case 'evolve': {
+        // ボタンの絵を新しい姿に
+        const m = battle.members[ev.member];
+        skillBtns[ev.member].querySelector('.mon-icon')?.replaceWith(
+          monsterIcon(ctx.data, ctx.data.monsters.get(m.monsterId)!, { size: 44, form: ev.to, skin: equippedSkin(ctx.data, ctx.store.save, m.monsterId) }));
+        break;
+      }
       case 'specialBoost':
         popup(skillBtns[ev.member], `必殺技 Lv${ev.level}`, 'info');
         sound.play('levelUp');

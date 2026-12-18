@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><title>絵の一覧（開発用）</title>
+<style>body{background:#1f1a3d;color:#fff;font:12px sans-serif;margin:8px}.row{display:flex;gap:4px;align-items:center;margin-bottom:4px}.row b{width:70px}svg{background:#2a2450;border-radius:8px}</style>
+</head><body><div id="out"></div>
+<script type="module">
+// 開発用：全モンスター・全段階・全ルートと敵の絵を並べて確かめる（npm run dev で /art-preview.html）
+import { creatureSvg } from '/src/ui/art/creatures.ts';
+import { MONSTER_ART, ENEMY_ART } from '/src/ui/art/creatureDefs.ts';
+const out = document.getElementById('out');
+const cell = (inner) => `<svg viewBox="0 0 100 100" width="96" height="96">${inner}</svg>`;
+for (const [id, def] of Object.entries(MONSTER_ART)) {
+  out.insertAdjacentHTML('beforeend', `<div class="row"><b>${id}</b>${cell(creatureSvg(def, { stage: 'baby' }))}${cell(creatureSvg(def, { stage: 'adult' }))}${[0, 1, 2].map(r => cell(creatureSvg(def, { stage: 'final', route: r }))).join('')}</div>`);
+}
+const ids = Object.keys(ENEMY_ART);
+for (let i = 0; i < ids.length; i += 6) {
+  out.insertAdjacentHTML('beforeend', `<div class="row">${ids.slice(i, i + 6).map(id => cell(creatureSvg(ENEMY_ART[id], { stage: id.startsWith('b') ? 'final' : 'adult', enemy: true }))).join('')}</div>`);
+}
+</script></body></html>

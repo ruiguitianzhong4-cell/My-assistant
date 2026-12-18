@@ -4,7 +4,7 @@ import { SAVE_VERSION } from '../../save/schema';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
 
-export const APP_VERSION = '0.8.0（フェーズ8）';
+export const APP_VERSION = '0.9.0（絵と音の差し替え）';
 
 export const settingsScreen: ScreenFactory<AppContext> = ctx => {
   const st = ctx.store.save.settings;

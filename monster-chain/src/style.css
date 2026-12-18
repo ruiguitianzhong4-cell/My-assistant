@@ -354,3 +354,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .evo-forms.many { display: grid; grid-template-columns: repeat(3, auto); gap: 8px 6px; }
 .evo-forms.many .evo-form strong { font-size: 13px; }
+
+/* ---- 本番の絵：背景 ---- */
+.battle-screen { background: linear-gradient(to bottom, #14112a00 0, #14112a1a 24%, #14112ad0 40%, var(--bg) 50%), var(--scene, none) top center / 100% 52% no-repeat, var(--bg); }
+.battle-head { color: #fff; text-shadow: 0 1px 3px #000; }
+.enemy-name { text-shadow: 0 1px 3px #000; font-weight: 700; }
+.enemy-icon { filter: drop-shadow(0 4px 4px #0008); }
+.mon-icon { overflow: visible; }

@@ -712,6 +712,9 @@ async function presentationChecks(browser, check) {
   await page.tap('#test-se');
   await page.tap('#test-cry');
   check((await stats()).se.win === w + 1 && (await stats()).cries.includes('volg:final'), '設定画面で効果音・鳴き声をためせる');
+  await page.waitForFunction(() => window.__sound.loadedFiles >= 28 + 45 + 2, null, { timeout: 15000 }).catch(() => undefined);
+  const files = await B(() => window.__sound.loadedFiles);
+  check(files >= 28 + 45 + 2, `音声ファイル（効果音28・鳴き声45・BGM）を読みこんで鳴らす（${files}個）`);
   check(errors.length === 0, `演出のブラウザのエラーなし ${errors.join(' / ')}`);
   await ctx.close();
 }
