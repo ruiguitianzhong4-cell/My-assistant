@@ -36,6 +36,7 @@ export const resultScreen: ScreenFactory<AppContext> = (ctx, params) => {
     if (startStageRun(ctx, stage, run.difficulty)) ctx.router.replace('battle', { stageId: stage.id });
   };
 
+  if (report.status === 'cleared') ctx.sound.play('unlock'); // ステージクリアのファンファーレ
   const body: (Node | null)[] = [
     h('section', { class: 'card center' },
       h('h2', { class: t.cls, id: 'outcome' }, report.status === 'cleared' ? 'ステージクリア！' : t.title),

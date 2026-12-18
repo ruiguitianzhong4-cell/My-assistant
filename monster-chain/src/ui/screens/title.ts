@@ -17,6 +17,8 @@ export const titleScreen: ScreenFactory<AppContext> = ctx => {
       h('div', { class: 'title-sub' }, 'MONSTER CHAIN PUZZLE'),
       h('h1', {}, 'モンスター連鎖パズル'),
       h('div', { class: 'title-tag' }, '（仮タイトル）'),
+      h('div', { class: 'title-pieces' }, ...[...ctx.data.elements.values()].map((e, i) =>
+        h('span', { style: `background:${e.color};color:${e.color};animation-delay:${i * 0.15}s` }))),
     ),
     notice ? h('p', { class: 'notice' }, notice) : null,
     h('button', { class: 'btn primary big', id: 'start' }, 'タップしてスタート'),

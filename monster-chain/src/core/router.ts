@@ -25,6 +25,8 @@ export class Router<Ctx> {
   private active: ScreenInstance | null = null;
   private screens = new Map<ScreenId, ScreenFactory<Ctx>>();
   ctx!: Ctx;
+  /** 画面が切りかわったとき（BGM の切りかえなど）。back は戻る操作なら true */
+  onShow?: (id: ScreenId, params: ScreenParams, back: boolean) => void;
 
   constructor(private root: HTMLElement) {}
 
@@ -63,16 +65,16 @@ export class Router<Ctx> {
   back(): boolean {
     if (this.stack.length <= 1) return false;
     this.stack.pop();
-    this.show();
+    this.show('back');
     return true;
   }
 
   /** 今の画面を作り直す（データが変わったとき） */
   refresh(): void {
-    this.show();
+    this.show('none');
   }
 
-  private show(): void {
+  private show(mode: 'in' | 'back' | 'none' = 'in'): void {
     const entry = this.current;
     if (!entry) return;
     const f = this.screens.get(entry.id);
@@ -81,6 +83,9 @@ export class Router<Ctx> {
     const inst = f(this.ctx, entry.params);
     this.active = inst;
     inst.el.dataset.screen = entry.id;
+    // 画面の切りかえを少しだけ動かす（CSS の screen-in / screen-back）
+    if (mode !== 'none') inst.el.classList.add(mode === 'back' ? 'screen-back' : 'screen-in');
     this.root.replaceChildren(inst.el);
+    this.onShow?.(entry.id, entry.params, mode === 'back');
   }
 }

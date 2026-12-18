@@ -1,6 +1,7 @@
 // バトル画面。上：敵・チームHP・エネルギー・スキル・制限時間、下：パズル盤面。
 // ゲームの時間は BattleSession だけが進める（スキル演出中はバトルもパズルも止まる）。
 // 挑戦中のステージ（ctx.run）の次の戦闘を戦う。終わったら結果をセーブに書いてリザルトへ。
+// 演出（攻撃の弾・ダメージ数字・称号・コンボ・効果音）は見た目だけで、ゲームの時間やダメージの計算には関わらない。
 
 import { h } from '../dom';
 import { enemyIcon, monsterIcon, monsterPortrait } from '../components/monsterIcon';
@@ -20,6 +21,11 @@ import { Battle } from '../../systems/battle/battle';
 import { BattleSession } from '../../systems/battle/session';
 import type { BattleEvent } from '../../systems/battle/types';
 import { BoardView } from '../puzzle/boardView';
+import { FxLayer } from '../fx/fxLayer';
+import { RAINBOW, reducedMotion } from '../fx/particles';
+import { FX, chainTitleFor, isComboMilestone } from '../../data/provisional/presentation';
+import { VIBRATION } from '../../data/provisional/sound';
+import type { ClearEvent } from '../../systems/puzzle/types';
 import type { ScreenFactory } from '../../core/router';
 import type { AppContext } from '../context';
 
@@ -36,11 +42,19 @@ const SPECIAL_RESULT = { blocked: '阻止！', weakened: '弱体化！', hit: ''
 const END_TEXT = { win: '勝利！', lose: '敗北…', timeout: '時間切れ…' } as const;
 const END_DELAY_MS = 1400;
 
-/** 数字を浮かせて消す */
-function popup(parent: HTMLElement, text: string, cls: string): void {
-  const el = h('span', { class: `pop ${cls}` }, text);
+/** 数字を浮かせて消す。label は数字の上に小さく出す（「弱点！」など） */
+function popup(parent: HTMLElement, text: string, cls: string, label?: string, scale = 1): void {
+  const el = h('span', { class: `pop ${cls}` }, label ? h('small', { class: 'pop-label' }, label) : null, text);
+  if (scale !== 1) el.style.fontSize = `${Math.round(22 * scale)}px`;
   parent.append(el);
   setTimeout(() => el.remove(), 900);
+}
+
+/** CSS アニメーションを最初からやり直す */
+function replay(el: Element, cls: string): void {
+  el.classList.remove(cls);
+  void (el as HTMLElement).offsetWidth;
+  el.classList.add(cls);
 }
 
 export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
@@ -68,24 +82,26 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
   const timerEl = h('div', { class: 'battle-timer', id: 'battle-timer' }, '');
   const enemyCards = battle.enemies.map((e, i) => {
     const hpBar = h('div', { class: 'meter-fill enemy-hp' });
+    const hpTrail = h('div', { class: 'meter-trail' });
     const atkBar = h('div', { class: 'meter-fill enemy-atk' });
     const a = e.def.ability;
     const card = h('div', { class: 'enemy-card', 'data-enemy': i, title: a ? abilityText(a) : '' },
       enemyIcon(ctx.data, e.def, e.def.rank === 'bigBoss' ? 96 : e.def.rank === 'boss' ? 84 : 64),
       a ? h('span', { class: `enemy-tag ${a.kind}` }, ABILITY_TAG[a.kind]) : null,
       h('div', { class: 'enemy-name' }, e.def.name),
-      h('div', { class: 'meter' }, hpBar),
+      h('div', { class: 'meter' }, hpTrail, hpBar),
       h('div', { class: 'meter thin', title: '攻撃まで' }, atkBar),
     );
-    return { card, hpBar, atkBar };
+    return { card, hpBar, hpTrail, atkBar };
   });
   const hpFill = h('div', { class: 'meter-fill team-hp' });
+  const hpTrail = h('div', { class: 'meter-trail' });
   const hpText = h('span', { class: 'meter-text', id: 'team-hp' }, '');
   const enFill = h('div', { class: 'meter-fill energy' });
   const enText = h('span', { class: 'meter-text', id: 'energy' }, '');
   const buffEl = h('div', { class: 'buffs' });
   const teamRow = h('div', { class: 'team-bars' },
-    h('div', { class: 'meter big' }, hpFill, hpText),
+    h('div', { class: 'meter big' }, hpTrail, hpFill, hpText),
     h('div', { class: 'meter mid' }, enFill, enText),
     buffEl,
   );
@@ -102,6 +118,11 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
     h('div', { class: 'meter thin evo' }, gaugeFills[i]),
   ));
   const evoOverlay = h('div', { class: 'evo-overlay' });
+  const titleEl = h('div', { class: 'chain-title', id: 'chain-title' });
+  const comboBurst = h('div', { class: 'combo-burst', id: 'combo-burst' });
+  const introEl = h('div', { class: 'battle-intro show', id: 'battle-intro' },
+    h('small', {}, boss ? '大型ボス出現！' : `第${run.battleIndex + 1}戦`),
+    h('strong', {}, boss ? battle.enemies[0]?.def.name ?? '' : 'バトル開始！'));
   const warnEl = h('div', { class: 'boss-warning', id: 'boss-warning' });
   const banner = h('div', { class: 'skill-banner' });
   const endOverlay = h('div', { class: 'end-overlay' });
@@ -109,7 +130,7 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
   const comboEl = h('span', { class: 'combo-count' }, '');
   const comboBar = h('div', { class: 'combo-bar' });
 
-  const boardWrap = h('div', { class: 'board-wrap' }, view.canvas, banner, warnEl);
+  const boardWrap = h('div', { class: 'board-wrap' }, view.canvas, banner, warnEl, titleEl, comboBurst, introEl);
   const el = h('div', { class: 'screen battle-screen' },
     h('div', { class: 'battle-head' },
       h('span', { class: 'battle-stage', id: 'battle-stage' },
@@ -135,79 +156,189 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
     evoOverlay,
     endOverlay,
   );
+  const fxl = new FxLayer(el);
+  const sound = ctx.sound;
+  const colorOf = (el: string) => ctx.data.elements.get(el as never)?.color ?? '#ffffff';
+  const shake = (strong = false) => { if (!reducedMotion()) replay(el, strong ? 'shake-strong' : 'shake'); };
+  let titleTimer: ReturnType<typeof setTimeout> | null = null;
+  let stagger = 0; // 同じフレームに出た攻撃の数（弾を少しずつずらす）
+  const introTimer = setTimeout(() => introEl.classList.remove('show'), FX.introMs);
+  sound.play(boss ? 'warning' : 'battleStart');
+
+  /** 攻撃の弾を飛ばし、届いたらダメージを出す */
+  const shoot = (member: number, enemy: number, damage: number, multiplier: number, kind: 'attack' | 'assist' | 'skill') => {
+    const card = enemyCards[enemy].card;
+    const target = card.querySelector('.enemy-icon') ?? card;
+    const from = fxl.centerOf(skillBtns[member]);
+    const to = fxl.centerOf(target);
+    const color = colorOf(battle.members[member].element);
+    const big = kind === 'skill';
+    const enemyMax = battle.enemies[enemy].maxHp;
+    const arrive = () => {
+      const cls = multiplier > 1 ? 'dmg good' : multiplier < 1 ? 'dmg weak' : 'dmg';
+      const label = multiplier > 1 ? '弱点！' : multiplier < 1 ? 'いまひとつ' : undefined;
+      // 敵の最大HPに対して大きいダメージほど数字を大きく
+      const scale = Math.min(1.8, 0.9 + (damage / Math.max(1, enemyMax)) * 4) * (big ? 1.2 : 1);
+      popup(card, String(damage), kind === 'assist' ? `${cls} assist` : cls, kind === 'assist' ? undefined : label, kind === 'assist' ? 1 : scale);
+      replay(card, 'hit');
+      fxl.fx.burst(to.x, to.y, { count: big ? 26 : 12, colors: [color, '#fff'], speed: big ? 260 : 170, size: big ? 6 : 4, shape: big ? 'spark' : 'dot', life: 420 });
+      if (big) fxl.fx.ring(to.x, to.y, 70, color, 420, 5);
+      sound.play(multiplier > 1 || big ? 'hitStrong' : multiplier < 1 || kind === 'assist' ? 'hitWeak' : 'hit');
+    };
+    fxl.fx.projectile(from.x, from.y, to.x, to.y, color, FX.projectileMs, big ? 12 : kind === 'assist' ? 5 : 8, arrive, stagger++ * FX.projectileStaggerMs);
+  };
+
+  /** 消したとき：効果音・コンボ・長いチェーンの称号 */
+  const onClear = (ev: ClearEvent) => {
+    sound.play('clear', Math.min(2, 1 + (ev.count - 3) * 0.05));
+    if (ev.combo > 1) {
+      sound.play('combo', Math.min(2.5, 1 + (ev.combo - 2) * 0.06));
+      replay(comboEl, 'bump');
+    }
+    if (isComboMilestone(ev.combo)) {
+      comboBurst.textContent = `${ev.combo} COMBO!`;
+      replay(comboBurst, 'show');
+      sound.play('comboBig');
+    }
+    const title = chainTitleFor(ev.count);
+    if (title) {
+      titleEl.replaceChildren(h('small', {}, `${ev.count} チェーン`), h('strong', {}, `${title.name}！`));
+      titleEl.style.setProperty('--title-color', title.color);
+      titleEl.className = `chain-title show tier${title.tier} ${title.effect}`;
+      titleEl.dataset.title = title.name;
+      sound.play('title', 1 + (title.tier - 1) * 0.12);
+      if (title.tier >= 3) shake(title.tier >= 4);
+      if (title.tier >= 4) sound.vibrate(VIBRATION.bigHit);
+      if (titleTimer) clearTimeout(titleTimer);
+      titleTimer = setTimeout(() => titleEl.classList.remove('show'), FX.titleMs);
+    }
+  };
+  const offClear = ctl.onClear(onClear);
 
   // ---- バトルの出来事 → 演出 ----
   battle.on((ev: BattleEvent) => {
     switch (ev.type) {
       case 'attack':
-      case 'skillDamage': {
-        const cls = ev.multiplier > 1 ? 'dmg good' : ev.multiplier < 1 ? 'dmg weak' : 'dmg';
-        popup(enemyCards[ev.enemy].card, String(ev.damage), ev.type === 'attack' && ev.assist ? `${cls} assist` : cls);
-        enemyCards[ev.enemy].card.classList.remove('hit');
-        void enemyCards[ev.enemy].card.offsetWidth;
-        enemyCards[ev.enemy].card.classList.add('hit');
-        if (ev.type === 'attack' && !ev.assist) skillBtns[ev.member].classList.add('attacking');
-        setTimeout(() => skillBtns[ev.member]?.classList.remove('attacking'), 250);
+        shoot(ev.member, ev.enemy, ev.damage, ev.multiplier, ev.assist ? 'assist' : 'attack');
+        if (!ev.assist) replay(skillBtns[ev.member], 'attacking');
+        break;
+      case 'skillDamage':
+        shoot(ev.member, ev.enemy, ev.damage, ev.multiplier, 'skill');
+        break;
+      case 'enemyAttack': {
+        const card = enemyCards[ev.enemy].card;
+        replay(card, 'enemy-attacking');
+        // 敵が飛びかかってから、チームに当たる
+        setTimeout(() => {
+          popup(teamRow, `-${ev.damage}`, 'dmg enemy');
+          replay(teamRow, 'slashed');
+          fxl.fx.flash('#ff2a2a', 240, 0.28);
+          const p = fxl.centerOf(teamRow);
+          fxl.fx.burst(p.x, p.y, { count: 14, color: '#ff6a5c', speed: 200, size: 4, shape: 'spark', life: 350 });
+          shake();
+          sound.play('enemyAttack');
+          sound.vibrate(VIBRATION.enemyAttack);
+        }, 160);
         break;
       }
-      case 'enemyAttack':
-        popup(teamRow, `-${ev.damage}`, 'dmg enemy');
-        el.classList.remove('shake');
-        void el.offsetWidth;
-        el.classList.add('shake');
-        break;
       case 'heal':
-        if (ev.amount > 0) popup(teamRow, `+${ev.amount}`, 'heal');
+        if (ev.amount > 0) {
+          popup(teamRow, `+${ev.amount}`, 'heal');
+          const p = fxl.centerOf(teamRow);
+          fxl.fx.burst(p.x, p.y, { count: 10, color: '#8af0a8', speed: 90, size: 4, gravity: -120, life: 600 });
+          sound.play('heal');
+        }
         break;
-      case 'enemyDefeated':
-        enemyCards[ev.enemy].card.classList.add('defeated');
+      case 'enemyDefeated': {
+        const card = enemyCards[ev.enemy].card;
+        // 最後の一撃の弾が届くのを待ってから倒れる
+        setTimeout(() => {
+          card.classList.add('defeated');
+          const p = fxl.centerOf(card);
+          fxl.fx.burst(p.x, p.y, { count: 30, colors: ['#ffe27a', '#ff8a5c', '#fff'], speed: 260, size: 5, shape: 'spark', life: 600 });
+          fxl.fx.ring(p.x, p.y, 80, '#ffe27a', 500, 6);
+          sound.play('enemyDefeated');
+        }, FX.projectileMs + 40);
         break;
+      }
       case 'enemyHeal':
         popup(enemyCards[ev.enemy].card, `+${ev.amount}`, 'heal');
+        sound.play('heal', 0.8);
         break;
       case 'jam':
         popup(boardWrap, `ピース封印 ×${ev.count}`, 'info jam');
+        sound.play('jam');
         break;
       case 'drain':
         popup(teamRow, `エネルギー -${Math.round(ev.amount)}`, 'dmg enemy');
+        sound.play('drain');
         break;
       case 'specialWarn':
         popup(boardWrap, `⚠ ${ev.special.name}`, 'info warn');
+        sound.play('warning');
+        replay(el, 'warn-flash');
         break;
       case 'specialResolve':
-        if (ev.result === 'blocked' || ev.result === 'weakened') popup(boardWrap, `${ev.special.name} ${SPECIAL_RESULT[ev.result]}`, 'info good');
+        if (ev.result === 'blocked' || ev.result === 'weakened') {
+          popup(boardWrap, `${ev.special.name} ${SPECIAL_RESULT[ev.result]}`, 'info good');
+          sound.play('blocked');
+        }
         if (ev.result === 'hit' || ev.result === 'weakened') {
           if (ev.damage) popup(teamRow, `-${ev.damage}`, 'dmg enemy');
-          el.classList.remove('shake');
-          void el.offsetWidth;
-          el.classList.add('shake');
+          fxl.fx.flash(ev.result === 'hit' ? '#ff2a2a' : '#ffb547', 320, 0.35);
+          shake(ev.result === 'hit');
+          sound.play('enemyAttack', 0.8);
+          sound.vibrate(VIBRATION.bigHit);
         }
         break;
       case 'skillStart': {
+        // スキルのカットイン：属性の色の帯と、いまの姿を大きく
         const m = battle.members[ev.member];
-        banner.replaceChildren(h('div', { class: 'banner-inner' }, h('small', {}, m.name), h('strong', {}, m.skill.name)));
-        banner.classList.add('show');
+        banner.style.setProperty('--cut-color', colorOf(m.element));
+        banner.replaceChildren(
+          h('div', { class: 'cutin-band' }),
+          h('div', { class: 'cutin-body' },
+            h('div', { class: 'cutin-portrait' }, monsterPortrait(ctx.data, ctx.data.monsters.get(m.monsterId)!, m.form, 110, equippedSkin(ctx.data, ctx.store.save, m.monsterId))),
+            h('div', { class: 'banner-inner' }, h('small', {}, m.form.name), h('strong', {}, m.skill.name))),
+        );
+        replay(banner, 'show');
+        sound.play('skill');
+        const p = fxl.centerOf(boardWrap);
+        fxl.fx.burst(p.x, p.y, { count: 24, colors: [colorOf(m.element), '#fff'], speed: 300, size: 5, shape: 'spark', life: 500 });
         break;
       }
       case 'skillEnd':
         banner.classList.remove('show');
         break;
       case 'evolutionShow': {
-        // 進化した瞬間：新しい姿を画面中央に大きく見せる（鳴き声はフェーズ8で効果音と一緒に入れる）
-        const size = ev.members.length > 2 ? 84 : 130;
+        // 進化した瞬間：新しい姿を画面中央に大きく見せる。光・鳴き声つき
+        const many = ev.members.length > 2;
+        const size = many ? 72 : 130;
         evoOverlay.replaceChildren(
+          h('div', { class: 'evo-rays' }),
           h('div', { class: 'evo-title' }, '進化！'),
-          h('div', { class: 'evo-forms' }, ...ev.members.map(mi => {
+          h('div', { class: many ? 'evo-forms many' : 'evo-forms' }, ...ev.members.map(mi => {
             const m = battle.members[mi];
             return h('div', { class: 'evo-form', 'data-evolved': m.monsterId },
               monsterPortrait(ctx.data, ctx.data.monsters.get(m.monsterId)!, m.form, size, equippedSkin(ctx.data, ctx.store.save, m.monsterId)),
               h('strong', {}, m.form.name),
               m.form.routeLabel ? h('small', {}, `${m.form.routeLabel}ルート`) : null,
-              h('small', {}, `攻撃：${m.form.attackStyle}`),
+              many ? null : h('small', {}, `攻撃：${m.form.attackStyle}`),
             );
           })),
         );
         evoOverlay.classList.add('show');
+        fxl.fx.flash('#ffffff', 260, 0.8);
+        const c = { x: fxl.size.w / 2, y: fxl.size.h / 2 };
+        fxl.fx.burst(c.x, c.y, { count: 40, colors: ['#ffe27a', '#fff', ...ev.members.map(mi => colorOf(battle.members[mi].element))], speed: 320, size: 6, shape: 'star', life: 900 });
+        fxl.fx.ring(c.x, c.y, 220, '#ffe27a', 700, 6);
+        sound.play('evolve');
+        sound.vibrate(VIBRATION.evolve);
+        // 鳴き声は少しずらして1体ずつ
+        ev.members.forEach((mi, k) => setTimeout(() => {
+          const m = battle.members[mi];
+          sound.cry(m.monsterId, m.element, m.form.stage);
+        }, 250 + k * 300));
         break;
       }
       case 'evolutionShowEnd':
@@ -215,12 +346,20 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
         break;
       case 'specialBoost':
         popup(skillBtns[ev.member], `必殺技 Lv${ev.level}`, 'info');
+        sound.play('levelUp');
         break;
       case 'end':
         banner.classList.remove('show');
         evoOverlay.classList.remove('show');
         endOverlay.textContent = END_TEXT[ev.outcome];
         endOverlay.className = `end-overlay show ${ev.outcome}`;
+        sound.bgm(null);
+        if (ev.outcome === 'win') {
+          sound.play('win');
+          fxl.fx.rain(fxl.size.w, fxl.size.h, { count: 50, colors: RAINBOW, speed: 260, size: 6 });
+        } else {
+          sound.play('lose');
+        }
         {
           // 結果はすぐセーブに書く（演出中に画面を閉じても報酬・クリアが残るように）
           const report = run.finishBattle(battle);
@@ -235,23 +374,34 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
   });
 
   // ---- 毎フレームの表示 ----
+  let lastChain = 0;
+  const wasReady = battle.members.map(() => false);
   const draw = () => {
+    stagger = 0;
     const t = Math.ceil(battle.timeLeftSec);
     timerEl.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
     timerEl.classList.toggle('low', t <= 10);
     timerEl.classList.toggle('paused', battle.paused);
     battle.enemies.forEach((e, i) => {
       enemyCards[i].hpBar.style.width = `${(e.hp / e.maxHp) * 100}%`;
+      enemyCards[i].hpTrail.style.width = `${(e.hp / e.maxHp) * 100}%`;
+      // 攻撃の直前は赤く光って「ため」を見せる
+      enemyCards[i].card.classList.toggle('charging', e.hp > 0 && e.timer >= e.def.attackIntervalSec - FX.enemyChargeSec);
       enemyCards[i].atkBar.style.width = `${Math.max(0, Math.min(1, e.timer / e.def.attackIntervalSec)) * 100}%`;
     });
     hpFill.style.width = `${(battle.hp / battle.maxHp) * 100}%`;
+    hpTrail.style.width = `${(battle.hp / battle.maxHp) * 100}%`;
+    el.classList.toggle('low-hp', battle.running && battle.hp / battle.maxHp <= FX.lowHpRatio);
     hpText.textContent = `HP ${battle.hp} / ${battle.maxHp}`;
     enFill.style.width = `${(battle.energy / BALANCE.battle.energyMax) * 100}%`;
     enText.textContent = `エネルギー ${Math.floor(battle.energy)}`;
     buffEl.textContent = [...battle.buffs.entries()].map(([k, b]) => `${BUFF_NAME[k]} ${Math.ceil(b.remaining)}秒`).join('　');
     battle.members.forEach((_, i) => {
       const b = skillBtns[i];
-      b.classList.toggle('ready', battle.canUseSkill(i));
+      const ready = battle.canUseSkill(i);
+      b.classList.toggle('ready', ready);
+      if (ready && !wasReady[i]) sound.play('skillReady');
+      wasReady[i] = ready;
       b.classList.toggle('queued', battle.skillQueue.includes(i) || battle.activeSkill?.member === i);
       (b as HTMLButtonElement).disabled = !battle.canUseSkill(i);
       const m = battle.members[i];
@@ -269,13 +419,18 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
       warnEl.textContent = `⚠ ${w.def.name}　あと${Math.ceil(w.remaining)}秒｜阻止：${counterText(c)}（${Math.min(w.progress, goal)}/${goal}）`;
       warnEl.classList.toggle('half', battle.counterRatio(w) >= BALANCE.enemy.counterWeakenAt);
     }
+    // なぞってピースが増えたら音（長くなるほど高く）
+    if (ctl.chaining && ctl.chainLength > lastChain) sound.play('chainStep', 2 ** (Math.min(ctl.chainLength, 24) / 12));
+    lastChain = ctl.chaining ? ctl.chainLength : 0;
+    const live = chainTitleFor(ctl.chaining ? ctl.chainLength : 0);
+    chainEl.style.color = live ? live.color : '';
     chainEl.textContent = ctl.chaining ? String(ctl.chainLength) : '—';
     chainEl.classList.toggle('ok', ctl.chainLength >= BALANCE.board.minChain);
     comboEl.textContent = ctl.combo > 0 ? `${ctl.combo} コンボ` : '';
     comboBar.style.width = `${(ctl.comboRemainingMs / (BALANCE.combo.windowSec * 1000)) * 100}%`;
   };
 
-  const fit = () => view.resize(boardWrap.clientWidth || 360);
+  const fit = () => { view.resize(boardWrap.clientWidth || 360); fxl.resize(); };
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
   ro?.observe(boardWrap);
 
@@ -288,19 +443,24 @@ export const battleScreen: ScreenFactory<AppContext> = (ctx, params) => {
     session.update(dt * timeScale);
     view.render();
     draw();
+    fxl.render();
     raf = requestAnimationFrame(frame);
   };
   draw();
   if (typeof requestAnimationFrame !== 'undefined') {
     requestAnimationFrame(() => { fit(); raf = requestAnimationFrame(frame); });
   }
-  if (dbg.debug) (globalThis as Record<string, unknown>).__puzzle = { ctl, view, battle, session, run };
+  if (dbg.debug) (globalThis as Record<string, unknown>).__puzzle = { ctl, view, battle, session, run, fx: fxl.fx };
 
   return {
     el,
     dispose: () => {
       cancelAnimationFrame(raf);
       if (endTimer) clearTimeout(endTimer);
+      clearTimeout(introTimer);
+      if (titleTimer) clearTimeout(titleTimer);
+      offClear();
+      fxl.dispose();
       ro?.disconnect();
       view.dispose();
       session.dispose();

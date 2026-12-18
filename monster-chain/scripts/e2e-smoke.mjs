@@ -34,7 +34,8 @@ try {
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   const screen = () => page.getAttribute('[data-screen]', 'data-screen');
-  const shot = (n) => page.screenshot({ path: `${SHOTS}/${n}.png` });
+  // 画面の切りかえの動き（0.2秒）が終わってから撮る
+  const shot = async (n) => { await page.waitForTimeout(250); await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
 
   await page.goto(`${URL}?debug`);
   check(await screen() === 'title', 'タイトル画面が出る');
@@ -88,6 +89,7 @@ try {
   await stageChecks(browser, check);
   await growthChecks(browser, check);
   await gachaChecks(browser, check);
+  await presentationChecks(browser, check);
 
   check(errors.length === 0, `ブラウザのエラーなし ${errors.join(' / ')}`);
   console.log(`\n全 ${ok} 項目 OK`);
@@ -280,7 +282,8 @@ async function battleChecks(browser, check) {
   await page.mouse.up();
   const hpAfter = await B(() => window.__puzzle.battle.enemies[0].hp);
   check(hpAfter < hpBefore, `なぞって消すと敵にダメージ（${hpBefore}→${hpAfter}）`);
-  check(await page.locator('.pop.dmg').count() > 0, 'ダメージの数字が出る');
+  // ダメージの数字は攻撃の弾が敵に届いてから出る
+  check(await page.waitForSelector('.pop.dmg', { timeout: 2000 }).then(() => true, () => false), 'ダメージの数字が出る');
   check(await B(() => window.__puzzle.battle.energy) > 0, 'モンスターのピースでエネルギーがたまる');
   await page.screenshot({ path: `${SHOTS}/20-battle.png` });
 
@@ -601,5 +604,114 @@ async function gachaChecks(browser, check) {
   check(await page.locator('svg[data-skin="volg_alt"]').count() > 0, 'スキンを着せかえるとアイコンが変わる');
   await page.locator('#skin-card').screenshot({ path: `${SHOTS}/62-skin.png` });
   check(errors.length === 0, `ガチャのブラウザのエラーなし ${errors.join(' / ')}`);
+  await ctx.close();
+}
+
+async function presentationChecks(browser, check) {
+  const ctx = await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2 });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+  const B = (fn, arg) => page.evaluate(fn, arg);
+  const stats = () => B(() => JSON.parse(JSON.stringify(window.__sound.stats)));
+
+  await page.goto(`${URL}?debug&seed=11`);
+  check((await stats()).bgm === 'menu', 'タイトルではメニューのBGM');
+  await page.tap('#start');
+  check(await B(() => window.__sound.available), '最初のタップで音が使えるようになる');
+  check((await stats()).se.tap >= 1, 'ボタンを押すと音が鳴る');
+  await page.tap('[data-go="stageSelect"]');
+  await page.tap('[data-stage="a1_s1"]');
+  await page.tap('#sortie');
+  await page.waitForFunction(() => window.__puzzle && window.__puzzle.ctl.board.settled);
+  check((await stats()).bgm === 'battle', 'バトルではバトルのBGM');
+  check(await page.locator('#battle-intro.show').count() === 1, '戦闘開始の表示が出る');
+  await B(() => window.__puzzle.battle.enemies.forEach(e => { e.hp = e.maxHp = 1e9; e.attack = 0; }));
+
+  // 長いチェーン：上2段の12個を回復ピースにして、ヘビのようになぞる（モンスターのピースだと進化演出が重なるため）
+  const ids = await B(() => {
+    const { ctl } = window.__puzzle;
+    const cells = [];
+    for (let x = 0; x < 7; x++) cells.push([x, 0]);
+    for (let x = 6; x >= 2; x--) cells.push([x, 1]);
+    return cells.map(([x, y]) => {
+      const p = ctl.board.all().find(q => q.x === x && q.y === y);
+      p.kind = { type: 'common', common: 'heal' };
+      p.key = 'c:heal';
+      return p.id;
+    });
+  });
+  const before = (await stats()).se.chainStep ?? 0;
+  for (const [i, id] of ids.entries()) {
+    const p = await B(id => { const { ctl, view } = window.__puzzle; const q = ctl.board.get(id); return view.toClient(q.x, q.y); }, id);
+    if (i === 0) { await page.mouse.move(p.x, p.y); await page.mouse.down(); } else await page.mouse.move(p.x, p.y, { steps: 3 });
+  }
+  check(await B(() => window.__puzzle.ctl.chainLength) === 12, '12個つながる');
+  check(((await stats()).se.chainStep ?? 0) - before >= 11, 'なぞるたびに音が鳴る');
+  await page.screenshot({ path: `${SHOTS}/70-chain-live.png` });
+  await page.mouse.up();
+  await page.waitForSelector('#chain-title.show');
+  check((await page.textContent('#chain-title')).includes('エクセレントチェーン'), '12チェーンで称号「エクセレントチェーン」');
+  check((await stats()).se.title >= 1 && (await stats()).se.clear >= 1, '称号と消去の効果音');
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: `${SHOTS}/71-chain-title.png` });
+  await B(() => window.__puzzle.battle.applyClear({ key: 'm:x', kind: { type: 'monster', monsterId: window.__puzzle.battle.members[0].monsterId }, count: 3, combo: 1, pieces: [], time: 0 }));
+  check(await page.locator('.pop.dmg').count() === 0, 'ダメージの数字は弾が届くまで出ない');
+  check(await page.waitForSelector('.pop.dmg', { timeout: 2000 }).then(() => true, () => false), '攻撃の弾が届くとダメージの数字');
+  { const se = (await stats()).se; check((se.hit ?? 0) + (se.hitStrong ?? 0) + (se.hitWeak ?? 0) >= 1, '命中の効果音'); }
+
+  // 敵の攻撃：ため → 飛びかかり → チームに当たる
+  await B(() => { const e = window.__puzzle.battle.enemies[0]; e.attack = 5; e.timer = e.def.attackIntervalSec - 0.8; });
+  await page.waitForSelector('.enemy-card.charging', { timeout: 2000 });
+  check(true, '敵が攻撃の前に「ため」を見せる');
+  await page.waitForSelector('.team-bars.slashed', { timeout: 3000 });
+  check((await stats()).se.enemyAttack >= 1, '敵の攻撃の効果音');
+  check((await stats()).vibrations >= 1, '敵の攻撃で振動する（設定がオン）');
+
+  // スキルのカットイン
+  await page.waitForTimeout(500);
+  await page.tap('#debug-energy');
+  await page.tap('[data-skill="0"]');
+  await page.waitForSelector('.skill-banner.show .cutin-portrait');
+  await page.waitForTimeout(350);
+  check((await stats()).se.skill >= 1, 'スキルのカットインと効果音');
+  await page.screenshot({ path: `${SHOTS}/72-skill-cutin.png` });
+  await page.waitForFunction(() => !window.__puzzle.battle.paused, null, { timeout: 5000 });
+
+  // 進化演出：光と鳴き声
+  await B(() => window.__puzzle.battle.applyClear({ key: 'c:evolve', kind: { type: 'common', common: 'evolve' }, count: 25, combo: 1, pieces: [], time: 0 }));
+  await page.waitForSelector('.evo-overlay.show .evo-rays');
+  await page.waitForTimeout(700);
+  check((await stats()).se.evolve >= 1 && (await stats()).cries.length >= 1, `進化の効果音と鳴き声（${(await stats()).cries.join(',')}）`);
+  await page.screenshot({ path: `${SHOTS}/73-evolution.png` });
+  await page.waitForSelector('.evo-overlay.show', { state: 'hidden', timeout: 5000 });
+
+  // HPが少ないと画面のふちが赤くなる
+  await B(() => { window.__puzzle.battle.hp = 1; });
+  await page.waitForSelector('.battle-screen.low-hp');
+  check(true, 'HPが少ないと画面のふちが赤く点滅する');
+
+  // 勝ち：BGM が止まり、勝ちの音
+  await B(() => { const b = window.__puzzle.battle; b.enemies.forEach(e => { e.hp = 1; }); });
+  await B(() => window.__puzzle.battle.applyClear({ key: 'm:x', kind: { type: 'monster', monsterId: window.__puzzle.battle.members[0].monsterId }, count: 3, combo: 1, pieces: [], time: 0 }));
+  await B(() => window.__puzzle.battle.applyClear({ key: 'm:x', kind: { type: 'monster', monsterId: window.__puzzle.battle.members[0].monsterId }, count: 3, combo: 1, pieces: [], time: 0 }));
+  await page.waitForSelector('.end-overlay.show.win');
+  await page.waitForTimeout(500);
+  check((await stats()).se.win >= 1 && (await stats()).bgm === null, '勝つと勝ちの音（BGMは止まる）');
+  await page.screenshot({ path: `${SHOTS}/74-win.png` });
+  await page.waitForSelector('[data-screen="result"]', { timeout: 5000 });
+
+  // 設定：音のテスト
+  await page.tap('#to-stages');
+  check((await stats()).bgm === 'menu', 'バトルを出るとメニューのBGMにもどる');
+  await page.tap('.back');
+  await page.tap('[data-go="settings"]');
+  check(await page.locator('#no-audio').count() === 0, '音を出せる環境では「音を出せません」を出さない');
+  const w = (await stats()).se.win;
+  await page.tap('#test-se');
+  await page.tap('#test-cry');
+  check((await stats()).se.win === w + 1 && (await stats()).cries.includes('volg:final'), '設定画面で効果音・鳴き声をためせる');
+  check(errors.length === 0, `演出のブラウザのエラーなし ${errors.join(' / ')}`);
   await ctx.close();
 }

@@ -32,7 +32,10 @@ export function unlockCard(ctx: AppContext, m: MonsterBase, onDone: () => void):
     sources.length ? h('small', { class: 'muted' }, `入手：${sources.join('・')}のクリア`) : null,
     h('button', {
       class: 'btn primary', 'data-unlock': m.id, disabled: !canUnlock(s, ctx.data, m.id),
-      onclick: () => { ctx.store.update(d => { unlockMonster(d, ctx.data, m.id); }); onDone(); },
+      onclick: () => {
+        ctx.store.update(d => { if (unlockMonster(d, ctx.data, m.id)) ctx.sound.play('unlock'); });
+        onDone();
+      },
     }, '欠片を使って仲間にする'),
   );
 }
@@ -94,6 +97,7 @@ function detailView(ctx: AppContext, m: MonsterBase, msg: string): HTMLElement {
   const doLevelUp = () => {
     ctx.store.update(d => {
       const r = levelUp(d, m.id, ctx.data);
+      if (r) ctx.sound.play('levelUp');
       if (r) message = `Lv.${r.level} になりました！　💎${r.reward.gem}${r.milestone ? `　新機能：${r.milestone.label}` : ''}${r.reward.skinId ? `（${ctx.data.skins.get(r.reward.skinId)!.name}）` : ''}`;
     });
     ctx.router.replace('training', { monsterId: m.id, msg: message });

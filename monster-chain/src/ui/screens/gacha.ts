@@ -98,7 +98,11 @@ export const gachaScreen: ScreenFactory<AppContext> = (ctx, params) => {
     ),
     results.length ? h('section', { class: 'card', id: 'gacha-results' },
       h('div', { class: 'card-title' }, '結果'),
-      h('div', { class: 'gacha-grid' }, ...results.map(r => resultCell(ctx, r))),
+      h('div', { class: 'gacha-grid' }, ...results.map((r, i) => {
+        const cell = resultCell(ctx, r);
+        cell.style.setProperty('--i', String(i)); // 1つずつ順に出す
+        return cell;
+      })),
     ) : null,
     h('section', { class: 'card', id: 'gem-shop' },
       h('div', { class: 'card-title' }, 'ジェムの購入'),
@@ -110,6 +114,13 @@ export const gachaScreen: ScreenFactory<AppContext> = (ctx, params) => {
     ),
   ]);
   // 結果が出たら見える位置へ
+  if (results.length) {
+    // 引いた音 → いちばん良い結果の音
+    ctx.sound.play('gacha');
+    const best = results.some(r => r.type === 'monster' && r.rarity === 'legend') ? 'gachaLegend'
+      : results.some(r => (r.type === 'monster' && r.rarity === 'rare') || r.type === 'skin') ? 'gachaRare' : null;
+    if (best) setTimeout(() => ctx.sound.play(best), 450);
+  }
   if (results.length && typeof requestAnimationFrame !== 'undefined') {
     requestAnimationFrame(() => el.querySelector('#gacha-results')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
   }
