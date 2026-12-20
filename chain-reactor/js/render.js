@@ -4,6 +4,7 @@ window.CR = window.CR || {};
   const C = CR.CONFIG;
   const COL = C.colors;
   const TIERS = C.particles.tiers;
+  const AC = C.attributes.map(a => a.color);
 
   function glowSprite(radius, color, res, hot) {
     const size = Math.ceil(radius * 6 * res);
@@ -46,9 +47,10 @@ window.CR = window.CR || {};
       this.cv.width = Math.round(cssW * dpr);
       this.cv.height = Math.round(cssH * dpr);
       const res = scale * dpr;
-      this.sprites = TIERS.map(t => glowSprite(t.r, COL.particle, res, false));
-      this.hotSprites = TIERS.map(t => glowSprite(t.r, COL.particle, res, true));
-      this.spark = glowSprite(2, COL.wave, res, false);
+      // 属性 × サイズごとの光る粒子をあらかじめ描いておく
+      this.sprites = AC.map(c => TIERS.map(t => glowSprite(t.r, c, res, false)));
+      this.hotSprites = AC.map(c => TIERS.map(t => glowSprite(t.r, c, res, true)));
+      this.sparkSprites = AC.map(c => glowSprite(2, c, res, false));
       this.bg = this.makeBg(W, H, res);
       return H;
     }
@@ -101,6 +103,7 @@ window.CR = window.CR || {};
       ctx.setTransform(k, 0, 0, k, (v.offX + sx * v.scale) * v.dpr, (v.offY + sy * v.scale) * v.dpr);
       ctx.drawImage(this.bg, 0, 0, W, H);
 
+      this.drawPhase(ctx, game, W, H, now);
       this.drawWarning(ctx, game, W, H, now);
 
       ctx.globalCompositeOperation = 'lighter';
@@ -121,6 +124,22 @@ window.CR = window.CR || {};
       }
     }
 
+    // ラストスパートの雰囲気（段階が上がるほど強く。画面が見づらくならない程度）
+    drawPhase(ctx, game, W, H, now) {
+      const i = game.phaseIndex;
+      if (i < 0 || game.state === 'over') return;
+      const strength = [0.05, 0.08, 0.13][i] || 0.05;
+      const speed = [2, 3.5, 6][i] || 2;
+      const a = strength * (0.6 + 0.4 * Math.sin(now * speed));
+      const grad = ctx.createRadialGradient(W / 2, H / 2, H * 0.25, W / 2, H / 2, H * 0.75);
+      grad.addColorStop(0, 'rgba(255,40,160,0)');
+      grad.addColorStop(1, i === 2 ? 'rgba(255,60,200,1)' : 'rgba(170,60,255,1)');
+      ctx.globalAlpha = a;
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+
     drawWarning(ctx, game, W, H, now) {
       const f = game.fillRatio;
       if (f < C.particles.warnYellow || game.state === 'ready') return;
@@ -138,16 +157,16 @@ window.CR = window.CR || {};
     }
 
     drawWaves(ctx, game) {
-      const maxR = C.shockwave.maxRadius;
-      ctx.strokeStyle = COL.wave;
       for (let i = 0; i < game.waves.length; i++) {
         const w = game.waves[i];
-        const p = w.r / maxR;
+        const p = w.r / w.maxR;
+        const col = w.attr >= 0 ? AC[w.attr] : COL.wave;
+        ctx.strokeStyle = col;
         ctx.globalAlpha = 0.9 * (1 - p * 0.6);
         ctx.lineWidth = 5 * (1 - p) + 1.5;
         ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, 6.2832); ctx.stroke();
         ctx.globalAlpha = 0.12 * (1 - p);
-        ctx.fillStyle = COL.wave;
+        ctx.fillStyle = col;
         ctx.fill();
       }
       ctx.globalAlpha = 1;
@@ -174,8 +193,8 @@ window.CR = window.CR || {};
           ctx.lineTo(a.sx + dx * t + nx * off, a.sy + dy * t + ny * off);
         }
         ctx.lineTo(ex, ey);
-        ctx.strokeStyle = COL.particle;
-        ctx.globalAlpha = 0.35 * fade;
+        ctx.strokeStyle = AC[a.attr];
+        ctx.globalAlpha = 0.45 * fade;
         ctx.lineWidth = 6;
         ctx.stroke();
         ctx.strokeStyle = '#ffffff';
@@ -192,7 +211,7 @@ window.CR = window.CR || {};
         const p = parts[i];
         if (!p.active) continue;
         const primed = p.state === CR.PRIMED;
-        const spr = primed ? this.hotSprites[p.tier] : this.sprites[p.tier];
+        const spr = primed ? this.hotSprites[p.attr][p.tier] : this.sprites[p.attr][p.tier];
         // ゆっくり明滅させる（起爆中は大きく光る）
         const pulse = primed ? 1.35 : 1 + 0.08 * Math.sin(now * 3 + p.phase);
         const s = p.r * 6 * pulse;
@@ -206,16 +225,15 @@ window.CR = window.CR || {};
         const p = r.t / r.dur;
         const e = 1 - (1 - p) * (1 - p);
         ctx.globalAlpha = (1 - p) * 0.9;
-        ctx.strokeStyle = r.white ? '#ffffff' : COL.particle;
+        ctx.strokeStyle = r.color;
         ctx.lineWidth = r.w * (1 - p) + 0.5;
         ctx.beginPath(); ctx.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * e, 0, 6.2832); ctx.stroke();
       }
-      const spr = this.spark;
       for (let i = 0; i < fx.sparks.length; i++) {
         const s = fx.sparks[i];
         ctx.globalAlpha = s.life / s.max;
         const z = s.size * 6;
-        ctx.drawImage(spr, s.x - z / 2, s.y - z / 2, z, z);
+        ctx.drawImage(this.sparkSprites[s.attr], s.x - z / 2, s.y - z / 2, z, z);
       }
       ctx.globalAlpha = 1;
     }
@@ -223,14 +241,26 @@ window.CR = window.CR || {};
     drawLabels(ctx, game, fx) {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+      // 組み合わせ名などの小さな文字
+      for (let i = 0; i < fx.pops.length; i++) {
+        const t = fx.pops[i];
+        const p = t.t / t.dur;
+        this.text(ctx, t.text, t.x, t.y - p * 24, 17, p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4, t.color);
+      }
       // 連鎖数は HUD のすぐ下に固定して大きく出す（位置が動かないので読みやすい）
       const cx = this.view.W / 2;
       const top = this.labelTop;
       let g = null;
       for (let i = 0; i < game.groups.length; i++) if (!g || game.groups[i].count > g.count) g = game.groups[i];
       if (g && g.count >= 3) {
-        const size = Math.min(72, 30 + g.count * 0.5);
+        const pulse = 1 + (fx.rankPulse || 0) * 0.25;
+        const size = Math.min(72, 30 + g.count * 0.5) * pulse;
         this.text(ctx, g.count + ' CHAIN', cx, top + size * 0.6, size, 1);
+        if (g.rank >= 0) {
+          const R = C.ranks[g.rank];
+          this.text(ctx, R.name, cx, top + size * 1.35, size * 0.55, 1, R.color);
+        }
+        ctx.globalAlpha = 1;
         return;
       }
       const t = fx.texts[fx.texts.length - 1];
@@ -240,18 +270,25 @@ window.CR = window.CR || {};
         const size = Math.min(72, 30 + t.count * 0.5) * (p < 0.08 ? 1 + (0.08 - p) * 4 : 1);
         const y = top + size * 0.6 - p * 20;
         this.text(ctx, t.count + ' CHAIN', cx, y, size, a);
-        this.text(ctx, '+' + t.score.toLocaleString(), cx, y + size * 0.8, size * 0.45, a);
+        let y2 = y + size * 0.8;
+        if (t.rank >= 0) {
+          const R = C.ranks[t.rank];
+          y2 = y + size * 0.75;
+          this.text(ctx, R.name, cx, y2, size * 0.55, a, R.color);
+          y2 += size * 0.6;
+        }
+        this.text(ctx, '+' + t.score.toLocaleString(), cx, y2, size * 0.45, a);
       }
       ctx.globalAlpha = 1;
     }
 
-    text(ctx, str, x, y, size, alpha) {
+    text(ctx, str, x, y, size, alpha, color) {
       ctx.globalAlpha = alpha;
       ctx.font = '900 ' + Math.round(size) + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
       ctx.lineWidth = Math.max(3, size * 0.12);
       ctx.strokeStyle = 'rgba(0,10,30,0.85)';
       ctx.strokeText(str, x, y);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = color || '#ffffff';
       ctx.fillText(str, x, y);
     }
   }

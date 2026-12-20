@@ -11,6 +11,8 @@ window.CR = window.CR || {};
   const debug = /[?&]debug/.test(location.search);
 
   let paused = false;
+  let choosing = false;   // 強化選択中（ゲームは止まる）
+  let lockUntil = 0;      // 強化カードの誤タップ防止
   let resultTimer = 0;
 
   // ---- 画面サイズ ----
@@ -32,7 +34,7 @@ window.CR = window.CR || {};
   // ---- 入力 ----
   canvas.addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (paused || game.state !== 'playing') return;
+    if (paused || choosing || game.state !== 'playing') return;
     const p = renderer.toWorld(e.clientX, e.clientY, canvas.getBoundingClientRect());
     if (p.x < 0 || p.y < 0 || p.x > renderer.view.W || p.y > renderer.view.H) return;
     game.tap(p.x, p.y);
@@ -43,8 +45,9 @@ window.CR = window.CR || {};
 
   // ---- 画面切り替え ----
   function show(id) {
-    ['start', 'pauseOv', 'result'].forEach(k => { $(k).hidden = k !== id; });
+    ['start', 'pauseOv', 'result', 'upgrade'].forEach(k => { $(k).hidden = k !== id; });
     $('hud').hidden = id === 'start' || id === 'result';
+    $('energy').hidden = $('hud').hidden;
   }
 
   function startGame() {
@@ -53,14 +56,16 @@ window.CR = window.CR || {};
     resize();
     game.start();
     paused = false;
+    choosing = false;
     resultTimer = 0;
+    $('banner').hidden = true;
     show(null);
     updateHud(true);
   }
 
   function pause() {
     if (game.state !== 'playing' && game.state !== 'ending') return;
-    if (paused) return;
+    if (paused || choosing) return;
     paused = true;
     show('pauseOv');
   }
@@ -81,11 +86,59 @@ window.CR = window.CR || {};
   game.on('over', reason => {
     // 少しだけ演出を見せてから結果を出す
     resultTimer = reason === 'overflow' ? 1.2 : 0.6;
-    $('banner').textContent = reason === 'overflow' ? 'OVERLOAD' : reason === 'time' ? 'TIME UP' : '';
-    $('banner').hidden = reason === 'quit';
-    if (reason === 'quit') resultTimer = 0.01;
+    if (reason === 'overflow') banner('OVERLOAD', 99, 'bad');
+    else if (reason === 'time') banner('TIME UP', 99);
+    else { $('banner').hidden = true; resultTimer = 0.01; }
   });
-  game.on('timeup', () => { $('banner').textContent = 'TIME UP'; $('banner').hidden = false; });
+  game.on('timeup', () => banner('TIME UP', 99));
+
+  // 段階の切り替わりなどを画面中央に少しだけ出す
+  let bannerTimer = 0;
+  function banner(text, sec, cls) {
+    const b = $('banner');
+    b.textContent = text;
+    b.className = cls || '';
+    b.hidden = false;
+    void b.offsetWidth; b.classList.add('in');
+    bannerTimer = sec;
+  }
+  game.on('phase', (i, name) => banner(name, 1.6, 'phase' + i));
+  game.on('tapFail', () => {
+    const e = $('energy');
+    e.classList.remove('fail'); void e.offsetWidth; e.classList.add('fail');
+    clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('fail'), 350);
+  });
+
+  // ---- 強化選択 ----
+  const RCOL = { COMMON: 'common', RARE: 'rare', EPIC: 'epic' };
+  game.on('upgradeReady', () => {
+    if (choosing) return;
+    choosing = true;
+    const list = game.rollUpgrades();
+    const box = $('cards');
+    box.textContent = '';
+    list.forEach(u => {
+      const b = document.createElement('button');
+      b.className = 'card ' + RCOL[u.rarity];
+      const owned = game.owned[u.id] || 0;
+      const parts = [['rar', u.rarity], ['cat', u.cat + (u.unique ? '・特殊' : '')], ['nm', u.name], ['ds', u.desc]];
+      if (owned) parts.push(['own', '所持 ×' + owned]);
+      parts.forEach(([c, t]) => { const d = document.createElement('div'); d.className = c; d.textContent = t; b.appendChild(d); });
+      b.addEventListener('click', () => {
+        if (performance.now() < lockUntil || !choosing) return;
+        game.applyUpgrade(u);
+        choosing = false;
+        show(null);
+        last = performance.now();
+      });
+      box.appendChild(b);
+    });
+    $('upLevel').textContent = 'UPGRADE ' + (game.upgradeCount + 1);
+    lockUntil = performance.now() + C.upgrade.inputLock * 1000;
+    $('cards').classList.add('locked');
+    setTimeout(() => $('cards').classList.remove('locked'), C.upgrade.inputLock * 1000);
+    show('upgrade');
+  });
 
   function showResult() {
     $('banner').hidden = true;
@@ -98,6 +151,16 @@ window.CR = window.CR || {};
     $('rChain').textContent = game.maxChain;
     $('rTotal').textContent = game.totalExploded;
     $('rTiers').textContent = game.explodedByTier.join(' / ');
+    const ab = $('rAttrs');
+    ab.textContent = '';
+    C.attributes.forEach((a, i) => {
+      const s = document.createElement('span');
+      s.style.color = a.color;
+      s.textContent = a.name + ' ' + game.explodedByAttr[i];
+      ab.appendChild(s);
+    });
+    $('rCombo').textContent = game.comboCount;
+    $('rUp').textContent = game.ownedList.length ? game.ownedList.map(u => u.name).join('・') : 'なし';
     $('rBest').textContent = best.bestScore.toLocaleString();
     show('result');
   }
@@ -117,6 +180,17 @@ window.CR = window.CR || {};
     if (hudCache.fill !== Math.round(f * 200)) { hudCache.fill = Math.round(f * 200); $('meterFill').style.transform = 'scaleX(' + f + ')'; }
     if (hudCache.lvl !== lvl) { hudCache.lvl = lvl; $('meter').className = lvl; $('warn').hidden = lvl !== 'red'; }
     $('time').classList.toggle('low', t <= C.time.lastSpurt && game.state === 'playing');
+    const en = Math.floor(game.energy);
+    if (hudCache.en !== en) {
+      hudCache.en = en;
+      $('energyFill').style.transform = 'scaleX(' + (game.energy / C.energy.max) + ')';
+      $('energyNum').textContent = en;
+    }
+    const ready = game.canTap;
+    if (hudCache.ready !== ready) { hudCache.ready = ready; $('energy').classList.toggle('empty', !ready); }
+    const free = game.nextTapFree;
+    if (hudCache.free !== free) { hudCache.free = free; $('energy').classList.toggle('free', free); }
+    setText('next', game.phase.softCap ? '' : '次の強化 ' + Math.max(0, game.nextUpgradeAt - game.score).toLocaleString());
   }
 
   // ---- ループ ----
@@ -128,13 +202,15 @@ window.CR = window.CR || {};
     let dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (paused) return;
+    if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) $('banner').hidden = true; }
+    if (choosing) return;
 
     if (game.state === 'ready') {
       game.moveParticles(dt); // タイトル画面では粒子を漂わせるだけ
     } else {
       // 速い端末でも遅い端末でも同じ動きになるように、細かく刻んで進める
       const steps = Math.max(1, Math.ceil(dt / STEP));
-      for (let i = 0; i < steps; i++) game.update(dt / steps);
+      for (let i = 0; i < steps && !choosing; i++) game.update(dt / steps);
     }
     fx.update(dt);
 
@@ -161,5 +237,5 @@ window.CR = window.CR || {};
   requestAnimationFrame(frame);
 
   // 動作確認用
-  CR.app = { game, fx, renderer, startGame, pause, resume };
+  CR.app = { game, fx, renderer, startGame, pause, resume, isChoosing: () => choosing };
 })();

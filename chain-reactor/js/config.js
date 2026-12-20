@@ -1,4 +1,5 @@
 // CHAIN REACTOR — 調整用の数値はすべてここに集める（プレイテストでここだけ触ればよい）
+// 強化の効果量は js/upgrades.js にまとめてある
 window.CR = window.CR || {};
 CR.CONFIG = {
   world: {
@@ -10,18 +11,28 @@ CR.CONFIG = {
 
   time: { total: 180, lastSpurt: 30 },
 
-  // 第1段階：エネルギー（第2段階）の代わりに、連打防止の短いクールダウンだけ置く
-  tap: { cooldown: 0.35 },
+  tap: { cooldown: 0.12 }, // 多重発火防止だけ（連打の制限はエネルギーで行う）
 
   shockwave: { maxRadius: 115, speed: 650 },
 
+  energy: {
+    max: 100,
+    start: 100,
+    tapCost: 20,
+    regenPerSec: 7,           // 自然回復（0 から 1 回分まで約 3 秒）
+    recoverPerParticle: 0.5,  // 爆発 1 個ごとの回復
+    recoverPerChain: 0.02,    // 連鎖数 × これ を追加で回復（大連鎖ほど多く回復）
+  },
+
   particles: {
     limit: 150,         // 粒子数上限（到達でゲーム終了）
-    initial: 28,        // 開始時の粒子数
+    initial: 45,        // 開始時の粒子数
     warnYellow: 0.8,    // 80%：画面端が黄色く点滅
     warnRed: 0.9,       // 90%：警告表示
-    spawnIntervalStart: 0.70, // 出現間隔（秒）開始時
-    spawnIntervalEnd: 0.28,   // 出現間隔（秒）終了時
+    spawnIntervalStart: 0.42, // 出現間隔（秒）開始時
+    spawnIntervalEnd: 0.30,   // 出現間隔（秒）残り 30 秒の時点（その後はラストスパートの倍率がかかる）
+    refillBelow: 25,    // 粒子がこれより少ないときは出現を速めて、画面が空にならないようにする
+    refillMul: 2,
     drag: 2.2,          // 吹き飛んだ後に元の速度へ戻る速さ
     wander: 0.7,        // ふらふら漂う強さ
     // サイズ：小・中・大（大きいほど爆発範囲・電撃の到達距離が大きい。どれも一撃で爆発）
@@ -31,6 +42,31 @@ CR.CONFIG = {
       { name: 'L', r: 14, weight: 10, blast: 64, arcRange: 180, arcs: 3, score: 40, speedMin: 10, speedMax: 24 },
     ],
   },
+
+  // 属性（出現率は weight の比。強化で変わる）
+  attributes: [
+    { key: 'blue',   name: '青', label: '拡散', color: '#3aa8ff', weight: 1 },
+    { key: 'red',    name: '赤', label: '爆発', color: '#ff3d5a', weight: 1 },
+    { key: 'purple', name: '紫', label: '分岐', color: '#b65cff', weight: 1 },
+    { key: 'green',  name: '緑', label: '回復', color: '#3dff8a', weight: 1 },
+  ],
+  attr: {
+    blueWaveMul: 2.4,     // 青：爆発時に「爆発範囲 × これ」まで広がる衝撃波を出す
+    blueWaveSpeed: 420,
+    redBlastMul: 1.6,     // 赤：爆発範囲の倍率
+    purpleArcsAdd: 2,     // 紫：電撃の本数 +
+    greenRecoverMul: 4,   // 緑：エネルギー回復の倍率
+  },
+
+  // 属性の組み合わせ：属性 a の爆発・電撃・衝撃波が属性 b を起爆したとき（順不同）に発動
+  // effect: 'arcs'（電撃 +value 本） / 'energy'（エネルギー +value） / 'blast'（爆発範囲 ×value） / 'none'
+  // ここに行を足すだけで組み合わせを増やせる
+  combos: [
+    { a: 'blue',   b: 'purple', name: 'STORM',    score: 1.5, effect: 'arcs',   value: 1 },
+    { a: 'red',    b: 'green',  name: 'BLOOM',    score: 1.5, effect: 'energy', value: 4 },
+    { a: 'red',    b: 'purple', name: 'OVERLOAD', score: 1.5, effect: 'blast',  value: 1.35 },
+    { a: 'blue',   b: 'green',  name: 'FLOW',     score: 2.0, effect: 'none',   value: 0 },
+  ],
 
   chain: {
     waveFuse: 0.02,       // 衝撃波に触れてから爆発までの時間
@@ -44,6 +80,32 @@ CR.CONFIG = {
     knockImpulse: 170,
   },
 
+  // コンボランク（連鎖数がこの数以上で表示）
+  ranks: [
+    { min: 10,  name: 'GOOD',      color: '#7ff0ff' },
+    { min: 25,  name: 'GREAT',     color: '#5cff9d' },
+    { min: 50,  name: 'AMAZING',   color: '#ffd23f' },
+    { min: 100, name: 'LEGENDARY', color: '#ff5cf0' },
+  ],
+
+  // 強化選択：n 回目の強化は スコア base × n^exp で発生
+  upgrade: {
+    thresholdBase: 1800,
+    thresholdExp: 1.7,
+    rarity: { COMMON: 65, RARE: 25, EPIC: 10 },
+    choices: 3,
+    inputLock: 0.6,       // 表示直後の誤タップ防止（秒）
+    noUpgradeInFinal: true, // FINAL BURST 中は止めない
+  },
+
+  // ラストスパート：残り時間 from 秒から適用（出現ペース倍率・電撃距離倍率・自然回復倍率）
+  lastSpurt: [
+    { from: 30, name: 'LAST SPURT',  spawnMul: 1.35, arcRangeMul: 1.0,  regenMul: 1.0 },
+    { from: 20, name: 'RUSH',        spawnMul: 1.7,  arcRangeMul: 1.15, regenMul: 1.4 },
+    // softCap：FINAL BURST 中は粒子数がこの割合以上なら新しく出さない（理不尽な終了と処理負荷を防ぐ）
+    { from: 10, name: 'FINAL BURST', spawnMul: 2.8,  arcRangeMul: 1.3,  regenMul: 2.2, softCap: 0.85 },
+  ],
+
   fx: {
     maxSparks: 500,
     maxRings: 140,
@@ -54,9 +116,7 @@ CR.CONFIG = {
   colors: {
     bg: '#050914',
     grid: 'rgba(60,110,200,0.07)',
-    particle: '#3fe6ff',  // 第2段階で属性ごとの色に分ける
     wave: '#9ff3ff',
-    arc: '#bfe9ff',
     warnYellow: '#ffd23f',
     warnRed: '#ff3b5c',
   },

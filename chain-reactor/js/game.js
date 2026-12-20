@@ -4,41 +4,48 @@ window.CR = window.CR || {};
   const C = CR.CONFIG;
   const P = C.particles;
   const CH = C.chain;
+  const E = C.energy;
+  const A = C.attr;
+  const NA = C.attributes.length;
+  const BLUE = 0, RED = 1, PURPLE = 2, GREEN = 3;
 
   function rand(a, b) { return a + Math.random() * (b - a); }
 
-  function pickTier() {
-    let total = 0;
-    for (let i = 0; i < P.tiers.length; i++) total += P.tiers[i].weight;
-    let r = Math.random() * total;
-    for (let i = 0; i < P.tiers.length; i++) {
-      r -= P.tiers[i].weight;
-      if (r <= 0) return i;
-    }
-    return 0;
-  }
+  // 組み合わせ表：comboTable[起爆した側の属性][起爆された側の属性] = combos の番号（なければ -1）
+  const comboTable = [];
+  for (let i = 0; i < NA; i++) { comboTable.push([]); for (let j = 0; j < NA; j++) comboTable[i].push(-1); }
+  const attrIndex = {};
+  C.attributes.forEach((a, i) => { attrIndex[a.key] = i; });
+  C.combos.forEach((c, k) => {
+    const a = attrIndex[c.a], b = attrIndex[c.b];
+    comboTable[a][b] = k; comboTable[b][a] = k;
+  });
 
   const IDLE = 0, PRIMED = 1;
   const MAX_ARCS = 400;
-  const MAX_K = 8;
+  const MAX_WAVES = 80;
+  const MAX_K = 10;
+  const NO_PHASE = { name: '', spawnMul: 1, arcRangeMul: 1, regenMul: 1, softCap: 0 };
 
   class Game {
     constructor() {
       this.W = C.world.width;
       this.H = 960;
-      // 粒子はあらかじめ上限数だけ作っておき、使い回す（プレイ中にオブジェクトを作らない）
+      // 粒子・電撃・衝撃波はあらかじめ作っておき、使い回す（プレイ中にオブジェクトを作らない）
       this.parts = [];
       for (let i = 0; i < P.limit; i++) {
         this.parts.push({
-          active: false, gen: 0, x: 0, y: 0, vx: 0, vy: 0, tier: 0, r: 0, base: 0,
-          state: IDLE, fuse: 0, group: null, inside: false, phase: 0, age: 0,
+          active: false, gen: 0, x: 0, y: 0, vx: 0, vy: 0, tier: 0, attr: 0, r: 0, base: 0,
+          state: IDLE, fuse: 0, group: null, src: -1, inside: false, phase: 0, age: 0,
         });
       }
       this.arcPool = [];
       for (let i = 0; i < MAX_ARCS; i++) {
-        this.arcPool.push({ sx: 0, sy: 0, tx: 0, ty: 0, target: null, gen: 0, t: 0, dur: 0, seed: 0 });
+        this.arcPool.push({ sx: 0, sy: 0, tx: 0, ty: 0, target: null, gen: 0, t: 0, dur: 0, attr: 0 });
       }
       this.arcs = [];
+      this.wavePool = [];
+      for (let i = 0; i < MAX_WAVES; i++) this.wavePool.push({ x: 0, y: 0, r: 0, maxR: 0, speed: 0, group: null, attr: -1 });
       this.waves = [];
       this.groups = [];
       this.listeners = {};
@@ -48,10 +55,10 @@ window.CR = window.CR || {};
     }
 
     on(name, fn) { (this.listeners[name] = this.listeners[name] || []).push(fn); }
-    emit(name, a, b, c, d, e) {
+    emit(name, a, b, c, d, e, f) {
       const ls = this.listeners[name];
       if (!ls) return;
-      for (let i = 0; i < ls.length; i++) ls[i](a, b, c, d, e);
+      for (let i = 0; i < ls.length; i++) ls[i](a, b, c, d, e, f);
     }
 
     reset() {
@@ -63,13 +70,24 @@ window.CR = window.CR || {};
       this.maxChain = 0;
       this.totalExploded = 0;
       this.explodedByTier = [0, 0, 0];
+      this.explodedByAttr = C.attributes.map(() => 0);
+      this.comboCount = 0;
       this.spawnTimer = 0;
       this.tapCd = 0;
+      this.taps = 0;
       this.count = 0;
       this.groupSeq = 0;
+      this.energy = E.start;
+      this.mods = CR.Upgrades.defaultMods();
+      this.owned = {};
+      this.ownedList = [];
+      this.upgradeCount = 0;
+      this.nextUpgradeAt = this.thresholdFor(1);
+      this.phaseIndex = -1;
+      this.phase = NO_PHASE;
       for (let i = 0; i < this.parts.length; i++) this.parts[i].active = false;
       while (this.arcs.length) this.arcPool.push(this.arcs.pop());
-      this.waves.length = 0;
+      while (this.waves.length) this.wavePool.push(this.waves.pop());
       this.groups.length = 0;
       for (let i = 0; i < P.initial; i++) this.spawn(true);
     }
@@ -86,6 +104,9 @@ window.CR = window.CR || {};
     }
 
     get fillRatio() { return this.count / P.limit; }
+    get tapCost() { return E.tapCost * this.mods.tapCostMul; }
+    get nextTapFree() { return this.mods.freeShot && (this.taps + 1) % 4 === 0; }
+    get canTap() { return this.nextTapFree || this.energy >= this.tapCost; }
 
     // いま一番大きい進行中の連鎖数
     get currentChain() {
@@ -94,15 +115,44 @@ window.CR = window.CR || {};
       return m;
     }
 
+    thresholdFor(n) {
+      const U = C.upgrade;
+      return Math.round(U.thresholdBase * Math.pow(n, U.thresholdExp) / 50) * 50;
+    }
+
+    pickTier() {
+      const T = P.tiers;
+      let total = 0;
+      for (let i = 0; i < T.length; i++) total += T[i].weight * (i === 2 ? this.mods.largeMul : 1);
+      let r = Math.random() * total;
+      for (let i = 0; i < T.length; i++) {
+        r -= T[i].weight * (i === 2 ? this.mods.largeMul : 1);
+        if (r <= 0) return i;
+      }
+      return 0;
+    }
+
+    pickAttr() {
+      const m = this.mods.attrMul;
+      let total = 0;
+      for (let i = 0; i < NA; i++) total += C.attributes[i].weight * m[i];
+      let r = Math.random() * total;
+      for (let i = 0; i < NA; i++) {
+        r -= C.attributes[i].weight * m[i];
+        if (r <= 0) return i;
+      }
+      return 0;
+    }
+
     spawn(inside) {
       let p = null;
       for (let i = 0; i < this.parts.length; i++) if (!this.parts[i].active) { p = this.parts[i]; break; }
       if (!p) return null;
-      const tier = pickTier();
+      const tier = this.pickTier();
       const T = P.tiers[tier];
-      p.active = true; p.gen++; p.tier = tier; p.r = T.r;
-      p.state = IDLE; p.fuse = 0; p.group = null; p.phase = Math.random() * 6.283; p.age = 0;
-      const sp = rand(T.speedMin, T.speedMax);
+      p.active = true; p.gen++; p.tier = tier; p.attr = this.pickAttr(); p.r = T.r;
+      p.state = IDLE; p.fuse = 0; p.group = null; p.src = -1; p.phase = Math.random() * 6.283; p.age = 0;
+      const sp = rand(T.speedMin, T.speedMax) * this.mods.speedMul;
       p.base = sp;
       let ang;
       if (inside) {
@@ -128,52 +178,105 @@ window.CR = window.CR || {};
       return p;
     }
 
-    // タップ：衝撃波を出す。受け付けたら true
+    // タップ：エネルギーを使って衝撃波を出す。受け付けたら true
     tap(x, y) {
       if (this.state !== 'playing' || this.tapCd > 0) return false;
+      if (!this.canTap) { this.emit('tapFail', x, y); return false; }
+      const free = this.nextTapFree;
+      if (!free) this.energy -= this.tapCost;
+      this.taps++;
       this.tapCd = C.tap.cooldown;
-      const g = { id: ++this.groupSeq, count: 0, pending: 1, score: 0, lastX: x, lastY: y, done: false };
+      const g = { id: ++this.groupSeq, count: 0, pending: 0, score: 0, lastX: x, lastY: y, rank: -1 };
       this.groups.push(g);
-      this.waves.push({ x: x, y: y, r: 0, group: g });
-      this.emit('tap', x, y);
+      this.addWave(x, y, C.shockwave.maxRadius * this.mods.waveMul, C.shockwave.speed, g, -1);
+      this.emit('tap', x, y, free);
       return true;
     }
 
-    detonate(p, g, fuse) {
+    addWave(x, y, maxR, speed, g, attr) {
+      const w = this.wavePool.pop();
+      if (!w) return;
+      w.x = x; w.y = y; w.r = 0; w.maxR = maxR; w.speed = speed; w.group = g; w.attr = attr;
+      g.pending++;
+      this.waves.push(w);
+    }
+
+    detonate(p, g, fuse, src) {
       if (!p.active || p.state !== IDLE) return false;
       p.state = PRIMED;
       p.fuse = fuse;
       p.group = g;
+      p.src = src;
       g.pending++;
       return true;
+    }
+
+    gainEnergy(v) {
+      this.energy = Math.min(E.max, this.energy + v); // 上限を超えた分は切り捨て
     }
 
     explode(p) {
       const g = p.group;
       const T = P.tiers[p.tier];
+      const m = this.mods;
+      const attr = p.attr;
       g.count++;
       g.pending--;
       g.lastX = p.x; g.lastY = p.y;
       this.totalExploded++;
       this.explodedByTier[p.tier]++;
-      const mult = Math.min(CH.multMax, 1 + (g.count - 1) * CH.multStep);
-      const pts = Math.round(T.score * mult);
+      this.explodedByAttr[attr]++;
+      if (g.count > this.maxChain) this.maxChain = g.count;
+
+      // 属性の組み合わせ
+      const ci = p.src >= 0 ? comboTable[p.src][attr] : -1;
+      const combo = ci >= 0 ? C.combos[ci] : null;
+      const nova = m.nova && p.tier === 2;
+
+      // スコア
+      const mult = Math.min(CH.multMax, 1 + (g.count - 1) * CH.multStep * m.multStepMul);
+      const pts = Math.round(T.score * mult * m.scoreMul * (combo ? combo.score : 1) * (nova ? 2 : 1));
       this.score += pts;
       g.score += pts;
-      if (g.count > this.maxChain) this.maxChain = g.count;
+
+      // エネルギー回復（緑は多い）
+      let rec = (E.recoverPerParticle + g.count * E.recoverPerChain) * m.recoverMul;
+      if (attr === GREEN) rec *= A.greenRecoverMul;
+      if (combo && combo.effect === 'energy') rec += combo.value;
+      this.gainEnergy(rec);
+
+      // ランクが上がったら知らせる
+      let rank = -1;
+      for (let i = 0; i < C.ranks.length; i++) if (g.count >= C.ranks[i].min) rank = i;
+      if (rank > g.rank) { g.rank = rank; this.emit('rank', rank, g.count); }
 
       p.active = false;
       this.count--;
       const px = p.x, py = p.y;
-      this.emit('explode', px, py, p.tier, g.count, pts);
+      this.emit('explode', px, py, p.tier, g.count, pts, attr);
+      if (combo) { this.comboCount++; this.emit('combo', px, py, ci); }
+
+      // 属性ごとの能力
+      let blast = T.blast * m.blastMul;
+      if (attr === RED) blast *= A.redBlastMul;
+      if (combo && combo.effect === 'blast') blast *= combo.value;
+      if (nova) blast *= 2;
+      let K = T.arcs + m.arcsAdd + (m.net ? 1 : 0);
+      if (attr === PURPLE) K += A.purpleArcsAdd;
+      if (combo && combo.effect === 'arcs') K += combo.value;
+      K = Math.min(K, MAX_K);
+      const arcR = T.arcRange * m.arcRangeMul * this.phase.arcRangeMul * (m.net ? 1.35 : 1);
+      if (attr === BLUE) this.addWave(px, py, blast * A.blueWaveMul, A.blueWaveSpeed, g, BLUE);
+      if (m.aftershock && Math.random() < m.aftershock) {
+        this.addWave(px, py, 90, 520, g, -1);
+        this.emit('aftershock', px, py);
+      }
 
       // 爆風：範囲内は誘爆、その外側は吹き飛ばす
-      const blast = T.blast;
       const knockR = blast * CH.knockRadiusMul;
+      const knock = CH.knockImpulse * m.knockMul;
       const near = this._near, nearD = this._nearD;
-      const K = Math.min(T.arcs, MAX_K);
       let nk = 0;
-      const arcR = T.arcRange;
       for (let i = 0; i < this.parts.length; i++) {
         const q = this.parts[i];
         if (!q.active || q.state !== IDLE) continue;
@@ -182,12 +285,12 @@ window.CR = window.CR || {};
         const br = blast + q.r;
         if (d2 <= br * br) {
           const d = Math.sqrt(d2);
-          this.detonate(q, g, CH.blastDelayMin + (d / br) * (CH.blastDelayMax - CH.blastDelayMin));
+          this.detonate(q, g, CH.blastDelayMin + (d / br) * (CH.blastDelayMax - CH.blastDelayMin), attr);
           continue;
         }
         const d = Math.sqrt(d2);
         if (d < knockR) {
-          const f = CH.knockImpulse * (1 - d / knockR);
+          const f = knock * (1 - d / knockR);
           q.vx += (dx / d) * f;
           q.vy += (dy / d) * f;
         }
@@ -203,15 +306,45 @@ window.CR = window.CR || {};
       // 電撃：近い粒子へ飛んで、届いた瞬間に起爆する
       for (let k = 0; k < nk; k++) {
         const q = near[k];
-        if (q.state !== IDLE) continue; // 吹き飛ばし判定より後に誘爆済みになった場合
         const dur = Math.max(CH.arcMinTime, nearD[k] / CH.arcSpeed);
-        if (!this.detonate(q, g, dur)) continue;
+        if (!this.detonate(q, g, dur, attr)) continue;
         const a = this.arcPool.pop();
         if (a) {
           a.sx = px; a.sy = py; a.tx = q.x; a.ty = q.y; a.target = q; a.gen = q.gen;
-          a.t = 0; a.dur = dur; a.seed = Math.random() * 1000;
+          a.t = 0; a.dur = dur; a.attr = attr;
           this.arcs.push(a);
         }
+      }
+    }
+
+    // 強化
+    rollUpgrades() { return CR.Upgrades.roll(this.owned, C.upgrade.choices); }
+    applyUpgrade(u) {
+      const before = this.mods.speedMul;
+      u.apply(this.mods);
+      this.owned[u.id] = (this.owned[u.id] || 0) + 1;
+      this.ownedList.push(u);
+      this.upgradeCount++;
+      this.nextUpgradeAt = this.thresholdFor(this.upgradeCount + 1);
+      // 速度の強化はいま画面にいる粒子にも反映する
+      if (this.mods.speedMul !== before) {
+        const k = this.mods.speedMul / before;
+        for (let i = 0; i < this.parts.length; i++) {
+          const p = this.parts[i];
+          if (p.active) { p.base *= k; p.vx *= k; p.vy *= k; }
+        }
+      }
+      this.emit('upgraded', u);
+    }
+
+    updatePhase() {
+      let idx = -1;
+      const L = C.lastSpurt;
+      for (let i = 0; i < L.length; i++) if (this.time <= L[i].from) idx = i;
+      if (idx !== this.phaseIndex) {
+        this.phaseIndex = idx;
+        this.phase = idx >= 0 ? L[idx] : NO_PHASE;
+        if (idx >= 0) this.emit('phase', idx, this.phase.name);
       }
     }
 
@@ -221,12 +354,18 @@ window.CR = window.CR || {};
 
       if (this.state === 'playing') {
         this.time -= dt;
+        this.updatePhase();
         if (this.tapCd > 0) this.tapCd -= dt;
-        const prog = Math.min(1, this.elapsed / C.time.total);
-        const interval = P.spawnIntervalStart + (P.spawnIntervalEnd - P.spawnIntervalStart) * prog;
+        this.gainEnergy(E.regenPerSec * this.mods.regenMul * this.phase.regenMul * dt);
+        // 出現ペース：残り 30 秒までに徐々に速くなり、ラストスパートで倍率がかかる
+        const normal = C.time.total - C.time.lastSpurt;
+        const prog = Math.min(1, this.elapsed / normal);
+        const refill = this.count < P.refillBelow ? P.refillMul : 1;
+        const interval = (P.spawnIntervalStart + (P.spawnIntervalEnd - P.spawnIntervalStart) * prog) / (this.phase.spawnMul * refill);
         this.spawnTimer += dt;
         while (this.spawnTimer >= interval) {
           this.spawnTimer -= interval;
+          if (this.phase.softCap && this.count >= P.limit * this.phase.softCap) continue;
           this.spawn(false);
         }
         if (this.time <= 0) {
@@ -253,15 +392,20 @@ window.CR = window.CR || {};
       for (let i = this.groups.length - 1; i >= 0; i--) {
         const g = this.groups[i];
         if (g.pending <= 0) {
-          g.done = true;
           this.groups[i] = this.groups[this.groups.length - 1];
           this.groups.pop();
-          this.emit('chainEnd', g.count, g.score, g.lastX, g.lastY);
+          this.emit('chainEnd', g.count, g.score, g.lastX, g.lastY, g.rank);
         }
       }
 
-      if (this.state === 'playing' && this.count >= P.limit) this.finish('overflow');
-      else if (this.state === 'ending' && this.groups.length === 0) this.finish('time');
+      if (this.state === 'playing' && this.count >= P.limit) { this.finish('overflow'); return; }
+      if (this.state === 'ending' && this.groups.length === 0) { this.finish('time'); return; }
+
+      // 強化：スコアが届いていて、連鎖が落ち着いたら選択を出す
+      if (this.state === 'playing' && this.score >= this.nextUpgradeAt && this.groups.length === 0 &&
+          !(C.upgrade.noUpgradeInFinal && this.phase.softCap)) {
+        this.emit('upgradeReady');
+      }
     }
 
     finish(reason) {
@@ -310,20 +454,21 @@ window.CR = window.CR || {};
     }
 
     updateWaves(dt) {
-      const S = C.shockwave;
       for (let w = this.waves.length - 1; w >= 0; w--) {
         const wv = this.waves[w];
-        wv.r = Math.min(S.maxRadius, wv.r + S.speed * dt);
+        wv.r = Math.min(wv.maxR, wv.r + wv.speed * dt);
         for (let i = 0; i < this.parts.length; i++) {
           const q = this.parts[i];
           if (!q.active || q.state !== IDLE) continue;
           const dx = q.x - wv.x, dy = q.y - wv.y, rr = wv.r + q.r;
-          if (dx * dx + dy * dy <= rr * rr) this.detonate(q, wv.group, CH.waveFuse);
+          if (dx * dx + dy * dy <= rr * rr) this.detonate(q, wv.group, CH.waveFuse, wv.attr);
         }
-        if (wv.r >= S.maxRadius) {
+        if (wv.r >= wv.maxR) {
           wv.group.pending--;
+          wv.group = null;
           this.waves[w] = this.waves[this.waves.length - 1];
           this.waves.pop();
+          this.wavePool.push(wv);
         }
       }
     }

@@ -16,7 +16,7 @@
 
 <div id="hud" hidden>
   <div class="row">
-    <div class="box left"><div class="lbl">SCORE</div><div id="score" class="val">0</div></div>
+    <div class="box left"><div class="lbl">SCORE</div><div id="score" class="val">0</div><div id="next" class="lbl"></div></div>
     <div class="box mid"><div id="time" class="val">3:00</div></div>
     <div class="box right"><button id="pauseBtn" aria-label="一時停止">❚❚</button></div>
   </div>
@@ -27,12 +27,14 @@
   </div>
   <div id="warn" hidden>⚠ WARNING ⚠</div>
 </div>
+<div id="energy" hidden><div class="lbl">ENERGY</div><div id="energyBar"><div id="energyFill"></div></div><div id="energyNum">100</div></div>
 <div id="banner" hidden></div>
 <div id="dbg" hidden></div>
 
 <div id="start" class="ov">
   <h1>CHAIN<br>REACTOR</h1>
-  <p class="how">画面をタップして衝撃波を出そう。<br>爆発から電撃が飛び、まわりも連鎖爆発！<br>粒子が <b>150</b> 個に達するとゲームオーバー。<br>3分間でハイスコアを狙え！</p>
+  <p class="how">画面をタップして衝撃波を出そう。<br>爆発から電撃が飛び、まわりも連鎖爆発！<br>タップには<b>エネルギー</b>を使う。大連鎖で回復。<br>粒子が <b>150</b> 個に達するとゲームオーバー。</p>
+  <p class="attrs how"><span style="color:#3aa8ff">青 拡散</span><span style="color:#ff3d5a">赤 爆発</span><span style="color:#b65cff">紫 分岐</span><span style="color:#3dff8a">緑 回復</span></p>
   <button id="startBtn" class="big">PLAY</button>
   <p class="stat">BEST <span id="bestStart">0</span></p>
 </div>
@@ -41,6 +43,12 @@
   <h2>PAUSED</h2>
   <button id="resumeBtn" class="big">RESUME</button>
   <button id="quitBtn">QUIT</button>
+</div>
+
+<div id="upgrade" class="ov" hidden>
+  <div id="upLevel" class="lbl">UPGRADE</div>
+  <h2>強化を1つ選ぶ</h2>
+  <div id="cards"></div>
 </div>
 
 <div id="result" class="ov" hidden>
@@ -52,6 +60,9 @@
     <tr><td>最高連鎖</td><td id="rChain">0</td></tr>
     <tr><td>爆発した粒子</td><td id="rTotal">0</td></tr>
     <tr><td>小 / 中 / 大</td><td id="rTiers">0</td></tr>
+    <tr><td>属性別</td><td id="rAttrs" class="attrs"></td></tr>
+    <tr><td>属性コンボ</td><td id="rCombo">0</td></tr>
+    <tr><td>強化</td><td id="rUp" class="ups"></td></tr>
     <tr><td>ベストスコア</td><td id="rBest">0</td></tr>
   </table>
   <button id="retryBtn" class="big">RETRY</button>
@@ -59,6 +70,7 @@
 
 <script src="js/config.js"></script>
 <script src="js/save.js"></script>
+<script src="js/upgrades.js"></script>
 <script src="js/game.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/render.js"></script>
