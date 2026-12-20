@@ -68,7 +68,7 @@ window.CR = window.CR || {};
     // 画面サイズに合わせて論理座標→画面座標の変換を決める
     resize(cssW, cssH) {
       const v = this.view;
-      const dpr = Math.min(window.devicePixelRatio || 1, C.render.maxDpr);
+      const dpr = Math.min(window.devicePixelRatio || 1, C.render.maxDpr, this.dprCap || 99);
       const W = C.world.width;
       const H = Math.max(C.world.minHeight, Math.min(C.world.maxHeight, W * cssH / cssW));
       const scale = Math.min(cssW / W, cssH / H);
@@ -113,38 +113,17 @@ window.CR = window.CR || {};
     }
 
     // 背景の動く層（1 マス分長く描いておき、ゆっくり流す）。背景テーマで中身が変わる
+    // 背景の動く層：星の並び（45px ごとに同じ並びを繰り返すので流しても継ぎ目が出ない）。グリッドは線で描くので null
     makeGrid(W, H, res, bg) {
-      const cv = document.createElement('canvas');
-      const GH = H + 45;
-      cv.width = Math.ceil(W * res); cv.height = Math.ceil(GH * res);
-      const g = cv.getContext('2d');
-      g.scale(res, res);
-      if (bg === 'space' || bg === 'void') {
-        // 星：45px ごとに同じ並びを繰り返す（流しても継ぎ目が出ない）
-        const tile = [];
-        const n = bg === 'space' ? 9 : 2;
-        for (let i = 0; i < n; i++) tile.push([Math.random() * W, Math.random() * 45, Math.random()]);
-        for (let y = 0; y < GH; y += 45) {
-          tile.forEach(([x, ty, b]) => {
-            const yy = y + ty;
-            g.fillStyle = 'rgba(' + (bg === 'space' ? '200,220,255,' : '120,140,170,') + (0.25 + b * 0.6) + ')';
-            const r = 0.6 + b * 1.1;
-            g.fillRect(x - r / 2, yy - r / 2, r, r);
-          });
-        }
-        return cv;
+      if (bg !== 'space' && bg !== 'void') return null;
+      const tile = [];
+      const n = bg === 'space' ? 9 : 2;
+      for (let i = 0; i < n; i++) {
+        const b = Math.random();
+        tile.push({ x: Math.random() * W, y: Math.random() * 45, r: 0.6 + b * 1.1,
+          c: 'rgba(' + (bg === 'space' ? '200,220,255,' : '120,140,170,') + (0.25 + b * 0.6).toFixed(2) + ')' });
       }
-      const synth = bg === 'synth';
-      g.strokeStyle = synth ? 'rgba(255,80,220,0.14)' : 'rgba(80,140,255,0.16)';
-      g.lineWidth = 1;
-      g.beginPath();
-      for (let x = 0; x <= W; x += 45) { g.moveTo(x, 0); g.lineTo(x, GH); }
-      for (let y = 0; y <= GH; y += 45) { g.moveTo(0, y); g.lineTo(W, y); }
-      g.stroke();
-      // 交点に小さな光点
-      g.fillStyle = synth ? 'rgba(255,150,240,0.4)' : 'rgba(120,200,255,0.35)';
-      for (let x = 0; x <= W; x += 90) for (let y = 0; y <= GH; y += 90) g.fillRect(x - 1, y - 1, 2, 2);
-      return cv;
+      return tile;
     }
 
     makeBg(W, H, res, bg) {
@@ -202,12 +181,36 @@ window.CR = window.CR || {};
       // ランクアップ時に画面中央へ少し寄る
       const z = 1 + (set.shake ? (fx.zoom || 0) : 0);
       const zx = W / 2 * (1 - z), zy = H / 2 * (1 - z);
-      ctx.setTransform(k * z, 0, 0, k * z, (v.offX + (sx + zx) * v.scale) * v.dpr, (v.offY + (sy + zy) * v.scale) * v.dpr);
-      ctx.drawImage(this.bg, 0, 0, W, H);
+      // 背景は拡大縮小せず画素ぴったりに写す（スマホで一番重い全画面の描画を軽くする）
+      const bx = Math.round((v.offX + sx * v.scale) * v.dpr), by = Math.round((v.offY + sy * v.scale) * v.dpr);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(this.bg, bx, by);
       // グリッドは BGM のキックに合わせて明るくなる
       const gy = (game.elapsed * (this.skin.bg === 'space' ? 30 : 12)) % 45;
       ctx.globalAlpha = 0.45 + (beat || 0) * 0.45 + Math.min(0.4, game.currentChain * 0.006);
-      ctx.drawImage(this.grid, 0, -gy, W, H + 45);
+      ctx.setTransform(k * z, 0, 0, k * z, (v.offX + (sx + zx) * v.scale) * v.dpr, (v.offY + (sy + zy) * v.scale) * v.dpr);
+      if (this.grid) {
+        // 星：数百個の小さな四角を描くだけ（全画面の画像を重ねるより軽い）
+        const t = this.grid;
+        for (let y = -gy; y < H; y += 45) {
+          for (let i = 0; i < t.length; i++) {
+            const st = t[i];
+            ctx.fillStyle = st.c;
+            ctx.fillRect(st.x - st.r / 2, y + st.y - st.r / 2, st.r, st.r);
+          }
+        }
+      } else {
+        // グリッド：線で描く（全画面の画像を重ねるより軽い）
+        const synth = this.skin.bg === 'synth';
+        ctx.strokeStyle = synth ? 'rgba(255,80,220,0.14)' : 'rgba(80,140,255,0.16)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x <= W; x += 45) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+        for (let y = 45 - gy; y <= H; y += 45) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+        ctx.stroke();
+        ctx.fillStyle = synth ? 'rgba(255,150,240,0.4)' : 'rgba(120,200,255,0.35)';
+        for (let x = 0; x <= W; x += 90) for (let y = 90 - gy; y <= H; y += 90) ctx.fillRect(x - 1, y - 1, 2, 2);
+      }
       ctx.globalAlpha = 1;
 
       this.drawPhase(ctx, game, W, H, now);
@@ -372,6 +375,18 @@ window.CR = window.CR || {};
         const primed = p.state === CR.PRIMED;
         const spr = primed ? this.hotSprites[p.attr][p.tier] : this.sprites[p.attr][p.tier];
         // ゆっくり明滅させる（起爆中は大きく光る）
+        // 速く動いている粒子（飛び込み・吹き飛び）は光の尾を引く
+        const v2 = p.vx * p.vx + p.vy * p.vy;
+        if (v2 > 6400) {
+          const v = Math.sqrt(v2), k = Math.min(1, (v - 80) / 200);
+          const len = Math.min(70, v * 0.16);
+          ctx.strokeStyle = AC[p.attr];
+          ctx.globalAlpha = 0.55 * k;
+          ctx.lineWidth = p.r * 1.1;
+          ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx / v * len, p.y - p.vy / v * len); ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
         const pulse = primed ? 1.35 : 1 + 0.08 * Math.sin(now * 3 + p.phase);
         const s = p.r * 6 * pulse;
         ctx.drawImage(spr, p.x - s / 2, p.y - s / 2, s, s);

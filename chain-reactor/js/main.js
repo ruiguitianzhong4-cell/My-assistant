@@ -45,7 +45,7 @@ window.CR = window.CR || {};
   }, { passive: false });
   // スクロール・ズーム・長押しメニューなどの誤操作を防ぐ
   ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach(ev =>
-    document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('button, input, label, .list')) e.preventDefault(); }, { passive: false }));
+    document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('button, input, label, .list, #result')) e.preventDefault(); }, { passive: false }));
 
   // ---- 画面切り替え ----
   function show(id) {
@@ -301,6 +301,23 @@ window.CR = window.CR || {};
     setText('next', game.phase.softCap ? '' : '次の強化 ' + Math.max(0, game.nextUpgradeAt - game.score).toLocaleString());
   }
 
+  // ---- 重い端末向け：fps が低い状態が続いたら描画の解像度を 1 段下げる ----
+  const AQ = C.render.autoQuality;
+  let aqT = 0, aqN = 0;
+  function autoQuality(dt) {
+    aqT += dt; aqN++;
+    if (aqT < AQ.checkSec) return;
+    const fps = aqN / aqT;
+    aqT = 0; aqN = 0;
+    if (fps >= AQ.lowFps) return;
+    const cur = Math.min(window.devicePixelRatio || 1, C.render.maxDpr, renderer.dprCap || 99);
+    const next = AQ.dprSteps.find(d => d < cur - 0.01);
+    if (!next) return;
+    renderer.dprCap = next;
+    resize();
+    if (debug) console.log('quality: dpr', next, 'fps', fps.toFixed(0));
+  }
+
   // ---- ループ ----
   let last = performance.now();
   let fpsAcc = 0, fpsN = 0;
@@ -330,6 +347,8 @@ window.CR = window.CR || {};
     if (!$('result').hidden && fx.sparks.length === 0 && fx.rings.length === 0 && !fx.fw) return;
     renderer.draw(game, fx, now / 1000, AU.beat());
     if (game.state === 'playing' || game.state === 'ending') updateHud(false);
+
+    if (game.state === 'playing') autoQuality(dt);
 
     if (debug) {
       fpsAcc += dt; fpsN++;

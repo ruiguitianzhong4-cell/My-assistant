@@ -175,8 +175,10 @@ window.CR = window.CR || {};
         ang = Math.atan2(ty - p.y, tx - p.x) + rand(-0.4, 0.4);
         p.inside = false;
       }
-      p.vx = Math.cos(ang) * sp;
-      p.vy = Math.sin(ang) * sp;
+      // 外から来る粒子は勢いよく飛び込ませる（すぐ画面に現れて狙えるように）
+      const v0 = inside ? sp : Math.max(sp, P.entrySpeed * rand(0.85, 1.15));
+      p.vx = Math.cos(ang) * v0;
+      p.vy = Math.sin(ang) * v0;
       this.count++;
       return p;
     }

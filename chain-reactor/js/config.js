@@ -7,7 +7,11 @@ CR.CONFIG = {
     minHeight: 800,    // 縦の論理サイズは画面比率から決める（この範囲に収める）
     maxHeight: 1170,
   },
-  render: { maxDpr: 2 },
+  render: {
+    maxDpr: 2,
+    // 重い端末では描画の解像度を自動で下げる：プレイ中の平均 fps が lowFps 未満の状態が checkSec 秒続いたら 1 段下げる
+    autoQuality: { lowFps: 45, checkSec: 3, dprSteps: [2, 1.5, 1.25, 1] },
+  },
 
   time: { total: 180, lastSpurt: 30 },
 
@@ -33,13 +37,14 @@ CR.CONFIG = {
     spawnIntervalEnd: 0.30,   // 出現間隔（秒）残り 30 秒の時点（その後はラストスパートの倍率がかかる）
     refillBelow: 25,    // 粒子がこれより少ないときは出現を速めて、画面が空にならないようにする
     refillMul: 2,
+    entrySpeed: 300,    // 新しい粒子が画面の外から飛び込んでくる速さ（入った後は drag で普段の速さへ落ちる）
     drag: 2.2,          // 吹き飛んだ後に元の速度へ戻る速さ
     wander: 0.7,        // ふらふら漂う強さ
     // サイズ：小・中・大（大きいほど爆発範囲・電撃の到達距離が大きい。どれも一撃で爆発）
     tiers: [
-      { name: 'S', r: 7,  weight: 60, blast: 34, arcRange: 130, arcs: 2, score: 10, speedMin: 18, speedMax: 36 },
-      { name: 'M', r: 10, weight: 30, blast: 46, arcRange: 150, arcs: 2, score: 20, speedMin: 14, speedMax: 30 },
-      { name: 'L', r: 14, weight: 10, blast: 64, arcRange: 180, arcs: 3, score: 40, speedMin: 10, speedMax: 24 },
+      { name: 'S', r: 7,  weight: 60, blast: 34, arcRange: 130, arcs: 2, score: 10, speedMin: 30, speedMax: 56 },
+      { name: 'M', r: 10, weight: 30, blast: 46, arcRange: 150, arcs: 2, score: 20, speedMin: 24, speedMax: 46 },
+      { name: 'L', r: 14, weight: 10, blast: 64, arcRange: 180, arcs: 3, score: 40, speedMin: 18, speedMax: 36 },
     ],
   },
 
