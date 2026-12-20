@@ -1,0 +1,260 @@
+// CHAIN REACTOR — Canvas 2D 描画（ゲームの状態を読むだけで、変更しない）
+window.CR = window.CR || {};
+(function () {
+  const C = CR.CONFIG;
+  const COL = C.colors;
+  const TIERS = C.particles.tiers;
+
+  function glowSprite(radius, color, res, hot) {
+    const size = Math.ceil(radius * 6 * res);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = size;
+    const g = cv.getContext('2d');
+    const c = size / 2;
+    const grad = g.createRadialGradient(c, c, 0, c, c, c);
+    grad.addColorStop(0, '#ffffff');
+    grad.addColorStop(hot ? 0.3 : 0.14, hot ? '#ffffff' : color);
+    grad.addColorStop(0.34, color + (hot ? 'aa' : '88'));
+    grad.addColorStop(1, color + '00');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+    return cv;
+  }
+
+  class Renderer {
+    constructor(canvas) {
+      this.cv = canvas;
+      this.ctx = canvas.getContext('2d', { alpha: false });
+      this.view = { cssW: 1, cssH: 1, dpr: 1, scale: 1, offX: 0, offY: 0, W: C.world.width, H: 960 };
+      this.sprites = [];
+      this.hotSprites = [];
+      this.spark = null;
+      this.bg = null;
+      this.labelTop = 120; // 連鎖表示の上端（論理座標）。HUD の高さから決める
+    }
+
+    // 画面サイズに合わせて論理座標→画面座標の変換を決める
+    resize(cssW, cssH) {
+      const v = this.view;
+      const dpr = Math.min(window.devicePixelRatio || 1, C.render.maxDpr);
+      const W = C.world.width;
+      const H = Math.max(C.world.minHeight, Math.min(C.world.maxHeight, W * cssH / cssW));
+      const scale = Math.min(cssW / W, cssH / H);
+      v.cssW = cssW; v.cssH = cssH; v.dpr = dpr; v.W = W; v.H = H; v.scale = scale;
+      v.offX = (cssW - W * scale) / 2;
+      v.offY = (cssH - H * scale) / 2;
+      this.cv.width = Math.round(cssW * dpr);
+      this.cv.height = Math.round(cssH * dpr);
+      const res = scale * dpr;
+      this.sprites = TIERS.map(t => glowSprite(t.r, COL.particle, res, false));
+      this.hotSprites = TIERS.map(t => glowSprite(t.r, COL.particle, res, true));
+      this.spark = glowSprite(2, COL.wave, res, false);
+      this.bg = this.makeBg(W, H, res);
+      return H;
+    }
+
+    // HUD の下端（CSS px）を受け取り、連鎖表示をその下に置く
+    setHudBottom(cssY) {
+      this.labelTop = Math.max(20, (cssY - this.view.offY) / this.view.scale + 14);
+    }
+
+    // 画面座標（CSS px）→ 論理座標
+    toWorld(clientX, clientY, rect) {
+      const v = this.view;
+      return {
+        x: (clientX - rect.left - v.offX) / v.scale,
+        y: (clientY - rect.top - v.offY) / v.scale,
+      };
+    }
+
+    makeBg(W, H, res) {
+      const cv = document.createElement('canvas');
+      cv.width = Math.ceil(W * res); cv.height = Math.ceil(H * res);
+      const g = cv.getContext('2d');
+      g.scale(res, res);
+      const grad = g.createRadialGradient(W / 2, H * 0.45, 0, W / 2, H * 0.45, H * 0.75);
+      grad.addColorStop(0, '#0b1530');
+      grad.addColorStop(1, COL.bg);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, W, H);
+      g.strokeStyle = COL.grid;
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let x = 0; x <= W; x += 45) { g.moveTo(x, 0); g.lineTo(x, H); }
+      for (let y = 0; y <= H; y += 45) { g.moveTo(0, y); g.lineTo(W, y); }
+      g.stroke();
+      return cv;
+    }
+
+    draw(game, fx, now) {
+      const ctx = this.ctx, v = this.view;
+      const W = v.W, H = v.H;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#01030a';
+      ctx.fillRect(0, 0, this.cv.width, this.cv.height);
+
+      let sx = 0, sy = 0;
+      if (fx.shake > 0) { sx = (Math.random() * 2 - 1) * fx.shake; sy = (Math.random() * 2 - 1) * fx.shake; }
+      const k = v.scale * v.dpr;
+      ctx.setTransform(k, 0, 0, k, (v.offX + sx * v.scale) * v.dpr, (v.offY + sy * v.scale) * v.dpr);
+      ctx.drawImage(this.bg, 0, 0, W, H);
+
+      this.drawWarning(ctx, game, W, H, now);
+
+      ctx.globalCompositeOperation = 'lighter';
+      this.drawWaves(ctx, game);
+      this.drawArcs(ctx, game);
+      this.drawParticles(ctx, game, now);
+      this.drawFx(ctx, fx);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 1;
+      this.drawLabels(ctx, game, fx);
+
+      if (fx.flash > 0.003) {
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = fx.flash;
+        ctx.fillStyle = '#cfefff';
+        ctx.fillRect(0, 0, this.cv.width, this.cv.height);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    drawWarning(ctx, game, W, H, now) {
+      const f = game.fillRatio;
+      if (f < C.particles.warnYellow || game.state === 'ready') return;
+      const red = f >= C.particles.warnRed;
+      const speed = red ? 9 : 5;
+      const a = (0.35 + 0.35 * Math.sin(now * speed)) * (red ? 1 : 0.8);
+      ctx.globalAlpha = Math.max(0, a);
+      ctx.strokeStyle = red ? COL.warnRed : COL.warnYellow;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, W - 10, H - 10);
+      ctx.globalAlpha = Math.max(0, a * 0.4);
+      ctx.lineWidth = 26;
+      ctx.strokeRect(13, 13, W - 26, H - 26);
+      ctx.globalAlpha = 1;
+    }
+
+    drawWaves(ctx, game) {
+      const maxR = C.shockwave.maxRadius;
+      ctx.strokeStyle = COL.wave;
+      for (let i = 0; i < game.waves.length; i++) {
+        const w = game.waves[i];
+        const p = w.r / maxR;
+        ctx.globalAlpha = 0.9 * (1 - p * 0.6);
+        ctx.lineWidth = 5 * (1 - p) + 1.5;
+        ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, 6.2832); ctx.stroke();
+        ctx.globalAlpha = 0.12 * (1 - p);
+        ctx.fillStyle = COL.wave;
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    drawArcs(ctx, game) {
+      ctx.lineJoin = 'round';
+      for (let i = 0; i < game.arcs.length; i++) {
+        const a = game.arcs[i];
+        const prog = Math.min(1, a.t / a.dur);
+        const fade = a.t > a.dur ? 1 - (a.t - a.dur) / 0.16 : 1;
+        if (fade <= 0) continue;
+        const ex = a.sx + (a.tx - a.sx) * prog, ey = a.sy + (a.ty - a.sy) * prog;
+        const dx = ex - a.sx, dy = ey - a.sy;
+        const len = Math.sqrt(dx * dx + dy * dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const jag = Math.min(14, len * 0.12);
+        ctx.beginPath();
+        ctx.moveTo(a.sx, a.sy);
+        const seg = 6;
+        for (let s = 1; s < seg; s++) {
+          const t = s / seg;
+          const off = (Math.random() * 2 - 1) * jag;
+          ctx.lineTo(a.sx + dx * t + nx * off, a.sy + dy * t + ny * off);
+        }
+        ctx.lineTo(ex, ey);
+        ctx.strokeStyle = COL.particle;
+        ctx.globalAlpha = 0.35 * fade;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = 0.95 * fade;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    drawParticles(ctx, game, now) {
+      const parts = game.parts;
+      for (let i = 0; i < parts.length; i++) {
+        const p = parts[i];
+        if (!p.active) continue;
+        const primed = p.state === CR.PRIMED;
+        const spr = primed ? this.hotSprites[p.tier] : this.sprites[p.tier];
+        // ゆっくり明滅させる（起爆中は大きく光る）
+        const pulse = primed ? 1.35 : 1 + 0.08 * Math.sin(now * 3 + p.phase);
+        const s = p.r * 6 * pulse;
+        ctx.drawImage(spr, p.x - s / 2, p.y - s / 2, s, s);
+      }
+    }
+
+    drawFx(ctx, fx) {
+      for (let i = 0; i < fx.rings.length; i++) {
+        const r = fx.rings[i];
+        const p = r.t / r.dur;
+        const e = 1 - (1 - p) * (1 - p);
+        ctx.globalAlpha = (1 - p) * 0.9;
+        ctx.strokeStyle = r.white ? '#ffffff' : COL.particle;
+        ctx.lineWidth = r.w * (1 - p) + 0.5;
+        ctx.beginPath(); ctx.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * e, 0, 6.2832); ctx.stroke();
+      }
+      const spr = this.spark;
+      for (let i = 0; i < fx.sparks.length; i++) {
+        const s = fx.sparks[i];
+        ctx.globalAlpha = s.life / s.max;
+        const z = s.size * 6;
+        ctx.drawImage(spr, s.x - z / 2, s.y - z / 2, z, z);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    drawLabels(ctx, game, fx) {
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      // 連鎖数は HUD のすぐ下に固定して大きく出す（位置が動かないので読みやすい）
+      const cx = this.view.W / 2;
+      const top = this.labelTop;
+      let g = null;
+      for (let i = 0; i < game.groups.length; i++) if (!g || game.groups[i].count > g.count) g = game.groups[i];
+      if (g && g.count >= 3) {
+        const size = Math.min(72, 30 + g.count * 0.5);
+        this.text(ctx, g.count + ' CHAIN', cx, top + size * 0.6, size, 1);
+        return;
+      }
+      const t = fx.texts[fx.texts.length - 1];
+      if (t) {
+        const p = t.t / t.dur;
+        const a = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3;
+        const size = Math.min(72, 30 + t.count * 0.5) * (p < 0.08 ? 1 + (0.08 - p) * 4 : 1);
+        const y = top + size * 0.6 - p * 20;
+        this.text(ctx, t.count + ' CHAIN', cx, y, size, a);
+        this.text(ctx, '+' + t.score.toLocaleString(), cx, y + size * 0.8, size * 0.45, a);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    text(ctx, str, x, y, size, alpha) {
+      ctx.globalAlpha = alpha;
+      ctx.font = '900 ' + Math.round(size) + 'px system-ui, -apple-system, "Segoe UI", sans-serif';
+      ctx.lineWidth = Math.max(3, size * 0.12);
+      ctx.strokeStyle = 'rgba(0,10,30,0.85)';
+      ctx.strokeText(str, x, y);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(str, x, y);
+    }
+  }
+
+  CR.Renderer = Renderer;
+})();

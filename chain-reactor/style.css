@@ -1,0 +1,76 @@
+[hidden] { display: none !important; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden; background: #01030a; color: #e8f6ff;
+  font-family: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", sans-serif;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+}
+#cv { position: fixed; left: 0; top: 0; display: block; touch-action: none; }
+
+/* HUD：タップの邪魔をしない（ボタンだけ押せる） */
+#hud {
+  position: fixed; left: 0; right: 0; top: 0; pointer-events: none;
+  padding: calc(env(safe-area-inset-top) + 8px) 14px 0;
+  text-shadow: 0 0 8px #3fe6ff88;
+}
+#hud .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#hud .box { flex: 1; }
+#hud .mid { text-align: center; }
+#hud .right { text-align: right; }
+.lbl { font-size: 11px; letter-spacing: .15em; opacity: .75; }
+.lbl b { font-size: 15px; opacity: 1; color: #fff; }
+.val { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+#time { font-size: 30px; }
+#time.low { color: #ff5a7a; text-shadow: 0 0 10px #ff3b5c; }
+#pauseBtn {
+  pointer-events: auto; background: #ffffff14; border: 1px solid #ffffff33; color: #fff;
+  width: 44px; height: 44px; border-radius: 12px; font-size: 14px; padding: 0; min-width: 0;
+}
+#hud .sub { margin-top: 6px; }
+#hud .sub .lbl { white-space: nowrap; font-variant-numeric: tabular-nums; }
+#meter { flex: 1; height: 6px; border-radius: 3px; background: #ffffff1a; overflow: hidden; }
+#meterFill { height: 100%; background: #3fe6ff; transform-origin: left; transform: scaleX(0); transition: transform .15s; }
+#meter.yellow #meterFill { background: #ffd23f; }
+#meter.red #meterFill { background: #ff3b5c; }
+#warn {
+  margin-top: 10px; text-align: center; font-weight: 900; letter-spacing: .2em; color: #ff3b5c;
+  text-shadow: 0 0 12px #ff3b5c; animation: blink .4s steps(2) infinite;
+}
+@keyframes blink { 50% { opacity: .25; } }
+
+#banner {
+  position: fixed; left: 0; right: 0; top: 42%; text-align: center; pointer-events: none;
+  font-size: 54px; font-weight: 900; letter-spacing: .08em; color: #fff; text-shadow: 0 0 24px #3fe6ff;
+}
+#dbg { position: fixed; left: 6px; bottom: calc(env(safe-area-inset-bottom) + 6px); font: 12px monospace; color: #9f9; pointer-events: none; }
+
+/* オーバーレイ画面 */
+.ov {
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 14px; padding: 24px; box-sizing: border-box; text-align: center;
+  background: radial-gradient(ellipse at center, #050914cc, #01030aee);
+}
+.ov h1 {
+  margin: 0 0 6px; font-size: min(16vw, 84px); line-height: .95; font-weight: 900; letter-spacing: .04em;
+  color: #fff; text-shadow: 0 0 18px #3fe6ff, 0 0 42px #3fe6ff88;
+}
+.ov h2 { margin: 0; font-size: 40px; letter-spacing: .15em; }
+.how { font-size: 14px; line-height: 1.8; opacity: .85; margin: 0; }
+.how b { color: #3fe6ff; }
+.stat { opacity: .7; letter-spacing: .1em; margin: 0; }
+button {
+  font: inherit; color: #fff; background: #ffffff14; border: 1px solid #ffffff40; border-radius: 14px;
+  padding: 12px 28px; min-width: 160px; font-size: 18px; font-weight: 700; letter-spacing: .12em; cursor: pointer;
+}
+button.big {
+  font-size: 24px; padding: 16px 48px; min-width: 220px; background: linear-gradient(#21c7ef, #0a7fb8);
+  border-color: #8ff0ff; box-shadow: 0 0 22px #3fe6ff88;
+}
+button:active { transform: scale(.96); }
+.reason { font-size: 22px; font-weight: 800; color: #ff8fa6; letter-spacing: .1em; }
+.score { font-size: 64px; font-weight: 900; line-height: 1; text-shadow: 0 0 20px #3fe6ff; font-variant-numeric: tabular-nums; }
+.newbest { font-size: 24px; font-weight: 900; color: #ffd23f; text-shadow: 0 0 16px #ffd23f; animation: blink .5s steps(2) infinite; }
+.stats { border-collapse: collapse; font-size: 16px; margin: 6px 0 10px; }
+.stats td { padding: 5px 14px; border-bottom: 1px solid #ffffff1a; }
+.stats td:first-child { text-align: left; opacity: .75; }
+.stats td:last-child { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }

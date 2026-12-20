@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#050914">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CHAIN REACTOR">
+<title>CHAIN REACTOR</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" hidden>
+  <div class="row">
+    <div class="box left"><div class="lbl">SCORE</div><div id="score" class="val">0</div></div>
+    <div class="box mid"><div id="time" class="val">3:00</div></div>
+    <div class="box right"><button id="pauseBtn" aria-label="一時停止">❚❚</button></div>
+  </div>
+  <div class="row sub">
+    <div class="lbl">CHAIN <b id="chain">0</b></div>
+    <div id="meter"><div id="meterFill"></div></div>
+    <div class="lbl" id="count">0 / 150</div>
+  </div>
+  <div id="warn" hidden>⚠ WARNING ⚠</div>
+</div>
+<div id="banner" hidden></div>
+<div id="dbg" hidden></div>
+
+<div id="start" class="ov">
+  <h1>CHAIN<br>REACTOR</h1>
+  <p class="how">画面をタップして衝撃波を出そう。<br>爆発から電撃が飛び、まわりも連鎖爆発！<br>粒子が <b>150</b> 個に達するとゲームオーバー。<br>3分間でハイスコアを狙え！</p>
+  <button id="startBtn" class="big">PLAY</button>
+  <p class="stat">BEST <span id="bestStart">0</span></p>
+</div>
+
+<div id="pauseOv" class="ov" hidden>
+  <h2>PAUSED</h2>
+  <button id="resumeBtn" class="big">RESUME</button>
+  <button id="quitBtn">QUIT</button>
+</div>
+
+<div id="result" class="ov" hidden>
+  <div id="rReason" class="reason"></div>
+  <div class="lbl">SCORE</div>
+  <div id="rScore" class="score">0</div>
+  <div id="rNew" class="newbest" hidden>NEW BEST!</div>
+  <table class="stats">
+    <tr><td>最高連鎖</td><td id="rChain">0</td></tr>
+    <tr><td>爆発した粒子</td><td id="rTotal">0</td></tr>
+    <tr><td>小 / 中 / 大</td><td id="rTiers">0</td></tr>
+    <tr><td>ベストスコア</td><td id="rBest">0</td></tr>
+  </table>
+  <button id="retryBtn" class="big">RETRY</button>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/save.js"></script>
+<script src="js/game.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/render.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
