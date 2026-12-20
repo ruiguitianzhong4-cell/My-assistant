@@ -116,6 +116,13 @@ CR.CONFIG = {
     { min: 130000, name: 'SS', color: '#ff5cf0' },
   ],
 
+  // ゲーム内通貨（見た目アイテムの購入専用。ゲームの強さには使えない）
+  economy: {
+    name: 'CORE',
+    perScore: 100,                          // スコア 100 点ごとに 1
+    rankBonus: [0, 20, 50, 100, 200, 300],  // スコアランク D〜SS のボーナス
+  },
+
   fx: {
     maxSparks: 500,
     maxRings: 140,

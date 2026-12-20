@@ -45,14 +45,44 @@ window.CR = window.CR || {};
   }, { passive: false });
   // スクロール・ズーム・長押しメニューなどの誤操作を防ぐ
   ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach(ev =>
-    document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('button, input, label')) e.preventDefault(); }, { passive: false }));
+    document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('button, input, label, .list')) e.preventDefault(); }, { passive: false }));
 
   // ---- 画面切り替え ----
   function show(id) {
-    ['start', 'pauseOv', 'result', 'upgrade'].forEach(k => { $(k).hidden = k !== id; });
-    $('hud').hidden = id === 'start' || id === 'result';
+    ['start', 'pauseOv', 'result', 'upgrade', 'collection', 'achieve', 'settings'].forEach(k => { $(k).hidden = k !== id; });
+    $('hud').hidden = MENU.indexOf(id) >= 0 || id === 'result';
     $('energy').hidden = $('hud').hidden;
   }
+
+  const MENU = ['start', 'collection', 'achieve', 'settings'];
+
+  // メニュー（タイトル）に戻る
+  function toMenu() {
+    AU.stopBgm();
+    game.reset();
+    fx.reset();
+    paused = false;
+    choosing = false;
+    $('banner').hidden = true;
+    refreshMenu();
+    show('start');
+  }
+  function refreshMenu() {
+    const s = CR.Save.get();
+    $('bestStart').textContent = s.bestScore.toLocaleString();
+    $('titleStart').textContent = s.title ? '称号：' + s.title : '';
+    const leg = $('legend');
+    leg.textContent = '';
+    const AC = CR.Skin.attrColors();
+    ['青 拡散', '赤 爆発', '紫 分岐', '緑 回復'].forEach((t, i) => {
+      const sp = document.createElement('span');
+      sp.style.color = AC[i];
+      sp.textContent = t;
+      leg.appendChild(sp);
+    });
+    CR.Screens.refreshCurrency();
+  }
+  CR.Skin.onChange(() => { renderer.rebuildSkin(); refreshMenu(); });
 
   function startGame() {
     AU.init();          // 音はユーザー操作の後で初めて鳴らす
@@ -88,6 +118,8 @@ window.CR = window.CR || {};
 
   $('startBtn').addEventListener('click', startGame);
   $('retryBtn').addEventListener('click', startGame);
+  $('menuBtn').addEventListener('click', () => { AU.se.click(); toMenu(); });
+  CR.Screens.init(show, () => { refreshMenu(); show('start'); });
   $('pauseBtn').addEventListener('click', pause);
   $('resumeBtn').addEventListener('click', resume);
   $('quitBtn').addEventListener('click', () => { paused = false; AU.resume(); game.finish('quit'); });
@@ -176,13 +208,33 @@ window.CR = window.CR || {};
   function showResult() {
     $('banner').hidden = true;
     fx.texts.length = 0;
-    const rec = CR.Save.recordResult(game.score, game.maxChain);
-    const best = CR.Save.get();
-    $('rReason').textContent = game.overReason === 'overflow' ? '粒子があふれた！' : game.overReason === 'quit' ? '途中終了' : 'TIME UP';
     // スコアランク
     let ri = 0;
     C.scoreRanks.forEach((r, k) => { if (game.score >= r.min) ri = k; });
     const R = C.scoreRanks[ri];
+    // 通貨・記録・実績
+    const E = C.economy;
+    const earned = Math.floor(game.score / E.perScore) + (E.rankBonus[ri] || 0);
+    const r = {
+      score: game.score, maxChain: game.maxChain, earned: earned,
+      totalExploded: game.totalExploded, largeExploded: game.explodedByTier[2], epicTaken: game.epicTaken,
+      maxRank: game.maxRank, maxChainFinal: game.maxChainFinal, overReason: game.overReason, comboCount: game.comboCount,
+    };
+    const rec = CR.Save.recordResult(r);
+    Object.assign(r, rec);
+    const newAch = CR.Achievements.evaluate(r);
+    const best = CR.Save.get();
+    const bonus = newAch.reduce((a, x) => a + x.reward, 0);
+    $('rEarn').textContent = '◆ +' + earned.toLocaleString() + (bonus ? '　実績 +' + bonus.toLocaleString() : '');
+    $('rHave').textContent = '所持 ◆ ' + best.currency.toLocaleString();
+    // 新しい実績（多いときは 2 つまで名前を出して残りは件数で）
+    const ra = $('rAch');
+    ra.hidden = newAch.length === 0;
+    ra.textContent = newAch.length ? '★ 実績解除：' + newAch.slice(0, 2).map(a => '「' + a.name + '」').join('') + (newAch.length > 2 ? ' ほか' + (newAch.length - 2) + '件' : '') : '';
+    const fw = rec.newBestScore && rec.prevBest > 0;
+    if (fw) fx.fireworks(renderer.view.W, renderer.view.H);
+    $('result').classList.toggle('fwbg', fw);
+    $('rReason').textContent = game.overReason === 'overflow' ? '粒子があふれた！' : game.overReason === 'quit' ? '途中終了' : 'TIME UP';
     $('rRank').textContent = R.name;
     $('rRank').style.color = R.color;
     $('rRank').style.textShadow = '0 0 24px ' + R.color;
@@ -275,7 +327,7 @@ window.CR = window.CR || {};
       if (resultTimer <= 0) showResult();
     }
     // 結果画面の裏では描画を止める
-    if (!$('result').hidden && fx.sparks.length === 0 && fx.rings.length === 0) return;
+    if (!$('result').hidden && fx.sparks.length === 0 && fx.rings.length === 0 && !fx.fw) return;
     renderer.draw(game, fx, now / 1000, AU.beat());
     if (game.state === 'playing' || game.state === 'ending') updateHud(false);
 
@@ -288,10 +340,10 @@ window.CR = window.CR || {};
     }
   }
   $('dbg').hidden = !debug;
-  $('bestStart').textContent = CR.Save.get().bestScore.toLocaleString();
+  refreshMenu();
   show('start');
   requestAnimationFrame(frame);
 
   // 動作確認用
-  CR.app = { game, fx, renderer, startGame, pause, resume, isChoosing: () => choosing };
+  CR.app = { game, fx, renderer, startGame, pause, resume, toMenu, isChoosing: () => choosing };
 })();

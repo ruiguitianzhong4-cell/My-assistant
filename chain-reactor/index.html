@@ -32,11 +32,41 @@
 <div id="dbg" hidden></div>
 
 <div id="start" class="ov">
+  <div class="cur topcur">◆ <span id="curMenu">0</span></div>
   <h1>CHAIN<br>REACTOR</h1>
   <p class="how">画面をタップして衝撃波を出そう。<br>爆発から電撃が飛び、まわりも連鎖爆発！<br>タップには<b>エネルギー</b>を使う。大連鎖で回復。<br>粒子が <b>150</b> 個に達するとゲームオーバー。</p>
-  <p class="attrs how"><span style="color:#3aa8ff">青 拡散</span><span style="color:#ff3d5a">赤 爆発</span><span style="color:#b65cff">紫 分岐</span><span style="color:#3dff8a">緑 回復</span></p>
+  <p class="attrs how" id="legend"></p>
   <button id="startBtn" class="big">PLAY</button>
-  <p class="stat">BEST <span id="bestStart">0</span></p>
+  <div class="menu">
+    <button id="colBtn">COLLECTION</button>
+    <button id="achBtn">ACHIEVEMENTS</button>
+    <button id="setBtn">SETTINGS</button>
+  </div>
+  <p class="stat">BEST <span id="bestStart">0</span><span id="titleStart" class="ttl"></span></p>
+</div>
+
+<div id="collection" class="ov page" hidden>
+  <div class="head"><button class="back" data-back>◀</button><h3>COLLECTION</h3><div class="cur">◆ <span id="curCol">0</span></div></div>
+  <div id="colTabs" class="tabs"></div>
+  <div id="colList" class="list"></div>
+  <p class="note">見た目だけが変わります（ゲームの強さは変わりません）</p>
+</div>
+
+<div id="achieve" class="ov page" hidden>
+  <div class="head"><button class="back" data-back>◀</button><h3>ACHIEVEMENTS</h3><div class="cur"><span id="achCount">0</span></div></div>
+  <div class="ttlrow">称号：<span id="achTitle">なし</span></div>
+  <div id="achList" class="list"></div>
+</div>
+
+<div id="settings" class="ov page" hidden>
+  <div class="head"><button class="back" data-back>◀</button><h3>SETTINGS</h3><div class="cur"></div></div>
+  <div class="list setlist">
+    <label class="setrow">BGM<input id="setBgm" type="range" min="0" max="100" step="5"></label>
+    <label class="setrow">効果音<input id="setSe" type="range" min="0" max="100" step="5"></label>
+    <div class="setrow">画面の揺れ<button id="setShake" class="tog"></button></div>
+    <div class="setrow">フラッシュ<button id="setFlash" class="tog"></button></div>
+    <div class="setrow danger">セーブデータ<button id="setReset" class="tog">リセット</button></div>
+  </div>
 </div>
 
 <div id="pauseOv" class="ov" hidden>
@@ -70,16 +100,21 @@
     <tr><td>強化</td><td id="rUp" class="ups"></td></tr>
     <tr><td>ベストスコア</td><td id="rBest">0</td></tr>
   </table>
-  <button id="retryBtn" class="big">RETRY</button>
+  <div class="earnbox"><div id="rEarn" class="earn">◆ +0</div><div id="rHave" class="have"></div></div>
+  <div id="rAch" class="rach" hidden></div>
+  <div class="rbtns"><button id="retryBtn" class="big">RETRY</button><button id="menuBtn">MENU</button></div>
 </div>
 
 <script src="js/config.js"></script>
 <script src="js/save.js"></script>
+<script src="js/cosmetics.js"></script>
+<script src="js/achievements.js"></script>
 <script src="js/upgrades.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/game.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/render.js"></script>
+<script src="js/screens.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

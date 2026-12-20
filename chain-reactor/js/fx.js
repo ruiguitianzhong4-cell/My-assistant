@@ -35,11 +35,16 @@ window.CR = window.CR || {};
       this.pops.length = 0;
       this.shake = 0;
       this.flash = 0;
+      this.fw = null;
     }
 
     bind(game) {
       const T = C.particles.tiers;
-      const AC = C.attributes.map(a => a.color);
+      let AC = CR.Skin.attrColors();
+      let style = CR.Skin.get('explosion').id;
+      const syncSkin = () => { AC = CR.Skin.attrColors(); style = CR.Skin.get('explosion').id; this.pixel = style === 'pixel'; };
+      syncSkin();
+      CR.Skin.onChange(syncSkin);
       game.on('tap', (x, y, free) => {
         this.ring(x, y, 4, 30, 0.25, 3, free ? '#ffd23f' : '#ffffff');
         if (free) this.pop(x, y - 30, 'FREE', '#ffd23f');
@@ -52,9 +57,13 @@ window.CR = window.CR || {};
         const col = AC[attr];
         this.ring(x, y, T[tier].r, blast * (attr === 1 ? C.attr.redBlastMul : 1), 0.32, 2 + tier, col);
         if (tier === 2) this.ring(x, y, blast * 0.5, blast * 1.6, 0.5, 1.5, '#ffffff');
-        this.flashAt(x, y, blast * (attr === 1 ? 1.5 : 1.05), 0.2 + tier * 0.05, attr);
-        const n = 6 + tier * 5;
-        for (let i = 0; i < n; i++) this.spark(x, y, 120 + Math.random() * (220 + tier * 90), 0.3 + Math.random() * 0.45, attr);
+        // 爆発の見た目（コレクションの「爆発」）
+        const bloom = style === 'bloom', shards = style === 'shards';
+        if (bloom) this.ring(x, y, T[tier].r * 0.5, blast * 0.7, 0.45, 1.5, col);
+        this.flashAt(x, y, blast * (attr === 1 ? 1.5 : 1.05) * (bloom ? 1.35 : 1), (0.2 + tier * 0.05) * (bloom ? 1.4 : 1), attr);
+        const n = (6 + tier * 5) * (shards ? 1.6 : bloom ? 0.6 : 1);
+        const sp = shards ? 1.45 : 1;
+        for (let i = 0; i < n; i++) this.spark(x, y, (120 + Math.random() * (220 + tier * 90)) * sp, (0.3 + Math.random() * 0.45) * (shards ? 0.75 : 1), attr);
         // 連鎖が大きいほど揺れとフラッシュを強く（上限あり）
         this.shake = Math.min(F.shakeMax, this.shake + 0.5 + tier * 0.7 + Math.min(chain, 60) * 0.03);
         if (chain >= 10) this.flash = Math.min(F.flashMax, this.flash + 0.004 * Math.min(chain, 80) / 10);
@@ -85,6 +94,27 @@ window.CR = window.CR || {};
       });
     }
 
+    // ハイスコア更新の花火（結果画面の後ろで打ち上げる）
+    fireworks(W, H) {
+      this.fw = { t: 0, next: 0, n: 0, W: W, H: H };
+    }
+
+    updateFireworks(dt) {
+      const fw = this.fw;
+      if (!fw) return;
+      fw.t += dt;
+      if (fw.t >= fw.next && fw.n < 10) {
+        const x = fw.W * (0.15 + Math.random() * 0.7), y = fw.H * (0.12 + Math.random() * 0.45);
+        const attr = (Math.random() * 4) | 0;
+        for (let i = 0; i < 34; i++) this.spark(x, y, 180 + Math.random() * 160, 0.7 + Math.random() * 0.5, attr);
+        this.ring(x, y, 6, 110, 0.6, 3, '#ffffff');
+        this.flashAt(x, y, 70, 0.4, attr);
+        fw.n++;
+        fw.next = fw.t + 0.22 + Math.random() * 0.3;
+      }
+      if (fw.n >= 10) this.fw = null;
+    }
+
     pop(x, y, text, color) {
       this.pops.push({ x: x, y: y, text: text, color: color, t: 0, dur: 0.8 });
     }
@@ -113,6 +143,7 @@ window.CR = window.CR || {};
     }
 
     update(dt) {
+      this.updateFireworks(dt);
       for (let i = this.sparks.length - 1; i >= 0; i--) {
         const s = this.sparks[i];
         s.life -= dt;

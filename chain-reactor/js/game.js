@@ -72,6 +72,9 @@ window.CR = window.CR || {};
       this.explodedByTier = [0, 0, 0];
       this.explodedByAttr = C.attributes.map(() => 0);
       this.comboCount = 0;
+      this.maxRank = -1;        // このプレイで到達した最高のコンボランク
+      this.maxChainFinal = 0;   // FINAL BURST 中の最大連鎖
+      this.epicTaken = 0;
       this.spawnTimer = 0;
       this.tapCd = 0;
       this.taps = 0;
@@ -227,6 +230,7 @@ window.CR = window.CR || {};
       this.explodedByTier[p.tier]++;
       this.explodedByAttr[attr]++;
       if (g.count > this.maxChain) this.maxChain = g.count;
+      if (this.phase.softCap && g.count > this.maxChainFinal) this.maxChainFinal = g.count;
 
       // 属性の組み合わせ
       const ci = p.src >= 0 ? comboTable[p.src][attr] : -1;
@@ -248,7 +252,7 @@ window.CR = window.CR || {};
       // ランクが上がったら知らせる
       let rank = -1;
       for (let i = 0; i < C.ranks.length; i++) if (g.count >= C.ranks[i].min) rank = i;
-      if (rank > g.rank) { g.rank = rank; this.emit('rank', rank, g.count, p.x, p.y); }
+      if (rank > g.rank) { g.rank = rank; if (rank > this.maxRank) this.maxRank = rank; this.emit('rank', rank, g.count, p.x, p.y); }
 
       p.active = false;
       this.count--;
@@ -325,6 +329,7 @@ window.CR = window.CR || {};
       this.owned[u.id] = (this.owned[u.id] || 0) + 1;
       this.ownedList.push(u);
       this.upgradeCount++;
+      if (u.rarity === 'EPIC') this.epicTaken++;
       this.nextUpgradeAt = this.thresholdFor(this.upgradeCount + 1);
       // 速度の強化はいま画面にいる粒子にも反映する
       if (this.mods.speedMul !== before) {

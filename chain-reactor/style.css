@@ -139,3 +139,58 @@ button.big:active { box-shadow: 0 0 36px #3fe6ffcc; }
 #upgrade .card:nth-child(2) { animation-delay: .06s; }
 #upgrade .card:nth-child(3) { animation-delay: .12s; }
 @keyframes cardIn { from { transform: translateY(24px) scale(.96); opacity: 0; } }
+
+/* 第4段階：メニュー・コレクション・実績・設定 */
+.menu { display: flex; flex-direction: column; gap: 10px; }
+.menu button { min-width: 220px; font-size: 16px; padding: 11px 20px; }
+.cur { font-weight: 800; color: #ffd23f; letter-spacing: .08em; font-variant-numeric: tabular-nums; min-width: 60px; text-align: right; }
+.topcur { position: absolute; top: calc(env(safe-area-inset-top) + 14px); right: 18px; font-size: 18px; text-shadow: 0 0 10px #ffd23f88; }
+.ttl { display: block; font-size: 12px; color: #ffd23f; margin-top: 4px; }
+.ttl:empty { display: none; }
+.page { justify-content: flex-start; padding-top: calc(env(safe-area-inset-top) + 12px); gap: 10px; }
+.head { display: flex; align-items: center; width: 100%; max-width: 480px; gap: 8px; }
+.head h3 { flex: 1; margin: 0; font-size: 20px; letter-spacing: .15em; }
+.back { min-width: 0; padding: 8px 14px; font-size: 16px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; max-width: 480px; }
+.tabs button { min-width: 0; padding: 7px 12px; font-size: 13px; letter-spacing: .05em; border-radius: 10px; }
+.tabs button.on { background: #3fe6ff33; border-color: #3fe6ff; }
+.list { width: 100%; max-width: 480px; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 8px; touch-action: pan-y; }
+.item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid #ffffff26; border-radius: 12px; background: #ffffff0a; text-align: left; }
+.item.eq { border-color: #3fe6ff; background: #3fe6ff14; }
+.item .sw { width: 44px; height: 44px; border-radius: 10px; flex: none; background: #000; }
+.item .tx { flex: 1; min-width: 0; }
+.item .nm { font-weight: 800; letter-spacing: .06em; }
+.item .ds { font-size: 12px; opacity: .7; }
+.item button { min-width: 86px; padding: 8px 10px; font-size: 13px; letter-spacing: .04em; }
+.item button.buy { border-color: #ffd23f; color: #ffd23f; }
+.item button.confirm { background: #ffd23f; color: #000; }
+.item button.poor { opacity: .4; }
+.item button.on { opacity: .6; }
+.item.ach.lock { opacity: .45; }
+.item.ach .ic { font-size: 24px; width: 32px; text-align: center; }
+.item .rw { font-size: 12px; color: #ffd23f; font-weight: 800; white-space: nowrap; }
+.item.ach.sel { border-color: #ffd23f; }
+.ttlrow { font-size: 13px; opacity: .85; }
+.ttlrow span { color: #ffd23f; font-weight: 800; }
+.note { font-size: 11px; opacity: .55; margin: 0 0 calc(env(safe-area-inset-bottom) + 6px); }
+.setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 12px; border-bottom: 1px solid #ffffff1a; font-weight: 700; }
+.setrow input { width: 55%; }
+.tog { min-width: 110px; padding: 8px 12px; font-size: 14px; }
+.danger .tog { border-color: #ff3b5c; color: #ff8fa6; }
+.danger .tog.confirm { background: #ff3b5c; color: #fff; }
+.earn { font-size: 20px; font-weight: 900; color: #ffd23f; text-shadow: 0 0 12px #ffd23f88; }
+.rach { font-size: 13px; color: #ffd23f; line-height: 1.6; animation: ovIn .4s; }
+.rbtns { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+#result { gap: 8px; }
+#result .stats { font-size: 14px; }
+#result .stats td { padding: 3px 12px; }
+#result.fwbg { background: radial-gradient(ellipse at center, #050914b0, #01030ad0); }
+#result { justify-content: safe center; overflow-y: auto; padding-top: calc(env(safe-area-inset-top) + 16px); padding-bottom: calc(env(safe-area-inset-bottom) + 16px); }
+#result .srank { font-size: 76px; }
+#result .score { font-size: 44px; }
+.earnbox { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.have { font-size: 12px; opacity: .7; }
+.rach { max-width: 320px; }
+.rbtns { flex-direction: row; gap: 10px; }
+.rbtns button.big { min-width: 0; padding: 14px 34px; }
+.rbtns #menuBtn { min-width: 0; padding: 14px 20px; }
