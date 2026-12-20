@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214f</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214g</div>
   <div class="seg" id="diffSel"></div>
   <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -894,6 +894,19 @@ const Cloud = {
     await this.call('/reports', 'POST', { fields: { by: { stringValue: a.uid }, board: { stringValue: board }, target: { stringValue: target },
       name: { stringValue: String(name).slice(0, 12) }, at: { timestampValue: new Date().toISOString() } } });
   },
+  // 名前の予約（同じ名前を別の人が使えないように）。names/{名前の鍵} に持ち主の uid を書く
+  async nameOwner(id) {
+    try { const d = await this.call(`/names/${id}`, 'GET'); return d.fields.owner.stringValue; }
+    catch (e) { if (/^404/.test(e.message)) return null; if (/^403/.test(e.message)) return 'na'; throw e; }   // 403：ルール未設定のあいだは予約なしで動かす
+  },
+  async claim(id, name) {         // 取れたら true、ほかの人のものなら false
+    const a = await this.auth(), o = await this.nameOwner(id);
+    if (o === 'na') return 'na';
+    if (o) return o === a.uid;
+    try { await this.call(`/names?documentId=${id}`, 'POST', { fields: { owner: { stringValue: a.uid }, name: { stringValue: name }, at: { timestampValue: new Date().toISOString() } } }); return true; }
+    catch (e) { if (/^(409|403)/.test(e.message)) { const o2 = await this.nameOwner(id); return o2 === 'na' ? 'na' : o2 === a.uid; } throw e; }
+  },
+  async unclaim(id) { await this.call(`/names/${id}`, 'DELETE'); },
   async above(board, score) {     // 自分より上の人数
     const res = await this.call(`/boards/${board}:runAggregationQuery`, 'POST', { structuredAggregationQuery: {
       structuredQuery: { from: [{ collectionId: 'entries' }], where: { fieldFilter: { field: { fieldPath: 'score' }, op: 'GREATER_THAN', value: { integerValue: String(score) } } } },
@@ -1105,6 +1118,7 @@ const Rank = {
   async flush(force) {            // まだ送っていない記録を送る（force：名前を変えたとき全部送り直す）
     if (!Cloud.on) return;
     const db = this.mine, sent = this.sent, thisWeek = 'w' + weekId();
+    try { if (!(await ensureNameClaim())) return false; } catch (e) { console.warn('name claim', e.message); return false; }
     for (const k in db) {
       if (k.split('.')[2].startsWith('w') && k.split('.')[2] !== thisWeek) continue;   // 先週以前は送らない
       if (!force && sent[k] === db[k]) continue;
@@ -1219,6 +1233,7 @@ async function renderRank() {
     d.querySelector('.nm span:last-child').textContent = e.name; box.appendChild(d);
   });
   const me = list.find(e => e.me);
+  if (LS.getItem('mikiri.nameTaken') && $('nameBox').hidden) askName();
   $('rkMe').textContent = me ? `あなた：${me.no}位（${fmt(me.score)}）` : 'まだ記録がない。遊ぶと自動で載ります';
   if (n) $('rkMe').textContent += `　参加 ${fmt(n)}人`;
   const lt = me && liveTitle(me.no, rkSel.period, n);
@@ -1244,19 +1259,45 @@ $('rkActBlk').onclick = () => { if (!rkAct) return; blockUid(rkAct.e.uid); $('rk
 $('rkActNo').onclick = () => { $('rkActBox').hidden = true; rkAct = null; };
 $('bUnblock').onclick = () => { LS.removeItem('mikiri.blocked'); renderRank(); };
 
+// 同じ名前の判定用の鍵：全角半角・大文字小文字・カタカナひらがな・空白の違いは同じ名前とみなす
+const nameKey = v => [...new TextEncoder().encode(String(v).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, ''))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function ensureNameClaim() {   // 記録を送る前に、今の名前が自分のものか確かめる（前からの名前もここで予約される）
+  const v = LS.getItem('mikiri.name'); if (!v) return true;
+  const id = nameKey(v); if (LS.getItem('mikiri.nameClaim') === id) return true;
+  const r = await Cloud.claim(id, v);
+  if (r === 'na') return true;
+  if (r) { LS.setItem('mikiri.nameClaim', id); LS.removeItem('mikiri.nameTaken'); return true; }
+  LS.setItem('mikiri.nameTaken', '1'); return false;
+}
+
 let nameAfter = null;
 function askName(after, first) {
   nameAfter = after || null;
   $('nameIn').value = LS.getItem('mikiri.name') || ''; $('nameErr').textContent = '';
-  $('nameTitle').textContent = first ? 'はじめに、名前を決めよう' : '名前を変える';
+  $('nameTitle').textContent = first ? 'はじめに、名前を決めよう' : LS.getItem('mikiri.nameTaken') ? 'その名前はほかの人が使っています。別の名前にしてください' : '名前を変える';
   $('nameNo').hidden = !!first;
   $('nameBox').hidden = false; setTimeout(() => $('nameIn').focus(), 50);
 }
-$('nameOk').onclick = () => {
+let nameBusy = false;
+$('nameOk').onclick = async () => {
+  if (nameBusy) return;
   const v = $('nameIn').value.replace(/\s+/g, ' ').trim();
   const bad = nameProblem(v);
   if (bad) { $('nameErr').textContent = bad; SFX.feint(); return; }
-  const changed = v !== LS.getItem('mikiri.name');
+  const old = LS.getItem('mikiri.name'), changed = v !== old, oldClaim = LS.getItem('mikiri.nameClaim'), id = nameKey(v);
+  if (Cloud.on && id !== oldClaim) {
+    nameBusy = true; $('nameErr').textContent = '確認中…';
+    let ok;
+    try { ok = await Cloud.claim(id, v); }
+    catch (e) { console.warn(e); ok = old ? 'net' : 'later'; }   // はじめての名前は通信できなくても決められる（あとで送るときに確かめる）
+    nameBusy = false;
+    if (ok === false) { $('nameErr').textContent = 'その名前はほかの人が使っています'; SFX.feint(); return; }
+    if (ok === 'net') { $('nameErr').textContent = '通信できる場所で、もう一度どうぞ'; return; }
+    if (ok === true) {
+      LS.setItem('mikiri.nameClaim', id); LS.removeItem('mikiri.nameTaken');
+      if (oldClaim) Cloud.unclaim(oldClaim).catch(e => console.warn('unclaim', e.message));   // 前の名前は手放す
+    } else LS.removeItem('mikiri.nameClaim');   // 'later' か 'na'：まだ予約していない
+  }
   LS.setItem('mikiri.name', v);
   $('nameBox').hidden = true;
   if (changed) Rank.flush(true);   // ランキングの名前も変える

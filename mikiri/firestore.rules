@@ -20,6 +20,18 @@ service cloud.firestore {
         && (resource == null || request.resource.data.score >= resource.data.score);
       allow delete: if false;
     }
+    // 名前の予約。同じ名前（全角半角・かなの違いを除く）を別の人が使えないようにする。id は名前の鍵（16進）
+    match /names/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && id.matches('^[0-9a-f]{2,200}$')
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'at'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 12
+        && request.resource.data.at is timestamp;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      allow update: if false;
+    }
     // 不適切な名前の通報。書くだけで、読むのは運営（Firebase コンソール）だけ
     match /reports/{id} {
       allow read, update, delete: if false;
