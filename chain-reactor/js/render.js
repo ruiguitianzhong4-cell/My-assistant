@@ -50,8 +50,8 @@ window.CR = window.CR || {};
       // 属性 × サイズごとの光る粒子をあらかじめ描いておく
       this.sprites = AC.map(c => TIERS.map(t => glowSprite(t.r, c, res, false)));
       this.hotSprites = AC.map(c => TIERS.map(t => glowSprite(t.r, c, res, true)));
-      this.sparkSprites = AC.map(c => glowSprite(2, c, res, false));
       this.bg = this.makeBg(W, H, res);
+      this.grid = this.makeGrid(W, H, res);
       return H;
     }
 
@@ -69,6 +69,25 @@ window.CR = window.CR || {};
       };
     }
 
+    // 背景のグリッド（1 マス分長く描いておき、ゆっくり流す）
+    makeGrid(W, H, res) {
+      const cv = document.createElement('canvas');
+      const GH = H + 45;
+      cv.width = Math.ceil(W * res); cv.height = Math.ceil(GH * res);
+      const g = cv.getContext('2d');
+      g.scale(res, res);
+      g.strokeStyle = 'rgba(80,140,255,0.16)';
+      g.lineWidth = 1;
+      g.beginPath();
+      for (let x = 0; x <= W; x += 45) { g.moveTo(x, 0); g.lineTo(x, GH); }
+      for (let y = 0; y <= GH; y += 45) { g.moveTo(0, y); g.lineTo(W, y); }
+      g.stroke();
+      // 交点に小さな光点
+      g.fillStyle = 'rgba(120,200,255,0.35)';
+      for (let x = 0; x <= W; x += 90) for (let y = 0; y <= GH; y += 90) g.fillRect(x - 1, y - 1, 2, 2);
+      return cv;
+    }
+
     makeBg(W, H, res) {
       const cv = document.createElement('canvas');
       cv.width = Math.ceil(W * res); cv.height = Math.ceil(H * res);
@@ -79,16 +98,10 @@ window.CR = window.CR || {};
       grad.addColorStop(1, COL.bg);
       g.fillStyle = grad;
       g.fillRect(0, 0, W, H);
-      g.strokeStyle = COL.grid;
-      g.lineWidth = 1;
-      g.beginPath();
-      for (let x = 0; x <= W; x += 45) { g.moveTo(x, 0); g.lineTo(x, H); }
-      for (let y = 0; y <= H; y += 45) { g.moveTo(0, y); g.lineTo(W, y); }
-      g.stroke();
       return cv;
     }
 
-    draw(game, fx, now) {
+    draw(game, fx, now, beat) {
       const ctx = this.ctx, v = this.view;
       const W = v.W, H = v.H;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -100,8 +113,16 @@ window.CR = window.CR || {};
       let sx = 0, sy = 0;
       if (fx.shake > 0) { sx = (Math.random() * 2 - 1) * fx.shake; sy = (Math.random() * 2 - 1) * fx.shake; }
       const k = v.scale * v.dpr;
-      ctx.setTransform(k, 0, 0, k, (v.offX + sx * v.scale) * v.dpr, (v.offY + sy * v.scale) * v.dpr);
+      // ランクアップ時に画面中央へ少し寄る
+      const z = 1 + (fx.zoom || 0);
+      const zx = W / 2 * (1 - z), zy = H / 2 * (1 - z);
+      ctx.setTransform(k * z, 0, 0, k * z, (v.offX + (sx + zx) * v.scale) * v.dpr, (v.offY + (sy + zy) * v.scale) * v.dpr);
       ctx.drawImage(this.bg, 0, 0, W, H);
+      // グリッドは BGM のキックに合わせて明るくなる
+      const gy = (game.elapsed * 12) % 45;
+      ctx.globalAlpha = 0.45 + (beat || 0) * 0.45 + Math.min(0.4, game.currentChain * 0.006);
+      ctx.drawImage(this.grid, 0, -gy, W, H + 45);
+      ctx.globalAlpha = 1;
 
       this.drawPhase(ctx, game, W, H, now);
       this.drawWarning(ctx, game, W, H, now);
@@ -113,6 +134,7 @@ window.CR = window.CR || {};
       this.drawFx(ctx, fx);
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = 1;
+      ctx.setTransform(k, 0, 0, k, v.offX * v.dpr, v.offY * v.dpr); // 文字は揺らさない・寄せない
       this.drawLabels(ctx, game, fx);
 
       if (fx.flash > 0.003) {
@@ -172,8 +194,11 @@ window.CR = window.CR || {};
       ctx.globalAlpha = 1;
     }
 
+    // 電撃：太い光・色の芯・白い芯の 3 層＋ときどき枝分かれ
     drawArcs(ctx, game) {
       ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      const pts = this._pts || (this._pts = new Float32Array(16));
       for (let i = 0; i < game.arcs.length; i++) {
         const a = game.arcs[i];
         const prog = Math.min(1, a.t / a.dur);
@@ -183,26 +208,43 @@ window.CR = window.CR || {};
         const dx = ex - a.sx, dy = ey - a.sy;
         const len = Math.sqrt(dx * dx + dy * dy) || 1;
         const nx = -dy / len, ny = dx / len;
-        const jag = Math.min(14, len * 0.12);
-        ctx.beginPath();
-        ctx.moveTo(a.sx, a.sy);
-        const seg = 6;
+        const jag = Math.min(16, len * 0.13);
+        const seg = 7;
+        pts[0] = a.sx; pts[1] = a.sy;
         for (let s = 1; s < seg; s++) {
           const t = s / seg;
           const off = (Math.random() * 2 - 1) * jag;
-          ctx.lineTo(a.sx + dx * t + nx * off, a.sy + dy * t + ny * off);
+          pts[s * 2] = a.sx + dx * t + nx * off;
+          pts[s * 2 + 1] = a.sy + dy * t + ny * off;
         }
-        ctx.lineTo(ex, ey);
+        pts[seg * 2] = ex; pts[seg * 2 + 1] = ey;
+        ctx.beginPath();
+        ctx.moveTo(pts[0], pts[1]);
+        for (let s = 1; s <= seg; s++) ctx.lineTo(pts[s * 2], pts[s * 2 + 1]);
+        // 枝分かれ
+        if (len > 50) {
+          const b = 2 + ((Math.random() * (seg - 3)) | 0);
+          const bx = pts[b * 2], by = pts[b * 2 + 1];
+          const bl = len * (0.15 + Math.random() * 0.15);
+          const ang = Math.atan2(dy, dx) + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.6);
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(ang) * bl * 0.5 + nx * jag * 0.5, by + Math.sin(ang) * bl * 0.5 + ny * jag * 0.5);
+          ctx.lineTo(bx + Math.cos(ang) * bl, by + Math.sin(ang) * bl);
+        }
         ctx.strokeStyle = AC[a.attr];
-        ctx.globalAlpha = 0.45 * fade;
-        ctx.lineWidth = 6;
+        ctx.globalAlpha = 0.22 * fade;
+        ctx.lineWidth = 10;
+        ctx.stroke();
+        ctx.globalAlpha = 0.7 * fade;
+        ctx.lineWidth = 3.2;
         ctx.stroke();
         ctx.strokeStyle = '#ffffff';
         ctx.globalAlpha = 0.95 * fade;
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.3;
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
+      ctx.lineCap = 'butt';
     }
 
     drawParticles(ctx, game, now) {
@@ -216,6 +258,15 @@ window.CR = window.CR || {};
         const pulse = primed ? 1.35 : 1 + 0.08 * Math.sin(now * 3 + p.phase);
         const s = p.r * 6 * pulse;
         ctx.drawImage(spr, p.x - s / 2, p.y - s / 2, s, s);
+        // 大型粒子は回る輪で目立たせる
+        if (p.tier === 2) {
+          const rot = now * 2 + p.phase;
+          ctx.strokeStyle = AC[p.attr];
+          ctx.globalAlpha = 0.7;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 1.9, rot, rot + 4.2); ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
       }
     }
 
@@ -229,12 +280,38 @@ window.CR = window.CR || {};
         ctx.lineWidth = r.w * (1 - p) + 0.5;
         ctx.beginPath(); ctx.arc(r.x, r.y, r.r0 + (r.r1 - r.r0) * e, 0, 6.2832); ctx.stroke();
       }
-      for (let i = 0; i < fx.sparks.length; i++) {
-        const s = fx.sparks[i];
-        ctx.globalAlpha = s.life / s.max;
-        const z = s.size * 6;
-        ctx.drawImage(this.sparkSprites[s.attr], s.x - z / 2, s.y - z / 2, z, z);
+      // 爆発の閃光（重なっても白飛びしないよう控えめに）
+      for (let i = 0; i < fx.flashes.length; i++) {
+        const f = fx.flashes[i];
+        const p = f.t / f.dur;
+        const r = f.r * (0.5 + p * 0.7) * 1.4;
+        ctx.globalAlpha = (1 - p) * 0.45;
+        ctx.drawImage(this.sprites[f.attr][2], f.x - r, f.y - r, r * 2, r * 2);
       }
+      // 火花：速さに応じた尾を引く線。属性 × 明るさ 3 段階でまとめて描く（描画回数を抑える）
+      ctx.lineCap = 'round';
+      for (let at = 0; at < AC.length; at++) {
+        ctx.strokeStyle = AC[at];
+        for (let band = 0; band < 3; band++) {
+          const lo = band / 3, hi = (band + 1) / 3;
+          let any = false;
+          ctx.beginPath();
+          for (let i = 0; i < fx.sparks.length; i++) {
+            const s = fx.sparks[i];
+            if (s.attr !== at) continue;
+            const l = s.life / s.max;
+            if (l < lo || l >= hi) continue;
+            ctx.moveTo(s.x - s.vx * 0.045, s.y - s.vy * 0.045);
+            ctx.lineTo(s.x, s.y);
+            any = true;
+          }
+          if (!any) continue;
+          ctx.globalAlpha = 0.35 + band * 0.3;
+          ctx.lineWidth = 1.2 + band * 0.9;
+          ctx.stroke();
+        }
+      }
+      ctx.lineCap = 'butt';
       ctx.globalAlpha = 1;
     }
 
@@ -245,7 +322,7 @@ window.CR = window.CR || {};
       for (let i = 0; i < fx.pops.length; i++) {
         const t = fx.pops[i];
         const p = t.t / t.dur;
-        this.text(ctx, t.text, t.x, t.y - p * 24, 17, p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4, t.color);
+        this.text(ctx, t.text, t.x, t.y - p * 24, 15, p < 0.6 ? 1 : 1 - (p - 0.6) / 0.4, t.color);
       }
       // 連鎖数は HUD のすぐ下に固定して大きく出す（位置が動かないので読みやすい）
       const cx = this.view.W / 2;

@@ -106,6 +106,16 @@ CR.CONFIG = {
     { from: 10, name: 'FINAL BURST', spawnMul: 2.8,  arcRangeMul: 1.3,  regenMul: 2.2, softCap: 0.85 },
   ],
 
+  // スコアランク（結果画面）。sim の目安：こまめに撃つ≒B、溜めて大連鎖≒A〜S
+  scoreRanks: [
+    { min: 0,      name: 'D',  color: '#8aa0b8' },
+    { min: 15000,  name: 'C',  color: '#7ff0ff' },
+    { min: 35000,  name: 'B',  color: '#5cff9d' },
+    { min: 60000,  name: 'A',  color: '#3aa8ff' },
+    { min: 90000,  name: 'S',  color: '#ffd23f' },
+    { min: 130000, name: 'SS', color: '#ff5cf0' },
+  ],
+
   fx: {
     maxSparks: 500,
     maxRings: 140,
@@ -115,7 +125,6 @@ CR.CONFIG = {
 
   colors: {
     bg: '#050914',
-    grid: 'rgba(60,110,200,0.07)',
     wave: '#9ff3ff',
     warnYellow: '#ffd23f',
     warnRed: '#ff3b5c',

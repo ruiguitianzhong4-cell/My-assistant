@@ -9,6 +9,10 @@ window.CR = window.CR || {};
   const fx = new CR.Fx(game);
   const renderer = new CR.Renderer(canvas);
   const debug = /[?&]debug/.test(location.search);
+  const AU = CR.Audio;
+  const S0 = CR.Save.get().settings;
+  AU.setVolume('bgm', S0.bgm);
+  AU.setVolume('se', S0.se);
 
   let paused = false;
   let choosing = false;   // 強化選択中（ゲームは止まる）
@@ -41,7 +45,7 @@ window.CR = window.CR || {};
   }, { passive: false });
   // スクロール・ズーム・長押しメニューなどの誤操作を防ぐ
   ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach(ev =>
-    document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('button')) e.preventDefault(); }, { passive: false }));
+    document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('button, input, label')) e.preventDefault(); }, { passive: false }));
 
   // ---- 画面切り替え ----
   function show(id) {
@@ -51,6 +55,10 @@ window.CR = window.CR || {};
   }
 
   function startGame() {
+    AU.init();          // 音はユーザー操作の後で初めて鳴らす
+    AU.se.click();
+    AU.startBgm();
+    shownScore = 0;
     game.reset();
     fx.reset();
     resize();
@@ -67,10 +75,13 @@ window.CR = window.CR || {};
     if (game.state !== 'playing' && game.state !== 'ending') return;
     if (paused || choosing) return;
     paused = true;
+    AU.suspend();
     show('pauseOv');
   }
   function resume() {
     paused = false;
+    AU.resume();
+    AU.resync();
     show(null);
     last = performance.now();
   }
@@ -79,13 +90,22 @@ window.CR = window.CR || {};
   $('retryBtn').addEventListener('click', startGame);
   $('pauseBtn').addEventListener('click', pause);
   $('resumeBtn').addEventListener('click', resume);
-  $('quitBtn').addEventListener('click', () => { paused = false; game.finish('quit'); });
+  $('quitBtn').addEventListener('click', () => { paused = false; AU.resume(); game.finish('quit'); });
+  // 音量（第4段階で SETTINGS 画面にも置く）
+  [['bgm', 'volBgm'], ['se', 'volSe']].forEach(([k, id]) => {
+    const el = $(id);
+    el.value = Math.round(S0[k] * 100);
+    el.addEventListener('input', () => { AU.setVolume(k, el.value / 100); CR.Save.setSetting(k, el.value / 100); });
+    el.addEventListener('change', () => { AU.resume(); AU.se.combo(); AU.suspend(); });
+  });
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   window.addEventListener('blur', pause);
 
   game.on('over', reason => {
     // 少しだけ演出を見せてから結果を出す
     resultTimer = reason === 'overflow' ? 1.2 : 0.6;
+    AU.stopBgm();
+    if (reason === 'overflow') AU.se.over();
     if (reason === 'overflow') banner('OVERLOAD', 99, 'bad');
     else if (reason === 'time') banner('TIME UP', 99);
     else { $('banner').hidden = true; resultTimer = 0.01; }
@@ -102,8 +122,19 @@ window.CR = window.CR || {};
     void b.offsetWidth; b.classList.add('in');
     bannerTimer = sec;
   }
-  game.on('phase', (i, name) => banner(name, 1.6, 'phase' + i));
+  game.on('phase', (i, name) => { banner(name, 1.6, 'phase' + i); AU.setLevel(i + 1); AU.se.phase(i); });
+
+  // ---- 音 ----
+  game.on('tap', (x, y, free) => AU.se.tap(free));
+  game.on('explode', (x, y, tier, chain) => { AU.se.explode(tier, chain); if (chain > 1) AU.se.zap(); });
+  game.on('combo', () => AU.se.combo());
+  game.on('rank', (rank) => AU.se.rank(rank));
+  game.on('chainEnd', (count) => {
+    if (count >= 50) AU.se.bigBoom(count);
+    if (count >= 10) { const e = $('score'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
+  });
   game.on('tapFail', () => {
+    AU.se.tapFail();
     const e = $('energy');
     e.classList.remove('fail'); void e.offsetWidth; e.classList.add('fail');
     clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('fail'), 350);
@@ -127,6 +158,7 @@ window.CR = window.CR || {};
       b.addEventListener('click', () => {
         if (performance.now() < lockUntil || !choosing) return;
         game.applyUpgrade(u);
+        AU.se.upgradeSelect(u.rarity === 'EPIC');
         choosing = false;
         show(null);
         last = performance.now();
@@ -138,6 +170,7 @@ window.CR = window.CR || {};
     $('cards').classList.add('locked');
     setTimeout(() => $('cards').classList.remove('locked'), C.upgrade.inputLock * 1000);
     show('upgrade');
+    AU.se.upgradeOpen();
   });
 
   function showResult() {
@@ -146,7 +179,15 @@ window.CR = window.CR || {};
     const rec = CR.Save.recordResult(game.score, game.maxChain);
     const best = CR.Save.get();
     $('rReason').textContent = game.overReason === 'overflow' ? '粒子があふれた！' : game.overReason === 'quit' ? '途中終了' : 'TIME UP';
-    $('rScore').textContent = game.score.toLocaleString();
+    // スコアランク
+    let ri = 0;
+    C.scoreRanks.forEach((r, k) => { if (game.score >= r.min) ri = k; });
+    const R = C.scoreRanks[ri];
+    $('rRank').textContent = R.name;
+    $('rRank').style.color = R.color;
+    $('rRank').style.textShadow = '0 0 24px ' + R.color;
+    countUp($('rScore'), game.score, 900);
+    AU.se.result(ri);
     $('rNew').hidden = !rec.newBestScore;
     $('rChain').textContent = game.maxChain;
     $('rTotal').textContent = game.totalExploded;
@@ -163,14 +204,28 @@ window.CR = window.CR || {};
     $('rUp').textContent = game.ownedList.length ? game.ownedList.map(u => u.name).join('・') : 'なし';
     $('rBest').textContent = best.bestScore.toLocaleString();
     show('result');
+    $('rRank').classList.remove('in'); void $('rRank').offsetWidth; $('rRank').classList.add('in');
+  }
+
+  function countUp(el, to, ms) {
+    const t0 = performance.now();
+    (function step() {
+      const p = Math.min(1, (performance.now() - t0) / ms);
+      el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))).toLocaleString();
+      if (p < 1) requestAnimationFrame(step);
+    })();
   }
 
   // ---- HUD（変化したときだけ書き換える） ----
   const hudCache = {};
+  let shownScore = 0;
   function setText(id, v) { if (hudCache[id] !== v) { hudCache[id] = v; $(id).textContent = v; } }
   function updateHud(force) {
     if (force) for (const k in hudCache) delete hudCache[k];
-    setText('score', game.score.toLocaleString());
+    // スコアは数字が駆け上がるように表示する
+    shownScore += (game.score - shownScore) * 0.2;
+    if (game.score - shownScore < 1) shownScore = game.score;
+    setText('score', Math.round(shownScore).toLocaleString());
     const t = Math.ceil(game.time);
     setText('time', Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'));
     setText('chain', String(game.currentChain));
@@ -179,6 +234,7 @@ window.CR = window.CR || {};
     const lvl = f >= C.particles.warnRed ? 'red' : f >= C.particles.warnYellow ? 'yellow' : '';
     if (hudCache.fill !== Math.round(f * 200)) { hudCache.fill = Math.round(f * 200); $('meterFill').style.transform = 'scaleX(' + f + ')'; }
     if (hudCache.lvl !== lvl) { hudCache.lvl = lvl; $('meter').className = lvl; $('warn').hidden = lvl !== 'red'; }
+    if (lvl === 'red' && game.state === 'playing') AU.se.warn();
     $('time').classList.toggle('low', t <= C.time.lastSpurt && game.state === 'playing');
     const en = Math.floor(game.energy);
     if (hudCache.en !== en) {
@@ -220,7 +276,7 @@ window.CR = window.CR || {};
     }
     // 結果画面の裏では描画を止める
     if (!$('result').hidden && fx.sparks.length === 0 && fx.rings.length === 0) return;
-    renderer.draw(game, fx, now / 1000);
+    renderer.draw(game, fx, now / 1000, AU.beat());
     if (game.state === 'playing' || game.state === 'ending') updateHud(false);
 
     if (debug) {

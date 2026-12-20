@@ -248,7 +248,7 @@ window.CR = window.CR || {};
       // ランクが上がったら知らせる
       let rank = -1;
       for (let i = 0; i < C.ranks.length; i++) if (g.count >= C.ranks[i].min) rank = i;
-      if (rank > g.rank) { g.rank = rank; this.emit('rank', rank, g.count); }
+      if (rank > g.rank) { g.rank = rank; this.emit('rank', rank, g.count, p.x, p.y); }
 
       p.active = false;
       this.count--;

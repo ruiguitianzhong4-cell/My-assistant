@@ -42,6 +42,10 @@
 <div id="pauseOv" class="ov" hidden>
   <h2>PAUSED</h2>
   <button id="resumeBtn" class="big">RESUME</button>
+  <div class="vol">
+    <label>BGM<input id="volBgm" type="range" min="0" max="100" step="5"></label>
+    <label>効果音<input id="volSe" type="range" min="0" max="100" step="5"></label>
+  </div>
   <button id="quitBtn">QUIT</button>
 </div>
 
@@ -53,6 +57,7 @@
 
 <div id="result" class="ov" hidden>
   <div id="rReason" class="reason"></div>
+  <div id="rRank" class="srank">D</div>
   <div class="lbl">SCORE</div>
   <div id="rScore" class="score">0</div>
   <div id="rNew" class="newbest" hidden>NEW BEST!</div>
@@ -71,6 +76,7 @@
 <script src="js/config.js"></script>
 <script src="js/save.js"></script>
 <script src="js/upgrades.js"></script>
+<script src="js/audio.js"></script>
 <script src="js/game.js"></script>
 <script src="js/fx.js"></script>
 <script src="js/render.js"></script>
