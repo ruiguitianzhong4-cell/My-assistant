@@ -51,13 +51,18 @@ RIFF_C = ['A4', None, 'G4', None, 'Eb4', None, 'D4', None,  'Eb4', None, 'G4', '
 BPM = 120; B = 60 / BPM; E = B / 2; S = B / 4
 def hum(t): return t + rng.normal(0, .006)
 def vel(v): return v * rng.uniform(.82, 1.08)
+MISS = [e[1] for e in m['ev'] if e[0] == 'miss'][0]
+BACK = [e[1] for e in m['ev'] if e[0] == 'hit' and e[1] > MISS][0]
+snap = lambda t: 2.0 + round((t - 2.0) / 2.0) * 2.0      # 小節の頭にそろえる
+TS, TE = snap(MISS - 2.0), snap(BACK - 1.0)
+BOSS, STG, SHOP = snap(segs['boss']), snap(segs['stages']), snap(segs['shop'])
 def section(t):
     if t < 2.0: return 'intro'
-    if t < 20.0: return 'A'
-    if t < 26.0: return 'tense'
-    if t < 28.0: return 'A'
-    if t < 39.0: return 'boss'
-    if t < 49.0: return 'A2'
+    if t < TS: return 'A'
+    if t < TE: return 'tense'
+    if t < BOSS: return 'A'
+    if t < STG: return 'boss'
+    if t < SHOP: return 'A2'
     if t < END - .01: return 'light'
     return 'end'
 # イントロ：大太鼓ひとつ＋締太鼓のロール
@@ -91,7 +96,7 @@ while True:
         if pos in (0, 3): put(mus, odaiko(vel(.75 if pos == 0 else .5)), hum(t), .8)          # 心臓の音
         if pos in (8,): put(mus, shime(vel(.5)), hum(t), .3, -.35)
         if pos == 0 and bar % 2 == 0: put(mus, shamisen(NOTE['D3'], .8, 1.6), hum(t), .35, .25)
-        if t >= 25.0: put(mus, shime(.3 + .7 * (t - 25.0)), hum(t), .35, -.35)                 # 戻る前のロール
+        if t >= TE - 1.0: put(mus, shime(.3 + .7 * (t - (TE - 1.0))), hum(t), .35, -.35)                 # 戻る前のロール
     elif sec == 'light':
         if pos in (0, 8): put(mus, odaiko(vel(.5)), hum(t), .6)
         if pos in (4, 12): put(mus, hyoshigi(vel(.9)), hum(t), .25, .4)
@@ -118,19 +123,20 @@ def swish():
 def thud():
     n = int(SR * .5); t = T(n); f = 120 * np.exp(-t * 7) + 45
     return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / .12) + lp(rng.standard_normal(n), .2) * np.exp(-t / .03)
+bank = {k: np.array(v) for k, v in json.load(open('sfxbank.json')).items()}
+BOOST = {'glint': 3.0, 'fake': 3.0, 'feint': 3.0, 'swish': 2.5, 'down': 1.2, 'hit': 1.3, 'clang': 1.0}
 for e in m['ev']:
-    if e[1] >= END: continue
-    if e[0] == 'hit': put(sfx, clang(e[2]), e[1], .22)
-    elif e[0] == 'miss': put(sfx, swish(), e[1], .55)
-    elif e[0] == 'hurt': put(sfx, thud(), e[1], .7)
+    if e[0] != 'sfx' or e[2] == 'ui' or e[1] >= END: continue
+    put(sfx, bank[json.dumps([e[2], e[3]], separators=(',', ':'))], e[1], .82 * BOOST.get(e[2], 1))
 # ---- 響き（短い残響）と仕上げ ----
 irn = int(SR * .9); ir = rng.standard_normal(irn) * np.exp(-T(irn) / .25); ir[0] = 0
 def reverb(x): return np.convolve(x, ir)[:len(x)] * .012
 for c in range(2):
     wet = reverb(lp(mus[c], .5) if c == 0 else mus[c]); mus[c] += wet
 fade = np.ones(L); fe = int(SR * (dur - .6)); fade[fe:] = np.linspace(1, 0, L - fe)
-mix = (mus * .9 + sfx) * fade
-mix = np.tanh(mix / np.abs(mix).max() * 1.6) / np.tanh(1.6) * .9
+mus *= .72 / np.abs(mus).max()          # BGM は前より少し小さく
+mix = (mus + sfx) * fade
+mix = np.tanh(mix * 1.3) / np.tanh(1.3) * .95
 w = wave.open('mix3.wav', 'wb'); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
 w.writeframes((mix.T * 32767).astype('<i2').tobytes()); w.close()
 print('ok', dur)

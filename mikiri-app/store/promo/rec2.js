@@ -34,6 +34,7 @@ async function seg(b, { stage = 0, equip = {}, seed = 12345, noGuide = true }, s
     const oc = counter; counter = (pf, d) => { __ev.push(['hit', performance.now(), pf]); return oc(pf, d); };
     const of = fail; fail = (r, t) => { __ev.push(['miss', performance.now()]); return of(r, t); };
     const ph = playerHit; playerHit = () => { __ev.push(['hurt', performance.now()]); return ph(); };
+    for (const k of Object.keys(SFX)) { const o = SFX[k]; SFX[k] = (...x) => { __ev.push(['sfx', performance.now(), k, x]); return o(...x); }; }
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     const c = document.createElement('div'); c.id = 'cap'; document.body.appendChild(c);
     window.__cap = (h, low) => { c.innerHTML = h || ''; c.className = low ? 'low' : ''; };
@@ -52,7 +53,7 @@ async function seg(b, { stage = 0, equip = {}, seed = 12345, noGuide = true }, s
     skip: async ms => { await flushEv(); await p.clock.runFor(ms); tbase = await p.evaluate(() => performance.now()); vbase = n; },
     until: async (cond, max = 15000, step = 16) => { await flushEv(); for (let t = 0; t < max; t += step) { if (await p.evaluate(cond)) break; await p.clock.runFor(step); } tbase = await p.evaluate(() => performance.now()); vbase = n; },
   };
-  async function flushEv() { const e = await p.evaluate(() => __ev.splice(0)); for (const x of e) { const tv = vbase / FPS + (x[1] - tbase) / 1000; if (x[1] >= tbase) ev.push([x[0], tv, x[2]]); } }
+  async function flushEv() { const e = await p.evaluate(() => __ev.splice(0)); for (const x of e) { const tv = vbase / FPS + (x[1] - tbase) / 1000; if (x[1] >= tbase) ev.push([x[0], tv, x[2], x[3]]); } }
   await script(api);
   await flushEv();
   await ctx.close();
@@ -104,14 +105,16 @@ async function seg(b, { stage = 0, equip = {}, seed = 12345, noGuide = true }, s
     await a.rec(3.0, '倒せば<br>命が1つ回復');
   });
   // 3. いろいろな戦場
-  const montage = [[1, '竹林', 'ステージ2', { color: 'ai', kabuto: 'kitsune', buki: 'naginata' }],
+  const montage = [[0, '月夜の野原', 'ステージ1', { color: 'sakura', kabuto: 'hachimaki', yoroi: 'munaate' }],
+                   [1, '竹林', 'ステージ2', { color: 'ai', kabuto: 'kitsune', buki: 'naginata' }],
                    [2, '城門', 'ステージ3', { color: 'beni', kabuto: 'kasa', yoroi: 'dou', back: 'mant' }],
-                   [3, '雪原', 'ステージ4', { color: 'kin', kabuto: 'tsuno', back: 'honoo', buki: 'kanabo' }]];
+                   [3, '雪原', 'ステージ4', { color: 'kin', kabuto: 'tsuno', back: 'honoo', buki: 'kanabo' }],
+                   [4, '鬼ヶ島', 'ステージ5', { color: 'shiro', kabuto: 'kabuto', yoroi: 'oosode', back: 'mant' }]];
   segs.push(['stages', n]);
   for (const [st, nm, sub, eq] of montage) {
     await seg(b, { stage: st, seed: 100 + st, equip: eq }, async a => {
       await a.until(() => E && E.state === 'idle');
-      await a.rec(3.4, `${nm}<small>${sub}</small>`);
+      await a.rec(2.9, `${nm}<small>${sub}</small>`);
     });
   }
   // 4. 装い
