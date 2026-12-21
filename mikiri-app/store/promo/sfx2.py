@@ -1,6 +1,6 @@
 import json, numpy as np, wave, bisect
 SR=44100; FPS=30
-m=json.load(open('meta.json')); fr=m['frames']; N=len(fr); dur=N/FPS
+m=json.load(open('meta2.json')); N=m['n']; dur=N/FPS
 out=np.zeros(int(SR*(dur+0.5)))
 rng=np.random.default_rng(1)
 def add(sig, t, g=1.0):
@@ -26,8 +26,6 @@ def gong():
     n=int(SR*3.5); t=np.arange(n)/SR; s=np.zeros(n)
     for f,a in [(110,1),(167,.6),(233,.5),(311,.35),(440,.2)]: s+=a*np.sin(2*np.pi*f*t+np.sin(2*np.pi*3*t)*.3)
     return s*env(n,.01,1.4)*.35
-def vt(ms):  # 実時間→動画の時刻
-    i=bisect.bisect_left(fr, ms); return min(i, N-1)/FPS
 segs=dict((a,b) for a,b in m['segs'])
 end_t=segs['end']/FPS
 # BGM：太鼓のパターン（96BPM）＋低い持続音
@@ -41,13 +39,13 @@ pad=(np.sin(2*np.pi*55*tt)+.6*np.sin(2*np.pi*82.6*tt)+.3*np.sin(2*np.pi*110.3*tt
 out[:n]+=pad
 add(taiko(1.4),0,.9); add(swish(),0.05,1)
 for e in m['ev']:
-    tv=vt(e[1])
+    tv=e[1]
     if tv>=end_t: continue
     if e[0]=='hit': add(clang(1.15 if e[2] else 1.0), tv, .55 if e[2] else .4)
     elif e[0]=='miss': add(swish(), tv, .9)
     elif e[0]=='hurt': add(thud(), tv, .9)
 add(gong(), end_t, 1); add(taiko(1.3), end_t, .8)
 out/=max(1e-9,np.abs(out).max())/0.89
-w=wave.open('sfx.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+w=wave.open('sfx2.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
 w.writeframes((out*32767).astype('<i2').tobytes()); w.close()
 print('dur',dur,'events',len(m['ev']))
