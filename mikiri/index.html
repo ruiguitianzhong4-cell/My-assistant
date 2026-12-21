@@ -99,6 +99,7 @@
   #packList{width:100%;max-width:520px;display:flex;flex-direction:column;gap:8px;overflow-y:auto}
   .pack{display:flex;align-items:center;gap:12px;background:#ffffff0b;border:1px solid #fff2;border-radius:12px;padding:12px;text-align:left}
   .pack.best{border-color:#ffd86b;background:#ffd86b10}
+  .pack .pcv{width:76px;display:flex;justify-content:center}
   .pack .pc{font-size:22px;font-weight:700;color:#ffd86b;flex:1}
   .pack .pb{font-size:12px;color:#7fd69b;display:block;font-weight:400}
   .pack button{min-width:96px;font-size:16px;padding:10px 12px}
@@ -159,12 +160,12 @@
   #newVer{position:fixed;left:50%;transform:translateX(-50%);top:calc(54px + env(safe-area-inset-top));z-index:40;min-width:0;padding:9px 16px;font-size:14px;background:#a07818;border-radius:12px;box-shadow:0 2px 12px #0008;white-space:nowrap}
   .rk.me{background:#ffd86b22;color:#ffd86b}
   .rk.top1 .no{color:#ffd86b}.rk.top2 .no{color:#d8dde6}.rk.top3 .no{color:#d89a6a}
-  #rkMe{font-size:14px;color:#ffd86b;min-height:1em}
-  #nameBox{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:26;font-family:-apple-system,sans-serif}
-  #nameBox .box{background:#1b1e2e;border-radius:16px;padding:20px;width:290px;display:flex;flex-direction:column;gap:10px;text-align:center}
+  #rkMe{font-size:14px;color:#ffd86b;min-height:1em;white-space:pre-line;text-align:center}
+  #nameBox,#rkActBox{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:26;font-family:-apple-system,sans-serif}
+  #nameBox .box,#rkActBox .box{background:#1b1e2e;border-radius:16px;padding:20px;width:290px;display:flex;flex-direction:column;gap:10px;text-align:center}
   #nameBox input{font-size:18px;padding:10px;border-radius:10px;border:1px solid #fff4;background:#0d0f1a;color:#fff;text-align:center}
-  #nameBox button{min-width:0}
-  #oRank{font-size:14px;color:#9fd0ff}
+  #nameBox button,#rkActBox button{min-width:0}
+  #oRank{font-size:14px;color:#9fd0ff;white-space:pre-line}
   #buy{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:25;font-family:-apple-system,sans-serif}
   #buy .box{background:#1b1e2e;border-radius:16px;padding:20px;max-width:320px;display:flex;flex-direction:column;gap:10px;text-align:center}
   #buy .box button{min-width:0}
@@ -198,8 +199,9 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1213p</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214h</div>
   <div class="seg" id="diffSel"></div>
+  <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
   <div id="stTrait" class="stat" style="font-size:12px;opacity:.8;max-width:330px"></div>
   <div id="stLock"></div>
@@ -223,6 +225,7 @@
   <button id="bFoes" class="sbtn"><i>👹</i><span>敵と対策<small>ステージごとに出てくる敵の特徴と戦い方</small></span></button>
   <button id="bMenuSnd" class="sbtn"><i>🔊</i><span>音量<small>BGMと効果音を別々に</small></span></button>
   <button id="bMenuName" class="sbtn"><i>✎</i><span>名前を変える<small></small></span></button>
+  <button id="bPrivacy" class="sbtn"><i>📄</i><span>プライバシーポリシー<small>集める情報と使い道</small></span></button>
   <button class="ghost sclose">とじる</button>
 </div></div>
 
@@ -273,21 +276,24 @@
 <div id="coinShop" class="ov" hidden>
   <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">銭を買う</h2><div class="stat">所持 <span id="csCoin">0</span> 銭</div><button id="bCoinBack" class="small">もどる</button></div>
   <div class="stat" style="font-size:12px;opacity:.75;max-width:500px">銭は「装い」の解放と「道具」に使えます。大きいパックほどお得。<br>銭は遊んでもたまるので、買わなくても全部遊べます。</div>
+  <div id="csWeb" class="stat" style="font-size:12px;color:#ffd86b;max-width:500px" hidden>ブラウザ版では銭は買えません（アプリ版で買えます）。遊ぶ・広告を見ることで増やせます。</div>
   <div id="packList"></div>
+  <div class="stat" style="font-size:11px;opacity:.6"><a href="#" id="csLaw" style="color:#9fd0ff">特定商取引法に基づく表記</a>　<a href="#" id="csPriv" style="color:#9fd0ff">プライバシーポリシー</a></div>
 </div>
 <div id="rank" class="ov" hidden>
   <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><button id="bRankBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">ランキング</h2><span style="width:72px"></span></div>
   <div id="rkWho"><button id="bRankName" class="ghost" style="max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">名前</button><button id="bRankTitle" class="ghost">🎖 称号</button></div>
   <div class="seg" id="rkStage"></div>
-  <div class="seg" id="rkDiff"></div>
   <div class="seg" id="rkMode"></div>
   <div class="seg" id="rkPeriod"></div>
   <div id="rkNote" class="stat" style="font-size:12px;opacity:.7;max-width:500px"></div>
   <div id="rkList"></div>
   <div id="rkMe"></div>
   <div id="rkFoot" class="stat" style="font-size:11px;opacity:.5"></div>
+  <button id="bUnblock" class="ghost" style="font-size:12px;min-width:0;padding:4px 10px" hidden></button>
 </div>
-<div id="nameBox" hidden><div class="box"><div id="nameTitle" style="font-size:17px;font-weight:700">名前</div><div style="font-size:12px;opacity:.7">ランキングに出る名前です（12文字まで・あとで変えられる）</div><input id="nameIn" maxlength="12" autocomplete="off"><div id="nameErr" style="font-size:13px;color:#ff7a6a;min-height:1em"></div><button id="nameOk">決める</button><button id="nameNo" class="ghost">やめる</button></div></div>
+<div id="rkActBox" class="nbox" hidden><div class="box"><div id="rkActName" style="font-size:17px;font-weight:700;word-break:break-all"></div><div style="font-size:12px;opacity:.7">不適切な名前は通報してください。運営が確認して削除します</div><button id="rkActRep">🚩 この名前を通報する</button><button id="rkActBlk" class="ghost">この人を非表示にする</button><div id="rkActMsg" style="font-size:13px;color:#ffd86b;min-height:1em"></div><button id="rkActNo" class="ghost">やめる</button></div></div>
+<div id="nameBox" hidden><div class="box"><div id="nameTitle" style="font-size:17px;font-weight:700">名前</div><div style="font-size:12px;opacity:.7">ランキングに出る名前です（12文字まで・あとで変えられる）<br>人を傷つける名前・不適切な名前は禁止です。通報された名前は削除します</div><input id="nameIn" maxlength="12" autocomplete="off"><div id="nameErr" style="font-size:13px;color:#ff7a6a;min-height:1em"></div><button id="nameOk">決める</button><button id="nameNo" class="ghost">やめる</button></div></div>
 <div id="titles" class="ov" hidden>
   <div style="display:flex;width:100%;max-width:520px;align-items:center;justify-content:space-between"><button id="bTitlesBack" class="small">もどる</button><h2 style="font-family:'Hiragino Mincho ProN','Yu Mincho',serif;margin:0;font-size:26px">称号</h2><span id="ttCount" class="stat" style="width:72px"></span></div>
   <div class="stat" style="font-size:12px;opacity:.75;max-width:500px">手に入れた称号をタップすると、ランキングで名前の前に出ます。</div>
@@ -321,7 +327,23 @@
 </div>
 
 <script>
+// ブラウザ版は終了（アプリだけで遊べる）。公開サイト（github.io）で開いたときは案内だけ出して、ゲームは動かさない
+if (/\.github\.io$/.test(location.hostname) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
+  window.__webClosed = true;
+  if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+  if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+  document.title = '見切り';
+  document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#0d0f1a;color:#f1ead8;font-family:-apple-system,sans-serif">'
+    + '<img src="icon-512.png" alt="" style="width:120px;height:120px;border-radius:27px">'
+    + '<div style="font-family:\'Hiragino Mincho ProN\',\'Yu Mincho\',serif;font-size:44px;letter-spacing:.12em">見切り</div>'
+    + '<div style="opacity:.8">一瞬を斬れ。ワンタップ居合</div>'
+    + '<div style="margin-top:14px;line-height:1.8">ブラウザ版は終了しました。<br>iPhone アプリで遊べます（基本無料）。<br>App Store で「見切り」と検索してください。</div>'
+    + '<div style="margin-top:18px;font-size:13px"><a href="privacy.html" style="color:#9fd0ff">プライバシーポリシー</a>　<a href="tokushoho.html" style="color:#9fd0ff">特定商取引法に基づく表記</a></div></div>';
+}
+</script>
+<script>
 'use strict';
+if (window.__webClosed) throw new Error('web version closed');
 const $ = id => document.getElementById(id);
 const cv = $('cv'), cx = cv.getContext('2d');
 let CX = cx;   // 描画先。装いのプレビューでは一時的に差し替える
@@ -336,13 +358,15 @@ function resize() {
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   W = innerWidth; H = innerHeight;
   if (standalone && screen.height > H && Math.abs(screen.width - W) < 2) H = screen.height;
+  // 下に隙間が出ないよう、画面いっぱい（100lvh）の高さも測って大きいほうを使う
+  cv.style.height = '100lvh'; H = Math.max(H, Math.round(cv.getBoundingClientRect().height) || 0);
   cv.style.width = W + 'px'; cv.style.height = H + 'px';
   SAT = parseFloat(getComputedStyle($('safe')).paddingTop) || 0;
   if (standalone && SAT < 20) SAT = screen.height >= 812 ? 54 : 20;   // 時計・電池の部分の高さが取れなかったときの目安
   cv.width = Math.round(W * d); cv.height = Math.round(H * d);
   cx.setTransform(d, 0, 0, d, 0, 0);
   u = Math.min(W / 9, (H - SAT) * 0.7 / 9);
-  GY = SAT + (H - SAT) * 0.64; PX = W / 2 - 2.1 * u; EX = W / 2 + 2.1 * u;
+  GY = SAT + (H - SAT) * 0.64; PX = W / 2 - 2.1 * u; EX = W / 2 + 2.1 * u;   // GY：地面の高さ
 }
 addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 300)); resize();
 
@@ -355,9 +379,9 @@ const fmt = n => Math.floor(n).toLocaleString();
 
 // ---------- 難易度 ----------
 const DIFFS = {
-  easy:   { name: '初級', perfect: 70, early: 190, late: 130, wind: 1.15, feint: .5,   feint0: .3, lap: .96, min: .72, guide: 3, score: .7 },
-  normal: { name: '中級', perfect: 55, early: 150, late: 100, wind: 1,    feint: 1,    feint0: .6, lap: .94, min: .62, guide: 1, score: 1 },
-  hard:   { name: '上級', perfect: 42, early: 120, late: 80,  wind: .85,  feint: 1.35, feint0: 1,  lap: .93, min: .55, guide: 0, score: 1.5 },
+  easy:   { name: '初級', desc: '判定ゆるめ・敵ゆっくり・目安の輪あり', perfect: 70, early: 190, late: 130, wind: 1.15, feint: .5,   feint0: .3, lap: .96, min: .72, guide: 3, score: .7 },
+  normal: { name: '中級', desc: 'ふつうの判定と速さ・最初だけ目安の輪', perfect: 55, early: 150, late: 100, wind: 1,    feint: 1,    feint0: .6, lap: .94, min: .62, guide: 1, score: 1 },
+  hard:   { name: '上級', desc: '判定きびしめ・敵が速い・だまし多め', perfect: 46, early: 130, late: 88,  wind: .9,  feint: 1.2, feint0: .9,  lap: .935, min: .58, guide: 0, score: 1.5 },   // v1213w で少しやさしく
 };
 
 // ---------- 段位 ----------
@@ -554,7 +578,57 @@ const Analytics = {   // 本番：Firebase Analytics などに送る
     console.log('[track]', ev, JSON.stringify(p));
   }
 };
-const Ads = {         // 本番：Capacitor + AdMob に置き換える
+// アプリ（Capacitor）の中なら AdMob の本物の広告、ブラウザならダミーの広告
+const NATIVE = !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const IOS = NATIVE && Capacitor.getPlatform && Capacitor.getPlatform() === 'ios';
+// iPhone は本物の広告ユニット（AdMob「見切り」）。ADMOB_LIVE が false のあいだは Google のテスト広告を出す
+// （自分で本物の広告を押すと AdMob のアカウントが止められることがあるので、App Store に出すときに true にする）
+// Android はまだテスト用（アプリIDは android/…/strings.xml の admob_app_id、iPhone は ios/App/App/Info.plist の GADApplicationIdentifier）
+const ADMOB_LIVE = true;
+const ADMOB = !IOS ? {
+  rewarded: 'ca-app-pub-3940256099942544/5224354917',
+  interstitial: 'ca-app-pub-3940256099942544/1033173712',
+} : ADMOB_LIVE ? {
+  rewarded: 'ca-app-pub-2791704410041047/8116800643',
+  interstitial: 'ca-app-pub-2791704410041047/7542773933',
+} : {
+  rewarded: 'ca-app-pub-3940256099942544/1712485313',
+  interstitial: 'ca-app-pub-3940256099942544/4411468910',
+};
+const AdMobNative = NATIVE && Capacitor.Plugins && Capacitor.Plugins.AdMob;
+let admobReady = null;
+function admobInit() {   // 起動時に1回：初期化と、必要な地域（ヨーロッパなど）では同意のたずね
+  if (!AdMobNative) return Promise.resolve(false);
+  return admobReady || (admobReady = (async () => {
+    try {
+      const c = await AdMobNative.requestConsentInfo();
+      if (c.status === 'REQUIRED' && c.isConsentFormAvailable) await AdMobNative.showConsentForm();
+    } catch (e) { console.warn('consent', e); }
+    if (IOS) { try { await AdMobNative.requestTrackingAuthorization(); } catch (e) { console.warn('att', e); } }   // iPhone：「トラッキングを許可しますか？」
+    try { await AdMobNative.initialize({}); return true; } catch (e) { console.warn('admob init', e); return false; }
+  })());
+}
+const Ads = {
+  async _native(kind) {   // 本物の広告を出す。リワードは最後まで見たときだけ true
+    if (!await admobInit()) return false;
+    const P = AdMobNative, reward = kind === 'rewarded';
+    const ev = reward ? { ok: 'onRewardedVideoAdReward', end: 'onRewardedVideoAdDismissed', bad: ['onRewardedVideoAdFailedToShow', 'onRewardedVideoAdFailedToLoad'] }
+                      : { end: 'interstitialAdDismissed', bad: ['interstitialAdFailedToShow', 'interstitialAdFailedToLoad'] };
+    const hs = [];
+    try {
+      if (ac) ac.suspend().catch(() => {});   // 広告の間はゲームの音を止める
+      return await new Promise(async res => {
+        let got = !reward;
+        if (ev.ok) hs.push(await P.addListener(ev.ok, () => { got = true; }));
+        hs.push(await P.addListener(ev.end, () => res(got)));
+        for (const b of ev.bad) hs.push(await P.addListener(b, () => res(false)));
+        try {
+          if (reward) { await P.prepareRewardVideoAd({ adId: ADMOB.rewarded }); await P.showRewardVideoAd(); }
+          else { await P.prepareInterstitial({ adId: ADMOB.interstitial }); await P.showInterstitial(); }
+        } catch (e) { console.warn('ad', e); res(false); }
+      });
+    } finally { for (const h of hs) h.remove(); if (ac) ac.resume().catch(() => {}); }
+  },
   _show(label, sec) {
     if (AUTO) return Promise.resolve(true);
     return new Promise(res => {
@@ -566,10 +640,64 @@ const Ads = {         // 本番：Capacitor + AdMob に置き換える
       }, 1000);
     });
   },
-  rewarded(why) { Analytics.track('ad_rewarded', { why }); return this._show('リワード広告（ダミー）', 3); },
-  interstitial() { Analytics.track('ad_interstitial'); return this._show('広告（ダミー）', 2); },
+  async rewarded(why) {
+    Analytics.track('ad_rewarded', { why });
+    if (AdMobNative) { const ok = await this._native('rewarded'); if (!ok) toast('広告を最後まで見られなかったので、ごほうびはなし。通信を確かめてもう一度'); return ok; }
+    return this._show('リワード広告（ダミー）', 3);
+  },
+  interstitial() { Analytics.track('ad_interstitial'); return AdMobNative ? this._native('interstitial') : this._show('広告（ダミー）', 2); },
 };
-const Shop = {        // 本番：App Store / Google Play の課金に置き換える
+// ---------- 課金（アプリ版：App Store / Google Play。ブラウザ版では買えない） ----------
+// ストアの商品ID：mikiri_coin_s など（App Store Connect / Play Console で同じIDの「消耗型」アイテムを作る）
+const IAP = NATIVE && Capacitor.Plugins && Capacitor.Plugins.NativePurchases;
+const IAP_ID = id => 'mikiri_' + id;
+let iapPrices = {};   // ストアの値段の表示（例：¥120）
+function grantIap(tx) {   // 1つの購入につき1回だけ銭を渡す（同じ取引が2回届いても重ならない）
+  if (!tx || !tx.transactionId || tx.revocationDate) return null;
+  const pk = COIN_PACKS.find(p => IAP_ID(p.id) === tx.productIdentifier); if (!pk) return null;
+  const done = J('mikiri.iapDone', []);
+  if (done.includes(tx.transactionId)) return null;
+  const n = Math.max(1, tx.quantity || 1);
+  store.coins = store.coins + pk.coin * n;
+  done.push(tx.transactionId); LS.setItem('mikiri.iapDone', JSON.stringify(done.slice(-300)));
+  Analytics.track('iap', { id: pk.id, yen: pk.yen, n });
+  return { pk, n };
+}
+async function finishIap(tx) {   // ストアに「渡し終わった」と伝える（伝えないと次の起動でまた届く）
+  try {
+    if (Capacitor.getPlatform() === 'android' && tx.purchaseToken) await IAP.consumePurchase({ purchaseToken: tx.purchaseToken });
+    else await IAP.finishTransaction({ transactionId: tx.transactionId });
+  } catch (e) { console.warn('iap finish', e); }
+}
+function gotIap(g) {
+  if (!g) return;
+  SFX.unlock(); toast(`+${fmt(g.pk.coin * g.n)} 銭`);
+  if (!$('coinShop').hidden) renderCoinShop(); else if (!$('shop').hidden) renderShop(); else if (!$('tools').hidden) renderTools(); else renderTitle();
+}
+async function iapInit() {
+  if (!IAP) return;
+  try { await IAP.configure({ autoFinishTransactions: false }); } catch (e) { console.warn('iap configure', e); }
+  try { IAP.addListener('transactionUpdated', async tx => { gotIap(grantIap(tx)); await finishIap(tx); }); } catch (e) { console.warn(e); }
+  try {   // 前回、銭を渡す前にアプリが閉じた購入を受け取る
+    const { transactions } = await IAP.getUnfinishedTransactions();
+    for (const tx of transactions || []) { gotIap(grantIap(tx)); await finishIap(tx); }
+  } catch (e) { console.warn('iap unfinished', e); }
+  try {
+    const { products } = await IAP.getProducts({ productIdentifiers: COIN_PACKS.map(p => IAP_ID(p.id)), productType: 'inapp' });
+    for (const p of products || []) iapPrices[p.identifier] = p.priceString;
+  } catch (e) { console.warn('iap products', e); }
+}
+async function buyIap(pk) {
+  try {
+    const tx = await IAP.purchaseProduct({ productIdentifier: IAP_ID(pk.id), productType: 'inapp', quantity: 1, isConsumable: true, autoAcknowledgePurchases: false });
+    gotIap(grantIap(tx)); if (tx && tx.transactionId) await finishIap(tx);
+  } catch (e) {
+    const m = String(e && (e.message || e.code) || e);
+    if (!/cancel/i.test(m)) toast('購入できませんでした。通信を確かめて、もう一度お試しください');
+    console.warn('iap buy', e);
+  }
+}
+const Shop = {        // ブラウザ版のダミー（今は使わない）
   buy(label, yen) {
     return new Promise(res => {
       $('buyMsg').textContent = `「${label}」を ¥${yen.toLocaleString()} で購入しますか？`;
@@ -580,7 +708,7 @@ const Shop = {        // 本番：App Store / Google Play の課金に置き換�
   }
 };
 // 銭パック：大きいほどお得（本番はストアの価格帯に合わせる）
-const COIN_PACKS = [
+const COIN_PACKS = [   // id はストアの商品ID（mikiri_ + id）にも使う
   { id: 'coin_s',   yen: 120,  coin: 500 },
   { id: 'coin_m',   yen: 370,  coin: 1700 },
   { id: 'coin_l',   yen: 730,  coin: 3600 },
@@ -608,7 +736,9 @@ const HELP = [
     <p class="note">最初の何戦かは、白い輪が金の輪に重なる瞬間を目安にできます（初級は長めに出る）。</p>`],
   ['ボタン', `
     <h3>タイトル画面</h3>
-    <div class="hb"><b>初級/中級/上級</b><span>難しさ。上級ほど判定がきびしく、得点も高い</span></div>
+    <div class="hb"><b>初級</b><span>判定ゆるめ・敵ゆっくり・だまし少なめ・白い輪の目安が長め。得点×0.7</span></div>
+    <div class="hb"><b>中級</b><span>ふつうの判定と速さ・最初だけ白い輪の目安。得点×1</span></div>
+    <div class="hb"><b>上級</b><span>判定きびしめ・敵が速い・だまし多め・目安なし。得点×1.5</span></div>
     <div class="hb"><b>◀ ステージ ▶</b><span>戦う場所。場所ごとに特性があり、先の場所ほど得点の倍率が高い。最高記録で解放</span></div>
     <div class="hb"><b>始める</b><span>「出陣の準備」へ。使う道具を選んで「出陣」</span></div>
     <div class="hb"><b>💰 ○○銭（右上）</b><span>持っている銭。押すと銭を買う画面</span></div>
@@ -629,7 +759,7 @@ const HELP = [
     <h3>銭のふやし方</h3>
     <div class="hb"><b>遊ぶ</b><span>100点ごとに1銭。銭袋（道具）で1.5倍</span></div>
     <div class="hb"><b>広告を見る</b><span>終わったあとに銭2倍／タイトルで+50銭（1日3回）／道具屋で道具1つ（1日1回）</span></div>
-    <div class="hb"><b>💰 銭を買う</b><span>お金で銭を買える（¥120〜）。大きいパックほどお得。<b style="background:none;border:0;padding:0;min-width:0">買わなくても全部遊べます</b></span></div>
+    <div class="hb"><b>💰 銭を買う</b><span>お金で銭を買える（¥120〜・アプリ版のみ）。大きいパックほどお得。<b style="background:none;border:0;padding:0;min-width:0">買わなくても全部遊べます</b></span></div>
     <p class="note">銭を買う画面へは、タイトル右上の「💰 ○○銭」、「👘 装い・道具」の中、装い・道具屋の所持銭の横から行けます。</p>
     <h3>道具</h3>
     <div class="hb"><b>🎎 身代わり人形</b><span>ライフが尽きたとき1回だけ復活</span></div>
@@ -642,11 +772,11 @@ const HELP = [
     <h3>真剣勝負と道具あり</h3>
     記録は2種類に分けて残ります。
     <div class="hb"><b style="color:#ffd86b">真剣勝負</b><span>道具も、広告での復活も使わなかった記録。腕だけの勝負</span></div>
-    <div class="hb"><b style="color:#9fd0ff">道具あり</b><span>道具や復活を使った記録。真剣勝負の記録もこちらに載る</span></div>
+    <div class="hb"><b style="color:#9fd0ff">道具あり</b><span>道具や復活を使った記録だけ（真剣勝負の記録は載らない）</span></div>
     <h3>ランキング</h3>
-    ステージごと・難易度ごと・真剣勝負/道具あり・今週/全期間で順位が出ます。遊び終わると自動で載ります。名前はランキング画面の右上で変えられます。
+    ステージごと・真剣勝負/道具あり・今週/全期間で順位が出ます。初級・中級・上級は同じ表で、得点の倍率（×0.7／×1／×1.5）で比べます。遊び終わると自動で載ります。名前はランキング画面の右上で変えられます。
     <h3>称号</h3>
-    「見事」の連続・ボス撃破・続けて遊んだ日数・ステージごとのボス・ランキングの順位などで、32個の称号が手に入ります。週間ランキングの称号は毎週べつのもので、名前の後ろに第何回かの数字がつきます（例：第1回で10位以内 →「猛者1」）。全期間の称号は表の参加が50人をこえてから。「👘 装い・道具」の中かランキング画面の「🎖 称号」から選ぶと、ランキングで名前の前に出ます。
+    「見事」の連続・ボス撃破・続けて遊んだ日数・ステージごとのボス・ステージのボスなどで、28個の称号が手に入ります。ランキングの称号は特別：週間ランキングは、その週の間は順位で自動で付き、週が終わった時の順位の称号（名前の後ろに第何回かの数字。例：第1回の1位 →「覇者1」）が自分のものになります。全期間ランキングの称号（番付入り〜天下一）は今その順位にいる人に付き、抜かれたら次の人へ移ります（表の参加が50人をこえてから）。「👘 装い・道具」の中かランキング画面の「🎖 称号」から選ぶと、ランキングで名前の前に出ます。
     <h3>段位</h3>
     全部の中の最高記録で段位が上がります（初段 2,000点 〜 十段 200,000点）。段位でステージや装いが解放されます。`],
 ];
@@ -665,19 +795,37 @@ $('bHelp').onclick = () => openHelp(0);
 $('bHelpClose').onclick = closeHelp;
 $('bHelpOk').onclick = () => { if (helpTab < HELP.length - 1) { helpTab++; renderHelp(); } else closeHelp(); };
 
+function coinPile(rows) {   // 銭（穴あき銭）を三角に積んだ絵。段の数が多いほど大きいパック（1・3・6・10・15枚）
+  const W = 76, H = 62, R = 7.2, dpr = Math.min(3, window.devicePixelRatio || 1);
+  const c = document.createElement('canvas'); c.width = W * dpr; c.height = H * dpr; c.style.width = W + 'px'; c.style.height = H + 'px';
+  const x = c.getContext('2d'); x.scale(dpr, dpr);
+  for (let row = 0; row < rows; row++) {          // 下の段から
+    const n = rows - row, ph = 2 * R + (rows - 1) * R * 1.5, y = (H + ph) / 2 - R - row * R * 1.5;   // 山ごと上下のまん中に
+    for (let k = 0; k < n; k++) {
+      const cx = W / 2 + (k - (n - 1) / 2) * R * 2.05;
+      x.beginPath(); x.arc(cx, y, R, 0, Math.PI * 2);
+      const g = x.createRadialGradient(cx - R * .4, y - R * .4, 1, cx, y, R);
+      g.addColorStop(0, '#fff0b0'); g.addColorStop(.55, '#e8b84a'); g.addColorStop(1, '#a87420');
+      x.fillStyle = g; x.fill(); x.lineWidth = 1; x.strokeStyle = '#6a4510'; x.stroke();
+      x.beginPath(); x.arc(cx, y, R * .7, 0, Math.PI * 2); x.strokeStyle = '#8a5c1866'; x.stroke();
+      x.fillStyle = '#1a1208'; x.fillRect(cx - R * .22, y - R * .22, R * .44, R * .44);   // 四角い穴
+    }
+  }
+  return c;
+}
 function openCoinShop(after) { audio(); coinShopBack = after || null; renderCoinShop(); $('coinShop').hidden = false; Analytics.track('coinshop_open'); }
 function renderCoinShop() {
-  $('csCoin').textContent = fmt(store.coins);
+  $('csCoin').textContent = fmt(store.coins); $('csWeb').hidden = !!IAP;
   const box = $('packList'); box.innerHTML = '';
   COIN_PACKS.forEach((pk, i) => {
     const bonus = Math.round((pk.coin / (pk.yen * PER_YEN) - 1) * 100);
     const d = document.createElement('div'); d.className = 'pack' + (i === COIN_PACKS.length - 2 ? ' best' : '');
-    d.innerHTML = `<div style="font-size:28px">${['🪙', '💰', '💰', '👛', '🏯'][i]}</div><div class="pc">${fmt(pk.coin)} 銭<span class="pb">${bonus > 0 ? `${bonus}% お得` : '　'}${i === COIN_PACKS.length - 2 ? '　いちばん人気' : ''}</span></div>`;
-    const b = document.createElement('button'); b.className = 'gold'; b.textContent = `¥${pk.yen.toLocaleString()}`;
+    d.innerHTML = `<div class="pcv"></div><div class="pc">${fmt(pk.coin)} 銭<span class="pb">${bonus > 0 ? `${bonus}% お得` : '　'}${i === COIN_PACKS.length - 2 ? '　いちばん人気' : ''}</span></div>`;
+    d.querySelector('.pcv').appendChild(coinPile(i + 1));
+    const b = document.createElement('button'); b.className = 'gold'; b.textContent = iapPrices[IAP_ID(pk.id)] || `¥${pk.yen.toLocaleString()}`;
     b.onclick = async () => {
-      if (!await Shop.buy(`${fmt(pk.coin)} 銭`, pk.yen)) return;
-      store.coins = store.coins + pk.coin; SFX.unlock(); toast(`+${fmt(pk.coin)} 銭`);
-      Analytics.track('iap', { id: pk.id, yen: pk.yen }); renderCoinShop();
+      if (!IAP) { toast('銭はアプリ版（App Store）で買えます。ブラウザ版では、遊ぶ・広告を見ることで増やせます'); return; }
+      b.disabled = true; await buyIap(pk); b.disabled = false;
     };
     d.appendChild(b); box.appendChild(d);
   });
@@ -688,7 +836,7 @@ document.querySelectorAll('[data-coin]').forEach(b => b.onclick = () => openCoin
 }));
 
 // ---------- ランキング ----------
-// 表：難易度 × 真剣勝負/道具あり × 全期間/今週（週は日本時間の月曜はじまり）。真剣勝負の記録は「道具あり」にも載る
+// 表：ステージ × 真剣勝負/道具あり × 全期間/今週（週は日本時間の月曜はじまり）。真剣勝負と道具ありは完全に分ける（v1213y）
 // FIREBASE を設定すると Firebase（Firestore）で全員と競う。null のあいだは、この端末の中だけのダミー（仮の相手つき）
 // 設定のしかた：mikiri/FIREBASE_SETUP.md
 const FIREBASE = { apiKey: 'AIzaSyA4Y4qdMNX8MJolk2h0iJ84YXC8pA6IyuY', projectId: 'mikiri-e4b98' };
@@ -697,13 +845,20 @@ function weekId(now = Date.now()) {
   d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);      // その週の月曜
   return `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
 }
-const boardKey = (stage, diff, mode, period) => `${stage}.${diff}.${mode}.${period === 'week' ? 'w' + weekId() : 'all'}`;   // 表はステージごと
-(() => {   // ステージで分ける前の記録（難易度.種類.期間）は送らない
-  for (const n of ['mikiri.rankDb', 'mikiri.rankSent']) {
-    const o = J(n, {}); let ch = false;
-    for (const k in o) if (k.split('.').length !== 4) { delete o[k]; ch = true; }
-    if (ch) LS.setItem(n, JSON.stringify(o));
+// 表はステージごと（難易度はまとめる。点数に難易度の倍率がかかっているので同じ表で比べられる）。diff は使わない
+const STAGES_IDS = ['nohara', 'chikurin', 'joumon', 'setsugen', 'onigashima'];   // STAGES より前で使うので名前だけ
+const boardKey = (stage, diff, mode, period) => `${stage}.${mode}.${period === 'week' ? 'w' + weekId() : 'all'}`;
+(() => {   // 前の形の記録を今の形に直す：「ステージ.難易度.種類.期間」→「ステージ.種類.期間」（大きいほう）。それより前の形は捨てる
+  const db = J('mikiri.rankDb', {}), sent = J('mikiri.rankSent', {});
+  if (Object.keys(db).every(k => k.split('.').length === 3) && Object.keys(sent).every(k => k.split('.').length === 3)) return;
+  const nd = {};
+  for (const k in db) {
+    const p = k.split('.');
+    const nk = p.length === 4 ? [p[0], p[2], p[3]].join('.') : p.length === 3 && STAGES_IDS.includes(p[0]) ? k : null;
+    if (nk) nd[nk] = Math.max(nd[nk] || 0, db[k]);
   }
+  const ns = {}; for (const k in sent) if (k.split('.').length === 3 && STAGES_IDS.includes(k.split('.')[0])) ns[k] = sent[k];
+  LS.setItem('mikiri.rankDb', JSON.stringify(nd)); LS.setItem('mikiri.rankSent', JSON.stringify(ns));
 })();
 
 // Firebase との通信（SDK を使わず REST で。匿名ログインで、自分の記録だけ書ける）
@@ -748,8 +903,26 @@ const Cloud = {
       from: [{ collectionId: 'entries' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: n } });
     return res.filter(x => x.document).map(x => ({
       name: x.document.fields.name.stringValue, score: +x.document.fields.score.integerValue,
-      title: x.document.fields.title ? x.document.fields.title.stringValue : '', me: x.document.name.endsWith('/' + a.uid) }));
+      title: x.document.fields.title ? x.document.fields.title.stringValue : '', uid: x.document.name.split('/').pop(), me: x.document.name.endsWith('/' + a.uid) }));
   },
+  async report(board, target, name) {   // 不適切な名前の通報（運営が Firebase コンソールで確認して消す）
+    const a = await this.auth();
+    await this.call('/reports', 'POST', { fields: { by: { stringValue: a.uid }, board: { stringValue: board }, target: { stringValue: target },
+      name: { stringValue: String(name).slice(0, 12) }, at: { timestampValue: new Date().toISOString() } } });
+  },
+  // 名前の予約（同じ名前を別の人が使えないように）。names/{名前の鍵} に持ち主の uid を書く
+  async nameOwner(id) {
+    try { const d = await this.call(`/names/${id}`, 'GET'); return d.fields.owner.stringValue; }
+    catch (e) { if (/^404/.test(e.message)) return null; if (/^403/.test(e.message)) return 'na'; throw e; }   // 403：ルール未設定のあいだは予約なしで動かす
+  },
+  async claim(id, name) {         // 取れたら true、ほかの人のものなら false
+    const a = await this.auth(), o = await this.nameOwner(id);
+    if (o === 'na') return 'na';
+    if (o) return o === a.uid;
+    try { await this.call(`/names?documentId=${id}`, 'POST', { fields: { owner: { stringValue: a.uid }, name: { stringValue: name }, at: { timestampValue: new Date().toISOString() } } }); return true; }
+    catch (e) { if (/^(409|403)/.test(e.message)) { const o2 = await this.nameOwner(id); return o2 === 'na' ? 'na' : o2 === a.uid; } throw e; }
+  },
+  async unclaim(id) { await this.call(`/names/${id}`, 'DELETE'); },
   async above(board, score) {     // 自分より上の人数
     const res = await this.call(`/boards/${board}:runAggregationQuery`, 'POST', { structuredAggregationQuery: {
       structuredQuery: { from: [{ collectionId: 'entries' }], where: { fieldFilter: { field: { fieldPath: 'score' }, op: 'GREATER_THAN', value: { integerValue: String(score) } } } },
@@ -788,17 +961,17 @@ const TITLES = [
   { id: 'sharemono',  name: '洒落者',       g: 'r', desc: '装いを20個手に入れる',                 v: () => [...unlockedSet()].filter(k => { const [sl, id] = k.split('.'); return !isFree(itemOf(sl, id)); }).length, need: 20 },
   // ステージの称号（ボスを倒す／そのステージで100人倒す）
   ...STAGE_TITLES(),
-  // 今週のランキング（どのステージの表でもよい）
-  // 名前の後ろに「第何回」の数字がつく（例：第1回で10位以内 → 猛者1）。毎週べつの称号になる
-  { id: 'wk50',       name: '新進気鋭',     g: 'c', sec: 'week', desc: '週間ランキングで50位以内に入る',       need: 50 },
-  { id: 'wk10',       name: '猛者',         g: 'r', sec: 'week', desc: '週間ランキングで10位以内に入る',       need: 10 },
-  { id: 'wk3',        name: '三羽烏',       g: 'e', sec: 'week', desc: '週間ランキングで3位以内に入る',        need: 3 },
-  { id: 'wk1',        name: '覇者',         g: 'e', sec: 'week', desc: '週間ランキングで1位になる',            need: 1 },
-  // 全期間のランキング（一度でも入れば自分のもの。表の参加が50人をこえてから）
-  { id: 'banzuke',    name: '番付入り',     g: 'c', sec: 'all', desc: '全期間のランキングで50位以内に入る（その表の参加が50人をこえてから）', v: s => s.rankBest || 0, need: 50, low: true },
-  { id: 'jikketsu',   name: '十傑',         g: 'r', sec: 'all', desc: '全期間のランキングで10位以内に入る（同上）', v: s => s.rankBest || 0, need: 10, low: true },
-  { id: 'sanketsu',   name: '三傑',         g: 'e', sec: 'all', desc: '全期間のランキングで3位以内に入る（同上）',  v: s => s.rankBest || 0, need: 3, low: true },
-  { id: 'tenka',      name: '天下一',       g: 'l', sec: 'all', desc: '全期間のランキングで1位になる（同上）',      v: s => s.rankBest || 0, need: 1, low: true },
+  // 週間ランキング：その週の間は順位で自動で付き、週が終わった時の順位のものが自分の称号になる
+  // 名前の後ろに「第何回」の数字がつく（例：第1回の1位 → 覇者1）。毎週べつの称号なので、1位をとるたびに増える
+  { id: 'wk50',       name: '新進気鋭',     g: 'c', sec: 'week', desc: '週が終わった時に、週間ランキングで50位以内', need: 50 },
+  { id: 'wk10',       name: '猛者',         g: 'r', sec: 'week', desc: '週が終わった時に、週間ランキングで10位以内', need: 10 },
+  { id: 'wk3',        name: '三羽烏',       g: 'e', sec: 'week', desc: '週が終わった時に、週間ランキングで3位以内',  need: 3 },
+  { id: 'wk1',        name: '覇者',         g: 'e', sec: 'week', desc: '週が終わった時に、週間ランキングで1位',      need: 1 },
+  // 全期間のランキング：今その順位にいる人に付く。抜かれたら次の人へ移る（その表の参加が50人をこえてから）
+  { id: 'banzuke',    name: '番付入り',     g: 'c', sec: 'all', desc: '今、全期間ランキングで50位以内の人に付く', need: 50 },
+  { id: 'jikketsu',   name: '十傑',         g: 'r', sec: 'all', desc: '今、全期間ランキングで10位以内の人に付く', need: 10 },
+  { id: 'sanketsu',   name: '三傑',         g: 'e', sec: 'all', desc: '今、全期間ランキングで3位以内の人に付く',  need: 3 },
+  { id: 'tenka',      name: '天下一',       g: 'l', sec: 'all', desc: '今、全期間ランキングで1位の人に付く',      need: 1 },
 ];
 function STAGE_TITLES() {
   const T = [   // [ステージ, ボス名, ボスを倒した称号, 段階, 100人倒した称号, 段階, 100人の説明]
@@ -819,24 +992,24 @@ function STAGE_TITLES() {
 const titleOf = id => {
   const [b, n] = String(id || '').split('@'), t = TITLES.find(x => x.id === b);
   if (!t) return null;
-  return n ? { ...t, id, name: t.name + n, n: +n } : t.sec === 'week' ? null : t;
+  return t.sec === 'all' ? null : n ? (t.sec === 'week' && +n < weekNo() ? { ...t, id, name: t.name + n, n: +n } : null) : t.sec === 'week' ? null : t;   // 週間は終わった週のものだけ
 };
-const STATIC_TITLES = () => TITLES.filter(t => t.sec !== 'week');
-function weekNo(now = Date.now()) {   // 週間ランキングの「第何回」。2026-12-14（月）の週が第1回
-  const [y, m, d] = weekId(now).split('-').map(Number);
+const STATIC_TITLES = () => TITLES.filter(t => t.sec !== 'week' && t.sec !== 'all');   // 遊んで手に入れる（自分のものになる）称号
+const TIER = (no, sec) => TITLES.filter(t => t.sec === sec && no > 0 && no <= t.need).sort((a, b) => a.need - b.need)[0] || null;
+function liveTitle(no, period, n) {   // ランキングの順位で今付いている称号（週間は第何回つき。全期間は参加が50人をこえてから）
+  const t = period === 'week' ? TIER(no, 'week') : n > RANK_TITLE_MIN ? TIER(no, 'all') : null;
+  return t ? { ...t, name: t.name + (period === 'week' ? weekNo() : '') } : null;
+}
+const liveHtml = t => t ? `<span class="tt ${t.g}">${t.name}</span>` : '';
+function weekNo(now = Date.now()) { return weekNoOf(weekId(now)); }
+function weekNoOf(id) {   // 週間ランキングの「第何回」。2026-12-14（月）の週が第1回
+  const [y, m, d] = id.split('-').map(Number);
   return Math.max(1, Math.round((Date.UTC(y, m - 1, d) - Date.UTC(2026, 11, 14)) / (7 * 864e5)) + 1);
 }
 function weekRange(now = Date.now()) {
   const [y, m, d] = weekId(now).split('-').map(Number), e = new Date(Date.UTC(y, m - 1, d + 6));
   return `${m}/${d}〜${e.getUTCMonth() + 1}/${e.getUTCDate()}`;
 }
-(() => {   // 数字のない週間称号（v1213o で配ったもの）は第1回のものにする
-  const h = J('mikiri.titles', []), W = ['wk50', 'wk10', 'wk3', 'wk1'];
-  if (h.some(x => W.includes(x))) {
-    LS.setItem('mikiri.titles', JSON.stringify(h.map(x => W.includes(x) ? x + '@1' : x)));
-    const c = LS.getItem('mikiri.title'); if (W.includes(c)) LS.setItem('mikiri.title', c + '@1');
-  }
-})();
 const titleDone = (t, s) => { const v = t.v(s); return t.low ? v > 0 && v <= t.need : v >= t.need; };
 const ttHtml = id => { const t = titleOf(id); return t ? `<span class="tt ${t.g}">${t.name}</span>` : ''; };
 function myTitles() { return J('mikiri.titles', []); }
@@ -854,23 +1027,35 @@ function setTitle(id) {
   LS.setItem('mikiri.title', id);
   Rank.flush(true);   // ランキングの表示も変える
 }
-function noteRank(no, period) {      // ランキングの順位を記録（本物のランキングのときだけ）。今週と全期間は別に持つ
-  if (!no || !Cloud.on) return;
-  if (period === 'week') return noteWeekRank(no);
-  const s = store.stats; if (s.rankBest && s.rankBest <= no) return;
-  s.rankBest = no; store.stats = s;
-  for (const t of checkTitles()) toast(`🎖 称号「${t.name}」を手に入れた`);
+function fixTitles() {   // 持てない称号（全期間の順位の称号・まだ終わっていない週の称号・数字のない週間称号）を外す
+  const have = myTitles(), n = weekNo();
+  const bad = x => { const [b, k] = x.split('@'), t = TITLES.find(y => y.id === b); return !t || t.sec === 'all' || (t.sec === 'week' && (!k || +k >= n)); };
+  if (!have.some(bad)) return;
+  LS.setItem('mikiri.titles', JSON.stringify(have.filter(x => !bad(x))));
+  const c = LS.getItem('mikiri.title'); if (c && bad(c)) { LS.setItem('mikiri.title', ''); Rank.flush(true); }
 }
-function noteWeekRank(no) {   // 週間の称号はその週にいちばん良かったものを1つだけ持つ
-  const n = weekNo(), tier = TITLES.filter(t => t.sec === 'week' && no <= t.need).sort((a, b) => a.need - b.need)[0];
-  if (!tier) return;
-  const have = myTitles(), old = have.find(x => x.endsWith('@' + n) && titleOf(x));
-  if (old && titleOf(old).need <= tier.need) return;
-  const id = tier.id + '@' + n, cur = LS.getItem('mikiri.title');
-  LS.setItem('mikiri.titles', JSON.stringify([...have.filter(x => x !== old), id]));
-  if (cur === null || (old && cur === old)) setTitle(id);
-  Analytics.track('title_get', { id });
-  toast(`🎖 称号「${titleOf(id).name}」を手に入れた`);
+async function settleWeeks() {   // 終わった週の自分の順位を調べて、週間の称号を渡す（その週で一番良かった表の順位）
+  if (!Cloud.on) return;
+  const cur = 'w' + weekId(), db = Rank.mine, sent = Rank.sent, done = J('mikiri.weekDone', []), byWeek = {};
+  for (const k in db) { const w = k.split('.')[2]; if (w && w.startsWith('w') && w !== cur && !done.includes(w)) (byWeek[w] = byWeek[w] || []).push(k); }
+  for (const w in byWeek) {
+    let best = 0;
+    try { for (const k of byWeek[w]) if (sent[k] === db[k]) { const no = (await Cloud.above(k, db[k])) + 1; if (!best || no < best) best = no; } }
+    catch (e) { console.warn('settle', e.message); continue; }
+    const n = weekNoOf(w.slice(1)), t = TIER(best, 'week');
+    if (t) {
+      const id = t.id + '@' + n, have = myTitles();
+      if (!have.includes(id)) {
+        LS.setItem('mikiri.titles', JSON.stringify([...have, id]));
+        if (LS.getItem('mikiri.title') === null) setTitle(id);
+        Analytics.track('title_get', { id });
+        toast(`🎖 第${n}回の週間ランキングで${best}位！ 称号「${titleOf(id).name}」を手に入れた`);
+      }
+    }
+    done.push(w); LS.setItem('mikiri.weekDone', JSON.stringify(done));
+    const d2 = Rank.mine, s2 = Rank.sent; for (const k of byWeek[w]) { delete d2[k]; delete s2[k]; }
+    LS.setItem('mikiri.rankDb', JSON.stringify(d2)); LS.setItem('mikiri.rankSent', JSON.stringify(s2));
+  }
 }
 function markDay() {         // 続けて遊んだ日数
   const day = n => { const d = new Date(Date.now() + 9 * 3600e3 - n * 864e5); return d.toISOString().slice(0, 10); };
@@ -889,18 +1074,21 @@ function renderTitles() {
   const none = document.createElement('div'); none.className = 'ttc' + (cur ? '' : ' on');
   none.innerHTML = `<span class="tn" style="opacity:.7">称号なし</span><span class="td">名前だけを出す</span><span class="ts">${cur ? '' : '使用中'}</span>`;
   none.onclick = () => { setTitle(''); renderTitles(); }; box.appendChild(none);
-  const SEC = { stage: 'ステージ', week: `週間ランキング（名前の後ろに第何回かの数字がつく。今は第${weekNo()}回）`, all: '全期間のランキング' };
+  const SEC = { stage: 'ステージ', week: `週間ランキング（今は第${weekNo()}回・${weekRange()}）`, all: '全期間のランキング' };
+  const SEC_NOTE = { week: 'その週の間は順位に応じてランキングで自動で付く。週が終わった時の順位の称号が自分のものになる（名前の後ろの数字は第何回か）',
+    all: '今その順位にいる人にランキングで自動で付く。抜かれたら次の人へ移る（その表の参加が50人をこえてから）' };
   const weekGot = have.filter(x => x.includes('@') && titleOf(x)).sort((a, b) => titleOf(b).n - titleOf(a).n || titleOf(a).need - titleOf(b).need);
   let sec = '';
   for (const t of TITLES) {
     if ((t.sec || '') !== sec) {
       if (sec === 'week') addWeekGot();
       sec = t.sec || ''; const h = document.createElement('div'); h.className = 'tth'; h.textContent = SEC[sec] || ''; box.appendChild(h);
+      if (SEC_NOTE[sec]) { const nt = document.createElement('div'); nt.className = 'tth'; nt.style.cssText = 'margin:0;opacity:.5;font-size:11px'; nt.textContent = SEC_NOTE[sec]; box.appendChild(nt); }
     }
-    if (t.sec === 'week') {   // 週間は見本だけ（手に入れたものは下に並べる）
-      const k = weekGot.filter(x => x.split('@')[0] === t.id).length, d = document.createElement('div');
-      d.className = 'ttc lock';
-      d.innerHTML = `<span class="tn"><span class="tt ${t.g}"${k ? '' : ' style="filter:grayscale(1)"'}>${t.name}${weekNo()}</span></span><span class="td"></span><span class="ts">${k ? k + '個' : '🔒'}</span>`;
+    if (t.sec === 'week' || t.sec === 'all') {   // 見本だけ（週間で手に入れたものは下に並べる）
+      const k = t.sec === 'week' ? weekGot.filter(x => x.split('@')[0] === t.id).length : 0, d = document.createElement('div');
+      d.className = 'ttc lock'; d.style.opacity = '.8';
+      d.innerHTML = `<span class="tn"><span class="tt ${t.g}">${t.name}${t.sec === 'week' ? weekNo() : ''}</span></span><span class="td"></span><span class="ts">${t.sec === 'week' ? (k ? k + '個' : '') : '自動'}</span>`;
       d.querySelector('.td').textContent = t.desc; box.appendChild(d); continue;
     }
     const got = have.includes(t.id), d = document.createElement('div');
@@ -918,7 +1106,7 @@ function renderTitles() {
       const t = titleOf(id), d = document.createElement('div');
       d.className = 'ttc' + (cur === id ? ' on' : '');
       d.innerHTML = `<span class="tn">${ttHtml(id)}</span><span class="td"></span><span class="ts">${cur === id ? '使用中' : ''}</span>`;
-      d.querySelector('.td').textContent = `第${t.n}回の` + t.desc;
+      d.querySelector('.td').textContent = `第${t.n}回（` + t.desc.replace('週が終わった時に、週間ランキングで', '') + '）';
       d.onclick = () => { setTitle(id); SFX.coin(); renderTitles(); };
       box.appendChild(d);
     }
@@ -935,7 +1123,7 @@ const Rank = {
   async submit(score, pure, diff, stage) {
     if (score > 0) {
       const db = this.mine;
-      for (const mode of pure ? ['pure', 'items'] : ['items']) for (const per of ['all', 'week']) {
+      for (const mode of [pure ? 'pure' : 'items']) for (const per of ['all', 'week']) {
         const k = boardKey(stage, diff, mode, per); if ((db[k] || 0) < score) db[k] = score;
       }
       LS.setItem('mikiri.rankDb', JSON.stringify(db));
@@ -946,8 +1134,9 @@ const Rank = {
   async flush(force) {            // まだ送っていない記録を送る（force：名前を変えたとき全部送り直す）
     if (!Cloud.on) return;
     const db = this.mine, sent = this.sent, thisWeek = 'w' + weekId();
+    try { if (!(await ensureNameClaim())) return false; } catch (e) { console.warn('name claim', e.message); return false; }
     for (const k in db) {
-      if (k.split('.')[3].startsWith('w') && k.split('.')[3] !== thisWeek) continue;   // 先週以前は送らない
+      if (k.split('.')[2].startsWith('w') && k.split('.')[2] !== thisWeek) continue;   // 先週以前は送らない
       if (!force && sent[k] === db[k]) continue;
       try { await Cloud.put(k, store.name, db[k], myTitle()); sent[k] = db[k]; LS.setItem('mikiri.rankSent', JSON.stringify(sent)); }
       catch (e) { console.warn('rank put', k, e.message); return false; }
@@ -1028,7 +1217,7 @@ function nameProblem(v) {
 
 let rkSel = { stage: 'nohara', diff: 'normal', mode: 'pure', period: 'week' }, rankBack = null;
 function openRank(back) {
-  audio(); rankBack = back || null; rkSel.diff = G.diff; rkSel.stage = STAGES[G.stageIx].id;
+  audio(); settleWeeks(); rankBack = back || null; rkSel.diff = G.diff; rkSel.stage = STAGES[G.stageIx].id;
   $('rank').hidden = false; renderRank();
 }
 async function renderRank() {
@@ -1037,48 +1226,94 @@ async function renderRank() {
     for (const [v, label] of opts) { const b = document.createElement('button'); b.textContent = label; b.className = rkSel[key] === v ? 'on' : ''; b.onclick = () => { rkSel[key] = v; renderRank(); }; el.appendChild(b); }
   };
   seg('rkStage', STAGES.map(st => [st.id, STAGE_NAME[st.id]]), 'stage');
-  seg('rkDiff', Object.entries(DIFFS).map(([k, d]) => [k, d.name]), 'diff');
   seg('rkMode', [['pure', '真剣勝負'], ['items', '道具あり']], 'mode');
   seg('rkPeriod', [['week', `今週（第${weekNo()}回）`], ['all', '全期間']], 'period');
-  $('rkNote').textContent = (rkSel.period === 'week' ? `第${weekNo()}回 週間ランキング（${weekRange()}）・` : '') + (rkSel.mode === 'pure' ? '道具・復活なしの記録だけ' : '道具・広告での復活ありの記録（真剣勝負の記録も入る）');
-  $('rkFoot').textContent = Cloud.on ? '' : '試作：ランキングはこの端末の中だけ。ほかの名前は仮の相手です';
+  $('rkNote').textContent = (rkSel.period === 'week' ? `第${weekNo()}回 週間ランキング（${weekRange()}）・` : '') + (rkSel.mode === 'pure' ? '道具・復活なしの記録だけ' : '道具・広告での復活を使った記録だけ') + '。初級・中級・上級はいっしょ（得点に倍率つき）';
+  $('rkFoot').textContent = Cloud.on ? '名前をタップすると、通報・非表示ができます' : '試作：ランキングはこの端末の中だけ。ほかの名前は仮の相手です';
+  $('bUnblock').hidden = !blocked().length; $('bUnblock').textContent = `非表示にした名前を戻す（${blocked().length}）`;
   $('bRankName').textContent = `✎ ${store.name}`;
   $('bRankTitle').innerHTML = myTitle() ? `🎖 ${ttHtml(myTitle())}` : '🎖 称号をつける';
   const box = $('rkList'), sel = JSON.stringify(rkSel);
   box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">読み込み中…</div>'; $('rkMe').textContent = '';
-  let list;
-  try { list = await Rank.top(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period); }
+  let list, n = 0;
+  try { [list, n] = await Promise.all([Rank.top(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period), Rank.size(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period).catch(e => (console.warn(e), 0))]); }
   catch (e) { console.warn(e); box.innerHTML = '<div class="stat" style="padding:20px;opacity:.7">ランキングを読めませんでした。通信できる場所でもう一度開いてください</div>'; return; }
   if (sel !== JSON.stringify(rkSel)) return;   // 読み込み中に切り替えた
   box.innerHTML = '';
   if (!list.length) box.innerHTML = '<div class="stat" style="padding:20px;opacity:.6">まだだれも載っていない。一番乗りのチャンス</div>';
-  list.filter(e => !e.outside).slice(0, 50).forEach(e => {
+  const blk = blocked();
+  list.filter(e => !e.outside && !(e.uid && blk.includes(e.uid))).slice(0, 50).forEach(e => {
     const d = document.createElement('div'); d.className = 'rk' + (e.me ? ' me' : '') + (e.no <= 3 ? ' top' + e.no : '');
-    d.innerHTML = `<span class="no">${e.no}</span><span class="nm">${ttHtml(e.title)}<span></span></span><span class="sc">${fmt(e.score)}</span>`;
+    if (!e.me && e.uid) { d.style.cursor = 'pointer'; d.onclick = () => openRkAct(e, boardKey(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period)); }
+    d.innerHTML = `<span class="no">${e.no}</span><span class="nm">${liveHtml(liveTitle(e.no, rkSel.period, n))}${ttHtml(e.title)}<span></span></span><span class="sc">${fmt(e.score)}</span>`;
     d.querySelector('.nm span:last-child').textContent = e.name; box.appendChild(d);
   });
   const me = list.find(e => e.me);
+  if (LS.getItem('mikiri.nameTaken') && $('nameBox').hidden) askName();
   $('rkMe').textContent = me ? `あなた：${me.no}位（${fmt(me.score)}）` : 'まだ記録がない。遊ぶと自動で載ります';
-  if (Cloud.on) {
-    let n = 0; try { n = await Rank.size(rkSel.stage, rkSel.diff, rkSel.mode, rkSel.period); } catch (e) { console.warn(e); }
-    if (sel !== JSON.stringify(rkSel)) return;
-    if (n) $('rkMe').textContent += `　参加 ${fmt(n)}人`;
-    if (me && (rkSel.period === 'week' || n > RANK_TITLE_MIN)) noteRank(me.no, rkSel.period);
-  }
+  if (n) $('rkMe').textContent += `　参加 ${fmt(n)}人`;
+  const lt = me && liveTitle(me.no, rkSel.period, n);
+  if (lt) $('rkMe').textContent += rkSel.period === 'week' ? `\n今は「${lt.name}」。このまま週が終われば自分のものに` : `\n今は「${lt.name}」が付いている`;
 }
+// ---------- 通報・非表示（ランキングの名前はユーザーが書いたものなので、通報とブロックができるようにする） ----------
+const blocked = () => J('mikiri.blocked', []);
+let rkAct = null;
+function openRkAct(e, board) {
+  rkAct = { e, board };
+  $('rkActName').textContent = e.name; $('rkActMsg').textContent = '';
+  $('rkActRep').disabled = false; $('rkActBox').hidden = false;
+}
+function blockUid(uid) { const b = blocked(); if (!b.includes(uid)) { b.push(uid); LS.setItem('mikiri.blocked', JSON.stringify(b)); } }
+$('rkActRep').onclick = async () => {
+  if (!rkAct) return; const { e, board } = rkAct;
+  $('rkActRep').disabled = true; $('rkActMsg').textContent = '送信中…';
+  try { await Cloud.report(board, e.uid, e.name); blockUid(e.uid); $('rkActMsg').textContent = '通報しました。確認して対応します。この名前はあなたの画面に出なくなります';
+    setTimeout(() => { $('rkActBox').hidden = true; renderRank(); }, 1600); }
+  catch (err) { console.warn(err); $('rkActRep').disabled = false; $('rkActMsg').textContent = '送れませんでした。通信できる場所でもう一度どうぞ'; }
+};
+$('rkActBlk').onclick = () => { if (!rkAct) return; blockUid(rkAct.e.uid); $('rkActBox').hidden = true; renderRank(); };
+$('rkActNo').onclick = () => { $('rkActBox').hidden = true; rkAct = null; };
+$('bUnblock').onclick = () => { LS.removeItem('mikiri.blocked'); renderRank(); };
+
+// 同じ名前の判定用の鍵：全角半角・大文字小文字・カタカナひらがな・空白の違いは同じ名前とみなす
+const nameKey = v => [...new TextEncoder().encode(String(v).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/\s+/g, ''))].map(b => b.toString(16).padStart(2, '0')).join('');
+async function ensureNameClaim() {   // 記録を送る前に、今の名前が自分のものか確かめる（前からの名前もここで予約される）
+  const v = LS.getItem('mikiri.name'); if (!v) return true;
+  const id = nameKey(v); if (LS.getItem('mikiri.nameClaim') === id) return true;
+  const r = await Cloud.claim(id, v);
+  if (r === 'na') return true;
+  if (r) { LS.setItem('mikiri.nameClaim', id); LS.removeItem('mikiri.nameTaken'); return true; }
+  LS.setItem('mikiri.nameTaken', '1'); return false;
+}
+
 let nameAfter = null;
 function askName(after, first) {
   nameAfter = after || null;
   $('nameIn').value = LS.getItem('mikiri.name') || ''; $('nameErr').textContent = '';
-  $('nameTitle').textContent = first ? 'はじめに、名前を決めよう' : '名前を変える';
+  $('nameTitle').textContent = first ? 'はじめに、名前を決めよう' : LS.getItem('mikiri.nameTaken') ? 'その名前はほかの人が使っています。別の名前にしてください' : '名前を変える';
   $('nameNo').hidden = !!first;
   $('nameBox').hidden = false; setTimeout(() => $('nameIn').focus(), 50);
 }
-$('nameOk').onclick = () => {
+let nameBusy = false;
+$('nameOk').onclick = async () => {
+  if (nameBusy) return;
   const v = $('nameIn').value.replace(/\s+/g, ' ').trim();
   const bad = nameProblem(v);
   if (bad) { $('nameErr').textContent = bad; SFX.feint(); return; }
-  const changed = v !== LS.getItem('mikiri.name');
+  const old = LS.getItem('mikiri.name'), changed = v !== old, oldClaim = LS.getItem('mikiri.nameClaim'), id = nameKey(v);
+  if (Cloud.on && id !== oldClaim) {
+    nameBusy = true; $('nameErr').textContent = '確認中…';
+    let ok;
+    try { ok = await Cloud.claim(id, v); }
+    catch (e) { console.warn(e); ok = old ? 'net' : 'later'; }   // はじめての名前は通信できなくても決められる（あとで送るときに確かめる）
+    nameBusy = false;
+    if (ok === false) { $('nameErr').textContent = 'その名前はほかの人が使っています'; SFX.feint(); return; }
+    if (ok === 'net') { $('nameErr').textContent = '通信できる場所で、もう一度どうぞ'; return; }
+    if (ok === true) {
+      LS.setItem('mikiri.nameClaim', id); LS.removeItem('mikiri.nameTaken');
+      if (oldClaim) Cloud.unclaim(oldClaim).catch(e => console.warn('unclaim', e.message));   // 前の名前は手放す
+    } else LS.removeItem('mikiri.nameClaim');   // 'later' か 'na'：まだ予約していない
+  }
   LS.setItem('mikiri.name', v);
   $('nameBox').hidden = true;
   if (changed) Rank.flush(true);   // ランキングの名前も変える
@@ -1394,7 +1629,7 @@ function spawn() {
   const from = W - EX + 2 * u;
   E = { def, look: enemyLook(def), hp, maxHp: hp, state: 'enter', t0: gt, off: from, enterFrom: from, pose: { ...STYLES[def.style].idle } };
   if (G.stage % 7 === 0 && lap > 0) pop(`${lap + 1}周目 — 敵が速くなる`, W / 2, H * .2, '#ffd86b', u * .45, 1800);
-  pop(`第${G.stage + 1}戦　${def.name}${def.boss ? '（ボス）' : ''}`, W / 2, H * .26, def.boss ? '#e0624f' : '#f1ead8', u * .6, 1400);
+  pop(`第${G.stage + 1}戦　${def.name}${def.boss ? '（ボス）' : ''}`, W / 2, H * .26, def.boss ? '#e0624f' : '#f1ead8', u * .6, 1400, true);
 }
 function toIdle(f) {
   const [a, b] = E.def.idle;
@@ -1528,6 +1763,7 @@ function renderTitle() {
     b.onclick = () => { G.diff = store.diff = k; renderTitle(); };
     sel.appendChild(b);
   }
+  $('diffNote').textContent = `${D().desc}（得点 ×${D().score}）`;
   const st = ST(), locked = store.bestAll < st.need;
   $('stName').textContent = `${G.stageIx + 1}. ${st.name}`;
   $('stTrait').textContent = `${st.trait}（得点 ×${st.mult}）`;
@@ -1555,7 +1791,7 @@ function renderAdCoin() {
 $('bAdCoin').onclick = async () => {
   if (adCoinLeft() <= 0) return;
   $('bAdCoin').disabled = true; audio();
-  await Ads.rewarded('coin');
+  if (!await Ads.rewarded('coin')) { $('bAdCoin').disabled = false; return; }
   const today = new Date().toDateString(), d = J('mikiri.adCoin', {});
   LS.setItem('mikiri.adCoin', JSON.stringify({ day: today, n: (d.day === today ? d.n : 0) + 1 }));
   store.coins = store.coins + AD_COIN; SFX.coin(); toast(`+${AD_COIN} 銭`); renderTitle();
@@ -1582,7 +1818,7 @@ function renderTools() {
 }
 $('bAdTool').onclick = async () => {
   $('bAdTool').disabled = true;
-  await Ads.rewarded('tool');
+  if (!await Ads.rewarded('tool')) { $('bAdTool').disabled = false; return; }
   LS.setItem('mikiri.adToolDay', new Date().toDateString());
   const t = TOOLS[Math.floor(Math.random() * TOOLS.length)], c = store.tools; c[t.id] = (c[t.id] || 0) + 1; store.tools = c;
   SFX.unlock(); toast(`「${t.name}」をもらった`); renderTools();
@@ -1600,6 +1836,10 @@ for (const id of ['sheetGear', 'sheetMenu']) $(id).addEventListener('click', e =
 });
 $('bMenuSnd').onclick = () => openSnd();
 $('bMenuName').onclick = () => askName(renderTitle);
+const SITE = 'https://ruiguitianzhong4-cell.github.io/My-assistant/mikiri/';
+$('bPrivacy').onclick = () => window.open(SITE + 'privacy.html', '_blank');
+$('csPriv').onclick = e => { e.preventDefault(); window.open(SITE + 'privacy.html', '_blank'); };
+$('csLaw').onclick = e => { e.preventDefault(); window.open(SITE + 'tokushoho.html', '_blank'); };
 $('bRank').onclick = () => { $('title').hidden = true; openRank(toTitle); };
 $('bORank').onclick = () => openRank(null);
 $('bToolsBack').onclick = () => { $('tools').hidden = true; if (toolsFrom === 'prep') openPrep(); else toTitle(); };
@@ -1685,8 +1925,8 @@ async function showOverRank() {
   const sid = ST().id;
   const w = await Rank.myRank(sid, G.diff, mode, 'week'), a = await Rank.myRank(sid, G.diff, mode, 'all');
   if (w) $('oRank').textContent = `ランキング（${STAGE_NAME[sid]}）：今週（第${weekNo()}回） ${w}位 ／ 全期間 ${a}位`;
-  if (w) noteRank(w, 'week');
-  if (a) { try { if (await Rank.size(sid, G.diff, mode, 'all') > RANK_TITLE_MIN) noteRank(a, 'all'); } catch (e) { console.warn(e); } }
+  const lt = w && liveTitle(w, 'week');
+  if (lt) $('oRank').textContent += `\n今は「${lt.name}」。このまま週が終われば自分のものに`;
 }
 function settle() {   // 銭は「もう復活しない」と決まったときに一度だけ渡す
   if (G.settled) return;
@@ -1737,7 +1977,7 @@ function renderOver() {
 }
 $('bRevive').onclick = async () => {
   $('bRevive').disabled = true;
-  await Ads.rewarded('revive');
+  if (!await Ads.rewarded('revive')) { $('bRevive').disabled = false; return; }
   G.revived = true; G.pure = false; G.lives = MAX_LIFE; $('over').hidden = true;
   P.state = 'stand'; E.off = .9 * u; E.pose = { ...sty().idle }; toIdle(2);
   G.mode = 'play';
@@ -1746,7 +1986,7 @@ $('bRevive').onclick = async () => {
 };
 $('bDouble').onclick = async () => {
   $('bDouble').disabled = true;
-  await Ads.rewarded('double');
+  if (!await Ads.rewarded('double')) { $('bDouble').disabled = false; return; }
   store.coins = store.coins + G.earned; G.doubled = true; G.earned *= 2;
   SFX.coin();
   $('oCoin').textContent = `+${G.earned} 銭（2倍！）（所持 ${fmt(store.coins)}）`;
@@ -1972,7 +2212,7 @@ $('bPrepFoes').onclick = () => openFoes(G.stageIx);
 $('bFoesBack').onclick = () => { $('foes').hidden = true; if (foesBack) foesBack(); };
 
 // ---------- 演出（斬ったときのエフェクト） ----------
-function pop(text, x, y, col, size, life) { fx.push({ type: 'pop', text, x, y, col, size, life, max: life }); }
+function pop(text, x, y, col, size, life, outline) { fx.push({ type: 'pop', text, x, y, col, size, life, max: life, outline }); }   // outline：黒いふち（「第N戦」だけ）
 function hitFx(list, x, y, perfect, eff, uu) {
   const k = uu / 40, part = perfect ? eff.part : 'spark';
   list.push({ type: 'slash', x, y, life: 320, max: 320, col: perfect ? eff.trail : '#fff', ink: perfect && eff.part === 'ink', uu });
@@ -2160,6 +2400,7 @@ function playerPose(t) {
 }
 
 // ---------- 背景 ----------
+let pageBg = '';
 function line(a, b, c, d) { CX.beginPath(); CX.moveTo(a, b); CX.lineTo(c, d); CX.stroke(); }
 const MOUNT = [[0,.78],[.08,.62],[.16,.7],[.27,.5],[.37,.66],[.46,.58],[.58,.72],[.68,.55],[.79,.68],[.9,.6],[1,.74]];
 const parts = Array.from({ length: 26 }, () => ({ x: Math.random(), y: Math.random(), s: rnd(.5, 1.2), r: Math.random() * 6 }));
@@ -2212,6 +2453,7 @@ function drawBG(dtReal) {
     }
   }
   cx.fillStyle = th.ground; cx.fillRect(-50, GY, W + 100, H - GY + 50);
+  if (pageBg !== th.ground) { pageBg = th.ground; document.documentElement.style.background = document.body.style.background = th.ground; }   // 万一の隙間も地面の色に
   cx.strokeStyle = th.line || '#f1ead822'; cx.lineWidth = 1; line(-50, GY + .5, W + 50, GY + .5);
   cx.fillStyle = th.pcol;
   for (const p of parts) {
@@ -2725,7 +2967,8 @@ function drawPops() {
     if (p.type !== 'pop') continue;
     const age = p.max - p.life, a = clamp(p.life / 300, 0, 1), sc = 1 + Math.max(0, 1 - age / 120) * .5;
     cx.globalAlpha = a; cx.fillStyle = p.col;
-    cx.font = `bold ${Math.round(p.size * sc)}px ${FONT}`;
+    const fs = Math.round(p.size * sc); cx.font = `bold ${fs}px ${FONT}`;
+    if (p.outline) { cx.lineJoin = 'round'; cx.lineWidth = Math.max(3, fs * .16); cx.strokeStyle = '#000000b3'; cx.strokeText(p.text, p.x, p.y - age * .02, W * .95); }   // 月や竹に溶けないよう
     cx.fillText(p.text, p.x, p.y - age * .02, W * .95);
   }
   cx.globalAlpha = 1;
@@ -2752,7 +2995,7 @@ function heart(x, y, s, on) {
 }
 function drawHUD() {
   cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.fillStyle = '#f1ead8';
-  const top = SAT ? SAT + 10 : 24;   // 時計・電池の部分に重ならないように
+  const top = (SAT ? SAT + 10 : 24) + u * .6;   // 時計・電池の部分に重ならないように。少し下げて見やすく
   cx.font = `bold ${Math.round(u * .9)}px ${FONT}`;
   cx.fillText(fmt(G.score), W / 2, top);
   if (G.chain >= 2) {
@@ -2767,8 +3010,8 @@ function drawHUD() {
   if (E && E.state !== 'die') {
     cx.textAlign = 'center';
     const x = EX + E.off, y = GY - 4.2 * u * (E.def.big || 1);
-    cx.fillStyle = '#f1ead8aa'; cx.font = `${Math.round(u * .32)}px ${FONT}`; cx.textBaseline = 'bottom';
-    cx.fillText(E.def.name, x, y);
+    cx.font = `bold ${Math.round(u * .34)}px ${FONT}`; cx.textBaseline = 'bottom';
+    cx.fillStyle = '#ffd86b'; cx.fillText(E.def.name, x, y);
     if (G.tools.shingan && E.feint && (E.state === 'wind' || E.state === 'feint' || E.state === 'step')) {   // 心眼の札
       cx.fillStyle = '#ff5a4a'; cx.font = `bold ${Math.round(u * .8)}px ${FONT}`;
       cx.fillText('！', x, y - u * .45);
@@ -2845,9 +3088,10 @@ if (!LS.getItem('mikiri.helpSeen') && !AUTO) openHelp(0);   // はじめての�
 requestAnimationFrame(frame);
 // ---------- 新しい版のお知らせ（ホーム画面から開くと古い版が残りやすいので） ----------
 // 一度開けばネットなしでも開けるようにする（sw.js）。アプリ版・テストでは使わない
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !AUTO) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
+if (NATIVE) { admobInit(); iapInit(); }
+if ('serviceWorker' in navigator && location.protocol === 'https:' && !AUTO && !NATIVE) navigator.serviceWorker.register('sw.js').catch(e => console.warn('sw', e));
 (function checkVersion() {
-  if (location.protocol !== 'https:' || AUTO) return;   // アプリ版・テストでは調べない
+  if (location.protocol !== 'https:' || AUTO || NATIVE) return;   // アプリ版・テストでは調べない
   const mine = $('ver').textContent.trim();
   const look = () => fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(t => {
     const m = t.match(/id="ver"[^>]*>([^<]+)</);
@@ -2889,7 +3133,8 @@ if (AUTO) {   // ?auto&stage=2&diff=hard でステージと難易度も指定で
   });
   App.addListener('pause', () => pause());                         // ほかのアプリに切り替えたら一時停止
 })();
-window.__mikiri = { TITLES, checkTitles, myTitle, myTitles, setTitle, noteRank, markDay, openTitles, nameProblem, normName, Cloud, Rank, COIN_PACKS, G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
+fixTitles(); settleWeeks();
+window.__mikiri = { TITLES, checkTitles, myTitle, myTitles, setTitle, settleWeeks, fixTitles, liveTitle, weekNo, markDay, openTitles, nameProblem, normName, Cloud, Rank, COIN_PACKS, G, get E() { return E; }, get gt() { return nowG(); }, start, tap, store, toTitle, TOOLS, pause, resume, BGM, adCoinLeft };
 </script>
 </body>
 </html>

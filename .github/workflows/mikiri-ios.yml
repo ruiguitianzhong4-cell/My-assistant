@@ -1,0 +1,97 @@
+# 見切り：iPhone 版をビルドする（GitHub の Mac で動く。手元に Mac はいらない）
+# - main で mikiri-app/ が変わったとき・手動のとき：署名なしでシミュレーター用にビルドして、壊れていないか確かめる
+# - Apple の設定（下の 4 つの secrets）が登録してあれば：署名して TestFlight に送る
+#     APPLE_TEAM_ID / APPSTORE_KEY_ID / APPSTORE_ISSUER_ID / APPSTORE_API_KEY_P8
+#   登録場所：GitHub のリポジトリ → Settings → Secrets and variables → Actions
+name: mikiri-ios
+# GitHub の Mac は混んでいて待たされやすいので、むだに動かさない：
+# - main への push で、アプリの入れ物（mikiri-app/）かこのファイルが変わったときだけ
+# - ゲームの更新を TestFlight に送りたいときは、Actions → mikiri-ios → Run workflow で手動で動かす
+# ※ 2026-12 から GitHub の Mac がまったく割り当てられないので、TestFlight へは Codemagic（codemagic.yaml）で送る。
+#   これは手動のときだけ動く予備。
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'GitHub の Mac の種類（Apple シリコン macos-26 / macos-15 は混みやすい）'
+        default: 'macos-15-intel'
+concurrency:
+  group: mikiri-ios
+  cancel-in-progress: true
+jobs:
+  build:
+    # Apple シリコンの Mac（macos-latest）は混んでいて順番が来ないことが多いので、Intel の Mac を使う
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: mikiri-app
+    env:
+      HAS_APPLE: ${{ secrets.APPSTORE_API_KEY_P8 != '' && secrets.APPLE_TEAM_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: いちばん新しい Xcode を使う
+        working-directory: .
+        run: |
+          X=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          echo "使う Xcode: $X"; sudo xcode-select -s "$X/Contents/Developer"; xcodebuild -version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run sync:ios
+      - name: シミュレーター用にビルド（署名なし）
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO build | tail -n 30
+          test ${PIPESTATUS[0]} -eq 0
+
+      # ---- ここから下は Apple の設定があるときだけ ----
+      - name: App Store Connect の API キーを置く
+        if: env.HAS_APPLE == 'true'
+        env:
+          P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s' "$P8" > ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8
+      - name: 署名してアーカイブ
+        if: env.HAS_APPLE == 'true'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath $RUNNER_TEMP/App.xcarchive \
+            DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8 \
+            -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER \
+            archive | tail -n 30
+          test ${PIPESTATUS[0]} -eq 0
+      - name: TestFlight に送る
+        if: env.HAS_APPLE == 'true' && github.ref == 'refs/heads/main'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_ISSUER_ID }}
+        run: |
+          cat > $RUNNER_TEMP/export.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${TEAM}</string>
+            <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath $RUNNER_TEMP/App.xcarchive \
+            -exportOptionsPlist $RUNNER_TEMP/export.plist -exportPath $RUNNER_TEMP/out \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8 \
+            -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER | tail -n 30
+          test ${PIPESTATUS[0]} -eq 0

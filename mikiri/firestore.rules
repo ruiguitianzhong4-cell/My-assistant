@@ -1,13 +1,13 @@
 rules_version = '2';
 // 見切りのランキング用。Firebase コンソールの Firestore →「ルール」に貼り付ける
-// boards/{表の名前}/entries/{ユーザーID}  表の名前は「ステージ.難易度.真剣勝負かどうか.期間」（例：nohara.normal.pure.all / onigashima.hard.items.w2026-12-14）
+// boards/{表の名前}/entries/{ユーザーID}  表の名前は「ステージ.真剣勝負かどうか.期間」（例：nohara.pure.all / onigashima.items.w2026-12-14）。難易度は同じ表（得点に倍率つき）
 service cloud.firestore {
   match /databases/{database}/documents {
     match /boards/{board}/entries/{uid} {
       allow read: if true;
       allow create, update: if request.auth != null
         && request.auth.uid == uid
-        && board.matches('^(nohara|chikurin|joumon|setsugen|onigashima)[.](easy|normal|hard)[.](pure|items)[.](all|w[0-9]{4}-[0-9]{1,2}-[0-9]{1,2})$')
+        && board.matches('^(nohara|chikurin|joumon|setsugen|onigashima)[.](pure|items)[.](all|w[0-9]{4}-[0-9]{1,2}-[0-9]{1,2})$')
         && request.resource.data.keys().hasOnly(['name', 'score', 'at', 'title'])
         && request.resource.data.name is string
         && request.resource.data.name.size() >= 1
@@ -19,6 +19,29 @@ service cloud.firestore {
         && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 20))
         && (resource == null || request.resource.data.score >= resource.data.score);
       allow delete: if false;
+    }
+    // 名前の予約。同じ名前（全角半角・かなの違いを除く）を別の人が使えないようにする。id は名前の鍵（16進）
+    match /names/{id} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && id.matches('^[0-9a-f]{2,200}$')
+        && request.resource.data.keys().hasOnly(['owner', 'name', 'at'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.name is string && request.resource.data.name.size() <= 12
+        && request.resource.data.at is timestamp;
+      allow delete: if request.auth != null && resource.data.owner == request.auth.uid;
+      allow update: if false;
+    }
+    // 不適切な名前の通報。書くだけで、読むのは運営（Firebase コンソール）だけ
+    match /reports/{id} {
+      allow read, update, delete: if false;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['by', 'board', 'target', 'name', 'at'])
+        && request.resource.data.by == request.auth.uid
+        && request.resource.data.board is string && request.resource.data.board.size() <= 40
+        && request.resource.data.target is string && request.resource.data.target.size() <= 128
+        && request.resource.data.name is string && request.resource.data.name.size() <= 12
+        && request.resource.data.at is timestamp;
     }
   }
 }

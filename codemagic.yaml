@@ -1,0 +1,60 @@
+# 見切り：iPhone 版を Codemagic の Mac でビルドして TestFlight に送る
+# - Codemagic の画面で「Start new build」→ ワークフロー「mikiri-ios」を選んで動かす（手動のみ）
+# - Codemagic の Environment variables に、グループ「appstore」で次の 4 つを入れておく（どれも Secret）
+#     APPSTORE_ISSUER_ID / APPSTORE_KEY_ID / APPSTORE_API_KEY_P8 / APPLE_TEAM_ID
+# - 署名：Codemagic の道具（app-store-connect / keychain / xcode-project）で、API キーを使って
+#   配布用の証明書とプロファイルをその場で作る。証明書の秘密鍵はビルドごとに作り直すので、
+#   前のビルドで作った配布用の証明書は最初に消す（もう使えないため。送ったビルドには影響しない）
+workflows:
+  mikiri-ios:
+    name: 見切り iOS → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      groups:
+        - appstore
+      node: 24
+      xcode: latest
+    scripts:
+      - name: 部品を入れる
+        script: cd mikiri-app && npm ci
+      - name: ゲームを iPhone 用の入れ物に入れる
+        script: cd mikiri-app && npm run sync:ios
+      - name: Xcode を確かめる
+        script: |
+          xcodebuild -version
+          xcodebuild -showsdks
+      - name: 署名の準備（証明書とプロファイルを作る）
+        script: |
+          set -e
+          export APP_STORE_CONNECT_ISSUER_ID="$APPSTORE_ISSUER_ID"
+          export APP_STORE_CONNECT_KEY_IDENTIFIER="$APPSTORE_KEY_ID"
+          export APP_STORE_CONNECT_PRIVATE_KEY="$APPSTORE_API_KEY_P8"
+          # 前のビルドで作った配布用の証明書を消す（秘密鍵が残っていないので使えない）
+          for T in DISTRIBUTION IOS_DISTRIBUTION; do
+            app-store-connect certificates list --type $T --json \
+              | python3 -c "import json,sys; [print(c['id']) for c in json.load(sys.stdin)]" \
+              | while read -r ID; do echo "古い証明書を消す: $ID"; app-store-connect certificates delete "$ID" --ignore-not-found; done
+          done
+          # 新しい秘密鍵 → 証明書とプロファイルを作って入れる
+          ssh-keygen -t rsa -b 2048 -m PEM -f $CM_BUILD_DIR/cert_key -q -N ""
+          export CERTIFICATE_PRIVATE_KEY="$(cat $CM_BUILD_DIR/cert_key)"
+          keychain initialize
+          app-store-connect fetch-signing-files com.mikiri.game --type IOS_APP_STORE --create --delete-stale-profiles
+          keychain add-certificates
+          xcode-project use-profiles --project mikiri-app/ios/App/App.xcodeproj
+      - name: アーカイブして ipa を作る
+        script: |
+          xcode-project build-ipa \
+            --project mikiri-app/ios/App/App.xcodeproj --scheme App --config Release \
+            --archive-xcargs "CURRENT_PROJECT_VERSION=$((100 + BUILD_NUMBER))" \
+            --ipa-directory $CM_BUILD_DIR/ipa
+      - name: TestFlight に送る
+        script: |
+          export APP_STORE_CONNECT_ISSUER_ID="$APPSTORE_ISSUER_ID"
+          export APP_STORE_CONNECT_KEY_IDENTIFIER="$APPSTORE_KEY_ID"
+          export APP_STORE_CONNECT_PRIVATE_KEY="$APPSTORE_API_KEY_P8"
+          app-store-connect publish --path $CM_BUILD_DIR/ipa/*.ipa
+    artifacts:
+      - ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
