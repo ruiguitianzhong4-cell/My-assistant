@@ -13,12 +13,9 @@
 🏆 週間ランキングで全国のプレイヤーと勝負
 👘 銭を集めて、兜や鎧などの装いを手に入れよう
 
-基本無料で遊べます（iPhone）
+基本無料で遊べます（iPhone アプリ）
 ▼ App Store
 （ここに App Store のリンク）
-
-▼ ブラウザでも遊べます
-https://ruiguitianzhong4-cell.github.io/My-assistant/mikiri/
 
 ※動画のプレイは実際のゲームと同じ速さです
 

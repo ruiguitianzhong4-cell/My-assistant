@@ -19,7 +19,7 @@ const CSS = `
 #end .a{font-family:-apple-system,"IPAGothic",sans-serif;font-size:17px;background:#fff;color:#000;border-radius:12px;padding:10px 18px;margin-top:16px;font-weight:700}`;
 const UNLOCK = ['color.beni','color.ai','color.sumi','color.kin','color.sakura','kabuto.kasa','kabuto.kabuto','kabuto.kitsune','kabuto.tsuno','kabuto.hachimaki','yoroi.dou','yoroi.akazonae','yoroi.munaate','back.hata','back.honoo','back.mant','buki.katana','buki.naginata','buki.kanabo','effect.kin'];
 let n = 0; const ev = [];
-async function seg(b, { stage = 0, equip = {}, seed = 12345 }, script) {
+async function seg(b, { stage = 0, equip = {}, seed = 12345, noGuide = true }, script) {
   const ctx = await b.newContext({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3 });
   const p = await ctx.newPage();
   p.on('pageerror', e => console.log('ERR', e.message));
@@ -37,9 +37,11 @@ async function seg(b, { stage = 0, equip = {}, seed = 12345 }, script) {
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     const c = document.createElement('div'); c.id = 'cap'; document.body.appendChild(c);
     window.__cap = (h, low) => { c.innerHTML = h || ''; c.className = low ? 'low' : ''; };
+    window.__noGuide = () => { const od = diffNow; diffNow = () => ({ ...od(), guide: 0 }); };
     window.__forceHold = false; const ow = startWind;
     startWind = kind => { ow(kind); if (window.__forceHold && kind === 'normal') { __forceHold = false; E.feint = 'hold'; E.tI += 750; E.glintAt += 750; E.fakeAt = Infinity; E.feintAt = Infinity; E.chainLeft = 0; } };
   }, CSS);
+  if (noGuide) await p.evaluate(() => __noGuide());
   const t0 = await p.evaluate(() => performance.now()), v0 = n;
   let tbase = t0, vbase = n;   // 実時間と動画の対応（skip すると切れる）
   const marks = [];
@@ -60,7 +62,7 @@ async function seg(b, { stage = 0, equip = {}, seed = 12345 }, script) {
   const segs = [];
   // 1. 基本：月夜の野原（はじめの白装束）
   segs.push(['basic', n]);
-  await seg(b, { stage: 0 }, async a => {
+  await seg(b, { stage: 0, noGuide: false }, async a => {
     await a.skip(200);
     await a.p.evaluate(() => { const e = document.createElement('div'); e.id = 'hook'; e.innerHTML = '<b>一瞬を、斬れ。</b><span>ワンタップ居合ゲーム</span>'; document.body.appendChild(e); });
     await a.rec(2.2, '');
@@ -68,6 +70,7 @@ async function seg(b, { stage = 0, equip = {}, seed = 12345 }, script) {
     await a.rec(3.6, '敵が刀を構え<br>刃がキラッと光る');
     await a.rec(3.6, '一拍おいて斬りかかる<br>その瞬間にタップ');
     await a.rec(3.4, '最初は<br>白い輪が目安');
+    await a.p.evaluate(() => __noGuide());
     await a.rec(3.6, 'ぴったりなら<br>「見事」');
     await a.rec(3.6, '「見事」を続けるほど<br>得点が増える');
     // だまし討ち：釣られる
@@ -94,7 +97,7 @@ async function seg(b, { stage = 0, equip = {}, seed = 12345 }, script) {
   // 2. ボス：鬼ヶ島（装いを変えて）
   segs.push(['boss', n]);
   await seg(b, { stage: 4, seed: 777, equip: { color: 'sumi', kabuto: 'kabuto', yoroi: 'akazonae', back: 'hata', buki: 'katana', effect: 'kin' } }, async a => {
-    await a.p.evaluate(() => { G.stage = 6; spawn(); });
+    await a.p.evaluate(() => { for (let i = fx.length - 1; i >= 0; i--) if (fx[i].type === 'pop') fx.splice(i, 1); G.stage = 6; spawn(); });
     await a.skip(100);
     await a.rec(3.5, '7戦ごとに<br>ボスが待ちかまえる');
     await a.rec(3.5, '鬼ヶ島の大鬼');
