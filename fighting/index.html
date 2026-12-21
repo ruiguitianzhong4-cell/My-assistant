@@ -2119,7 +2119,7 @@ const RK={r:0,pts:0,win:0,lose:0,streak:0,best:0,rate:1500,nwin:0,nlose:0};
 try{Object.assign(RK,JSON.parse(localStorage.getItem('sashikaeshi.rank')||'{}'))}catch(e){}
 function saveRK(){try{localStorage.setItem('sashikaeshi.rank',JSON.stringify(RK))}catch(e){}showRank()}
 function showRank(){const el=document.getElementById('rankInfo');if(!el)return;
-  el.innerHTML='段位 <b>'+RANKS[RK.r]+'</b>（'+RK.pts+'/100pt）　'+RK.win+'勝'+RK.lose+'敗'+(RK.streak>1?'　'+RK.streak+'連勝中':'')+'<br>オンラインのレート <b>'+Math.round(RK.rate)+'</b>（'+RK.nwin+'勝'+RK.nlose+'敗）';
+  el.innerHTML='段位 <b>'+RANKS[RK.r]+'</b>（'+RK.pts+'/100pt）　'+RK.win+'勝'+RK.lose+'敗'+(RK.streak>1?'　'+RK.streak+'連勝中':'')+'';
   const b=document.getElementById('rankSub');if(b)b.textContent='いまの段位：'+RANKS[RK.r]}
 function rankAI(r){const t=r/(RANKS.length-1),L0=LEVELS[0],L2=LEVELS[2],o={};   // 10級≒よわい、5級前後≒ふつう、初段≒つよい、十段はさらに上
   for(const k in L2){const a=L0[k],b=L2[k];o[k]=t<0.5?a+(b-a)*t*2:b+(b-a)*(t-0.5)*0.6}
@@ -2140,7 +2140,7 @@ function rankResult(){   // 試合終了時に1回だけ
 function rateResult(){const s=NET.side,mine=NET.rates?NET.rates[s]:RK.rate,opp=NET.rates?NET.rates[1-s]:1500,win=G.wins[s]>=2;
   const e=1/(1+Math.pow(10,(opp-mine)/400)),d=Math.round(32*((win?1:0)-e));RK.rate=Math.max(100,RK.rate+d);if(win)RK.nwin++;else RK.nlose++;
   if(NET.rates){NET.rates[s]+=d;NET.rates[1-s]-=d}   // 再戦に備えて両方を更新（相手側でも同じ計算になる）
-  G.rankMsg=['レート　'+Math.round(RK.rate-d)+' → '+Math.round(RK.rate)+'（'+(d>=0?'+':'')+d+'）　相手 '+Math.round(opp),''];saveRK()}
+  saveRK()}   // 友達との対戦なのでレートは画面に出さない（記録だけ残す）
 // ===== レベル・今日のミッション・勝ち抜きモード（成績は端末に保存。勝ち負けの計算には関係しない） =====
 const PROG={xp:0,lv:1,clr:{},mis:null,arcBest:0};
 try{Object.assign(PROG,JSON.parse(localStorage.getItem('sashikaeshi.prog')||'{}'))}catch(e){}
