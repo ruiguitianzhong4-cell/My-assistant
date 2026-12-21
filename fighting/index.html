@@ -120,6 +120,81 @@ body.kgOn #kg{display:flex}
   #pad{width:150px;height:150px}#pad i{width:46px;height:46px}#pad .u,#pad .d{left:52px}#pad .l,#pad .r{top:52px}
   #btns{grid-template-columns:56px 68px 68px;grid-template-rows:68px 68px;gap:8px}#btns b{width:68px;height:68px}#btns [data-k=T]{width:56px;height:56px}}
 @media (orientation:portrait) and (max-width:700px){#rot{display:block;position:fixed;top:40%;left:0;right:0;text-align:center;z-index:4;font-weight:800;opacity:.8;pointer-events:none}}
+
+/* ===== メニューの見た目（2026-12 作り直し） =====
+   方針：丸いカード＋説明文の「どこにでもある画面」をやめ、格闘ゲームらしく
+   太い文字（Dela Gothic One）・斜めの帯・はっきりした影・青と赤の色分けにする。
+   フォントは使う文字だけに絞った dela-gothic.woff2（OFL。OFL-DelaGothicOne.txt）。無い文字は普通の太字で出る */
+@font-face{font-family:'DG';src:url(dela-gothic.woff2) format('woff2');font-display:swap}
+body:has(.ov.show):not(.uiPv) .ui,body:has(.ov.show) #pause{visibility:hidden}   /* メニュー中は操作ボタンを隠す */
+#menu{background:linear-gradient(100deg,#0b0c10f4 0%,#0b0c10e0 55%,#0b0c10b8 100%)}
+#menu::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(115deg,#ffffff05 0 2px,transparent 2px 22px)}
+#menu .card{position:relative}
+#menu .card:has(#pgTitle[style*="none"]){background:none;border-radius:0;padding:4px 8px}
+#menu:has([data-pg=settings]:not([style*="none"])){place-items:start center}
+.logo{font-family:DG,"M PLUS 1p",sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;text-shadow:none;position:relative;display:inline-block;white-space:nowrap}
+.logo .bk{display:none}
+.logo .fr{position:relative;filter:drop-shadow(.035em 0 0 #0b0d14) drop-shadow(-.035em 0 0 #0b0d14) drop-shadow(0 .035em 0 #0b0d14) drop-shadow(0 -.035em 0 #0b0d14) drop-shadow(0 .08em 0 #000)}
+.logo .a{background:linear-gradient(180deg,#fff 0%,#ffe07a 55%,#ff9a3c 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo .b{background:linear-gradient(180deg,#e9f7ff 0%,#7fd0ff 55%,#2a8cff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo span{color:inherit}
+#pgTitle .logo{font-size:clamp(44px,8.6vw,92px)}
+#pgTitle .tag{display:inline-block;align-self:center;margin:14px 0 26px;padding:4px 22px;background:#0b0d14;border-left:6px solid var(--p2);border-right:6px solid var(--p1);transform:skewX(-12deg);font-weight:800;font-size:17px;letter-spacing:.14em;opacity:1;color:var(--flash)}
+#pgTitle .tap{font-family:DG,sans-serif;font-weight:400;font-size:22px;letter-spacing:.08em;text-shadow:0 3px 0 #000}
+#pgTitle .sub{opacity:.6;margin-top:10px}
+/* ホーム */
+.home{gap:18px}
+.homeL{text-align:left;display:flex;flex-direction:column;gap:8px}
+.home .logo.sm{font-size:31px;margin:2px 0 4px;text-shadow:none}
+#progBox{margin:0;font-size:13px}
+.pc{display:flex;align-items:stretch;background:#16181f;border:2px solid #000;box-shadow:4px 4px 0 #000}
+.pc .lvb{display:flex;flex-direction:column;justify-content:center;align-items:center;min-width:64px;background:var(--p1);color:#04121f;font-weight:900;font-size:11px;line-height:1;padding:4px 6px;clip-path:polygon(0 0,100% 0,86% 100%,0 100%)}
+.pc .lvb b{font-family:DG,sans-serif;font-weight:400;font-size:30px;line-height:1}
+.pc .pi{flex:1;padding:6px 10px 6px 6px}.pc .ttl{font-weight:900;font-size:15px}.pc .ttl small{opacity:.6;font-weight:700;font-size:11px;margin-right:6px}
+.pc .xb{display:block;height:7px;background:#000;margin:5px 0 3px}.pc .xb i{display:block;height:100%;background:repeating-linear-gradient(115deg,#ffd23f 0 8px,#ffb21a 8px 14px)}
+.pc .nx{font-size:11px;opacity:.65}
+#progBox .ms{margin-top:10px;padding:0;background:none;border-radius:0;line-height:1.5}
+.ms .mh{display:inline-block;font-family:DG,sans-serif;font-size:13px;background:var(--p2);color:#fff;padding:1px 12px;transform:skewX(-12deg);margin-bottom:4px}
+.ms .mi{display:flex;gap:7px;align-items:baseline;padding:3px 0;border-bottom:1px solid #ffffff14;font-size:13px}
+.ms .mi i{flex:0 0 12px;height:12px;border:2px solid #ffffff88;transform:translateY(1px)}.ms .mi.ok i{background:#7dffa0;border-color:#7dffa0}.ms .mi.ok{color:#7dffa0}
+.ms .mi span{flex:1}.ms .mi small{opacity:.7;font-variant-numeric:tabular-nums}
+.home .modes{gap:7px 12px;padding-right:8px}
+button.mode{position:relative;border-radius:0;border:none;background:#1b1d25;box-shadow:4px 4px 0 #000;transform:skewX(-10deg);padding:6px 16px 6px 22px;min-height:52px;gap:0}
+button.mode>*{transform:skewX(10deg)}
+button.mode::before{content:'';position:absolute;left:0;top:0;bottom:0;width:7px;background:#ffffff40}
+button.mode b{font-family:DG,sans-serif;font-weight:400;font-size:19px;letter-spacing:.02em}
+button.mode small{font-size:11.5px;opacity:.7;margin-top:1px}
+button.mode.big{min-height:62px;border:none;background:linear-gradient(90deg,#c82a22,#ff4a3d);box-shadow:4px 4px 0 #000}
+button.mode.big b{font-size:23px;color:#fff;text-shadow:0 2px 0 #0006}
+button.mode.big small{opacity:.9}
+#goCpu.big,#goTrials.big{background:linear-gradient(90deg,#1a62c8,#3aa0ff)}
+button.mode.big::before{background:#0004}
+button.mode:active{transform:skewX(-10deg) translate(2px,2px);box-shadow:2px 2px 0 #000}
+#rankInfo{font-size:12px;opacity:.7;margin-top:10px}
+/* 共通のボタン・見出し */
+button.m{border-radius:3px;border:2px solid #000;background:#262933;box-shadow:0 3px 0 #000;font-weight:800}
+button.m.sel{background:var(--flash);color:#14110a;border-color:#000;box-shadow:0 3px 0 #8a6a00}
+button.m.pri{background:var(--p1);border-color:#000;box-shadow:0 3px 0 #0b3a6e}
+button.m:active{transform:translateY(2px);box-shadow:0 1px 0 #000}
+button.m.back{border-radius:3px;background:#0b0d14;border-color:#ffffff33;box-shadow:none;font-size:13px}
+.hd{border-bottom:3px solid #000;box-shadow:0 2px 0 #ffffff14;padding-bottom:6px;margin-bottom:8px}
+.hd b{font-family:DG,sans-serif;font-weight:400;font-size:22px;letter-spacing:.04em}
+.card{text-align:center}
+/* 設定：タブ＋左右の行 */
+.tabs{display:flex;gap:4px;margin:0 0 10px;overflow-x:auto}
+.tabs button{flex:1;min-height:36px;border:none;background:#1b1d25;color:#fffa;font:400 15px DG,sans-serif;transform:skewX(-12deg);box-shadow:3px 3px 0 #000;white-space:nowrap;padding:0 10px}
+.tabs button.on{background:var(--flash);color:#14110a}
+.set{display:none;text-align:left}.set.on{display:block}
+.sr{display:grid;grid-template-columns:9.5em 1fr;align-items:center;gap:6px 12px;padding:7px 4px;border-bottom:1px solid #ffffff12}
+.sr>span{font-weight:800;font-size:14px}
+.sr .row{justify-content:flex-start;margin:0}
+.sr .sl{justify-content:flex-start;margin:0}.sr .sl span{display:none}.sr .sl input{width:min(300px,100%)}
+.set .note{grid-column:1/-1;margin:0;font-size:12px;opacity:.65;line-height:1.55}
+.set .help{text-align:left;font-size:12.5px;opacity:.8}
+.set .sub2{font-family:DG,sans-serif;font-size:14px;color:var(--flash);margin:12px 0 2px;letter-spacing:.04em}
+.how{text-align:left;font-size:13px;line-height:1.7;margin:0;padding:0;list-style:none}
+.how li{padding:5px 0 5px 12px;border-left:4px solid #ffffff22;margin:4px 0}.how li b{color:var(--flash)}
+@media (max-height:460px){.home .logo.sm{font-size:26px}button.mode{min-height:46px}button.mode.big{min-height:54px}button.mode.big b{font-size:20px}button.mode b{font-size:17px}#pgTitle .logo{font-size:64px}#pgTitle .tag{margin:10px 0 16px}}
 </style>
 </head>
 <body>
@@ -132,22 +207,22 @@ body.kgOn #kg{display:flex}
 
 <div id="menu" class="ov show"><div class="card">
  <div class="pg" data-pg="title" id="pgTitle">
-  <div class="logo">サクット<span>ファイターズ</span></div>
+  <div class="logo"><span class="bk">サクットファイターズ</span><span class="fr"><span class="a">サクット</span><span class="b">ファイターズ</span></span></div>
   <p class="tag">サクッと遊べて、ガツンと決まる。</p>
   <p class="tap">タップしてスタート</p>
   <p class="sub" id="titleLv"></p>
  </div>
  <div class="pg" data-pg="home" style="display:none">
   <div class="home">
-  <div class="homeL"><div class="logo sm">サクット<span>ファイターズ</span></div><div id="progBox"></div></div>
+  <div class="homeL"><div class="logo sm"><span class="bk">サクットファイターズ</span><span class="fr"><span class="a">サクット</span><span class="b">ファイターズ</span></span></div><div id="progBox"></div></div>
   <div class="modes">
-   <button class="mode big" id="goArc"><b>勝ち抜き</b><small>7人抜いて、最後は影の自分</small></button>
-   <button class="mode big" id="goCpu"><b>CPU対戦</b><small>好きな相手と強さを選んで1試合</small></button>
+   <button class="mode big" id="goArc"><b>勝ち抜き</b><small>7人抜き。最後は影の自分</small></button>
+   <button class="mode big" id="goCpu"><b>CPU対戦</b><small>相手と強さを選んで1試合</small></button>
    <button class="mode" id="goRank"><b>段位戦</b><small id="rankSub"></small></button>
-   <button class="mode" id="goOnline"><b>オンライン対戦</b><small>友達と部屋番号でつながる</small></button>
-   <button class="mode" id="goPractice"><b>練習</b><small>チュートリアル・コンボ練習・トレーニング</small></button>
-   <button class="mode" id="goDress"><b>きせかえ</b><small>衣装・入場演出・足跡</small></button>
-   <button class="mode" id="goSettings"><b>設定</b><small>表示・ステージ・BGM・操作説明</small></button>
+   <button class="mode" id="goOnline"><b>オンライン対戦</b><small>部屋番号で友達と</small></button>
+   <button class="mode" id="goPractice"><b>練習</b><small>チュートリアル・コンボ</small></button>
+   <button class="mode" id="goDress"><b>きせかえ</b><small>衣装・演出</small></button>
+   <button class="mode" id="goSettings"><b>設定</b><small>操作・画面・音</small></button>
   </div>
   </div>
   <div class="help" id="rankInfo" style="text-align:center;margin-top:6px"></div>
@@ -191,52 +266,35 @@ body.kgOn #kg{display:flex}
  </div>
  <div class="pg" data-pg="settings" style="display:none">
   <div class="hd"><button class="m back" data-back>◀ もどる</button><b>設定</b><span></span></div>
-  <div class="lbl">操作タイプ</div>
-  <div class="row"><button class="m" data-cs="modern">サクット</button><button class="m" data-cs="classic">ガツン</button></div>
-  <div class="help"><b>サクット</b>：ボタン長押しや派生で、簡単にコンボがつながる。<br><b>ガツン</b>：<b>弱→強</b>・<b>強→強</b>をすばやく押すと、キャラごとの必殺技「ガツン技」が出る（技はキャラ選択の説明に）。操作は難しいが、<b>与えるダメージが1.1倍</b>。<br>対戦中は体力ゲージの下に、おたがいの操作タイプが表示される。</div>
-  <div class="lbl">表示</div>
-  <div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D（試作）</button></div>
-  <div class="lbl">ステージ（「キャラに合わせる」＝相手キャラのホーム）</div>
-  <div class="row" id="stRow"><button class="m" data-st="auto">キャラに合わせる</button><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="hall">古城の大広間</button><button class="m" data-st="volcano">火山</button><button class="m" data-st="castle">月下の天守</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="grass">風の草原</button><button class="m" data-st="heian">朧月の都</button><button class="m" data-st="neon">ネオン街</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="shrine">桜の社</button><button class="m" data-st="roof">夕焼けの屋上</button><button class="m" data-st="snow">雪の山寺</button></div>
-  <div class="lbl">BGM（押すと試聴）</div>
-  <div class="row" id="bgmRow"><button class="m" data-bgm="auto">ステージに合わせる</button><button class="m" data-bgm="nekketsu">熱血</button><button class="m" data-bgm="kage">影</button><button class="m" data-bgm="kishi">騎士</button><button class="m" data-bgm="gekito">激闘</button><button class="m" data-bgm="wafu">和風</button><button class="m" data-bgm="ring">リング</button><button class="m" data-bgm="sogen">草原</button><button class="m" data-bgm="shukumei">宿命</button><button class="m" data-bgm="neon">ネオン</button><button class="m" data-bgm="aishu">哀愁</button><button class="m" data-bgm="sakura">桜</button><button class="m" data-bgm="beat">ビート</button><button class="m" data-bgm="shisso">疾走</button><button class="m" data-bgm="off">なし</button></div>
-  <div class="lbl">音量</div>
-  <div class="sl"><span>BGM</span><input type="range" min="0" max="100" step="5" data-opt="bgm"><b></b></div>
-  <div class="sl"><span>効果音</span><input type="range" min="0" max="100" step="5" data-opt="se"><b></b></div>
-  <div class="lbl">ボタンの大きさ（画面の端に見本が出ます）</div>
-  <div class="row"><button class="m" data-bs="0.85">小</button><button class="m" data-bs="1">ふつう</button><button class="m" data-bs="1.2">大</button><button class="m" data-bs="1.4">特大</button></div>
-  <div class="lbl">ボタンの位置</div>
-  <div class="sl"><span>十字キー 内側へ</span><input type="range" min="0" max="200" step="5" data-opt="px"><b></b></div>
-  <div class="sl"><span>十字キー 上へ</span><input type="range" min="0" max="200" step="5" data-opt="py"><b></b></div>
-  <div class="sl"><span>攻撃ボタン 内側へ</span><input type="range" min="0" max="200" step="5" data-opt="bx"><b></b></div>
-  <div class="sl"><span>攻撃ボタン 上へ</span><input type="range" min="0" max="200" step="5" data-opt="by"><b></b></div>
-  <div class="row"><button class="m" id="optReset">ボタンを元に戻す</button></div>
-  <div class="lbl">技名・状況の文字（浮かせ・足払い・カウンター など）</div>
-  <div class="row"><button class="m" data-lbl="1">表示する</button><button class="m" data-lbl="0">表示しない</button></div>
-  <div class="lbl">操作ボタン（スマホ用の十字キー・攻撃ボタン）</div>
-  <div class="row"><button class="m" data-ui="show">表示する</button><button class="m" data-ui="auto">キーボードを使ったら隠す</button><button class="m" data-ui="hide">隠す</button></div>
-  <div class="lbl">キー操作の説明（試合中、左下に表示。配信向け）</div>
-  <div class="row"><button class="m" data-kg="show">表示する</button><button class="m" data-kg="auto">キーボードを使ったら表示</button><button class="m" data-kg="hide">表示しない</button></div>
-  <div class="lbl">配信向けの画面</div>
-  <div class="row"><button class="m" data-strm="0">ふつう</button><button class="m" data-strm="1">配信向け</button></div>
-  <div class="help">配信すると画面がぼやけたりブロック状に崩れたりするときに。画面の揺れとカメラの寄りを控えめにし、手前をぼやけて横切る粒（ほこり・花びら・雨など）を消す。</div>
-  <div class="lbl">音の安定（配信向け）</div>
-  <div class="row"><button class="m" data-snd="std">標準</button><button class="m" data-snd="stable">安定（配信向け）</button></div>
-  <div class="help">配信ソフトを使うと音がブツブツ途切れたり割れたりするときは「安定」に。音の準備を多めにするので、効果音がほんの少し遅れて聞こえる。</div>
-  <div class="help" id="sndStat" style="margin-top:4px"></div>
-  <div class="lbl">操作説明</div>
-  <div class="help">
-    弱→弱→強 は誰でも繋がる基本コンボ。<br>
-    <b>長押し</b>：技が当たった後もボタンを押しっぱなし → 弱長押し（ダウン・起き攻め）／強長押し（打ち上げ・追撃）。<br>
-    相手の<b>強の空振り・攻撃中</b>に強を当てると「くずれ」→ 強長押しで打ち上げ → 弱 → 強 → 弱長押しで締め。<br>
-    <b>ガード</b>：◀（相手と反対）を押す か ガードボタン。<b>↙ でしゃがみガード</b>。<br>
-    ▼＋弱／▼＋強 は下段（足元が光る。しゃがみガードで防ぐ）。ジャンプ攻撃は立ちガード。<br>
-    <b>投げ</b>：相手の近くで投げボタン。ガードしている相手をつかめる（しゃがみガードを崩す）。つかまれた直後にボタンを押すと投げ抜け。<br>
-    <b>ゲージ</b>：攻撃を当てる・ガードすると溜まり、<b>差し返しで大きく溜まる</b>。区切り1つでスキル1回。<br>
-    <b>ダウンしたら</b>：▼で遅らせ起き、◀で後ろ受け身、▶で前転（相手の裏へ）。何も押さなければその場で起きる。<br>
-    ▼＋強が当たると<b>足払い</b>で相手が浮き、追撃できる。▼を押したまま長押しで <b>スライディング</b>（下弱長押し）／<b>大足払い</b>（下強長押し）。<br>
-    PC：←→↑↓ / WASD、J＝弱、K＝強、I・C＝スキル、U・V＝投げ、L・Space＝ガード
-  </div>
+  <div class="tabs" id="setTabs"><button data-tab="ctl" class="on">操作</button><button data-tab="disp">画面</button><button data-tab="snd">音</button><button data-tab="strm">配信</button><button data-tab="how">あそびかた</button></div>
+  <section class="set on" data-tab="ctl">
+   <div class="sr"><span>操作タイプ</span><div class="row"><button class="m" data-cs="modern">サクット</button><button class="m" data-cs="classic">ガツン</button></div>
+    <p class="note">サクット：長押しや派生で、かんたんにコンボがつながる。<br>ガツン：弱→強・強→強をすばやく押して、キャラごとの必殺技「ガツン技」。むずかしいけど与えるダメージ1.1倍。</p></div>
+   <div class="sr"><span>ボタンの大きさ</span><div class="row"><button class="m" data-bs="0.85">小</button><button class="m" data-bs="1">ふつう</button><button class="m" data-bs="1.2">大</button><button class="m" data-bs="1.4">特大</button></div></div>
+   <div class="sr"><span>十字キー 内側へ</span><div class="sl"><span>十字キー 内側へ</span><input type="range" min="0" max="200" step="5" data-opt="px"><b></b></div></div><div class="sr"><span>十字キー 上へ</span><div class="sl"><span>十字キー 上へ</span><input type="range" min="0" max="200" step="5" data-opt="py"><b></b></div></div><div class="sr"><span>攻撃ボタン 内側へ</span><div class="sl"><span>攻撃ボタン 内側へ</span><input type="range" min="0" max="200" step="5" data-opt="bx"><b></b></div></div><div class="sr"><span>攻撃ボタン 上へ</span><div class="sl"><span>攻撃ボタン 上へ</span><input type="range" min="0" max="200" step="5" data-opt="by"><b></b></div></div>
+   <div class="sr"><span></span><div class="row"><button class="m" id="optReset">ボタンを元に戻す</button></div></div>
+   <div class="sr"><span>画面のボタン</span><div class="row"><button class="m" data-ui="show">出す</button><button class="m" data-ui="auto">キーボードで隠す</button><button class="m" data-ui="hide">隠す</button></div></div>
+  </section>
+  <section class="set" data-tab="disp">
+   <div class="sr"><span>表示</span><div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D（試作）</button></div></div>
+   <div class="sr"><span>技名の文字</span><div class="row"><button class="m" data-lbl="1">出す</button><button class="m" data-lbl="0">出さない</button></div><p class="note">浮かせ・足払い・カウンター などの文字</p></div>
+   <div class="sub2">ステージ</div><p class="note" style="margin:0 0 4px;font-size:12px;opacity:.65">「キャラに合わせる」＝相手キャラのホーム</p>
+   <div class="row" id="stRow"><button class="m" data-st="auto">キャラに合わせる</button><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="hall">古城の大広間</button><button class="m" data-st="volcano">火山</button><button class="m" data-st="castle">月下の天守</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="grass">風の草原</button><button class="m" data-st="heian">朧月の都</button><button class="m" data-st="neon">ネオン街</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="shrine">桜の社</button><button class="m" data-st="roof">夕焼けの屋上</button><button class="m" data-st="snow">雪の山寺</button></div>
+  </section>
+  <section class="set" data-tab="snd">
+   <div class="sr"><span>BGMの音量</span><div class="sl"><span>BGMの音量</span><input type="range" min="0" max="100" step="5" data-opt="bgm"><b></b></div></div><div class="sr"><span>効果音の音量</span><div class="sl"><span>効果音の音量</span><input type="range" min="0" max="100" step="5" data-opt="se"><b></b></div></div>
+   <div class="sub2">BGM（押すと試聴）</div>
+   <div class="row" id="bgmRow"><button class="m" data-bgm="auto">ステージに合わせる</button><button class="m" data-bgm="nekketsu">熱血</button><button class="m" data-bgm="kage">影</button><button class="m" data-bgm="kishi">騎士</button><button class="m" data-bgm="gekito">激闘</button><button class="m" data-bgm="wafu">和風</button><button class="m" data-bgm="ring">リング</button><button class="m" data-bgm="sogen">草原</button><button class="m" data-bgm="shukumei">宿命</button><button class="m" data-bgm="neon">ネオン</button><button class="m" data-bgm="aishu">哀愁</button><button class="m" data-bgm="sakura">桜</button><button class="m" data-bgm="beat">ビート</button><button class="m" data-bgm="shisso">疾走</button><button class="m" data-bgm="off">なし</button></div>
+  </section>
+  <section class="set" data-tab="strm">
+   <div class="sr"><span>配信向けの画面</span><div class="row"><button class="m" data-strm="0">ふつう</button><button class="m" data-strm="1">配信向け</button></div><p class="note">配信で画面がぼやけたり崩れたりするときに。揺れとカメラの寄りを控えめにし、手前を横切る粒（ほこり・花びら・雨）を消す。</p></div>
+   <div class="sr"><span>音の安定</span><div class="row"><button class="m" data-snd="std">標準</button><button class="m" data-snd="stable">安定</button></div><p class="note">配信ソフトで音が途切れる・割れるときに。効果音がほんの少し遅れる。</p></div>
+   <div class="sr"><span>キー操作の説明</span><div class="row"><button class="m" data-kg="show">出す</button><button class="m" data-kg="auto">キーボードで出す</button><button class="m" data-kg="hide">出さない</button></div><p class="note">試合中、左下にキー操作を出す</p></div>
+   <div class="help" id="sndStat" style="margin-top:6px"></div>
+  </section>
+  <section class="set" data-tab="how">
+   <ul class="how"><li>弱→弱→強 は誰でも繋がる基本コンボ。</li><li><b>長押し</b>：技が当たった後もボタンを押しっぱなし → 弱長押し（ダウン・起き攻め）／強長押し（打ち上げ・追撃）。</li><li>相手の<b>強の空振り・攻撃中</b>に強を当てると「くずれ」→ 強長押しで打ち上げ → 弱 → 強 → 弱長押しで締め。</li><li><b>ガード</b>：◀（相手と反対）を押す か ガードボタン。<b>↙ でしゃがみガード</b>。</li><li>▼＋弱／▼＋強 は下段（足元が光る。しゃがみガードで防ぐ）。ジャンプ攻撃は立ちガード。</li><li><b>投げ</b>：相手の近くで投げボタン。ガードしている相手をつかめる（しゃがみガードを崩す）。つかまれた直後にボタンを押すと投げ抜け。</li><li><b>ゲージ</b>：攻撃を当てる・ガードすると溜まり、<b>差し返しで大きく溜まる</b>。区切り1つでスキル1回。</li><li><b>ダウンしたら</b>：▼で遅らせ起き、◀で後ろ受け身、▶で前転（相手の裏へ）。何も押さなければその場で起きる。</li><li>▼＋強が当たると<b>足払い</b>で相手が浮き、追撃できる。▼を押したまま長押しで <b>スライディング</b>（下弱長押し）／<b>大足払い</b>（下強長押し）。</li><li>PC：←→↑↓ / WASD、J＝弱、K＝強、I・C＝スキル、U・V＝投げ、L・Space＝ガード</li></ul>
+  </section>
  </div>
 </div></div>
 
@@ -2059,7 +2117,7 @@ try{Object.assign(RK,JSON.parse(localStorage.getItem('sashikaeshi.rank')||'{}'))
 function saveRK(){try{localStorage.setItem('sashikaeshi.rank',JSON.stringify(RK))}catch(e){}showRank()}
 function showRank(){const el=document.getElementById('rankInfo');if(!el)return;
   el.innerHTML='段位 <b>'+RANKS[RK.r]+'</b>（'+RK.pts+'/100pt）　'+RK.win+'勝'+RK.lose+'敗'+(RK.streak>1?'　'+RK.streak+'連勝中':'')+'<br>オンラインのレート <b>'+Math.round(RK.rate)+'</b>（'+RK.nwin+'勝'+RK.nlose+'敗）';
-  const b=document.getElementById('rankSub');if(b)b.textContent='CPUと段位を上げる（今 '+RANKS[RK.r]+'）'}
+  const b=document.getElementById('rankSub');if(b)b.textContent='いまの段位：'+RANKS[RK.r]}
 function rankAI(r){const t=r/(RANKS.length-1),L0=LEVELS[0],L2=LEVELS[2],o={};   // 10級≒よわい、5級前後≒ふつう、初段≒つよい、十段はさらに上
   for(const k in L2){const a=L0[k],b=L2[k];o[k]=t<0.5?a+(b-a)*t*2:b+(b-a)*(t-0.5)*0.6}
   o.delay=Math.max(5,Math.round(o.delay));for(const k of['guard','punish','confirm','aa','lowRead','tech'])o[k]=Math.min(0.97,Math.max(0.05,o[k]));
@@ -2155,8 +2213,8 @@ function progMatch(){if(!progOn())return;const me=progMe(),f=G.p[me],win=G.wins[
   if(win){progEv(f,'win');if(G.ranked)progEv(f,'rankwin');if(G.arc)progEv(f,'arcwin')}
   G.xpMsg='+'+xp+' EXP';gainCl(f.char,xp);gainXp(xp);G.xpMsg+='　Lv'+PROG.lv+'（次まで '+(lvNeed(PROG.lv)-PROG.xp)+'）　'+CH[f.char].name+' キャラLv'+clLv(f.char)}
 function showProg(){const el=document.getElementById('progBox');if(!el)return;const M=PROG.mis&&PROG.mis.day===today()?PROG.mis:null,need=lvNeed(PROG.lv);
-  el.innerHTML='<div class="pg"><b>Lv '+PROG.lv+'</b>　称号「'+titleOf(PROG.lv)+'」<span class="xb"><i style="width:'+Math.round(PROG.xp/need*100)+'%"></i></span><small>次まで '+(need-PROG.xp)+'EXP</small></div>'+
-   '<div class="ms"><b>今日のミッション</b>'+(M?M.list.map(m=>{const d=misDef(m.id),ok=m.c>=d.n;return'<div'+(ok?' class="ok"':'')+'>'+(ok?'✔ ':'・')+misText(m)+'　<small>'+Math.min(m.c,d.n)+'/'+d.n+'</small></div>'}).join(''):'')+(M&&M.bonus?'<div class="ok">★ 全部達成！</div>':'')+'</div>';
+  el.innerHTML='<div class="pc"><div class="lvb">Lv<b>'+PROG.lv+'</b></div><div class="pi"><div class="ttl"><small>称号</small>'+titleOf(PROG.lv)+'</div><span class="xb"><i style="width:'+Math.round(PROG.xp/need*100)+'%"></i></span><div class="nx">次のLvまで '+(need-PROG.xp)+' EXP</div></div></div>'+
+   '<div class="ms"><div class="mh">今日のミッション</div>'+(M?M.list.map(m=>{const d=misDef(m.id),ok=m.c>=d.n;return'<div class="mi'+(ok?' ok':'')+'"><i></i><span>'+misText(m)+'</span><small>'+Math.min(m.c,d.n)+'/'+d.n+'</small></div>'}).join(''):'')+(M&&M.bonus?'<div class="mi ok"><i></i><span>全部達成！</span></div>':'')+'</div>';
   for(const b of document.querySelectorAll('[data-ch^="0:"]')){const c=b.dataset.ch.split(':')[1];b.classList.toggle('clr',!!PROG.clr[c])}}
 // --- お知らせ（画面上にしばらく出る） ---
 const TOASTQ=[];let toastOn=false;
@@ -3770,7 +3828,7 @@ const CH_TAG={fighter:['王道バランス。迷ったらこれ',1],ninja:['速�
   onmyoji:['護符で遠くから攻める術師',3],boxer:['ダッキングと連打で運ぶ',2],kunoichi:['クナイと二段跳びの曲者',3],miko:['舞うような技で崩す',2],
   kicker:['回転足払いと蹴りの連携',2],twin:['二刀の手数で攻め続ける',2]};
 const FLOW_T={arc:'勝ち抜き：キャラを選ぶ',cpu:'CPU対戦：あなたのキャラ',rank:'段位戦：キャラを選ぶ',online:'オンライン対戦：キャラを選ぶ',dress:'きせかえ'};
-function nav(p){NAV.pg=p;document.body.classList.toggle('uiPv',p==='settings');{const cd=document.querySelector('#menu .card');if(cd)cd.scrollTop=0}for(const el of document.querySelectorAll('#menu .pg'))el.style.display=el.dataset.pg===p?'':'none';
+function nav(p){NAV.pg=p;document.body.classList.remove('uiPv');{const cd=document.querySelector('#menu .card');if(cd)cd.scrollTop=0}for(const el of document.querySelectorAll('#menu .pg'))el.style.display=el.dataset.pg===p?'':'none';
   clearInterval(NAV.pvT);NAV.pvT=null;
   if(p==='home'){showProg();showRank()}
   if(p==='chsel'){tilesDraw();chselShow()}
@@ -3825,8 +3883,11 @@ function optShow(){for(const k of['ui','kg','cs','snd'])for(const b of document.
   for(const b of document.querySelectorAll('[data-bs]'))b.classList.toggle('sel',+b.dataset.bs===OPT.bs);
   for(const i of document.querySelectorAll('[data-opt]')){i.value=OPT[i.dataset.opt];i.nextElementSibling.textContent=OPT[i.dataset.opt]}}
 for(const i of document.querySelectorAll('[data-opt]'))i.oninput=()=>{OPT[i.dataset.opt]=+i.value;i.nextElementSibling.textContent=i.value;applyOpt();saveOpt();if(i.dataset.opt==='se')sfx('hitL')};
-for(const b of document.querySelectorAll('[data-bs]'))b.onclick=()=>{OPT.bs=+b.dataset.bs;applyOpt();saveOpt();optShow()};
-document.getElementById('optReset').onclick=()=>{Object.assign(OPT,{bs:1,px:0,py:0,bx:0,by:0});applyOpt();saveOpt();optShow()};
+for(const b of document.querySelectorAll('[data-bs]'))b.onclick=()=>{OPT.bs=+b.dataset.bs;applyOpt();saveOpt();optShow();uiPeek()};
+function uiPeek(){document.body.classList.add('uiPv');clearTimeout(uiPeek.t);uiPeek.t=setTimeout(()=>document.body.classList.remove('uiPv'),1600)}   // ボタンの大きさ・位置を変えたときだけ見本を出す
+for(const i of document.querySelectorAll('[data-opt=px],[data-opt=py],[data-opt=bx],[data-opt=by]'))i.addEventListener('input',uiPeek);
+for(const t of document.querySelectorAll('#setTabs [data-tab]'))t.onclick=()=>{for(const x of document.querySelectorAll('#setTabs [data-tab],section.set'))x.classList.toggle(x.tagName==='BUTTON'?'on':'on',x.dataset.tab===t.dataset.tab);const cd=document.querySelector('#menu .card');if(cd)cd.scrollTop=0};
+document.getElementById('optReset').onclick=()=>{Object.assign(OPT,{bs:1,px:0,py:0,bx:0,by:0});applyOpt();saveOpt();optShow();uiPeek()};
 applyOpt();
 for(const k of['ui','kg','cs','snd'])for(const b of document.querySelectorAll('[data-'+k+']'))b.onclick=()=>{const was=OPT[k];OPT[k]=b.dataset[k];saveOpt();optShow();uiMode();kgText();if(k==='snd'&&was!==OPT.snd&&SND.ac&&confirm('音の設定を変えるには、ページを読み込み直します。今すぐ読み込み直しますか？'))location.reload()};
 for(const b of document.querySelectorAll('[data-lbl]'))b.onclick=()=>{OPT.lbl=b.dataset.lbl==='1';saveOpt();optShow()};
