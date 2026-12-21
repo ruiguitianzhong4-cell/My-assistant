@@ -1,0 +1,8 @@
+{
+  "appId": "com.sakuttofighters.game",
+  "appName": "サクットファイターズ",
+  "webDir": "www",
+  "ios": {
+    "backgroundColor": "#0b0c10"
+  }
+}

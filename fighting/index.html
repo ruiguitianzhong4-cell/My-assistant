@@ -195,9 +195,11 @@ button.m.back{border-radius:3px;background:#0b0d14;border-color:#ffffff33;box-sh
 .how{text-align:left;font-size:13px;line-height:1.7;margin:0;padding:0;list-style:none}
 .how li{padding:5px 0 5px 12px;border-left:4px solid #ffffff22;margin:4px 0}.how li b{color:var(--flash)}
 @media (max-height:460px){.home .logo.sm{font-size:26px}button.mode{min-height:46px}button.mode.big{min-height:54px}button.mode.big b{font-size:20px}button.mode b{font-size:17px}#pgTitle .logo{font-size:64px}#pgTitle .tag{margin:10px 0 16px}}
+body.native .webBuy,body:not(.native) .appOnly{display:none!important}
 </style>
 </head>
 <body class="ovOn">
+<script>if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.body.classList.add("native")</script>
 <canvas id="cv"></canvas>
 <div id="rot">横向きにするとプレイしやすいよ</div>
 <div id="pad" class="ui"><i class="u">▲</i><i class="l">◀</i><i class="r">▶</i><i class="d">▼</i></div>
@@ -320,9 +322,10 @@ button.m.back{border-radius:3px;background:#0b0d14;border-color:#ffffff33;box-sh
   <h1 id="shTitle">衣装</h1>
   <canvas id="shCv" width="240" height="270" style="height:max(108px,28vh);width:auto;aspect-ratio:240/270;display:block;margin:0 auto"></canvas>
   <p class="sub" id="shDesc"></p>
-  <div class="row"><a class="m pri" id="shBuy" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">購入ページへ</a></div>
-  <div class="help" style="text-align:center">購入するとコードが届きます。下に入力すると使えるようになります。</div>
-  <div class="row"><input id="shCode" placeholder="SK-XXXX-XXXX" autocomplete="off" style="width:190px;text-transform:uppercase"><button class="m pri" id="shUse">コードを使う</button></div>
+  <div class="row webBuy"><a class="m pri" id="shBuy" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">購入ページへ</a></div>
+  <div class="help webBuy" style="text-align:center">購入するとコードが届きます。下に入力すると使えるようになります。</div>
+  <div class="row webBuy"><input id="shCode" placeholder="SK-XXXX-XXXX" autocomplete="off" style="width:190px;text-transform:uppercase"><button class="m pri" id="shUse">コードを使う</button></div>
+  <div class="help appOnly" style="text-align:center">アプリ版での購入は準備中です。</div>
   <p class="sub" id="shMsg"></p>
   <div class="row"><button class="m" id="shBack">もどる</button></div>
 </div></div>
@@ -400,8 +403,8 @@ Object.assign(STATS,{
     info:'体力1000・ラッシュ型。拳が速い（弱は発生3F）。<b>スキル ダッキング</b>（ゲージ¼）：身をかがめて前に出る。<b>下段以外の攻撃をすり抜け</b>、かわした直後の攻撃は「差し返し」扱い（強ならくずれ）。<b>パッシブ 連打</b>：弱を最大6回までつなげる。'},
 });
 Object.assign(STATS,{
-  rikishi:{hp:1200,walkF:3.1,walkB:2.5,jvx:4,jvy:15.5,grav:0.98,cost:34,col:'#e8c07a',skill:'百裂張り手',passive:'どすこい',
-    info:'体力1200・こま投げ型。足が遅くコンボは短い（弱は2回まで）が、一発が重い。<b>こま投げ「鯖折り」</b>：▼を押してから▶（前）、すぐに強。<b>ガード中・しゃがみ中でもつかみ、投げ抜けできない</b>大ダメージ。外すと大きなスキ。<b>スキル 百裂張り手</b>（ゲージ⅓）：前に出ながら張り手を連打し、最後に突き飛ばしてダウン。<b>パッシブ どすこい</b>：投げとこま投げのダメージ1.3倍。'},
+  rikishi:{hp:1200,walkF:3.1,walkB:2.5,jvx:4,jvy:15.5,grav:0.98,cost:34,col:'#e8c07a',skill:'鬼つっぱり',passive:'どすこい',
+    info:'体力1200・こま投げ型。足が遅くコンボは短い（弱は2回まで）が、一発が重い。<b>こま投げ「鯖折り」</b>：▼を押してから▶（前）、すぐに強。<b>ガード中・しゃがみ中でもつかみ、投げ抜けできない</b>大ダメージ。外すと大きなスキ。<b>スキル 鬼つっぱり</b>（ゲージ⅓）：前に出ながら張り手を連打し、最後に突き飛ばしてダウン。<b>パッシブ どすこい</b>：投げとこま投げのダメージ1.3倍。'},
 });
 const st=f=>STATS[f.char||'fighter'],ph=f=>STATS[f.stc||f.char||'fighter'];   // ph=動きの性能（練習のダミーはファイター固定）
 const GMAX=100;
@@ -444,9 +447,9 @@ MOVES.R3={id:'R3',nm:'乱れ斬り',s:8,a:4,r:26,dmg:85,reach:110,y0:40,y1:120,h
 MOVES.SL2={id:'SL2',nm:'二の太刀',s:7,a:4,r:20,dmg:80,reach:104,y0:40,y1:130,hs:0,bs:14,push:10,stop:12,lvl:'mid',heavy:true,eff:'down',slide:6,long:true};   // サムライ：弱長押し→弱
 MOVES.LN2={id:'LN2',nm:'連突き',s:6,a:3,r:16,dmg:45,reach:112,y0:58,y1:96,hs:26,bs:12,push:6,stop:6,lvl:'mid',heavy:false,slide:5,rek:'LN3',rekb:'H',as:'L'};   // ランサー：弱→弱→強
 MOVES.LN3={id:'LN3',nm:'穿ち',s:9,a:4,r:24,dmg:90,reach:150,y0:52,y1:96,hs:0,bs:14,push:14,stop:12,lvl:'mid',heavy:true,slide:7,eff:'down',as:'H',long:true};
-MOVES.HT1={id:'HT1',nm:'百裂張り手',s:6,a:3,r:2,dmg:28,reach:84,y0:55,y1:100,hs:18,bs:10,push:2,stop:4,lvl:'mid',heavy:false,slide:4,next:'HT2'};   // 力士：自動で続く張り手
+MOVES.HT1={id:'HT1',nm:'鬼つっぱり',s:6,a:3,r:2,dmg:28,reach:84,y0:55,y1:100,hs:18,bs:10,push:2,stop:4,lvl:'mid',heavy:false,slide:4,next:'HT2'};   // 力士：自動で続く張り手
 MOVES.HT2={...MOVES.HT1,id:'HT2',s:3,next:'HT3'};MOVES.HT3={...MOVES.HT1,id:'HT3',s:3,next:'HT4'};
-MOVES.HT4={id:'HT4',nm:'百裂張り手',s:5,a:4,r:24,dmg:70,reach:96,y0:50,y1:105,hs:0,bs:14,push:20,stop:10,lvl:'mid',heavy:true,slide:5,eff:'down'};
+MOVES.HT4={id:'HT4',nm:'鬼つっぱり',s:5,a:4,r:24,dmg:70,reach:96,y0:50,y1:105,hs:0,bs:14,push:20,stop:10,lvl:'mid',heavy:true,slide:5,eff:'down'};
 MOVES.jL2={id:'jL2',nm:'空中双閃',s:4,a:6,r:8,dmg:45,reach:58,y0:-34,y1:36,hs:20,bs:12,push:4,stop:6,lvl:'high',heavy:false,air:true,as:'jL'};   // 双剣士：ジャンプ弱→弱
 MOVES.GC={id:'GC',nm:'盾返し',s:6,a:4,r:26,dmg:50,reach:84,y0:50,y1:110,hs:20,bs:14,push:30,stop:8,lvl:'mid',heavy:true,inv:5};   // ナイト：ガード中に強
 MOVES.ML2={id:'ML2',nm:'裾払い',s:7,a:4,r:14,dmg:45,reach:124,y0:0,y1:30,hs:24,bs:12,push:6,stop:7,lvl:'low',heavy:false,slide:4,cancel:true,as:'L'};   // 巫女：弱→弱（下段）。強でキャンセルできる
@@ -1570,6 +1573,14 @@ const TRIALS=[
  {name:'護符でけん制',char:'onmyoji',lv:1,dist:320,steps:['FU'],tip:'遠くからスキル。お札が飛んでいって当たる。相手はジャンプで越えようとしてくるので、そこを対空で落とすのが陰陽師の基本。',demo:[[0,'S',1]]},
  {name:'弱から護符',char:'onmyoji',lv:2,dist:70,steps:['L','L','FU'],tip:'弱→弱が当たったらすぐスキル。近くで出したお札がそのまま当たる。',demo:[[0,'L',1],[4,'L',1],[10,'S',1]]},
  {name:'ダッキングで差し返し',char:'boxer',lv:3,dist:170,punish:true,steps:['DUCK','H','H','L','H'],tip:'ダミーが強を振ったらスキル（ダッキング）。すり抜けた直後の強は差し返し扱いでくずれる。強で浮かせて弱→強。',demo:[[22,'S',1],[36,'H',1],[68,'H',1],[110,'right',8],[118,'L',1],[132,'H',1]]},
+ {name:'クナイでけん制',char:'kunoichi',lv:1,dist:300,steps:['KN'],tip:'離れた所からスキル。速いクナイがまっすぐ飛ぶ（1本ずつ）。護符より速いので、相手の動き出しに刺さる。',demo:[[0,'S',1]]},
+ {name:'強からクナイ',char:'kunoichi',lv:2,dist:80,steps:['H','KN'],tip:'強が当たったらすぐスキル。目の前で投げたクナイがそのまま当たる。',demo:[[0,'H',1],[14,'S',1]]},
+ {name:'強から破魔の舞',char:'miko',lv:2,dist:90,steps:['H','MK1'],tip:'強が当たったらすぐスキル。前に進みながら3回斬って、最後に打ち上げる。',demo:[[0,'H',1],[16,'S',1]]},
+ {name:'破魔の舞から追撃',char:'miko',lv:3,dist:90,steps:['H','MK1','L','H'],tip:'破魔の舞で打ち上げたら、相手が落ちてくるのを待って弱→強。早すぎると空振りする。',demo:[[0,'H',1],[16,'S',1],[88,'L',1],[98,'H',1]]},
+ {name:'昇天脚で対空',char:'kicker',lv:2,dist:210,jumpin:true,steps:['DP^'],tip:'ダミーが跳んできたらスキル。出始めは無敵なので、相手の飛び込みに勝てる。ガードされると大きなスキがあるので、外さないこと。',demo:[[44,'S',1]]},
+ {name:'弱から昇天脚',char:'kicker',lv:2,dist:70,steps:['L','L','DP'],tip:'弱→弱が当たったらすぐスキル。蹴り上げで打ち上げて締める。',demo:[[0,'L',1],[4,'L',1],[10,'S',1]]},
+ {name:'乱れ斬り三段',char:'twin',lv:1,dist:80,steps:['R1','R2','R3'],tip:'スキルで踏み込み斬り。当たったら弱でもう一段、さらに弱で三段目（ダウン）。',demo:[[0,'S',1],[12,'L',1],[24,'L',1]]},
+ {name:'強から乱れ斬り',char:'twin',lv:3,dist:80,steps:['H','R1','R2','R3'],tip:'強が当たったらスキル。踏み込み斬りから弱→弱で三段目まで入れる。',demo:[[0,'H',1],[14,'S',1],[26,'L',1],[38,'L',1]]},
  // キャラ別コンボ（トライアル一覧の「キャラ別コンボ」に、キャラを選んで表示）
  {combo:true,char:'fighter',name:"踏み込み正拳で運ぶ",lv:2,dist:70,steps:["L", "L", "fH"],tip:"弱→弱が当たったら、▶を押しながら強。大きく踏み込む突きがつながる。",demo:[[0,'L',1],[11,'L',1],[17,'right',6],[19,'H',1]]},
  {combo:true,char:'fighter',name:"追い突きで締める",lv:2,dist:80,steps:["L", "H", "T"],tip:"弱→強が当たったらすぐ弱で派生「追い突き」。ダウンを奪って起き攻めへ。",demo:[[0,'L',1],[7,'H',1],[21,'L',1]]},
@@ -1614,7 +1625,7 @@ const TRIALS=[
  {combo:true,char:'rikishi',name:"ぶちかましから打ち上げ",lv:2,dist:90,steps:["fH", "HL"],tip:"▶＋強のぶちかましを押しっぱなし。当たれば強長押しが自動で出て打ち上げる。",demo:[[0,'right',6],[0,'H',40]]},
  {combo:true,char:'rikishi',name:"弱から鉄砲",lv:2,dist:70,cls:true,steps:["L", "CL1"],tip:"弱が当たったら弱→強をすばやく「鉄砲」。大きく突き飛ばす。",demo:[[0,'L',1],[10,'L',1],[12,'H',1]]},
 ];
-const STEP_NAME={CMD:'こま投げ',SKL:'突進突き',FU:'護符',DUCK:'ダッキングでかわす',T:'投げ',IAI:'居合斬り',GRAB:'つかみかかり',dLL:'下弱長押し',dHL:'下強長押し',S:'スキル','dH*':'下強で差し返し',L:'弱',H:'強',dL:'下弱',dH:'下強',LL:'弱長押し',HL:'強長押し','H*':'差し返し強',jL:'ジャンプ弱',jH:'ジャンプ強',uL:'上弱',uH:'上強','uL^':'対空 上弱','uH^':'対空 上強'};
+const STEP_NAME={KN:'クナイ',MK1:'破魔の舞（3段・打ち上げ）',DP:'昇天脚','DP^':'対空 昇天脚',R1:'乱れ斬り',R2:'弱で2段目',R3:'弱で3段目',CMD:'こま投げ',SKL:'突進突き',FU:'護符',DUCK:'ダッキングでかわす',T:'投げ',IAI:'居合斬り',GRAB:'つかみかかり',dLL:'下弱長押し',dHL:'下強長押し',S:'スキル','dH*':'下強で差し返し',L:'弱',H:'強',dL:'下弱',dH:'下強',LL:'弱長押し',HL:'強長押し','H*':'差し返し強',jL:'ジャンプ弱',jH:'ジャンプ強',uL:'上弱',uH:'上強','uL^':'対空 上弱','uH^':'対空 上強'};
 const stepName=(k,c)=>{c=c||G.p[0].char||'fighter';if(k==='S')return STATS[c].skill;const v=MV[c]&&MV[c][k],nm=v&&v.nm;   // キャラ専用技は技名つき
   if(k==='CL1')return'弱→強「'+nm+'」';if(k==='CL2')return'強→強「'+nm+'」';if(k==='fH')return'▶＋強「'+nm+'」';if(k==='T')return BTN[v.tb]+'「'+nm+'」';if(k==='SL2')return'弱長押し「'+nm+'」';
   if(k==='LL'&&nm)return'弱長押し「'+nm+'」';return STEP_NAME[k]||nm||k};
@@ -2457,7 +2468,7 @@ function netUse(conn){NET.conn=conn;NET.tx=o=>conn.send(o);
   conn.on('data',netRecv);conn.on('close',()=>{if(NET.started)netLeave('相手との接続が切れました');else netStatus('接続が切れました')});
   conn.on('error',()=>{if(NET.started)netLeave('通信エラーで切れました')})}
 function loadPeer(){return new Promise((ok,ng)=>{if(window.Peer)return ok();
-  const srcs=['https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'];
+  const srcs=['peerjs.min.js','https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js','https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js'];
   const tryLoad=i=>{if(i>=srcs.length)return ng();const sc=document.createElement('script');sc.src=srcs[i];sc.onload=()=>ok();sc.onerror=()=>tryLoad(i+1);document.head.appendChild(sc)};tryLoad(0)})}
 function netHost(){netClose();NET.role='host';NET.pings=[];NET.rtt=0;netStatus('部屋を作っています…');
   loadPeer().then(()=>{const code=String(1000+Math.floor(Math.random()*9000));const peer=new Peer(NET.pfx+code,{debug:0});NET.peer=peer;

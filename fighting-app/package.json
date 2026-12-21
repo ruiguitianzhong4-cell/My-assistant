@@ -1,0 +1,19 @@
+{
+  "name": "fighting-app",
+  "private": true,
+  "version": "0.1.0",
+  "description": "サクットファイターズ のアプリ版（Capacitor）。ゲーム本体は ../fighting/",
+  "scripts": {
+    "copy": "node scripts/copy-web.js",
+    "sync:ios": "npm run copy && npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capgo/native-purchases": "^9.0.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
