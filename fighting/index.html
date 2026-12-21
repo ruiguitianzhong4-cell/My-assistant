@@ -84,7 +84,7 @@ button.m.clr::after{content:'★';color:#ff7a2a;margin-left:3px;text-shadow:0 0 
 #pgTitle{min-height:70vh;display:flex;flex-direction:column;justify-content:center;cursor:pointer}
 #pgTitle .tag{font-size:18px;opacity:.85;margin:6px 0 30px;letter-spacing:.2em}
 #pgTitle .tap{font-size:20px;font-weight:800;animation:blink 1.4s infinite}@keyframes blink{50%{opacity:.25}}
-#menu .card:has(#pgTitle[style*="none"]){background:#0b0c10cc;border-radius:16px;padding:6px 10px}
+#menu:not(.ttlp) .card{background:#0b0c10cc;border-radius:16px;padding:6px 10px}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.hd b{font-size:20px}.hd>span:last-child{width:90px}
 button.m.back{min-height:38px;padding:0 12px;font-size:14px;width:90px}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:8px}
@@ -126,12 +126,12 @@ body.kgOn #kg{display:flex}
    太い文字（Dela Gothic One）・斜めの帯・はっきりした影・青と赤の色分けにする。
    フォントは使う文字だけに絞った dela-gothic.woff2（OFL。OFL-DelaGothicOne.txt）。無い文字は普通の太字で出る */
 @font-face{font-family:'DG';src:url(dela-gothic.woff2) format('woff2');font-display:swap}
-body:has(.ov.show):not(.uiPv) .ui,body:has(.ov.show) #pause{visibility:hidden}   /* メニュー中は操作ボタンを隠す */
+body.ovOn:not(.uiPv) .ui,body.ovOn #pause{visibility:hidden}   /* メニュー中は操作ボタンを隠す */
 #menu{background:linear-gradient(100deg,#0b0c10f4 0%,#0b0c10e0 55%,#0b0c10b8 100%)}
 #menu::before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(115deg,#ffffff05 0 2px,transparent 2px 22px)}
 #menu .card{position:relative}
-#menu .card:has(#pgTitle[style*="none"]){background:none;border-radius:0;padding:4px 8px}
-#menu:has([data-pg=settings]:not([style*="none"])){place-items:start center}
+#menu:not(.ttlp) .card{background:none;border-radius:0;padding:4px 8px}
+#menu.setp{place-items:stretch center}#menu.setp .card{height:100%;max-height:100%;overflow:hidden;display:flex;flex-direction:column}#menu.setp .pg[data-pg=settings]{display:flex;flex-direction:column;flex:1;min-height:0}#menu.setp .pg[data-pg=settings]>*{flex:none}#menu.setp section.set.on{flex:1 1 0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-right:4px}
 .logo{font-family:DG,"M PLUS 1p",sans-serif;font-weight:400;letter-spacing:.01em;line-height:1.05;text-shadow:none;position:relative;display:inline-block;white-space:nowrap}
 .logo .bk{display:none}
 .logo .fr{position:relative;filter:drop-shadow(.035em 0 0 #0b0d14) drop-shadow(-.035em 0 0 #0b0d14) drop-shadow(0 .035em 0 #0b0d14) drop-shadow(0 -.035em 0 #0b0d14) drop-shadow(0 .08em 0 #000)}
@@ -197,7 +197,7 @@ button.m.back{border-radius:3px;background:#0b0d14;border-color:#ffffff33;box-sh
 @media (max-height:460px){.home .logo.sm{font-size:26px}button.mode{min-height:46px}button.mode.big{min-height:54px}button.mode.big b{font-size:20px}button.mode b{font-size:17px}#pgTitle .logo{font-size:64px}#pgTitle .tag{margin:10px 0 16px}}
 </style>
 </head>
-<body>
+<body class="ovOn">
 <canvas id="cv"></canvas>
 <div id="rot">横向きにするとプレイしやすいよ</div>
 <div id="pad" class="ui"><i class="u">▲</i><i class="l">◀</i><i class="r">▶</i><i class="d">▼</i></div>
@@ -205,7 +205,7 @@ button.m.back{border-radius:3px;background:#0b0d14;border-color:#ffffff33;box-sh
 <div id="btns" class="ui"><i></i><b data-k="H">強</b><b data-k="S">スキル</b><b data-k="T">投げ</b><b data-k="L">弱</b><b data-k="G">ガード</b></div>
 <button id="pause" aria-label="ポーズ">II</button>
 
-<div id="menu" class="ov show"><div class="card">
+<div id="menu" class="ov show ttlp"><div class="card">
  <div class="pg" data-pg="title" id="pgTitle">
   <div class="logo"><span class="bk">サクットファイターズ</span><span class="fr"><span class="a">サクット</span><span class="b">ファイターズ</span></span></div>
   <p class="tag">サクッと遊べて、ガツンと決まる。</p>
@@ -928,10 +928,13 @@ function musPump(){const ac=SND.ac,T=TRACKS[MUS.cur];if(!ac||!T)return;const sp=
   let k=0;const ahead=OPT.snd==='stable'?1.0:0.4;while(MUS.t0<ac.currentTime+ahead&&k++<64){const bar=Math.floor(MUS.step/16),st=MUS.step%16;if(MUS.t0>ac.currentTime-0.02){try{musStep(T,bar,st,MUS.t0)}catch(e){MUS.err=(MUS.err||0)+1}}else MUS.miss=(MUS.miss||0)+1;MUS.t0+=sp;MUS.step++}}
 function musPlay(id){const ac=SND.ac;if(!ac)return;
   if(!MUS.gain){MUS.gain=ac.createGain();MUS.gain.gain.value=0.0001;MUS.gain.connect(SND.bgm||SND.out);const n=1024,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/n*2-1;c[i]=Math.tanh(x*3)}MUS.curve=c}
-  if(MUS.cur===id)return;const g=MUS.gain.gain,now=ac.currentTime;
-  g.cancelScheduledValues(now);g.setValueAtTime(Math.max(0.0001,g.value),now);
-  if(!id){g.exponentialRampToValueAtTime(0.0001,now+0.4);MUS.cur=null;MUS.tv=null;return}
-  MUS.cur=id;MUS.step=0;MUS.t0=now+0.06;MUS.tv=MUS.vol*(TRACKS[id].g||1);g.exponentialRampToValueAtTime(MUS.tv,now+0.3);
+  if(MUS.cur===id)return;const now=ac.currentTime;
+  // 曲を変えるとき：前の曲の音は先まで予約済みなので、出口（gain）ごとすぐ絞って切り離す。新しい曲は新しい出口から鳴らす
+  if(MUS.cur){const og=MUS.gain,a=og.gain;a.cancelScheduledValues(now);a.setValueAtTime(Math.max(0.0001,a.value),now);a.linearRampToValueAtTime(0.0001,now+(id?0.08:0.25));
+    setTimeout(()=>{try{og.disconnect()}catch(e){}},1600);MUS.gain=ac.createGain();MUS.gain.gain.value=0.0001;MUS.gain.connect(SND.bgm||SND.out)}
+  if(!id){MUS.cur=null;MUS.tv=null;return}
+  const g=MUS.gain.gain;g.cancelScheduledValues(now);g.setValueAtTime(Math.max(0.0001,g.value),now);
+  MUS.cur=id;MUS.step=0;MUS.t0=now+0.03;MUS.tv=MUS.vol*(TRACKS[id].g||1);g.exponentialRampToValueAtTime(MUS.tv,now+0.12);
   if(!MUS.timer)MUS.timer=musTimer()}
 // 音声が止まっていないか見張る：iPhoneなどは通知・電話・他のアプリの音で音声が「中断」されることがある
 function musKeep(){const ac=SND.ac;if(!ac||!MUS.cur)return;const n=performance.now();
@@ -2477,7 +2480,7 @@ document.getElementById('onJoin').onclick=()=>netJoin(document.getElementById('o
 document.getElementById('onBack').onclick=()=>{netClose();hide('online');show('menu')};
 
 // ===== メニュー =====
-const show=id=>{document.getElementById(id).classList.add('show');if(id==='menu'&&typeof nav==='function'){nav(NAV.ret||(NAV.pg==='title'?'title':'home'));NAV.ret=null}},hide=id=>document.getElementById(id).classList.remove('show');
+const ovSync=()=>document.body.classList.toggle('ovOn',!!document.querySelector('.ov.show')),show=id=>{document.getElementById(id).classList.add('show');ovSync();if(id==='menu'&&typeof nav==='function'){nav(NAV.ret||(NAV.pg==='title'?'title':'home'));NAV.ret=null}},hide=id=>{document.getElementById(id).classList.remove('show');ovSync()};
 // ===== 対戦が終わったあと：同じキャラで再戦／キャラを変える／メニューへ =====
 const POST={me:null,opp:null},CH_ORDER=['fighter','ninja','knight','berserker','samurai','grappler','rikishi','lancer','onmyoji','boxer','kunoichi','miko','kicker','twin'];
 function openPost(){POST.me=G.p[G.mode==='net'?NET.side:0].char;POST.opp=G.chars[1];document.getElementById('poChars').style.display='none';
@@ -3828,7 +3831,7 @@ const CH_TAG={fighter:['王道バランス。迷ったらこれ',1],ninja:['速�
   onmyoji:['護符で遠くから攻める術師',3],boxer:['ダッキングと連打で運ぶ',2],kunoichi:['クナイと二段跳びの曲者',3],miko:['舞うような技で崩す',2],
   kicker:['回転足払いと蹴りの連携',2],twin:['二刀の手数で攻め続ける',2]};
 const FLOW_T={arc:'勝ち抜き：キャラを選ぶ',cpu:'CPU対戦：あなたのキャラ',rank:'段位戦：キャラを選ぶ',online:'オンライン対戦：キャラを選ぶ',dress:'きせかえ'};
-function nav(p){NAV.pg=p;document.body.classList.remove('uiPv');{const cd=document.querySelector('#menu .card');if(cd)cd.scrollTop=0}for(const el of document.querySelectorAll('#menu .pg'))el.style.display=el.dataset.pg===p?'':'none';
+function nav(p){NAV.pg=p;document.body.classList.remove('uiPv');{const mn=document.getElementById('menu');mn.classList.toggle('setp',p==='settings');mn.classList.toggle('ttlp',p==='title');mn.scrollTop=0;const cd=mn.querySelector('.card');if(cd)cd.scrollTop=0;for(const x of document.querySelectorAll('section.set'))x.scrollTop=0;if(window.scrollY||document.documentElement.scrollTop||document.body.scrollTop){window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0}}for(const el of document.querySelectorAll('#menu .pg'))el.style.display=el.dataset.pg===p?'':'none';
   clearInterval(NAV.pvT);NAV.pvT=null;
   if(p==='home'){showProg();showRank()}
   if(p==='chsel'){tilesDraw();chselShow()}
@@ -3886,7 +3889,7 @@ for(const i of document.querySelectorAll('[data-opt]'))i.oninput=()=>{OPT[i.data
 for(const b of document.querySelectorAll('[data-bs]'))b.onclick=()=>{OPT.bs=+b.dataset.bs;applyOpt();saveOpt();optShow();uiPeek()};
 function uiPeek(){document.body.classList.add('uiPv');clearTimeout(uiPeek.t);uiPeek.t=setTimeout(()=>document.body.classList.remove('uiPv'),1600)}   // ボタンの大きさ・位置を変えたときだけ見本を出す
 for(const i of document.querySelectorAll('[data-opt=px],[data-opt=py],[data-opt=bx],[data-opt=by]'))i.addEventListener('input',uiPeek);
-for(const t of document.querySelectorAll('#setTabs [data-tab]'))t.onclick=()=>{for(const x of document.querySelectorAll('#setTabs [data-tab],section.set'))x.classList.toggle(x.tagName==='BUTTON'?'on':'on',x.dataset.tab===t.dataset.tab);const cd=document.querySelector('#menu .card');if(cd)cd.scrollTop=0};
+for(const t of document.querySelectorAll('#setTabs [data-tab]'))t.onclick=()=>{for(const x of document.querySelectorAll('#setTabs [data-tab],section.set'))x.classList.toggle(x.tagName==='BUTTON'?'on':'on',x.dataset.tab===t.dataset.tab);for(const x of document.querySelectorAll('section.set'))x.scrollTop=0};
 document.getElementById('optReset').onclick=()=>{Object.assign(OPT,{bs:1,px:0,py:0,bx:0,by:0});applyOpt();saveOpt();optShow();uiPeek()};
 applyOpt();
 for(const k of['ui','kg','cs','snd'])for(const b of document.querySelectorAll('[data-'+k+']'))b.onclick=()=>{const was=OPT[k];OPT[k]=b.dataset[k];saveOpt();optShow();uiMode();kgText();if(k==='snd'&&was!==OPT.snd&&SND.ac&&confirm('音の設定を変えるには、ページを読み込み直します。今すぐ読み込み直しますか？'))location.reload()};
