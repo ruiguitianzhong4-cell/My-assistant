@@ -295,3 +295,7 @@
 - はじめての名前は通信できなくても決められる。記録を送る前（`Rank.flush`）に `ensureNameClaim` で予約し、取られていたら `mikiri.nameTaken` を立ててランキングを開いたときに名前の変更を求める（前からいる人の名前もここで先着順に予約される）
 - ルールが未設定（403）のあいだは予約なしで今までどおり動く
 - `firestore.rules` に `names` を足した。コンソールのルールを貼り替えること
+
+## ブラウザ版の終了（v1214h）
+- 公開サイト（*.github.io）で開くと「ブラウザ版は終了しました。iPhone アプリで遊べます」の案内だけを出し、ゲームは動かさない（Service Worker とキャッシュも消す）
+- アプリ（Capacitor）と、手元の確認（localhost）ではそのまま動く。privacy.html・tokushoho.html は App Store とアプリから使うので公開のまま

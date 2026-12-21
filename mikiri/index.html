@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214g</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214h</div>
   <div class="seg" id="diffSel"></div>
   <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -327,7 +327,23 @@
 </div>
 
 <script>
+// ブラウザ版は終了（アプリだけで遊べる）。公開サイト（github.io）で開いたときは案内だけ出して、ゲームは動かさない
+if (/\.github\.io$/.test(location.hostname) && !(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform())) {
+  window.__webClosed = true;
+  if (navigator.serviceWorker) navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+  if (window.caches) caches.keys().then(ks => ks.forEach(k => caches.delete(k))).catch(() => {});
+  document.title = '見切り';
+  document.body.innerHTML = '<div style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:#0d0f1a;color:#f1ead8;font-family:-apple-system,sans-serif">'
+    + '<img src="icon-512.png" alt="" style="width:120px;height:120px;border-radius:27px">'
+    + '<div style="font-family:\'Hiragino Mincho ProN\',\'Yu Mincho\',serif;font-size:44px;letter-spacing:.12em">見切り</div>'
+    + '<div style="opacity:.8">一瞬を斬れ。ワンタップ居合</div>'
+    + '<div style="margin-top:14px;line-height:1.8">ブラウザ版は終了しました。<br>iPhone アプリで遊べます（基本無料）。<br>App Store で「見切り」と検索してください。</div>'
+    + '<div style="margin-top:18px;font-size:13px"><a href="privacy.html" style="color:#9fd0ff">プライバシーポリシー</a>　<a href="tokushoho.html" style="color:#9fd0ff">特定商取引法に基づく表記</a></div></div>';
+}
+</script>
+<script>
 'use strict';
+if (window.__webClosed) throw new Error('web version closed');
 const $ = id => document.getElementById(id);
 const cv = $('cv'), cx = cv.getContext('2d');
 let CX = cx;   // 描画先。装いのプレビューでは一時的に差し替える
