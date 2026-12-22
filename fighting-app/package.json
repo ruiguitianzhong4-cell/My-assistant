@@ -11,6 +11,7 @@
     "@capacitor/app": "^9.0.2",
     "@capacitor/core": "^9.2.0",
     "@capacitor/ios": "^9.2.0",
+    "@capacitor/preferences": "^9.0.3",
     "@capgo/native-purchases": "^9.0.1"
   },
   "devDependencies": {

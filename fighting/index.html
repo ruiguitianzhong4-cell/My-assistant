@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>サクットファイターズ 試作</title>
+<title>サクットファイターズ</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="claude:search" content="スマホ向け1対1対戦格闘ゲームのプロトタイプ。四角いキャラクターを左の十字キーと右の弱・強・ガードボタンで操作し、CPU戦やトレーニングで強攻撃の差し返しから高火力コンボを狙う。暗い夜の道場風ステージに青と赤の四角が向かい合う、2D格闘ゲーム風の試作品。">
+<meta name="claude:search" content="スマホ向けの横画面1対1格闘ゲーム。左の十字キーと右の弱・強・スキル・ガード・投げボタンで操作し、14人のキャラでCPU戦・段位戦・近くの友達とのオンライン対戦を遊べる。">
 <style>
 /* VOICE: 夜の道場、静かな緊張。読み合いの一瞬だけ光る。
    IDEA: 試合を見下ろす審判台の電光掲示板。
@@ -195,19 +195,30 @@ button.m.back{border-radius:3px;background:#0b0d14;border-color:#ffffff33;box-sh
 .how{text-align:left;font-size:13px;line-height:1.7;margin:0;padding:0;list-style:none}
 .how li{padding:5px 0 5px 12px;border-left:4px solid #ffffff22;margin:4px 0}.how li b{color:var(--flash)}
 @media (max-height:460px){.home .logo.sm{font-size:26px}button.mode{min-height:46px}button.mode.big{min-height:54px}button.mode.big b{font-size:20px}button.mode b{font-size:17px}#pgTitle .logo{font-size:64px}#pgTitle .tag{margin:10px 0 16px}}
-body.native .webBuy,body:not(.native) .appOnly{display:none!important}
+body.native .webBuy,.codeBuy{display:none!important}   /* ブラウザ版もショップの見た目はアプリ版と同じ（購入コードの欄は使わない） */
 #pgTitle .okstream{margin:14px 0 0;font-size:12px;color:#ffffff99;letter-spacing:.04em}
 .okbox{margin:2px 0 10px;padding:8px 12px;border-left:4px solid #ffd23f;background:#ffd23f14;font-size:12.5px;line-height:1.6;color:#ffffffcc}.okbox b{display:block;font-size:14px;color:#ffd23f;margin-bottom:2px}
 .coinHd{justify-self:end;font-weight:700;font-size:13px;color:#ffd23f;white-space:nowrap}.coinTx{color:#ffd23f;font-weight:700}
 .shopc{width:min(860px,100%)!important;display:flex;gap:18px;align-items:center;text-align:left}
 .shL{flex:0 0 auto}.shL canvas{display:block;height:min(62vh,300px);width:auto;aspect-ratio:240/270;background:radial-gradient(ellipse at 50% 85%,#ffffff22,#0000 70%);border-radius:14px}
 .shR{flex:1;min-width:0}.shR h1{font-family:DG,sans-serif;font-weight:400;font-size:26px;margin:0 0 4px}.shR .sub{margin:0 0 8px;text-align:left}
-.shR .row{justify-content:flex-start;margin:6px 0}.shR .help{text-align:left;margin:2px 0 6px}.shSet{margin-top:8px}.shSet .lbl{margin:0;text-align:left}
+.shR .row{justify-content:flex-start;margin:6px 0}.shR .help{text-align:left;margin:2px 0 6px}.shSet{margin-top:8px}.shopBtn{margin-left:auto;margin-right:10px;padding:6px 14px!important;min-height:0!important;font-size:13px!important;background:#ffd23f!important;color:#14161e!important;border-color:#ffd23f!important}.stTabs{flex-wrap:wrap;gap:5px!important}.stTabs .m{padding:6px 10px;min-height:0;font-size:13px}.stTabs .m.sel{background:#ffd23f;color:#14161e;border-color:#ffd23f}.stItem{text-align:center;font-size:13px;margin-top:4px;opacity:.85;min-height:1.3em}#stDesc{white-space:pre-line}.shSet .lbl{margin:0;text-align:left}
 #shIapRow{flex-direction:column;align-items:stretch;gap:6px}#shIapRow .m{text-align:left}
+.okbox b.inl{display:inline;font-size:inherit;color:#ffb0a0;margin:0}.onWarn{text-align:left}
+.legal{margin:10px 0 0;font-size:12px;opacity:.75}.legal a{color:#9fd0ff;margin-right:10px}
 </style>
 </head>
 <body class="ovOn">
-<script>if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.body.classList.add("native")</script>
+<script>if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.body.classList.add("native");
+// アプリ版：セーブ（sashikaeshi.*）を iPhone 本体の保存領域にも写しておく。ブラウザ用の保存場所が消されたら、起動時にそこから戻す
+(function(){const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences;if(!P||!document.body.classList.contains('native'))return;
+  const KEY='sf.backup',had=!!localStorage.getItem('sashikaeshi.prog');let last='';
+  const snap=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('sashikaeshi.')===0)o[k]=localStorage.getItem(k)}return JSON.stringify(o)};
+  const save=()=>{try{const v=snap();if(v===last||v==='{}')return;last=v;P.set({key:KEY,value:v})}catch(e){}};
+  (had?Promise.resolve():P.get({key:KEY}).then(r=>{if(!r||!r.value)return;const o=JSON.parse(r.value);if(!o['sashikaeshi.prog'])return;
+    for(const k in o)localStorage.setItem(k,o[k]);sessionStorage.setItem('sf.restored','1');location.reload();return new Promise(()=>{})})).catch(()=>{})
+  .then(()=>{save();setInterval(save,10000);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save)})})();
+</script>
 <canvas id="cv"></canvas>
 <div id="rot">横向きにするとプレイしやすいよ</div>
 <div id="pad" class="ui"><i class="u">▲</i><i class="l">◀</i><i class="r">▶</i><i class="d">▼</i></div>
@@ -230,7 +241,7 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
    <button class="mode big" id="goArc"><b>勝ち抜き</b><small>7人抜き。最後は影の自分</small></button>
    <button class="mode big" id="goCpu"><b>CPU対戦</b><small>相手と強さを選んで1試合</small></button>
    <button class="mode" id="goRank"><b>段位戦</b><small id="rankSub"></small></button>
-   <button class="mode" id="goOnline"><b>オンライン対戦</b><small>部屋番号で友達と</small></button>
+   <button class="mode" id="goOnline"><b>オンライン対戦</b><small>近くの友達と部屋番号で</small></button>
    <button class="mode" id="goPractice"><b>練習</b><small>チュートリアル・コンボ</small></button>
    <button class="mode" id="goDress"><b>きせかえ</b><small>衣装・演出</small></button>
    <button class="mode" id="goSettings"><b>設定</b><small>操作・画面・音</small></button>
@@ -258,7 +269,7 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
   </div>
  </div>
  <div class="pg" data-pg="dress" style="display:none">
-  <div class="hd"><button class="m back" data-back>◀ もどる</button><b>きせかえ</b><span class="coinHd" id="drCoin"></span></div>
+  <div class="hd"><button class="m back" data-back>◀ もどる</button><b>きせかえ</b><button class="m shopBtn" id="drShop">ショップ</button><span class="coinHd" id="drCoin"></span></div>
   <div class="row" id="drChars" style="gap:4px"></div>
   <div class="chs">
    <div class="chL"><canvas id="drPv" width="240" height="270"></canvas><div id="drName"></div></div>
@@ -284,10 +295,9 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
    <div class="sr"><span>ボタンの大きさ</span><div class="row"><button class="m" data-bs="0.85">小</button><button class="m" data-bs="1">ふつう</button><button class="m" data-bs="1.2">大</button><button class="m" data-bs="1.4">特大</button></div></div>
    <div class="sr"><span>十字キー 内側へ</span><div class="sl"><span>十字キー 内側へ</span><input type="range" min="0" max="200" step="5" data-opt="px"><b></b></div></div><div class="sr"><span>十字キー 上へ</span><div class="sl"><span>十字キー 上へ</span><input type="range" min="0" max="200" step="5" data-opt="py"><b></b></div></div><div class="sr"><span>攻撃ボタン 内側へ</span><div class="sl"><span>攻撃ボタン 内側へ</span><input type="range" min="0" max="200" step="5" data-opt="bx"><b></b></div></div><div class="sr"><span>攻撃ボタン 上へ</span><div class="sl"><span>攻撃ボタン 上へ</span><input type="range" min="0" max="200" step="5" data-opt="by"><b></b></div></div>
    <div class="sr"><span></span><div class="row"><button class="m" id="optReset">ボタンを元に戻す</button></div></div>
-   <div class="sr"><span>画面のボタン</span><div class="row"><button class="m" data-ui="show">出す</button><button class="m" data-ui="auto">キーボードで隠す</button><button class="m" data-ui="hide">隠す</button></div></div>
   </section>
   <section class="set" data-tab="disp">
-   <div class="sr"><span>表示</span><div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D（試作）</button></div></div>
+   <div class="sr webBuy"><span>表示</span><div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D</button></div><p class="note">有料衣装の飾り（尾・三日月・マフラー・鎧など）は2D表示のときだけ出ます。色・オーラ・光る演出は3Dでも出ます。</p></div>
    <div class="sr"><span>技名の文字</span><div class="row"><button class="m" data-lbl="1">出す</button><button class="m" data-lbl="0">出さない</button></div><p class="note">浮かせ・足払い・カウンター などの文字</p></div>
    <div class="sub2">ステージ</div><p class="note" style="margin:0 0 4px;font-size:12px;opacity:.65">「キャラに合わせる」＝相手キャラのホーム</p>
    <div class="row" id="stRow"><button class="m" data-st="auto">キャラに合わせる</button><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="hall">古城の大広間</button><button class="m" data-st="volcano">火山</button><button class="m" data-st="castle">月下の天守</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="grass">風の草原</button><button class="m" data-st="heian">朧月の都</button><button class="m" data-st="neon">ネオン街</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="shrine">桜の社</button><button class="m" data-st="roof">夕焼けの屋上</button><button class="m" data-st="snow">雪の山寺</button></div>
@@ -301,11 +311,12 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
    <div class="okbox"><b>配信・動画投稿は自由です</b>ライブ配信、実況動画、切り抜き、ショート動画など、どれも連絡なしでOK。収益化もOKです。タイトル「サクットファイターズ」を書いてもらえるとうれしいです。</div>
    <div class="sr"><span>配信向けの画面</span><div class="row"><button class="m" data-strm="0">ふつう</button><button class="m" data-strm="1">配信向け</button></div><p class="note">配信で画面がぼやけたり崩れたりするときに。揺れとカメラの寄りを控えめにし、手前を横切る粒（ほこり・花びら・雨）を消す。</p></div>
    <div class="sr"><span>音の安定</span><div class="row"><button class="m" data-snd="std">標準</button><button class="m" data-snd="stable">安定</button></div><p class="note">配信ソフトで音が途切れる・割れるときに。効果音がほんの少し遅れる。</p></div>
-   <div class="sr"><span>キー操作の説明</span><div class="row"><button class="m" data-kg="show">出す</button><button class="m" data-kg="auto">キーボードで出す</button><button class="m" data-kg="hide">出さない</button></div><p class="note">試合中、左下にキー操作を出す</p></div>
+   <div class="sr webBuy"><span>キー操作の説明</span><div class="row"><button class="m" data-kg="show">出す</button><button class="m" data-kg="auto">キーボードで出す</button><button class="m" data-kg="hide">出さない</button></div><p class="note">試合中、左下にキー操作を出す</p></div>
    <div class="help" id="sndStat" style="margin-top:6px"></div>
   </section>
   <section class="set" data-tab="how">
    <ul class="how"><li>弱→弱→強 は誰でも繋がる基本コンボ。</li><li><b>長押し</b>：技が当たった後もボタンを押しっぱなし → 弱長押し（ダウン・起き攻め）／強長押し（打ち上げ・追撃）。</li><li>相手の<b>強の空振り・攻撃中</b>に強を当てると「くずれ」→ 強長押しで打ち上げ → 弱 → 強 → 弱長押しで締め。</li><li><b>ガード</b>：◀（相手と反対）を押す か ガードボタン。<b>↙ でしゃがみガード</b>。</li><li>▼＋弱／▼＋強 は下段（足元が光る。しゃがみガードで防ぐ）。ジャンプ攻撃は立ちガード。</li><li><b>投げ</b>：相手の近くで投げボタン。ガードしている相手をつかめる（しゃがみガードを崩す）。つかまれた直後にボタンを押すと投げ抜け。</li><li><b>ゲージ</b>：攻撃を当てる・ガードすると溜まり、<b>差し返しで大きく溜まる</b>。区切り1つでスキル1回。</li><li><b>ダウンしたら</b>：▼で遅らせ起き、◀で後ろ受け身、▶で前転（相手の裏へ）。何も押さなければその場で起きる。</li><li>▼＋強が当たると<b>足払い</b>で相手が浮き、追撃できる。▼を押したまま長押しで <b>スライディング</b>（下弱長押し）／<b>大足払い</b>（下強長押し）。</li><li>PC：←→↑↓ / WASD、J＝弱、K＝強、I・C＝スキル、U・V＝投げ、L・Space＝ガード</li></ul>
+     <p class="legal"><a href="https://ruiguitianzhong4-cell.github.io/My-assistant/fighting/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>　<a href="https://ruiguitianzhong4-cell.github.io/My-assistant/fighting/tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>
   </section>
  </div>
 </div></div>
@@ -336,15 +347,28 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
   <div class="row"><button class="m pri" id="shCoin"></button></div>
   <div class="help" id="shCoinHave"></div>
   <div class="appOnly shSet"><div class="lbl">セットで買う（App Store・買い切り）</div><div class="row" id="shIapRow"></div></div>
-  <div class="row webBuy"><a class="m" id="shBuy" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">購入ページへ</a></div>
-  <div class="help webBuy">購入するとコードが届きます。下に入力すると使えるようになります。</div>
-  <div class="row webBuy"><input id="shCode" placeholder="SK-XXXX-XXXX" autocomplete="off" style="width:190px;text-transform:uppercase"><button class="m pri" id="shUse">コードを使う</button></div>
+  <div class="row codeBuy"><a class="m" id="shBuy" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">購入ページへ</a></div>
+  <div class="help codeBuy">購入するとコードが届きます。下に入力すると使えるようになります。</div>
+  <div class="row codeBuy"><input id="shCode" placeholder="SK-XXXX-XXXX" autocomplete="off" style="width:190px;text-transform:uppercase"><button class="m pri" id="shUse">コードを使う</button></div>
   <p class="sub" id="shMsg"></p>
   <div class="row"><button class="m" id="shBack">もどる</button><button class="m appOnly" id="shRestore">購入を復元</button></div>
   </div>
 </div></div>
+<div id="sets" class="ov"><div class="card shopc">
+  <div class="shL"><canvas id="stCv" width="240" height="270"></canvas><div class="stItem" id="stItem"></div></div>
+  <div class="shR">
+  <h1>ショップ</h1>
+  <div class="row stTabs" id="stTabs"></div>
+  <p class="sub" id="stDesc"></p>
+  <div class="row appOnly"><button class="m pri" id="stBuy"></button></div>
+  <div class="help">見た目だけで強さは変わりません。一度買えばずっと使えます。1つずつなら遊んで貯まるコインでも交換できます（🔒をタップ）。</div>
+  <p class="sub" id="stMsg"></p>
+  <div class="row"><button class="m" id="stBack">もどる</button><button class="m appOnly" id="stRestore">購入を復元</button></div>
+  </div>
+</div></div>
 <div id="online" class="ov"><div class="card">
   <h1>オンライン対戦</h1>
+  <div class="okbox onWarn"><b>近くの友達と遊ぶための機能です</b>同じ部屋や近所の友達と、部屋番号を伝えあって対戦します。知らない人とのマッチングはありません。つなぐのに無料の公開サーバーを使っているため、混雑やサーバーの停止で<b class="inl">つながらない・オンライン対戦ができなくなる</b>ことがあります。</div>
   <p class="sub" id="onStat">部屋を作るか、友達の部屋番号を入力してね</p>
   <div id="onHome">
     <div class="row"><button class="m pri" id="onHost">部屋を作る</button></div>
@@ -353,7 +377,7 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
   <div id="onWait" style="display:none"><div id="onShow"></div><p class="sub">この番号を友達に伝えてね。友達が入ると始まります</p></div>
   <div class="row"><button class="m" id="onBack">やめる</button></div>
   <div class="help">あなたのキャラ：<b id="onChar"></b>（メニューの「あなた」で選んだキャラ）。ステージは部屋を作った人の設定。<br>
-    部屋を作った人が左、入った人が右のキャラになります。<br>うまくつながらないときは、両方とも Wi-Fi にする・ページを再読み込みする、を試してね。</div>
+    部屋を作った人が左、入った人が右のキャラになります。<br>うまくつながらないときは、両方とも同じ Wi-Fi にする・アプリ（ページ）を開き直す、を試してね。それでもだめなときは、時間をおいてからもう一度。</div>
 </div></div>
 <div id="pmenu" class="ov"><div class="card">
   <h1>ポーズ</h1>
@@ -1731,6 +1755,7 @@ function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s
 const TRIP_NM={lancer:'足薙ぎ',miko:'脛斬り',twin:'双刃払い',onmyoji:'払い手',boxer:'足元打ち',rikishi:'足取り'};
 // 設定：技名・状況の文字（浮かせ・足払い・カウンターなど）を出すか
 const OPT={strm:false,snd:'std',cs:'modern',ui:'auto',kg:'auto',lbl:true,bgm:100,se:100,bs:1,px:0,py:0,bx:0,by:0};try{Object.assign(OPT,JSON.parse(localStorage.getItem('sashikaeshi.opt')||'{}'))}catch(e){}
+OPT.ui='show';   // 画面のボタンはいつも出す（スマホで隠すと操作できなくなるので、隠す設定はなくした）
 function kgText(){const e=document.getElementById('kgCl');if(!e)return;const f=G.p&&G.p[0],S=f&&CLASSIC[f.char];e.textContent=f&&f.cls&&S?'ガツン技：J→K「'+S.CL1.nm+'」・K→K「'+S.CL2.nm+'」':''}
 function saveOpt(){try{localStorage.setItem('sashikaeshi.opt',JSON.stringify(OPT))}catch(e){}}
 // ボタンの大きさ・位置と音量をすぐ反映
@@ -1843,7 +1868,7 @@ function showSkins(){const row=document.getElementById('skinRow'),inf=document.g
   const cur=skinOwned(c,SKIN.sel[c])?SKIN.sel[c]:'def';
   for(const k in S){const s=S[k],b=document.createElement('button'),own=skinOwned(c,k);b.className='m'+(k===cur?' sel':'');b.textContent=own?s.nm:s.clv?'🔒'+s.nm+' キャラLv'+s.clv:s.lv?'🔒'+s.nm+' Lv'+s.lv:'🔒'+s.nm+' '+fmtC(itemCoin(c+'.'+k))+'コイン';
     b.onclick=()=>{if(own){SKIN.sel[c]=k;saveSkin();showSkins()}else if(s.clv)inf.textContent='「'+s.nm+'」は'+CH[c].name+'のキャラLv'+s.clv+'で解放（今 キャラLv'+clLv(c)+'）';else if(s.lv)inf.textContent='「'+s.nm+'」はレベル'+s.lv+'で全キャラ解放（今 Lv'+PROG.lv+'）';else openShop(c,k)};row.appendChild(b)}
-  inf.textContent=S[cur].price||S[cur].lv||S[cur].clv?'★ '+S[cur].desc:'色違いは無料。🔒の別衣装はタップで試着でき、遊んで貯まるコインと交換できます';showFx();showCl(c);showCoin()}
+  inf.textContent=S[cur].price||S[cur].lv||S[cur].clv?'★ '+S[cur].desc+(R3.on&&S[cur].ex&&S[cur].ex.gear?'（飾りは2D表示のみ）':''):'色違いは無料。🔒の別衣装はタップで試着でき、遊んで貯まるコインと交換できます';showFx();showCl(c);showCoin()}
 function showCoin(){for(const el of document.querySelectorAll('.coinHd'))el.textContent='コイン '+fmtC(PROG.coin)}
 function showCl(c){const r=clOf(c),h=document.getElementById('clHead'),ld=document.getElementById('clLadder'),row=document.getElementById('clFxRow');if(!h)return;
   h.innerHTML=CH[c].name+'のキャラLv <b>'+r.lv+'</b>'+(r.lv<CL_MAX?'　<small>次まで '+(clNeed(r.lv)-r.xp)+'EXP</small>':'　<small>最大</small>');
@@ -1863,7 +1888,7 @@ function openFx(t,k){const it=FXI[t][k];G.shopItem=['@'+t,k];
   shopOpen(()=>shopDraw('@'+t,k))}
 let shopT=null;
 function shopTf(ch){const k=(CH[ch].sc||1)>1.05?0.95:1;ctx.setTransform(k,0,0,k,(PV_X[ch]||84)-80*k,258-GROUND*k)}
-function shopDraw(c,k){const cv2=document.getElementById('shCv');if(!cv2)return;const g2=cv2.getContext('2d');
+function shopDraw(c,k){const cv2=shopDraw.cv||document.getElementById('shCv');if(!cv2)return;const g2=cv2.getContext('2d');
   if(c[0]==='@'){const t=c.slice(1),n=shopDraw.n=(shopDraw.n||0)+1,ch=G.chars[0];
     const f={...G.p[0],char:ch,idx:0,x:80,y:0,face:1,flash:0,state:'idle',dp:null,trail:[],ko:false,buff:0,rage:0,shield:0,pow:0,_fxTry:[t,k],_eShk:1};
     const im=offDraw(240,270,()=>{shopTf(ch);
@@ -1876,7 +1901,7 @@ function shopDraw(c,k){const cv2=document.getElementById('shCv');if(!cv2)return;
   g2.clearRect(0,0,240,270);g2.drawImage(im,0,0)}
 function openShop(c,k){const s=SKINS[c][k],k2=k;G.shopItem=[c,k];
   document.getElementById('shTitle').textContent=CH[c].name+'「'+s.nm+'」';
-  document.getElementById('shDesc').textContent=s.desc+(s.ex&&s.ex.ph?' 専用演出つき：攻撃中に光る・専用KO演出。':'');
+  document.getElementById('shDesc').textContent=s.desc+(s.ex&&s.ex.ph?' 専用演出つき：攻撃中に光る・専用KO演出。':'')+(s.ex&&s.ex.gear&&!document.body.classList.contains('native')?'（飾りは2D表示のみ。3D表示では色と演出が出ます）':'');
   const a=document.getElementById('shBuy');if(SHOP_URL){a.href=SHOP_URL;a.textContent='購入ページへ';a.style.opacity=1;a.style.pointerEvents=''}else{a.removeAttribute('href');a.textContent='販売準備中';a.style.opacity=0.5;a.style.pointerEvents='none'}
   shopOpen(()=>shopDraw(c,k))}
 function shopOpen(fn){const a=document.getElementById('shBuy');if(SHOP_URL){a.href=SHOP_URL;a.textContent='購入ページへ';a.style.opacity=1;a.style.pointerEvents=''}else{a.removeAttribute('href');a.textContent='販売準備中';a.style.opacity=0.5;a.style.pointerEvents='none'}
@@ -1888,18 +1913,18 @@ function shopWear(){const[c,k]=G.shopItem||[];if(!c)return;if(c[0]==='@'){const 
 function shopBtns(){const id=shopId(),b=document.getElementById('shCoin'),hv=document.getElementById('shCoinHave'),own=shopOwned(),p=id?itemCoin(id):0,have=PROG.coin||0;
   b.textContent=own?'持っています':fmtC(p)+'コインで交換';b.disabled=own||have<p;b.style.opacity=b.disabled?0.5:1;
   hv.textContent='持っているコイン '+fmtC(have)+(own||have>=p?'':'（あと '+fmtC(p-have)+'）')+'　コインは試合・ミッション・レベルアップで貯まります';
-  const r=document.getElementById('shIapRow');r.innerHTML='';if(!IAP||!id)return;
+  const r=document.getElementById('shIapRow');r.innerHTML='';if(!id)return;
   for(const k of Object.keys(SETS).filter(k=>PACKS[k].includes(id))){const S=SETS[k],done=PACKS[k].every(x=>SKIN.owned.includes(x)),e=document.createElement('button');
     e.className='m'+(k==='every'?' pri':'');e.textContent=done?S.nm+'（購入済み）':S.nm+'を買う '+(iapPrices[S.iap]||'');e.disabled=done;e.style.opacity=done?0.5:1;e.onclick=()=>buyIap(k);r.appendChild(e)}}
 document.getElementById('shCoin').onclick=()=>{const id=shopId(),p=id&&itemCoin(id),m=document.getElementById('shMsg');if(!id||shopOwned()||(PROG.coin||0)<p)return;
   PROG.coin-=p;if(!SKIN.owned.includes(id))SKIN.owned.push(id);saveSkin();saveProg();shopWear();sfx('ok');m.style.color='#8fe39a';m.textContent='「'+itemNm(id)+'」と交換しました！';shopBtns();showCoin()};
 // --- アプリ版（App Store）のセット買い切り。ブラウザ版では出さない ---
 const IAP=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.NativePurchases;
-const iapPrices={};
+const iapPrices=IAP?{}:{sf_skin1:'¥160',sf_skin2:'¥480',sf_fx:'¥320',sf_gd:'¥480',sf_all:'¥980'};   // ブラウザ版は見た目の確認用に目安の値段を出す
 function iapGrant(tx){if(!tx||!tx.productIdentifier||tx.revocationDate)return 0;const k=Object.keys(SETS).find(k=>SETS[k].iap===tx.productIdentifier);if(!k)return 0;
   let n=0;for(const x of PACKS[k])if(!SKIN.owned.includes(x)){SKIN.owned.push(x);n++}saveSkin();return n}
 async function iapFinish(tx){try{if(tx&&tx.transactionId)await IAP.finishTransaction({transactionId:tx.transactionId})}catch(e){console.warn('iap finish',e)}}
-function iapGot(n){if(n>0){toast('解放しました！ありがとうございます！','#7dffa0');sfx('ok')}shopWear();if(document.getElementById('shop').classList.contains('show'))shopBtns();showSkins()}
+function iapGot(n){if(n>0){toast('解放しました！ありがとうございます！','#7dffa0');sfx('ok')}shopWear();if(document.getElementById('shop').classList.contains('show'))shopBtns();if(document.getElementById('sets').classList.contains('show'))setsShow();showSkins()}
 async function iapSync(quiet){let n=0;try{const{purchases}=await IAP.getPurchases({productType:'inapp',onlyCurrentEntitlements:true});for(const tx of purchases||[])n+=iapGrant(tx)}
   catch(e){console.warn('iap sync',e);if(!quiet)toast('購入の記録を読めませんでした。通信を確かめてください','#ff8a80');return 0}
   if(n)iapGot(n);else if(!quiet)toast('復元できる購入はありませんでした（解放済みのものはそのまま使えます）','#ffffff');return n}
@@ -1909,13 +1934,33 @@ async function iapInit(){if(!IAP)return;
   try{const{transactions}=await IAP.getUnfinishedTransactions();for(const tx of transactions||[]){iapGot(iapGrant(tx));await iapFinish(tx)}}catch(e){}
   try{const{products}=await IAP.getProducts({productIdentifiers:Object.values(SETS).map(x=>x.iap),productType:'inapp'});for(const p of products||[])iapPrices[p.identifier]=p.priceString}catch(e){console.warn('iap products',e)}
   iapSync(true)}   // 入れ直したときも、買ったセットは自動で戻る
-async function buyIap(k){const m=document.getElementById('shMsg');m.style.color='#ffffffaa';m.textContent='App Store に接続しています…';
+async function buyIap(k,mid){const m=document.getElementById(mid||'shMsg');if(!IAP){m.style.color='#ffd23f';m.textContent='ブラウザ版では買えません。アプリ版（App Store）で買えます';return}m.style.color='#ffffffaa';m.textContent='App Store に接続しています…';
   try{const tx=await IAP.purchaseProduct({productIdentifier:SETS[k].iap,productType:'inapp',quantity:1,autoAcknowledgePurchases:false});m.textContent='';iapGot(iapGrant(tx));await iapFinish(tx)}
   catch(e){const t=String(e&&(e.message||e.code)||e);m.textContent=/cancel/i.test(t)?'':'購入できませんでした。通信を確かめて、もう一度お試しください';m.style.color='#ff8a7a'}}
-document.getElementById('shRestore').onclick=async()=>{const m=document.getElementById('shMsg');m.style.color='#ffffffaa';m.textContent='購入の記録を確かめています…';
-  try{await IAP.restorePurchases()}catch(e){}m.textContent='';await iapSync(false)};
+async function iapRestore(mid){const m=document.getElementById(mid);if(!IAP){m.style.color='#ffd23f';m.textContent='購入の復元はアプリ版で使えます';return}m.style.color='#ffffffaa';m.textContent='購入の記録を確かめています…';
+  try{await IAP.restorePurchases()}catch(e){}m.textContent='';await iapSync(false)}
+document.getElementById('shRestore').onclick=()=>iapRestore('shMsg');
 setTimeout(iapInit,0);
 function closeShop(){clearInterval(shopT);shopT=null;hide('shop');NAV.ret='dress';show('menu');showSkins()}
+// --- ショップ（セット一覧）：着せ替えの「ショップ」から。左で中身を順番に試着して見せる ---
+const ST={k:'every',i:0,t:0};
+const setDone=k=>PACKS[k].every(x=>SKIN.owned.includes(x));
+function setsDesc(k){if(k==='every')return '衣装セット 第1弾・第2弾、演出セット、守護獣セットの中身がすべて入った、いちばんお得なセットです。';const P=PACKS[k],sk=P.filter(x=>!FXI[x.split('.')[0]]),en=P.filter(x=>x.startsWith('entr.')),stp=P.filter(x=>x.startsWith('step.')),gd=P.filter(x=>x.startsWith('gd.'));
+  const L=[];if(sk.length)L.push('衣装 '+sk.length+'着：'+sk.map(x=>CH[x.split('.')[0]].name+'「'+itemNm(x)+'」').join('、'));
+  if(en.length)L.push('入場演出 '+en.length+'種：'+en.map(itemNm).join('、'));if(stp.length)L.push('足跡 '+stp.length+'種：'+stp.map(itemNm).join('、'));
+  if(gd.length)L.push('守護獣 '+gd.length+'種：'+gd.map(itemNm).join('、'));return L.join('\n')}
+function setsShow(){const T=document.getElementById('stTabs');T.innerHTML='';
+  for(const k of Object.keys(SETS)){const b=document.createElement('button');b.className='m'+(k===ST.k?' sel':'');b.textContent=SETS[k].nm.replace(/（.*$/,'')+(setDone(k)?' ✓':'');
+    b.onclick=()=>{ST.k=k;ST.i=0;ST.t=0;setsShow()};T.appendChild(b)}
+  document.getElementById('stDesc').textContent=SETS[ST.k].nm+'\n'+setsDesc(ST.k);
+  const B=document.getElementById('stBuy'),done=setDone(ST.k);B.textContent=done?'購入済み':'買う '+(iapPrices[SETS[ST.k].iap]||'');B.disabled=done;B.style.opacity=B.disabled?0.5:1}
+function setsTick(){const P=PACKS[ST.k];if(!P.length)return;if(ST.t++%50===0){ST.cur=P[ST.i++%P.length];shopDraw.n=0;shopDraw.st=[];shopDraw.sx=undefined;
+    const[a,b]=ST.cur.split('.');document.getElementById('stItem').textContent=(FXI[a]?'':CH[a].name+'「')+itemNm(ST.cur)+(FXI[a]?'':'」')+'（'+(ST.i)+'/'+P.length+'）'}
+  const[a,b]=ST.cur.split('.');shopDraw.cv=document.getElementById('stCv');try{FXI[a]?shopDraw('@'+a,b):shopDraw(a,b)}finally{shopDraw.cv=null}}
+function openSets(){ST.i=0;ST.t=0;document.getElementById('stMsg').textContent='';setsShow();hide('menu');show('sets');clearInterval(shopT);setsTick();shopT=setInterval(setsTick,50)}
+function closeSets(){clearInterval(shopT);shopT=null;hide('sets');NAV.ret='dress';show('menu');showSkins()}
+document.getElementById('drShop').onclick=openSets;document.getElementById('stBack').onclick=closeSets;
+document.getElementById('stBuy').onclick=()=>{if(!setDone(ST.k))buyIap(ST.k,'stMsg')};document.getElementById('stRestore').onclick=()=>iapRestore('stMsg');
 function skinFx(f){const s=skinOf(f),ex=s&&s.ex;if(!ex)return;   // 有料衣装のオーラ・金の粒（表示だけ）
   if(ex.aura){const cx=f.x,cy=GROUND-f.y-58,r=70+Math.sin(frame*0.12+f.idx)*5,g=ctx.createRadialGradient(cx,cy,8,cx,cy,r);
     g.addColorStop(0,ex.aura+'40');g.addColorStop(1,ex.aura+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill()}
@@ -3574,6 +3619,7 @@ function draw(){
 // 戦う面（z=0）が2Dの画面とぴったり重なるようにカメラを置くので、火花・文字・ゲージなどは2Dのまま上に重ねられる
 const R3={on:false,ready:false,loading:false,pan:0,F:[null,null]};
 try{R3.on=localStorage.getItem('sashikaeshi.r3d')==='1'}catch(e){}
+if(document.body.classList.contains('native'))R3.on=false;   // アプリ版は3D（試作）を出さない
 const r3Act=()=>R3.on&&R3.ready;
 const r3Char=f=>r3Act();   // 3Dのときは全キャラを3Dで描く
 function r3Load(){if(R3.ready||R3.loading)return;R3.loading=true;const s=document.createElement('script');s.src='three.min.js';
