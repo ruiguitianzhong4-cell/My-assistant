@@ -204,10 +204,21 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
 .shR{flex:1;min-width:0}.shR h1{font-family:DG,sans-serif;font-weight:400;font-size:26px;margin:0 0 4px}.shR .sub{margin:0 0 8px;text-align:left}
 .shR .row{justify-content:flex-start;margin:6px 0}.shR .help{text-align:left;margin:2px 0 6px}.shSet{margin-top:8px}.shSet .lbl{margin:0;text-align:left}
 #shIapRow{flex-direction:column;align-items:stretch;gap:6px}#shIapRow .m{text-align:left}
+.okbox b.inl{display:inline;font-size:inherit;color:#ffb0a0;margin:0}.onWarn{text-align:left}
+.legal{margin:10px 0 0;font-size:12px;opacity:.75}.legal a{color:#9fd0ff;margin-right:10px}
 </style>
 </head>
 <body class="ovOn">
-<script>if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.body.classList.add("native")</script>
+<script>if(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())document.body.classList.add("native");
+// アプリ版：セーブ（sashikaeshi.*）を iPhone 本体の保存領域にも写しておく。ブラウザ用の保存場所が消されたら、起動時にそこから戻す
+(function(){const P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences;if(!P||!document.body.classList.contains('native'))return;
+  const KEY='sf.backup',had=!!localStorage.getItem('sashikaeshi.prog');let last='';
+  const snap=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('sashikaeshi.')===0)o[k]=localStorage.getItem(k)}return JSON.stringify(o)};
+  const save=()=>{try{const v=snap();if(v===last||v==='{}')return;last=v;P.set({key:KEY,value:v})}catch(e){}};
+  (had?Promise.resolve():P.get({key:KEY}).then(r=>{if(!r||!r.value)return;const o=JSON.parse(r.value);if(!o['sashikaeshi.prog'])return;
+    for(const k in o)localStorage.setItem(k,o[k]);sessionStorage.setItem('sf.restored','1');location.reload();return new Promise(()=>{})})).catch(()=>{})
+  .then(()=>{save();setInterval(save,10000);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});addEventListener('pagehide',save)})})();
+</script>
 <canvas id="cv"></canvas>
 <div id="rot">横向きにするとプレイしやすいよ</div>
 <div id="pad" class="ui"><i class="u">▲</i><i class="l">◀</i><i class="r">▶</i><i class="d">▼</i></div>
@@ -230,7 +241,7 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
    <button class="mode big" id="goArc"><b>勝ち抜き</b><small>7人抜き。最後は影の自分</small></button>
    <button class="mode big" id="goCpu"><b>CPU対戦</b><small>相手と強さを選んで1試合</small></button>
    <button class="mode" id="goRank"><b>段位戦</b><small id="rankSub"></small></button>
-   <button class="mode" id="goOnline"><b>オンライン対戦</b><small>部屋番号で友達と</small></button>
+   <button class="mode" id="goOnline"><b>オンライン対戦</b><small>近くの友達と部屋番号で</small></button>
    <button class="mode" id="goPractice"><b>練習</b><small>チュートリアル・コンボ</small></button>
    <button class="mode" id="goDress"><b>きせかえ</b><small>衣装・演出</small></button>
    <button class="mode" id="goSettings"><b>設定</b><small>操作・画面・音</small></button>
@@ -287,7 +298,7 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
    <div class="sr"><span>画面のボタン</span><div class="row"><button class="m" data-ui="show">出す</button><button class="m" data-ui="auto">キーボードで隠す</button><button class="m" data-ui="hide">隠す</button></div></div>
   </section>
   <section class="set" data-tab="disp">
-   <div class="sr"><span>表示</span><div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D（試作）</button></div></div>
+   <div class="sr webBuy"><span>表示</span><div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D（試作）</button></div><p class="note">3Dは試作です。有料衣装の飾り（尾・三日月・マフラー・鎧など）は2D表示のときだけ出ます。色・オーラ・光る演出は3Dでも出ます。</p></div>
    <div class="sr"><span>技名の文字</span><div class="row"><button class="m" data-lbl="1">出す</button><button class="m" data-lbl="0">出さない</button></div><p class="note">浮かせ・足払い・カウンター などの文字</p></div>
    <div class="sub2">ステージ</div><p class="note" style="margin:0 0 4px;font-size:12px;opacity:.65">「キャラに合わせる」＝相手キャラのホーム</p>
    <div class="row" id="stRow"><button class="m" data-st="auto">キャラに合わせる</button><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="hall">古城の大広間</button><button class="m" data-st="volcano">火山</button><button class="m" data-st="castle">月下の天守</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="grass">風の草原</button><button class="m" data-st="heian">朧月の都</button><button class="m" data-st="neon">ネオン街</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="shrine">桜の社</button><button class="m" data-st="roof">夕焼けの屋上</button><button class="m" data-st="snow">雪の山寺</button></div>
@@ -306,6 +317,7 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
   </section>
   <section class="set" data-tab="how">
    <ul class="how"><li>弱→弱→強 は誰でも繋がる基本コンボ。</li><li><b>長押し</b>：技が当たった後もボタンを押しっぱなし → 弱長押し（ダウン・起き攻め）／強長押し（打ち上げ・追撃）。</li><li>相手の<b>強の空振り・攻撃中</b>に強を当てると「くずれ」→ 強長押しで打ち上げ → 弱 → 強 → 弱長押しで締め。</li><li><b>ガード</b>：◀（相手と反対）を押す か ガードボタン。<b>↙ でしゃがみガード</b>。</li><li>▼＋弱／▼＋強 は下段（足元が光る。しゃがみガードで防ぐ）。ジャンプ攻撃は立ちガード。</li><li><b>投げ</b>：相手の近くで投げボタン。ガードしている相手をつかめる（しゃがみガードを崩す）。つかまれた直後にボタンを押すと投げ抜け。</li><li><b>ゲージ</b>：攻撃を当てる・ガードすると溜まり、<b>差し返しで大きく溜まる</b>。区切り1つでスキル1回。</li><li><b>ダウンしたら</b>：▼で遅らせ起き、◀で後ろ受け身、▶で前転（相手の裏へ）。何も押さなければその場で起きる。</li><li>▼＋強が当たると<b>足払い</b>で相手が浮き、追撃できる。▼を押したまま長押しで <b>スライディング</b>（下弱長押し）／<b>大足払い</b>（下強長押し）。</li><li>PC：←→↑↓ / WASD、J＝弱、K＝強、I・C＝スキル、U・V＝投げ、L・Space＝ガード</li></ul>
+     <p class="legal"><a href="https://ruiguitianzhong4-cell.github.io/My-assistant/fighting/privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a>　<a href="https://ruiguitianzhong4-cell.github.io/My-assistant/fighting/tokushoho.html" target="_blank" rel="noopener">特定商取引法に基づく表記</a></p>
   </section>
  </div>
 </div></div>
@@ -345,6 +357,7 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
 </div></div>
 <div id="online" class="ov"><div class="card">
   <h1>オンライン対戦</h1>
+  <div class="okbox onWarn"><b>近くの友達と遊ぶための機能です</b>同じ部屋や近所の友達と、部屋番号を伝えあって対戦します。知らない人とのマッチングはありません。つなぐのに無料の公開サーバーを使っているため、混雑やサーバーの停止で<b class="inl">つながらない・オンライン対戦ができなくなる</b>ことがあります。</div>
   <p class="sub" id="onStat">部屋を作るか、友達の部屋番号を入力してね</p>
   <div id="onHome">
     <div class="row"><button class="m pri" id="onHost">部屋を作る</button></div>
@@ -353,7 +366,7 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
   <div id="onWait" style="display:none"><div id="onShow"></div><p class="sub">この番号を友達に伝えてね。友達が入ると始まります</p></div>
   <div class="row"><button class="m" id="onBack">やめる</button></div>
   <div class="help">あなたのキャラ：<b id="onChar"></b>（メニューの「あなた」で選んだキャラ）。ステージは部屋を作った人の設定。<br>
-    部屋を作った人が左、入った人が右のキャラになります。<br>うまくつながらないときは、両方とも Wi-Fi にする・ページを再読み込みする、を試してね。</div>
+    部屋を作った人が左、入った人が右のキャラになります。<br>うまくつながらないときは、両方とも同じ Wi-Fi にする・アプリ（ページ）を開き直す、を試してね。それでもだめなときは、時間をおいてからもう一度。</div>
 </div></div>
 <div id="pmenu" class="ov"><div class="card">
   <h1>ポーズ</h1>
@@ -1843,7 +1856,7 @@ function showSkins(){const row=document.getElementById('skinRow'),inf=document.g
   const cur=skinOwned(c,SKIN.sel[c])?SKIN.sel[c]:'def';
   for(const k in S){const s=S[k],b=document.createElement('button'),own=skinOwned(c,k);b.className='m'+(k===cur?' sel':'');b.textContent=own?s.nm:s.clv?'🔒'+s.nm+' キャラLv'+s.clv:s.lv?'🔒'+s.nm+' Lv'+s.lv:'🔒'+s.nm+' '+fmtC(itemCoin(c+'.'+k))+'コイン';
     b.onclick=()=>{if(own){SKIN.sel[c]=k;saveSkin();showSkins()}else if(s.clv)inf.textContent='「'+s.nm+'」は'+CH[c].name+'のキャラLv'+s.clv+'で解放（今 キャラLv'+clLv(c)+'）';else if(s.lv)inf.textContent='「'+s.nm+'」はレベル'+s.lv+'で全キャラ解放（今 Lv'+PROG.lv+'）';else openShop(c,k)};row.appendChild(b)}
-  inf.textContent=S[cur].price||S[cur].lv||S[cur].clv?'★ '+S[cur].desc:'色違いは無料。🔒の別衣装はタップで試着でき、遊んで貯まるコインと交換できます';showFx();showCl(c);showCoin()}
+  inf.textContent=S[cur].price||S[cur].lv||S[cur].clv?'★ '+S[cur].desc+(R3.on&&S[cur].ex&&S[cur].ex.gear?'（飾りは2D表示のみ）':''):'色違いは無料。🔒の別衣装はタップで試着でき、遊んで貯まるコインと交換できます';showFx();showCl(c);showCoin()}
 function showCoin(){for(const el of document.querySelectorAll('.coinHd'))el.textContent='コイン '+fmtC(PROG.coin)}
 function showCl(c){const r=clOf(c),h=document.getElementById('clHead'),ld=document.getElementById('clLadder'),row=document.getElementById('clFxRow');if(!h)return;
   h.innerHTML=CH[c].name+'のキャラLv <b>'+r.lv+'</b>'+(r.lv<CL_MAX?'　<small>次まで '+(clNeed(r.lv)-r.xp)+'EXP</small>':'　<small>最大</small>');
@@ -1876,7 +1889,7 @@ function shopDraw(c,k){const cv2=document.getElementById('shCv');if(!cv2)return;
   g2.clearRect(0,0,240,270);g2.drawImage(im,0,0)}
 function openShop(c,k){const s=SKINS[c][k],k2=k;G.shopItem=[c,k];
   document.getElementById('shTitle').textContent=CH[c].name+'「'+s.nm+'」';
-  document.getElementById('shDesc').textContent=s.desc+(s.ex&&s.ex.ph?' 専用演出つき：攻撃中に光る・専用KO演出。':'');
+  document.getElementById('shDesc').textContent=s.desc+(s.ex&&s.ex.ph?' 専用演出つき：攻撃中に光る・専用KO演出。':'')+(s.ex&&s.ex.gear&&!document.body.classList.contains('native')?'（飾りは2D表示のみ。3D表示では色と演出が出ます）':'');
   const a=document.getElementById('shBuy');if(SHOP_URL){a.href=SHOP_URL;a.textContent='購入ページへ';a.style.opacity=1;a.style.pointerEvents=''}else{a.removeAttribute('href');a.textContent='販売準備中';a.style.opacity=0.5;a.style.pointerEvents='none'}
   shopOpen(()=>shopDraw(c,k))}
 function shopOpen(fn){const a=document.getElementById('shBuy');if(SHOP_URL){a.href=SHOP_URL;a.textContent='購入ページへ';a.style.opacity=1;a.style.pointerEvents=''}else{a.removeAttribute('href');a.textContent='販売準備中';a.style.opacity=0.5;a.style.pointerEvents='none'}
@@ -3574,6 +3587,7 @@ function draw(){
 // 戦う面（z=0）が2Dの画面とぴったり重なるようにカメラを置くので、火花・文字・ゲージなどは2Dのまま上に重ねられる
 const R3={on:false,ready:false,loading:false,pan:0,F:[null,null]};
 try{R3.on=localStorage.getItem('sashikaeshi.r3d')==='1'}catch(e){}
+if(document.body.classList.contains('native'))R3.on=false;   // アプリ版は3D（試作）を出さない
 const r3Act=()=>R3.on&&R3.ready;
 const r3Char=f=>r3Act();   // 3Dのときは全キャラを3Dで描く
 function r3Load(){if(R3.ready||R3.loading)return;R3.loading=true;const s=document.createElement('script');s.src='three.min.js';
