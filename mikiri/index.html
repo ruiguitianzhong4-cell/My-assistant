@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214h</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214i</div>
   <div class="seg" id="diffSel"></div>
   <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -923,6 +923,14 @@ const Cloud = {
     catch (e) { if (/^(409|403)/.test(e.message)) { const o2 = await this.nameOwner(id); return o2 === 'na' ? 'na' : o2 === a.uid; } throw e; }
   },
   async unclaim(id) { await this.call(`/names/${id}`, 'DELETE'); },
+  async nameOnBoards(name) {      // 予約の仕組みより前からランキングに載っている同じ名前（ほかの人）がいるか。全期間の表を見る
+    const a = await this.auth();
+    const boards = STAGES.flatMap(st => ['pure', 'items'].map(md => `${st.id}.${md}.all`));
+    const res = await Promise.all(boards.map(b => this.call(`/boards/${b}:runQuery`, 'POST', { structuredQuery: {
+      from: [{ collectionId: 'entries' }], where: { fieldFilter: { field: { fieldPath: 'name' }, op: 'EQUAL', value: { stringValue: name } } }, limit: 3 } })
+      .catch(e => (console.warn('nameOnBoards', b, e.message), []))));
+    return res.some(r => r.some(x => x.document && !x.document.name.endsWith('/' + a.uid)));
+  },
   async above(board, score) {     // 自分より上の人数
     const res = await this.call(`/boards/${board}:runAggregationQuery`, 'POST', { structuredAggregationQuery: {
       structuredQuery: { from: [{ collectionId: 'entries' }], where: { fieldFilter: { field: { fieldPath: 'score' }, op: 'GREATER_THAN', value: { integerValue: String(score) } } } },
@@ -1304,7 +1312,7 @@ $('nameOk').onclick = async () => {
   if (Cloud.on && id !== oldClaim) {
     nameBusy = true; $('nameErr').textContent = '確認中…';
     let ok;
-    try { ok = await Cloud.claim(id, v); }
+    try { ok = (await Cloud.nameOnBoards(v)) ? false : await Cloud.claim(id, v); }
     catch (e) { console.warn(e); ok = old ? 'net' : 'later'; }   // はじめての名前は通信できなくても決められる（あとで送るときに確かめる）
     nameBusy = false;
     if (ok === false) { $('nameErr').textContent = 'その名前はほかの人が使っています'; SFX.feint(); return; }
