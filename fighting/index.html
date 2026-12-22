@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>サクットファイターズ 試作</title>
+<title>サクットファイターズ</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="claude:search" content="スマホ向け1対1対戦格闘ゲームのプロトタイプ。四角いキャラクターを左の十字キーと右の弱・強・ガードボタンで操作し、CPU戦やトレーニングで強攻撃の差し返しから高火力コンボを狙う。暗い夜の道場風ステージに青と赤の四角が向かい合う、2D格闘ゲーム風の試作品。">
+<meta name="claude:search" content="スマホ向けの横画面1対1格闘ゲーム。左の十字キーと右の弱・強・スキル・ガード・投げボタンで操作し、14人のキャラでCPU戦・段位戦・近くの友達とのオンライン対戦を遊べる。">
 <style>
 /* VOICE: 夜の道場、静かな緊張。読み合いの一瞬だけ光る。
    IDEA: 試合を見下ろす審判台の電光掲示板。
@@ -295,10 +295,9 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
    <div class="sr"><span>ボタンの大きさ</span><div class="row"><button class="m" data-bs="0.85">小</button><button class="m" data-bs="1">ふつう</button><button class="m" data-bs="1.2">大</button><button class="m" data-bs="1.4">特大</button></div></div>
    <div class="sr"><span>十字キー 内側へ</span><div class="sl"><span>十字キー 内側へ</span><input type="range" min="0" max="200" step="5" data-opt="px"><b></b></div></div><div class="sr"><span>十字キー 上へ</span><div class="sl"><span>十字キー 上へ</span><input type="range" min="0" max="200" step="5" data-opt="py"><b></b></div></div><div class="sr"><span>攻撃ボタン 内側へ</span><div class="sl"><span>攻撃ボタン 内側へ</span><input type="range" min="0" max="200" step="5" data-opt="bx"><b></b></div></div><div class="sr"><span>攻撃ボタン 上へ</span><div class="sl"><span>攻撃ボタン 上へ</span><input type="range" min="0" max="200" step="5" data-opt="by"><b></b></div></div>
    <div class="sr"><span></span><div class="row"><button class="m" id="optReset">ボタンを元に戻す</button></div></div>
-   <div class="sr"><span>画面のボタン</span><div class="row"><button class="m" data-ui="show">出す</button><button class="m" data-ui="auto">キーボードで隠す</button><button class="m" data-ui="hide">隠す</button></div></div>
   </section>
   <section class="set" data-tab="disp">
-   <div class="sr webBuy"><span>表示</span><div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D（試作）</button></div><p class="note">3Dは試作です。有料衣装の飾り（尾・三日月・マフラー・鎧など）は2D表示のときだけ出ます。色・オーラ・光る演出は3Dでも出ます。</p></div>
+   <div class="sr webBuy"><span>表示</span><div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D</button></div><p class="note">有料衣装の飾り（尾・三日月・マフラー・鎧など）は2D表示のときだけ出ます。色・オーラ・光る演出は3Dでも出ます。</p></div>
    <div class="sr"><span>技名の文字</span><div class="row"><button class="m" data-lbl="1">出す</button><button class="m" data-lbl="0">出さない</button></div><p class="note">浮かせ・足払い・カウンター などの文字</p></div>
    <div class="sub2">ステージ</div><p class="note" style="margin:0 0 4px;font-size:12px;opacity:.65">「キャラに合わせる」＝相手キャラのホーム</p>
    <div class="row" id="stRow"><button class="m" data-st="auto">キャラに合わせる</button><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="hall">古城の大広間</button><button class="m" data-st="volcano">火山</button><button class="m" data-st="castle">月下の天守</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="grass">風の草原</button><button class="m" data-st="heian">朧月の都</button><button class="m" data-st="neon">ネオン街</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="shrine">桜の社</button><button class="m" data-st="roof">夕焼けの屋上</button><button class="m" data-st="snow">雪の山寺</button></div>
@@ -312,7 +311,7 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
    <div class="okbox"><b>配信・動画投稿は自由です</b>ライブ配信、実況動画、切り抜き、ショート動画など、どれも連絡なしでOK。収益化もOKです。タイトル「サクットファイターズ」を書いてもらえるとうれしいです。</div>
    <div class="sr"><span>配信向けの画面</span><div class="row"><button class="m" data-strm="0">ふつう</button><button class="m" data-strm="1">配信向け</button></div><p class="note">配信で画面がぼやけたり崩れたりするときに。揺れとカメラの寄りを控えめにし、手前を横切る粒（ほこり・花びら・雨）を消す。</p></div>
    <div class="sr"><span>音の安定</span><div class="row"><button class="m" data-snd="std">標準</button><button class="m" data-snd="stable">安定</button></div><p class="note">配信ソフトで音が途切れる・割れるときに。効果音がほんの少し遅れる。</p></div>
-   <div class="sr"><span>キー操作の説明</span><div class="row"><button class="m" data-kg="show">出す</button><button class="m" data-kg="auto">キーボードで出す</button><button class="m" data-kg="hide">出さない</button></div><p class="note">試合中、左下にキー操作を出す</p></div>
+   <div class="sr webBuy"><span>キー操作の説明</span><div class="row"><button class="m" data-kg="show">出す</button><button class="m" data-kg="auto">キーボードで出す</button><button class="m" data-kg="hide">出さない</button></div><p class="note">試合中、左下にキー操作を出す</p></div>
    <div class="help" id="sndStat" style="margin-top:6px"></div>
   </section>
   <section class="set" data-tab="how">
@@ -1744,6 +1743,7 @@ function burst(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,s
 const TRIP_NM={lancer:'足薙ぎ',miko:'脛斬り',twin:'双刃払い',onmyoji:'払い手',boxer:'足元打ち',rikishi:'足取り'};
 // 設定：技名・状況の文字（浮かせ・足払い・カウンターなど）を出すか
 const OPT={strm:false,snd:'std',cs:'modern',ui:'auto',kg:'auto',lbl:true,bgm:100,se:100,bs:1,px:0,py:0,bx:0,by:0};try{Object.assign(OPT,JSON.parse(localStorage.getItem('sashikaeshi.opt')||'{}'))}catch(e){}
+OPT.ui='show';   // 画面のボタンはいつも出す（スマホで隠すと操作できなくなるので、隠す設定はなくした）
 function kgText(){const e=document.getElementById('kgCl');if(!e)return;const f=G.p&&G.p[0],S=f&&CLASSIC[f.char];e.textContent=f&&f.cls&&S?'ガツン技：J→K「'+S.CL1.nm+'」・K→K「'+S.CL2.nm+'」':''}
 function saveOpt(){try{localStorage.setItem('sashikaeshi.opt',JSON.stringify(OPT))}catch(e){}}
 // ボタンの大きさ・位置と音量をすぐ反映
