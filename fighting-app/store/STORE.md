@@ -70,7 +70,7 @@
 | 守護獣セット | sf_gd | 守護獣セット | 守護獣5種が使えるようになります（見た目だけ） | 480円 |
 | 全部入り | sf_all | 全部入り | 衣装14着・演出8種・守護獣5種がすべて使えます | 980円 |
 
-- 審査用のスクリーンショットは、アプリのショップ画面（着せ替え → 🔒の衣装をタップ）を撮って添付する。
+- 審査用のスクリーンショットは、アプリのショップ画面（きせかえ → 上の「ショップ」）を撮って添付する。
 - App 内課金は、最初のアプリ審査に一緒に提出する（App のバージョンページの「App 内課金とサブスクリプション」で選ぶ）。
 
 ## 審査メモ（App Review に関する情報 → メモ）
@@ -80,7 +80,7 @@ Thank you for reviewing Sakutto Fighters.
 - No account or login is needed. Tap the title screen, then choose a mode on the home screen.
 - Quick test: Home -> "CPU対戦" (VS CPU) -> pick a character -> "はじめる" (Start).
 - Controls: left pad to move, "弱" (light), "強" (heavy), skill button, "ガード" (guard), "投げ" (throw).
-- In-App Purchases (non-consumable, cosmetic only): Home -> "きせかえ" (Dress up) -> tap any locked item (🔒). The shop shows the item, an exchange button for free in-game coins, and the sets sold through the App Store. "購入を復元" (Restore Purchases) is in the same screen.
+- In-App Purchases (non-consumable, cosmetic only): Home -> "きせかえ" (Dress up) -> "ショップ" (Shop) button at the top. The shop lists the five sets with their contents and price, previews every item, and has "購入を復元" (Restore Purchases). Tapping a locked item (🔒) in Dress up also opens a small shop for that item.
 - Coins cannot be bought. They are earned by playing (matches, daily missions, level ups) and exchanged for single items, so the whole game can be enjoyed without paying.
 - Online battle ("オンライン対戦") is for playing with a friend nearby: one device creates a room and shows a 4-digit number, the other device enters it. It needs two devices; there is no matchmaking with strangers, no chat and no user-generated content. It uses the free public PeerJS server to connect the two devices directly.
 - No ads, no analytics, no tracking.

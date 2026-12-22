@@ -202,7 +202,7 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
 .shopc{width:min(860px,100%)!important;display:flex;gap:18px;align-items:center;text-align:left}
 .shL{flex:0 0 auto}.shL canvas{display:block;height:min(62vh,300px);width:auto;aspect-ratio:240/270;background:radial-gradient(ellipse at 50% 85%,#ffffff22,#0000 70%);border-radius:14px}
 .shR{flex:1;min-width:0}.shR h1{font-family:DG,sans-serif;font-weight:400;font-size:26px;margin:0 0 4px}.shR .sub{margin:0 0 8px;text-align:left}
-.shR .row{justify-content:flex-start;margin:6px 0}.shR .help{text-align:left;margin:2px 0 6px}.shSet{margin-top:8px}.shSet .lbl{margin:0;text-align:left}
+.shR .row{justify-content:flex-start;margin:6px 0}.shR .help{text-align:left;margin:2px 0 6px}.shSet{margin-top:8px}.shopBtn{margin-left:auto;margin-right:10px;padding:6px 14px!important;min-height:0!important;font-size:13px!important;background:#ffd23f!important;color:#14161e!important;border-color:#ffd23f!important}.stTabs{flex-wrap:wrap;gap:5px!important}.stTabs .m{padding:6px 10px;min-height:0;font-size:13px}.stTabs .m.sel{background:#ffd23f;color:#14161e;border-color:#ffd23f}.stItem{text-align:center;font-size:13px;margin-top:4px;opacity:.85;min-height:1.3em}#stDesc{white-space:pre-line}.shSet .lbl{margin:0;text-align:left}
 #shIapRow{flex-direction:column;align-items:stretch;gap:6px}#shIapRow .m{text-align:left}
 .okbox b.inl{display:inline;font-size:inherit;color:#ffb0a0;margin:0}.onWarn{text-align:left}
 .legal{margin:10px 0 0;font-size:12px;opacity:.75}.legal a{color:#9fd0ff;margin-right:10px}
@@ -269,7 +269,7 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
   </div>
  </div>
  <div class="pg" data-pg="dress" style="display:none">
-  <div class="hd"><button class="m back" data-back>◀ もどる</button><b>きせかえ</b><span class="coinHd" id="drCoin"></span></div>
+  <div class="hd"><button class="m back" data-back>◀ もどる</button><b>きせかえ</b><button class="m shopBtn" id="drShop">ショップ</button><span class="coinHd" id="drCoin"></span></div>
   <div class="row" id="drChars" style="gap:4px"></div>
   <div class="chs">
    <div class="chL"><canvas id="drPv" width="240" height="270"></canvas><div id="drName"></div></div>
@@ -352,6 +352,19 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
   <div class="row webBuy"><input id="shCode" placeholder="SK-XXXX-XXXX" autocomplete="off" style="width:190px;text-transform:uppercase"><button class="m pri" id="shUse">コードを使う</button></div>
   <p class="sub" id="shMsg"></p>
   <div class="row"><button class="m" id="shBack">もどる</button><button class="m appOnly" id="shRestore">購入を復元</button></div>
+  </div>
+</div></div>
+<div id="sets" class="ov"><div class="card shopc">
+  <div class="shL"><canvas id="stCv" width="240" height="270"></canvas><div class="stItem" id="stItem"></div></div>
+  <div class="shR">
+  <h1>ショップ</h1>
+  <div class="row stTabs" id="stTabs"></div>
+  <p class="sub" id="stDesc"></p>
+  <div class="row appOnly"><button class="m pri" id="stBuy"></button></div>
+  <div class="help">見た目だけで強さは変わりません。一度買えばずっと使えます。1つずつなら遊んで貯まるコインでも交換できます（🔒をタップ）。</div>
+  <div class="help webBuy">セットはアプリ版（App Store）で買えます。</div>
+  <p class="sub" id="stMsg"></p>
+  <div class="row"><button class="m" id="stBack">もどる</button><button class="m appOnly" id="stRestore">購入を復元</button></div>
   </div>
 </div></div>
 <div id="online" class="ov"><div class="card">
@@ -1876,7 +1889,7 @@ function openFx(t,k){const it=FXI[t][k];G.shopItem=['@'+t,k];
   shopOpen(()=>shopDraw('@'+t,k))}
 let shopT=null;
 function shopTf(ch){const k=(CH[ch].sc||1)>1.05?0.95:1;ctx.setTransform(k,0,0,k,(PV_X[ch]||84)-80*k,258-GROUND*k)}
-function shopDraw(c,k){const cv2=document.getElementById('shCv');if(!cv2)return;const g2=cv2.getContext('2d');
+function shopDraw(c,k){const cv2=shopDraw.cv||document.getElementById('shCv');if(!cv2)return;const g2=cv2.getContext('2d');
   if(c[0]==='@'){const t=c.slice(1),n=shopDraw.n=(shopDraw.n||0)+1,ch=G.chars[0];
     const f={...G.p[0],char:ch,idx:0,x:80,y:0,face:1,flash:0,state:'idle',dp:null,trail:[],ko:false,buff:0,rage:0,shield:0,pow:0,_fxTry:[t,k],_eShk:1};
     const im=offDraw(240,270,()=>{shopTf(ch);
@@ -1912,7 +1925,7 @@ const iapPrices={};
 function iapGrant(tx){if(!tx||!tx.productIdentifier||tx.revocationDate)return 0;const k=Object.keys(SETS).find(k=>SETS[k].iap===tx.productIdentifier);if(!k)return 0;
   let n=0;for(const x of PACKS[k])if(!SKIN.owned.includes(x)){SKIN.owned.push(x);n++}saveSkin();return n}
 async function iapFinish(tx){try{if(tx&&tx.transactionId)await IAP.finishTransaction({transactionId:tx.transactionId})}catch(e){console.warn('iap finish',e)}}
-function iapGot(n){if(n>0){toast('解放しました！ありがとうございます！','#7dffa0');sfx('ok')}shopWear();if(document.getElementById('shop').classList.contains('show'))shopBtns();showSkins()}
+function iapGot(n){if(n>0){toast('解放しました！ありがとうございます！','#7dffa0');sfx('ok')}shopWear();if(document.getElementById('shop').classList.contains('show'))shopBtns();if(document.getElementById('sets').classList.contains('show'))setsShow();showSkins()}
 async function iapSync(quiet){let n=0;try{const{purchases}=await IAP.getPurchases({productType:'inapp',onlyCurrentEntitlements:true});for(const tx of purchases||[])n+=iapGrant(tx)}
   catch(e){console.warn('iap sync',e);if(!quiet)toast('購入の記録を読めませんでした。通信を確かめてください','#ff8a80');return 0}
   if(n)iapGot(n);else if(!quiet)toast('復元できる購入はありませんでした（解放済みのものはそのまま使えます）','#ffffff');return n}
@@ -1922,13 +1935,33 @@ async function iapInit(){if(!IAP)return;
   try{const{transactions}=await IAP.getUnfinishedTransactions();for(const tx of transactions||[]){iapGot(iapGrant(tx));await iapFinish(tx)}}catch(e){}
   try{const{products}=await IAP.getProducts({productIdentifiers:Object.values(SETS).map(x=>x.iap),productType:'inapp'});for(const p of products||[])iapPrices[p.identifier]=p.priceString}catch(e){console.warn('iap products',e)}
   iapSync(true)}   // 入れ直したときも、買ったセットは自動で戻る
-async function buyIap(k){const m=document.getElementById('shMsg');m.style.color='#ffffffaa';m.textContent='App Store に接続しています…';
+async function buyIap(k,mid){const m=document.getElementById(mid||'shMsg');m.style.color='#ffffffaa';m.textContent='App Store に接続しています…';
   try{const tx=await IAP.purchaseProduct({productIdentifier:SETS[k].iap,productType:'inapp',quantity:1,autoAcknowledgePurchases:false});m.textContent='';iapGot(iapGrant(tx));await iapFinish(tx)}
   catch(e){const t=String(e&&(e.message||e.code)||e);m.textContent=/cancel/i.test(t)?'':'購入できませんでした。通信を確かめて、もう一度お試しください';m.style.color='#ff8a7a'}}
-document.getElementById('shRestore').onclick=async()=>{const m=document.getElementById('shMsg');m.style.color='#ffffffaa';m.textContent='購入の記録を確かめています…';
-  try{await IAP.restorePurchases()}catch(e){}m.textContent='';await iapSync(false)};
+async function iapRestore(mid){const m=document.getElementById(mid);m.style.color='#ffffffaa';m.textContent='購入の記録を確かめています…';
+  try{await IAP.restorePurchases()}catch(e){}m.textContent='';await iapSync(false)}
+document.getElementById('shRestore').onclick=()=>iapRestore('shMsg');
 setTimeout(iapInit,0);
 function closeShop(){clearInterval(shopT);shopT=null;hide('shop');NAV.ret='dress';show('menu');showSkins()}
+// --- ショップ（セット一覧）：着せ替えの「ショップ」から。左で中身を順番に試着して見せる ---
+const ST={k:'every',i:0,t:0};
+const setDone=k=>PACKS[k].every(x=>SKIN.owned.includes(x));
+function setsDesc(k){if(k==='every')return '衣装セット 第1弾・第2弾、演出セット、守護獣セットの中身がすべて入った、いちばんお得なセットです。';const P=PACKS[k],sk=P.filter(x=>!FXI[x.split('.')[0]]),en=P.filter(x=>x.startsWith('entr.')),stp=P.filter(x=>x.startsWith('step.')),gd=P.filter(x=>x.startsWith('gd.'));
+  const L=[];if(sk.length)L.push('衣装 '+sk.length+'着：'+sk.map(x=>CH[x.split('.')[0]].name+'「'+itemNm(x)+'」').join('、'));
+  if(en.length)L.push('入場演出 '+en.length+'種：'+en.map(itemNm).join('、'));if(stp.length)L.push('足跡 '+stp.length+'種：'+stp.map(itemNm).join('、'));
+  if(gd.length)L.push('守護獣 '+gd.length+'種：'+gd.map(itemNm).join('、'));return L.join('\n')}
+function setsShow(){const T=document.getElementById('stTabs');T.innerHTML='';
+  for(const k of Object.keys(SETS)){const b=document.createElement('button');b.className='m'+(k===ST.k?' sel':'');b.textContent=SETS[k].nm.replace(/（.*$/,'')+(setDone(k)?' ✓':'');
+    b.onclick=()=>{ST.k=k;ST.i=0;ST.t=0;setsShow()};T.appendChild(b)}
+  document.getElementById('stDesc').textContent=SETS[ST.k].nm+'\n'+setsDesc(ST.k);
+  const B=document.getElementById('stBuy'),done=setDone(ST.k);B.textContent=done?'購入済み':'買う '+(iapPrices[SETS[ST.k].iap]||'');B.disabled=done||!IAP;B.style.opacity=B.disabled?0.5:1}
+function setsTick(){const P=PACKS[ST.k];if(!P.length)return;if(ST.t++%50===0){ST.cur=P[ST.i++%P.length];shopDraw.n=0;shopDraw.st=[];shopDraw.sx=undefined;
+    const[a,b]=ST.cur.split('.');document.getElementById('stItem').textContent=(FXI[a]?'':CH[a].name+'「')+itemNm(ST.cur)+(FXI[a]?'':'」')+'（'+(ST.i)+'/'+P.length+'）'}
+  const[a,b]=ST.cur.split('.');shopDraw.cv=document.getElementById('stCv');try{FXI[a]?shopDraw('@'+a,b):shopDraw(a,b)}finally{shopDraw.cv=null}}
+function openSets(){ST.i=0;ST.t=0;document.getElementById('stMsg').textContent='';setsShow();hide('menu');show('sets');clearInterval(shopT);setsTick();shopT=setInterval(setsTick,50)}
+function closeSets(){clearInterval(shopT);shopT=null;hide('sets');NAV.ret='dress';show('menu');showSkins()}
+document.getElementById('drShop').onclick=openSets;document.getElementById('stBack').onclick=closeSets;
+document.getElementById('stBuy').onclick=()=>{if(IAP&&!setDone(ST.k))buyIap(ST.k,'stMsg')};document.getElementById('stRestore').onclick=()=>iapRestore('stMsg');
 function skinFx(f){const s=skinOf(f),ex=s&&s.ex;if(!ex)return;   // 有料衣装のオーラ・金の粒（表示だけ）
   if(ex.aura){const cx=f.x,cy=GROUND-f.y-58,r=70+Math.sin(frame*0.12+f.idx)*5,g=ctx.createRadialGradient(cx,cy,8,cx,cy,r);
     g.addColorStop(0,ex.aura+'40');g.addColorStop(1,ex.aura+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill()}
