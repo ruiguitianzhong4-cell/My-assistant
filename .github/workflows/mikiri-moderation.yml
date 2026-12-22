@@ -1,0 +1,64 @@
+# 見切り：ランキングの通報を片付ける見張り役
+# - 毎日 日本時間 12:17 ごろに動く（手動でも動かせる：Actions → この workflow → Run workflow）
+# - 明らかに不適切な名前・2人以上から通報された名前は自動で削除。迷うものは Issue（ラベル mikiri-report）でお知らせ
+# - その Issue に持ち主が「/ban」とコメントすると削除、「/keep」とコメントするとそのまま
+# 必要な Secret：FIREBASE_SA（Firebase のサービスアカウントの JSON）
+name: mikiri-moderation
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+  issue_comment:
+    types: [created]
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: mikiri-moderation
+  cancel-in-progress: false
+jobs:
+  daily:
+    if: github.event_name != 'issue_comment'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: gh label create mikiri-report --color B60205 --description "見切りの名前の通報" 2>/dev/null || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - run: node mikiri/tools/moderate.js daily
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  decide:
+    # 持ち主が、お知らせの Issue に /ban か /keep と書いたときだけ
+    if: >-
+      github.event_name == 'issue_comment'
+      && !github.event.issue.pull_request
+      && contains(github.event.issue.labels.*.name, 'mikiri-report')
+      && github.event.comment.user.login == github.repository_owner
+      && (startsWith(github.event.comment.body, '/ban') || startsWith(github.event.comment.body, '/keep'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 決めたとおりにする
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BODY: ${{ github.event.issue.body }}
+          COMMENT: ${{ github.event.comment.body }}
+          NUM: ${{ github.event.issue.number }}
+        run: |
+          uid=$(printf '%s' "$BODY" | grep -o 'mikiri-uid:[A-Za-z0-9_-]*' | head -1 | cut -d: -f2)
+          [ -n "$uid" ] || { echo "uid が見つかりません"; exit 1; }
+          case "$COMMENT" in
+            /ban*)  node mikiri/tools/moderate.js ban "$uid";  msg="削除して、出入り禁止にしました。" ;;
+            /keep*) node mikiri/tools/moderate.js keep "$uid"; msg="そのままにしました（通報は片付けました）。" ;;
+          esac
+          gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body "$msg"
+          gh issue close "$NUM" --repo "$GITHUB_REPOSITORY"

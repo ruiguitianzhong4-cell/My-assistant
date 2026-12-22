@@ -300,3 +300,9 @@
 - 公開サイト（*.github.io）で開くと「ブラウザ版は終了しました。iPhone アプリで遊べます」の案内だけを出し、ゲームは動かさない（Service Worker とキャッシュも消す）
 - アプリ（Capacitor）と、手元の確認（localhost）ではそのまま動く。privacy.html・tokushoho.html は App Store とアプリから使うので公開のまま
 - v1214i：名前を決めるとき、予約がなくても「全期間の表」に同じ名前（ほかの人）が載っていれば使えないようにした（予約の仕組みより前からいる人＝古いアプリの人の名前を守る）。記録を送るときの予約（ensureNameClaim）ではこの確認はしない（前からいる同名の2人が両方とも動けなくなるのを防ぐ）
+
+## 通報の見張り役（mikiri/tools/moderate.js ＋ .github/workflows/mikiri-moderation.yml）
+- 毎日 GitHub Actions で動く。Firebase のサービスアカウント（Secret：FIREBASE_SA）で reports を読む（アプリからは読めない）
+- 禁止語の名前（index.html の nameProblem をそのまま使う）か、別々の 2 人以上から通報 → 自動で出入り禁止：bans/{uid} を作り、全部の表の記録・names の予約・通報を消す
+- それ以外 → Issue（ラベル mikiri-report）でお知らせ。持ち主が「/ban」→削除、「/keep」→通報だけ片付ける
+- ルール：bans/{uid} がある人は、記録・名前の予約・通報を書けない。アプリを入れ直すと別の人（新しい uid）になるので、完全には防げない
