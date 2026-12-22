@@ -195,7 +195,7 @@ button.m.back{border-radius:3px;background:#0b0d14;border-color:#ffffff33;box-sh
 .how{text-align:left;font-size:13px;line-height:1.7;margin:0;padding:0;list-style:none}
 .how li{padding:5px 0 5px 12px;border-left:4px solid #ffffff22;margin:4px 0}.how li b{color:var(--flash)}
 @media (max-height:460px){.home .logo.sm{font-size:26px}button.mode{min-height:46px}button.mode.big{min-height:54px}button.mode.big b{font-size:20px}button.mode b{font-size:17px}#pgTitle .logo{font-size:64px}#pgTitle .tag{margin:10px 0 16px}}
-body.native .webBuy,body:not(.native) .appOnly{display:none!important}
+body.native .webBuy,.codeBuy{display:none!important}   /* ブラウザ版もショップの見た目はアプリ版と同じ（購入コードの欄は使わない） */
 #pgTitle .okstream{margin:14px 0 0;font-size:12px;color:#ffffff99;letter-spacing:.04em}
 .okbox{margin:2px 0 10px;padding:8px 12px;border-left:4px solid #ffd23f;background:#ffd23f14;font-size:12.5px;line-height:1.6;color:#ffffffcc}.okbox b{display:block;font-size:14px;color:#ffd23f;margin-bottom:2px}
 .coinHd{justify-self:end;font-weight:700;font-size:13px;color:#ffd23f;white-space:nowrap}.coinTx{color:#ffd23f;font-weight:700}
@@ -347,9 +347,9 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
   <div class="row"><button class="m pri" id="shCoin"></button></div>
   <div class="help" id="shCoinHave"></div>
   <div class="appOnly shSet"><div class="lbl">セットで買う（App Store・買い切り）</div><div class="row" id="shIapRow"></div></div>
-  <div class="row webBuy"><a class="m" id="shBuy" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">購入ページへ</a></div>
-  <div class="help webBuy">購入するとコードが届きます。下に入力すると使えるようになります。</div>
-  <div class="row webBuy"><input id="shCode" placeholder="SK-XXXX-XXXX" autocomplete="off" style="width:190px;text-transform:uppercase"><button class="m pri" id="shUse">コードを使う</button></div>
+  <div class="row codeBuy"><a class="m" id="shBuy" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;justify-content:center;text-decoration:none">購入ページへ</a></div>
+  <div class="help codeBuy">購入するとコードが届きます。下に入力すると使えるようになります。</div>
+  <div class="row codeBuy"><input id="shCode" placeholder="SK-XXXX-XXXX" autocomplete="off" style="width:190px;text-transform:uppercase"><button class="m pri" id="shUse">コードを使う</button></div>
   <p class="sub" id="shMsg"></p>
   <div class="row"><button class="m" id="shBack">もどる</button><button class="m appOnly" id="shRestore">購入を復元</button></div>
   </div>
@@ -362,7 +362,6 @@ body.native .webBuy,body:not(.native) .appOnly{display:none!important}
   <p class="sub" id="stDesc"></p>
   <div class="row appOnly"><button class="m pri" id="stBuy"></button></div>
   <div class="help">見た目だけで強さは変わりません。一度買えばずっと使えます。1つずつなら遊んで貯まるコインでも交換できます（🔒をタップ）。</div>
-  <div class="help webBuy">セットはアプリ版（App Store）で買えます。</div>
   <p class="sub" id="stMsg"></p>
   <div class="row"><button class="m" id="stBack">もどる</button><button class="m appOnly" id="stRestore">購入を復元</button></div>
   </div>
@@ -1914,14 +1913,14 @@ function shopWear(){const[c,k]=G.shopItem||[];if(!c)return;if(c[0]==='@'){const 
 function shopBtns(){const id=shopId(),b=document.getElementById('shCoin'),hv=document.getElementById('shCoinHave'),own=shopOwned(),p=id?itemCoin(id):0,have=PROG.coin||0;
   b.textContent=own?'持っています':fmtC(p)+'コインで交換';b.disabled=own||have<p;b.style.opacity=b.disabled?0.5:1;
   hv.textContent='持っているコイン '+fmtC(have)+(own||have>=p?'':'（あと '+fmtC(p-have)+'）')+'　コインは試合・ミッション・レベルアップで貯まります';
-  const r=document.getElementById('shIapRow');r.innerHTML='';if(!IAP||!id)return;
+  const r=document.getElementById('shIapRow');r.innerHTML='';if(!id)return;
   for(const k of Object.keys(SETS).filter(k=>PACKS[k].includes(id))){const S=SETS[k],done=PACKS[k].every(x=>SKIN.owned.includes(x)),e=document.createElement('button');
     e.className='m'+(k==='every'?' pri':'');e.textContent=done?S.nm+'（購入済み）':S.nm+'を買う '+(iapPrices[S.iap]||'');e.disabled=done;e.style.opacity=done?0.5:1;e.onclick=()=>buyIap(k);r.appendChild(e)}}
 document.getElementById('shCoin').onclick=()=>{const id=shopId(),p=id&&itemCoin(id),m=document.getElementById('shMsg');if(!id||shopOwned()||(PROG.coin||0)<p)return;
   PROG.coin-=p;if(!SKIN.owned.includes(id))SKIN.owned.push(id);saveSkin();saveProg();shopWear();sfx('ok');m.style.color='#8fe39a';m.textContent='「'+itemNm(id)+'」と交換しました！';shopBtns();showCoin()};
 // --- アプリ版（App Store）のセット買い切り。ブラウザ版では出さない ---
 const IAP=window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()&&Capacitor.Plugins&&Capacitor.Plugins.NativePurchases;
-const iapPrices={};
+const iapPrices=IAP?{}:{sf_skin1:'¥160',sf_skin2:'¥480',sf_fx:'¥320',sf_gd:'¥480',sf_all:'¥980'};   // ブラウザ版は見た目の確認用に目安の値段を出す
 function iapGrant(tx){if(!tx||!tx.productIdentifier||tx.revocationDate)return 0;const k=Object.keys(SETS).find(k=>SETS[k].iap===tx.productIdentifier);if(!k)return 0;
   let n=0;for(const x of PACKS[k])if(!SKIN.owned.includes(x)){SKIN.owned.push(x);n++}saveSkin();return n}
 async function iapFinish(tx){try{if(tx&&tx.transactionId)await IAP.finishTransaction({transactionId:tx.transactionId})}catch(e){console.warn('iap finish',e)}}
@@ -1935,10 +1934,10 @@ async function iapInit(){if(!IAP)return;
   try{const{transactions}=await IAP.getUnfinishedTransactions();for(const tx of transactions||[]){iapGot(iapGrant(tx));await iapFinish(tx)}}catch(e){}
   try{const{products}=await IAP.getProducts({productIdentifiers:Object.values(SETS).map(x=>x.iap),productType:'inapp'});for(const p of products||[])iapPrices[p.identifier]=p.priceString}catch(e){console.warn('iap products',e)}
   iapSync(true)}   // 入れ直したときも、買ったセットは自動で戻る
-async function buyIap(k,mid){const m=document.getElementById(mid||'shMsg');m.style.color='#ffffffaa';m.textContent='App Store に接続しています…';
+async function buyIap(k,mid){const m=document.getElementById(mid||'shMsg');if(!IAP){m.style.color='#ffd23f';m.textContent='ブラウザ版では買えません。アプリ版（App Store）で買えます';return}m.style.color='#ffffffaa';m.textContent='App Store に接続しています…';
   try{const tx=await IAP.purchaseProduct({productIdentifier:SETS[k].iap,productType:'inapp',quantity:1,autoAcknowledgePurchases:false});m.textContent='';iapGot(iapGrant(tx));await iapFinish(tx)}
   catch(e){const t=String(e&&(e.message||e.code)||e);m.textContent=/cancel/i.test(t)?'':'購入できませんでした。通信を確かめて、もう一度お試しください';m.style.color='#ff8a7a'}}
-async function iapRestore(mid){const m=document.getElementById(mid);m.style.color='#ffffffaa';m.textContent='購入の記録を確かめています…';
+async function iapRestore(mid){const m=document.getElementById(mid);if(!IAP){m.style.color='#ffd23f';m.textContent='購入の復元はアプリ版で使えます';return}m.style.color='#ffffffaa';m.textContent='購入の記録を確かめています…';
   try{await IAP.restorePurchases()}catch(e){}m.textContent='';await iapSync(false)}
 document.getElementById('shRestore').onclick=()=>iapRestore('shMsg');
 setTimeout(iapInit,0);
@@ -1954,14 +1953,14 @@ function setsShow(){const T=document.getElementById('stTabs');T.innerHTML='';
   for(const k of Object.keys(SETS)){const b=document.createElement('button');b.className='m'+(k===ST.k?' sel':'');b.textContent=SETS[k].nm.replace(/（.*$/,'')+(setDone(k)?' ✓':'');
     b.onclick=()=>{ST.k=k;ST.i=0;ST.t=0;setsShow()};T.appendChild(b)}
   document.getElementById('stDesc').textContent=SETS[ST.k].nm+'\n'+setsDesc(ST.k);
-  const B=document.getElementById('stBuy'),done=setDone(ST.k);B.textContent=done?'購入済み':'買う '+(iapPrices[SETS[ST.k].iap]||'');B.disabled=done||!IAP;B.style.opacity=B.disabled?0.5:1}
+  const B=document.getElementById('stBuy'),done=setDone(ST.k);B.textContent=done?'購入済み':'買う '+(iapPrices[SETS[ST.k].iap]||'');B.disabled=done;B.style.opacity=B.disabled?0.5:1}
 function setsTick(){const P=PACKS[ST.k];if(!P.length)return;if(ST.t++%50===0){ST.cur=P[ST.i++%P.length];shopDraw.n=0;shopDraw.st=[];shopDraw.sx=undefined;
     const[a,b]=ST.cur.split('.');document.getElementById('stItem').textContent=(FXI[a]?'':CH[a].name+'「')+itemNm(ST.cur)+(FXI[a]?'':'」')+'（'+(ST.i)+'/'+P.length+'）'}
   const[a,b]=ST.cur.split('.');shopDraw.cv=document.getElementById('stCv');try{FXI[a]?shopDraw('@'+a,b):shopDraw(a,b)}finally{shopDraw.cv=null}}
 function openSets(){ST.i=0;ST.t=0;document.getElementById('stMsg').textContent='';setsShow();hide('menu');show('sets');clearInterval(shopT);setsTick();shopT=setInterval(setsTick,50)}
 function closeSets(){clearInterval(shopT);shopT=null;hide('sets');NAV.ret='dress';show('menu');showSkins()}
 document.getElementById('drShop').onclick=openSets;document.getElementById('stBack').onclick=closeSets;
-document.getElementById('stBuy').onclick=()=>{if(IAP&&!setDone(ST.k))buyIap(ST.k,'stMsg')};document.getElementById('stRestore').onclick=()=>iapRestore('stMsg');
+document.getElementById('stBuy').onclick=()=>{if(!setDone(ST.k))buyIap(ST.k,'stMsg')};document.getElementById('stRestore').onclick=()=>iapRestore('stMsg');
 function skinFx(f){const s=skinOf(f),ex=s&&s.ex;if(!ex)return;   // 有料衣装のオーラ・金の粒（表示だけ）
   if(ex.aura){const cx=f.x,cy=GROUND-f.y-58,r=70+Math.sin(frame*0.12+f.idx)*5,g=ctx.createRadialGradient(cx,cy,8,cx,cy,r);
     g.addColorStop(0,ex.aura+'40');g.addColorStop(1,ex.aura+'00');ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.fill()}
