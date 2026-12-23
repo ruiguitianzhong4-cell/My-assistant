@@ -11,7 +11,8 @@
 - プライバシーポリシー URL：https://ruiguitianzhong4-cell.github.io/My-assistant/fighting/privacy.html
 - サポート URL：https://github.com/ruiguitianzhong4-cell/My-assistant/issues
 - 特定商取引法の表記：https://ruiguitianzhong4-cell.github.io/My-assistant/fighting/tokushoho.html
-- スクリーンショット：`screenshots/` の 6 枚（2796×1290・6.7インチ横向き）
+- スクリーンショット：`screenshots/` の 10 枚（2796×1290・横向き。7〜10 は3D表示）。並び順のおすすめ：2 → 7 → 4 → 8 → 1 → 9 → 3 → 10 → 5 → 6
+- Appプレビュー（動画）：1920×886・約26秒。リポジトリには入れていない
 
 ## プロモーションテキスト（170字まで）
 弱・強・スキルの3ボタンで、誰でもコンボがつながる。14人のキャラから選んで、CPU・段位戦・近くの友達との対戦で腕を競おう。広告なし。ライブ配信・動画投稿も自由です。
