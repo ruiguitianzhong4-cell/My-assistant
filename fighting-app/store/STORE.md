@@ -11,7 +11,7 @@
 - プライバシーポリシー URL：https://ruiguitianzhong4-cell.github.io/My-assistant/fighting/privacy.html
 - サポート URL：https://github.com/ruiguitianzhong4-cell/My-assistant/issues
 - 特定商取引法の表記：https://ruiguitianzhong4-cell.github.io/My-assistant/fighting/tokushoho.html
-- スクリーンショット：`screenshots/` の 10 枚（2796×1290・横向き。7〜10 は3D表示）。並び順のおすすめ：2 → 7 → 4 → 8 → 1 → 9 → 3 → 10 → 5 → 6
+- スクリーンショット：必須は「Dynamic Island搭載iPhone（中型ディスプレイ）」→ `screenshots_medium/` の 10 枚（2622×1206、番号順）。`screenshots/` は大型ディスプレイ用（2796×1290、任意）
 - Appプレビュー（動画）：1920×886・約26秒。リポジトリには入れていない
 
 ## プロモーションテキスト（170字まで）
