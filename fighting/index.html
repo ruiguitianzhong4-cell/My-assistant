@@ -20,6 +20,7 @@
 #cv,#pad,#pad *,#btns,#btns *{touch-action:none}   /* 操作部分：拡大・スクロール・長押しメニューをすべて止める */
 button,input{touch-action:manipulation}.ov,.card{touch-action:pan-y}   /* ボタンはダブルタップ拡大なし、メニューは縦スクロールだけ */
 input{-webkit-user-select:text;user-select:text}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* iPhone が文章だけ勝手に大きくするのを止める */
 html,body{margin:0;height:100%;background:var(--sumi);color:var(--ink);overflow:hidden;
   font:16px/1.4 "M PLUS 1p",system-ui,-apple-system,"Hiragino Sans",sans-serif;
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -44,7 +45,7 @@ html,body{margin:0;height:100%;background:var(--sumi);color:var(--ink);overflow:
 #btns b.chg{box-shadow:0 0 18px 4px #ffb347,inset 0 -5px 0 #0004;border-color:#ffd23f}
 #pause{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:3;width:52px;height:36px;
   border-radius:8px;border:1px solid #fff4;background:#0006;color:#fff;font:700 14px system-ui}
-.ov{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:#0b0c10e6;padding:16px}
+.ov{position:fixed;inset:0;z-index:5;display:none;place-items:center;background:#0b0c10e6;padding:16px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}   /* カメラ（ダイナミックアイランド）と下のバーを避ける */
 .ov.show{display:grid}
 .card{width:min(560px,100%);max-height:100%;overflow:auto;text-align:center}
 h1{font-size:clamp(30px,6vw,46px);line-height:1.05;margin:0 0 6px;letter-spacing:.02em}
@@ -101,7 +102,7 @@ button.mode:active{transform:scale(.97)}
 #chName,#drName{font-size:24px;font-weight:900}#chTag{font-size:13px;opacity:.85;margin-top:2px}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 button.tile{position:relative;padding:2px 0 3px;border-radius:10px;border:2px solid #ffffff22;background:#ffffff0c;color:#fff;font:700 11px inherit;font-family:inherit;cursor:pointer}
-button.tile canvas{display:block;width:100%;aspect-ratio:1;max-width:72px;margin:0 auto}button.tile span{display:block;white-space:nowrap;overflow:hidden}
+button.tile canvas{display:block;width:100%;aspect-ratio:1;max-width:72px;margin:0 auto}button.tile span{display:block;white-space:nowrap;overflow:hidden;font-size:11px;font-weight:700}@media (max-width:760px){button.tile span{font-size:9.5px;letter-spacing:-.04em}}
 button.tile.sel{border-color:var(--flash);background:#ffd23f2a;box-shadow:0 0 12px #ffd23f66}
 button.tile.clr::after{content:'★';position:absolute;top:1px;right:4px;color:#ff9a3c;font-size:13px;text-shadow:0 0 2px #000}
 #chDesc{font-size:12.5px;line-height:1.6;opacity:.85;text-align:left;margin:8px 2px 0;max-height:96px;overflow:auto}
@@ -297,7 +298,7 @@ body.native .webBuy,.codeBuy{display:none!important}   /* ブラウザ版もシ�
    <div class="sr"><span></span><div class="row"><button class="m" id="optReset">ボタンを元に戻す</button></div></div>
   </section>
   <section class="set" data-tab="disp">
-   <div class="sr webBuy"><span>表示</span><div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D</button></div><p class="note">有料衣装の飾り（尾・三日月・マフラー・鎧など）は2D表示のときだけ出ます。色・オーラ・光る演出は3Dでも出ます。</p></div>
+   <div class="sr"><span>表示</span><div class="row"><button class="m" data-r3="0">2D</button><button class="m" data-r3="1">3D</button></div><p class="note">有料衣装の飾り（尾・三日月・マフラー・鎧など）は2D表示のときだけ出ます。色・オーラ・光る演出は3Dでも出ます。</p></div>
    <div class="sr"><span>技名の文字</span><div class="row"><button class="m" data-lbl="1">出す</button><button class="m" data-lbl="0">出さない</button></div><p class="note">浮かせ・足払い・カウンター などの文字</p></div>
    <div class="sub2">ステージ</div><p class="note" style="margin:0 0 4px;font-size:12px;opacity:.65">「キャラに合わせる」＝相手キャラのホーム</p>
    <div class="row" id="stRow"><button class="m" data-st="auto">キャラに合わせる</button><button class="m" data-st="random">ランダム</button><button class="m" data-st="dojo">道場</button><button class="m" data-st="bamboo">竹林の夜</button><button class="m" data-st="hall">古城の大広間</button><button class="m" data-st="volcano">火山</button><button class="m" data-st="castle">月下の天守</button><button class="m" data-st="arena">闘技場</button><button class="m" data-st="grass">風の草原</button><button class="m" data-st="heian">朧月の都</button><button class="m" data-st="neon">ネオン街</button><button class="m" data-st="town">夕暮れの城下町</button><button class="m" data-st="shrine">桜の社</button><button class="m" data-st="roof">夕焼けの屋上</button><button class="m" data-st="snow">雪の山寺</button></div>
@@ -1901,7 +1902,7 @@ function shopDraw(c,k){const cv2=shopDraw.cv||document.getElementById('shCv');if
   g2.clearRect(0,0,240,270);g2.drawImage(im,0,0)}
 function openShop(c,k){const s=SKINS[c][k],k2=k;G.shopItem=[c,k];
   document.getElementById('shTitle').textContent=CH[c].name+'「'+s.nm+'」';
-  document.getElementById('shDesc').textContent=s.desc+(s.ex&&s.ex.ph?' 専用演出つき：攻撃中に光る・専用KO演出。':'')+(s.ex&&s.ex.gear&&!document.body.classList.contains('native')?'（飾りは2D表示のみ。3D表示では色と演出が出ます）':'');
+  document.getElementById('shDesc').textContent=s.desc+(s.ex&&s.ex.ph?' 専用演出つき：攻撃中に光る・専用KO演出。':'')+(s.ex&&s.ex.gear?'（飾りは2D表示のみ。3D表示では色と演出が出ます）':'');
   const a=document.getElementById('shBuy');if(SHOP_URL){a.href=SHOP_URL;a.textContent='購入ページへ';a.style.opacity=1;a.style.pointerEvents=''}else{a.removeAttribute('href');a.textContent='販売準備中';a.style.opacity=0.5;a.style.pointerEvents='none'}
   shopOpen(()=>shopDraw(c,k))}
 function shopOpen(fn){const a=document.getElementById('shBuy');if(SHOP_URL){a.href=SHOP_URL;a.textContent='購入ページへ';a.style.opacity=1;a.style.pointerEvents=''}else{a.removeAttribute('href');a.textContent='販売準備中';a.style.opacity=0.5;a.style.pointerEvents='none'}
@@ -3632,7 +3633,6 @@ function draw(){
 // 戦う面（z=0）が2Dの画面とぴったり重なるようにカメラを置くので、火花・文字・ゲージなどは2Dのまま上に重ねられる
 const R3={on:false,ready:false,loading:false,pan:0,F:[null,null]};
 try{R3.on=localStorage.getItem('sashikaeshi.r3d')==='1'}catch(e){}
-if(document.body.classList.contains('native'))R3.on=false;   // アプリ版は3D（試作）を出さない
 const r3Act=()=>R3.on&&R3.ready;
 const r3Char=f=>r3Act();   // 3Dのときは全キャラを3Dで描く
 function r3Load(){if(R3.ready||R3.loading)return;R3.loading=true;const s=document.createElement('script');s.src='three.min.js';
