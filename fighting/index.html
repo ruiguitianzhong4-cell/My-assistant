@@ -311,7 +311,7 @@ body.native .webBuy,.codeBuy{display:none!important}   /* ブラウザ版もシ�
   <section class="set" data-tab="strm">
    <div class="okbox"><b>配信・動画投稿は自由です</b>ライブ配信、実況動画、切り抜き、ショート動画など、どれも連絡なしでOK。収益化もOKです。タイトル「サクットファイターズ」を書いてもらえるとうれしいです。</div>
    <div class="sr"><span>配信向けの画面</span><div class="row"><button class="m" data-strm="0">ふつう</button><button class="m" data-strm="1">配信向け</button></div><p class="note">配信で画面がぼやけたり崩れたりするときに。揺れとカメラの寄りを控えめにし、手前を横切る粒（ほこり・花びら・雨）を消す。</p></div>
-   <div class="sr"><span>音の安定</span><div class="row"><button class="m" data-snd="std">標準</button><button class="m" data-snd="stable">安定</button></div><p class="note">配信ソフトで音が途切れる・割れるときに。効果音がほんの少し遅れる。</p></div>
+   <div class="sr"><span>音の安定</span><div class="row"><button class="m" data-snd="std">標準</button><button class="m" data-snd="stable">安定</button></div><p class="note">音が鳴らないときは、まず iPhone の消音モード（サイレント）を切って、音量を上げてください。</p><p class="note">配信ソフトで音が途切れる・割れるときに。効果音がほんの少し遅れる。</p></div>
    <div class="sr webBuy"><span>キー操作の説明</span><div class="row"><button class="m" data-kg="show">出す</button><button class="m" data-kg="auto">キーボードで出す</button><button class="m" data-kg="hide">出さない</button></div><p class="note">試合中、左下にキー操作を出す</p></div>
    <div class="help" id="sndStat" style="margin-top:6px"></div>
   </section>
@@ -641,7 +641,16 @@ function sndInit(){if(SND.ac)return;const A=window.AudioContext||window.webkitAu
   const out=ac.createGain();out.gain.value=0.55*OPT.se/100;out.connect(lim);   // out＝効果音の出口
   const bgm=ac.createGain();bgm.gain.value=OPT.bgm/100;bgm.connect(lim);SND.bgm=bgm;   // BGMの出口
   const nb=ac.createBuffer(1,ac.sampleRate*0.5,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  Object.assign(SND,{ac,out,noise:nb})}
+  ac.onstatechange=()=>{if(ac===SND.ac&&ac.state==='interrupted')SND.dirty=true};
+  Object.assign(SND,{ac,out,noise:nb,dirty:false,ct:-1,okAt:performance.now(),madeAt:performance.now()})}
+// iPhone 対策：録画・購入画面・アプリの切り替えなどで音が中断されると、戻っても「再生中」のまま無音で固まることがある。そのときは音の仕組みごと作り直す
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||document.body.classList.contains('native');
+function sndRemake(){const old=SND.ac;musStop();if(old){old.onstatechange=null;try{old.close()}catch(e){}}
+  SND.ac=null;SNDQ.length=0;Object.assign(MUS,{gain:null,cur:null,tv:null,resT:0,pumpAt:0});SND.remade=(SND.remade||0)+1;sndInit();if(SND.ac&&SND.ac.state!=='running')try{SND.ac.resume()}catch(e){}}
+function sndHeal(){const ac=SND.ac;if(!IOS||!ac||document.hidden)return;const n=performance.now();
+  if(SND.dirty&&n-SND.madeAt>600){sndRemake();return}   // 中断から戻った
+  if(ac.state==='running'&&ac.currentTime!==SND.ct){SND.ct=ac.currentTime;SND.okAt=n;return}
+  if(n-SND.okAt>2500&&n-SND.madeAt>6000)sndRemake()}   // 時間が進まない・止まったまま
 // 同時に鳴らす効果音の数を抑える（重いときに音がバリバリ割れるのを防ぐ）。終わる時刻を覚えておき、鳴っている数を数える
 const SNDQ=[];function sndBusy(){const now=SND.ac.currentTime;while(SNDQ.length&&SNDQ[0]<now)SNDQ.shift();return SNDQ.length>=(OPT.snd==='stable'?36:60)}
 function sndAdd(end){let i=SNDQ.length;SNDQ.push(end);while(i>0&&SNDQ[i-1]>end){SNDQ[i]=SNDQ[i-1];i--}SNDQ[i]=end}
@@ -979,7 +988,7 @@ function musPlay(id){const ac=SND.ac;if(!ac)return;
   MUS.cur=id;MUS.step=0;MUS.t0=now+0.03;MUS.tv=MUS.vol*(TRACKS[id].g||1);g.exponentialRampToValueAtTime(MUS.tv,now+0.12);
   if(!MUS.timer)MUS.timer=musTimer()}
 // 音声が止まっていないか見張る：iPhoneなどは通知・電話・他のアプリの音で音声が「中断」されることがある
-function musKeep(){const ac=SND.ac;if(!ac||!MUS.cur)return;const n=performance.now();
+function musKeep(){sndHeal();const ac=SND.ac;if(!ac||!MUS.cur)return;const n=performance.now();
   if(ac.state!=='running'&&ac.state!=='closed'&&n-(MUS.resT||0)>1000){MUS.resT=n;try{ac.resume()}catch(e){}}
   if(MUS.timer&&n-(MUS.pumpAt||n)>1500){musStop();MUS.timer=musTimer()}   // タイマーが止まっていたら掛け直す
   if(!MUS.timer)MUS.timer=musTimer()}
@@ -1011,8 +1020,9 @@ function sfxGt(f){if(!SND.on||!SND.ac||G.mute)return;try{(GTSFX[f.char]||GTSFX.f
 function sfx(n){if(!SND.on||!SND.ac||G.mute)return;try{SFX[n]()}catch(e){}}
 function sfxC(f,n){if(!SND.on||!SND.ac||G.mute)return;const c=f&&CSFX[f.char];try{(c&&c[n]||SFX[n])()}catch(e){}}
 try{navigator.mediaDevices&&navigator.mediaDevices.addEventListener&&navigator.mediaDevices.addEventListener('devicechange',()=>{const ac=SND.ac;if(ac&&ac.state!=='closed')setTimeout(()=>{try{ac.resume()}catch(e){}},300)})}catch(e){}   // 音の出力先が変わったら鳴らし直す（配信ソフトの起動など）
-for(const ev of['pointerdown','keydown','touchend'])addEventListener(ev,()=>{sndInit();if(SND.ac&&SND.ac.state!=='running'&&SND.ac.state!=='closed')SND.ac.resume()},{capture:true});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&SND.ac&&SND.ac.state!=='running'&&SND.ac.state!=='closed')try{SND.ac.resume()}catch(e){}});
+for(const ev of['pointerdown','keydown','touchend'])addEventListener(ev,()=>{sndInit();if(SND.ac&&SND.ac.state!=='running'&&SND.ac.state!=='closed')SND.ac.resume().catch(()=>{})},{capture:true});
+document.addEventListener('visibilitychange',()=>{if(IOS&&document.hidden&&SND.ac)SND.dirty=true;SND.okAt=performance.now();
+  if(!document.hidden&&SND.ac&&SND.ac.state!=='running'&&SND.ac.state!=='closed')try{SND.ac.resume()}catch(e){}});
 
 // ===== 入力 =====
 const mkCtrl=()=>({h:{left:false,right:false,up:false,down:false,guard:false,Lb:false,Hb:false},press:{L:-99,H:-99,S:-99,T:-99},
