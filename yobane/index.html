@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>夜羽</title>
+<meta name="claude:search" content="夜羽（よばね）。片手で遊べる3Dロボット空中戦の試作ゲーム。ドラッグで飛び、フリックで回避や斬り込みを行い、射撃は自動。夜の雲海から夜明けまで4つの戦いとボス戦を、強化を選びながら1〜2分で駆け抜ける。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:YujiSub;src:url(yuji-boku-sub.ttf) format("truetype");font-display:swap}
+:root{color-scheme:dark;--ink:#fff6ea;--night:#0c1233;--shu:#ff5a3c;--cloud:#c9d4ff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:500 16px/1.5 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(12px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));text-shadow:0 1px 6px #0009}
+#top{display:flex;align-items:center;gap:12px;max-width:760px;margin:auto}
+#hpw{flex:1}
+.bar{height:8px;background:#0a0f2ea0;transform:skewX(-24deg);overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--ink);transform-origin:0 0;transition:transform .15s}
+#hpw.low .bar i{background:var(--shu)}
+#info{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:4px;font-variant-numeric:tabular-nums}
+.ic{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;flex:none}
+.ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#bossw{max-width:560px;margin:10px auto 0;font-weight:700;font-size:13px}
+#bossw .bar i{background:var(--shu)}
+#msg{position:absolute;left:0;right:0;top:24%;text-align:center;font-weight:800;font-size:clamp(24px,7vw,40px);line-height:1.2;opacity:0;transition:opacity .2s}
+#tip{position:absolute;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));text-align:center;font-weight:700;font-size:17px;opacity:0;transition:opacity .3s}
+#pips{position:absolute;left:0;right:0;bottom:calc(34px + env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px}
+#pips b{width:44px;height:8px;background:#0a0f2ea0;transform:skewX(-24deg);overflow:hidden}
+#pips i{display:block;height:100%;background:#7ff0ff;transform-origin:0 0}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(transparent 45%,#ff2a1a)}
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:calc(20px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom));overflow-y:auto}
+.brush{font-family:YujiSub,"Hiragino Mincho ProN",serif;font-weight:400;line-height:1;margin:0;text-shadow:0 4px 30px #0a0f2e}
+#title .brush{font-size:clamp(110px,34vw,190px);margin-top:3vh}
+#title p{margin:6px 0 0;font-weight:700;text-shadow:0 1px 8px #0a0f2e}
+#snd{text-shadow:0 0 8px #0a0f2e,0 1px 3px #0a0f2e}
+.sp{flex:1}
+.go{background:var(--shu);color:#1a0703;font-weight:800;font-size:20px;min-height:60px;width:min(100%,340px);clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%);flex:none}
+.go:active{filter:brightness(1.2)}
+.go.sub{background:#fff6ea;margin-top:10px;font-size:17px;min-height:52px}
+#hang{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(100%,440px);margin:14px 0}
+#hang button{background:#0c1233d0;padding:10px 6px;min-height:76px;font-size:14px;font-weight:700;line-height:1.4}
+#hang button small{display:block;font-size:13px;font-weight:500;color:var(--cloud)}
+#hang button[disabled]{color:#9aa4d0}
+#pick,#res,#pause{background:#0a0f2ecc;justify-content:center}
+#pick h2,#pause h2{font-size:26px;margin:0 0 16px;line-height:1.2}
+#cards{display:grid;gap:10px;width:min(100%,420px)}
+#cards button{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;text-align:left;background:#fff6ea;color:#0c1233;padding:12px 16px 12px 12px;min-height:88px}
+#cards button:active{background:#ffd9c9}
+#cards svg{width:64px;height:64px;background:#0c1233;color:#7ff0ff;padding:12px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#cards strong{display:block;font-size:19px;line-height:1.3}
+#res .brush{font-size:clamp(84px,26vw,140px)}
+#stat{display:grid;grid-template-columns:auto auto;gap:4px 28px;margin:22px 0;font-size:17px}
+#stat b{text-align:right;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="ゲーム画面"></canvas>
+<div id="hurt"></div>
+<div id="hud" hidden>
+  <div id="top">
+    <div id="hpw"><div id="info"><span id="hpn"></span><span id="wv"></span><span id="sc"></span></div><div class="bar"><i id="hp"></i></div></div>
+    <button class="ic" id="pb" aria-label="一時停止"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  </div>
+  <div id="bossw" hidden>敵隊長機<div class="bar"><i id="bhp"></i></div></div>
+  <div id="msg" role="status"></div><div id="tip"></div><div id="pips"></div>
+</div>
+<section class="scr" id="title">
+  <h1 class="brush">夜羽</h1><p>片手で駆ける、夜明けまでの空中戦</p>
+  <div class="sp"></div>
+  <p id="lv"></p>
+  <div id="hang"></div>
+  <button class="go" id="start">出撃する</button>
+  <button id="snd" style="min-height:44px;margin-top:6px;font-weight:700"></button>
+</section>
+<section class="scr" id="pick" hidden><h2>強化をひとつ選ぶ</h2><div id="cards"></div></section>
+<section class="scr" id="pause" hidden><h2>一時停止中</h2><button class="go" id="resume">戦いに戻る</button><button class="go sub" id="quit">やめて格納庫へ</button></section>
+<section class="scr" id="res" hidden><h2 class="brush" id="rt"></h2><div id="stat"></div><button class="go" id="revive">復活して続ける（1回だけ）</button><button class="go sub" id="again">もう一度出撃</button><button class="go sub" id="home">格納庫へ</button></section>
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
