@@ -17,6 +17,7 @@ Apple の鍵（グループ「appstore」）は見切りのものをそのまま
 最初の1回だけ、Apple 側で次の準備がいる：
 1. Apple Developer の「Identifiers」で App ID `com.sakuttofighters.game` を登録（In-App Purchase にチェック）
 2. App Store Connect で「新規 App」を作る（バンドルID に上の ID を選ぶ。名前は「サクットファイターズ」）
+3. App Store Connect の「ビジネス」で、有料アプリの契約・口座・税金がすべて「有効」になっていること（まだだと、アプリの中に課金の商品が出ない）
 
 ## 手元に Mac がある場合
 ```

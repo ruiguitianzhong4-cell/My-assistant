@@ -85,4 +85,12 @@ Thank you for reviewing Sakutto Fighters.
 - Online battle ("オンライン対戦") is for playing with a friend nearby: one device creates a room and shows a 4-digit number, the other device enters it. It needs two devices; there is no matchmaking with strangers, no chat and no user-generated content. It uses the free public PeerJS server to connect the two devices directly.
 - No ads, no analytics, no tracking.
 - All characters, art and music are original.
+
+Additional information
+1. Screen recording: a recording captured on a physical iPhone is attached. It shows launching the app, a full match, and buying and restoring a set with In-App Purchase (sandbox).
+2. Purpose and target audience: a simple one-on-one fighting game for people who enjoy short, casual matches on a phone. Value: easy three-button combos with real back-and-forth, playable offline.
+3. External services: Apple StoreKit for In-App Purchases, and the free public PeerJS server only to connect two friends' devices for online battle. No accounts, analytics, ads or AI services.
+4. Regional differences: none. The app works the same in every region.
+5. Regulated industry / third-party material: not applicable.
 ```
+- 見切りの審査では、実機の画面収録と上の 1〜5 を追加で求められた。今回は最初から、メモに書いて収録も添付する。
