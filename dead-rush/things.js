@@ -2,6 +2,16 @@
 // 武器・置く罠・固定ギミックの動き。数値は data.js。名前をそろえてここに足せば増やせる。
 // G.s は強化で変わるステータス（data.js の stats）。
 
+// ---------- ★の課題 ----------
+// win が true のものは結果が出てから、それ以外は戦闘中に達成した時点で決まる
+const MISSION_TEST = {
+  boss: { win: true, ok: (n, r) => r === 'boss' }, hp: { win: true, ok: (n, r) => !!r && G.pl.hp / G.s.hpMax * 100 >= n },
+  chain: { ok: n => G.st.chain >= n }, best: { ok: n => G.st.best >= n }, gas: { ok: n => G.st.gas >= n }, train: { ok: n => G.st.train >= n },
+};
+function checkMissions(result) { // 達成ぐあいを G.star（ビット）に入れる
+  G.stage.missions.forEach(([k, n, text], i) => { const t = MISSION_TEST[k]; if (G.star & 1 << i || t.win && result === undefined || !t.ok(n, result)) return; G.star |= 1 << i; if (result === undefined) { hint('★ 達成！ ' + text); SND.level(); } });
+}
+
 // ---------- 武器 ----------
 // fire(p, t, d, w) : p=主人公 t=狙う敵 d=距離 w=数値（射程は強化ずみ）
 const inCone = (p, w, fn) => near(p.x, p.y, w.range, (z, d, dx, dy) => { let e = abs(atan2(dy, dx) - p.aim); if (e > PI) e = TAU - e; if (e < w.arc || d < 12) fn(z, d, dx, dy); });
@@ -51,7 +61,7 @@ function addCloud(type, x, y, chain) { G.clouds.push({ type, x, y, t: 0, fuse: -
 function updateClouds(dt) {
   for (const o of G.clouds) {
     const d = DATA.clouds[o.type]; o.t += dt; o.r = d.r * G.s.blast * min(1, .35 + o.t * 1.6);
-    near(o.x, o.y, o.r, z => { z.slow = min(z.slow, d.slow); if (z.burn > 0 && o.t > d.arm && o.fuse < 0) o.fuse = .05; dot(z, d.dps * G.s.trap * dt, 'trap'); });
+    const k0 = G.st.kills; near(o.x, o.y, o.r, z => { z.slow = min(z.slow, d.slow); if (z.burn > 0 && o.t > d.arm && o.fuse < 0) o.fuse = .05; dot(z, d.dps * G.s.trap * dt, 'trap'); }); G.st.gas += G.st.kills - k0;
     if (d.self && !G.demo && hypot(G.pl.x - o.x, G.pl.y - o.y) < o.r * .85) hurtP(d.self); // ボスの毒は主人公にも効く
     if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast, o.chain); } else if (o.t > d.life) o.dead = true;
   }
@@ -145,9 +155,10 @@ const GIMMICK_LOGIC = {
   train: { // 線路にいるものをまとめてひく。来る前に警告が光る
     init(o) { o.wait = DATA.gimmicks.train.first + (o.offset || 0); o.run = -1; },
     update(o, d, dt) {
-      if (o.run < 0) { const was = o.wait; o.wait -= dt; if (was > d.warn && o.wait <= d.warn) { SND.rush(); if (!G.demo) banner(o.back ? '列車が来る ←' : '列車が来る →'); } if (o.wait <= d.warn && (o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .4; o.hi = !o.hi; SND.bell(o.hi); } if (o.wait <= 0) { o.run = 0; o.chain = { n: 1, kills: 0, t: 0, label: '列車で' }; G.chains.push(o.chain); } return; }
+      if (o.run < 0) { const was = o.wait; o.wait -= dt; if (was > d.warn && o.wait <= d.warn) { SND.rush(); if (!G.demo) banner(o.back ? '列車が来る ←' : '列車が来る →'); } if (o.wait <= d.warn && (o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .4; o.hi = !o.hi; SND.bell(o.hi); } if (o.wait <= 0) { o.run = 0; o.cnt = 0; o.chain = { n: 1, kills: 0, t: 0, label: '列車で' }; G.chains.push(o.chain); } return; }
       o.run += d.speed * dt; const nose = o.run, tail = o.run - d.len, a = o.back ? W - nose : tail, b = o.back ? W - tail : nose; o.a = a; o.b = b; let n = 0;
       for (const z of G.zs) if (!z.dead && abs(z.y - o.y + 2) < d.half + z.d.r && z.x > a && z.x < b && !(z.hitT > G.t)) { z.hitT = G.t + 1; n++; hurtZ(z, d.dmg * G.s.trap * (z.d.train || 1), 'trap', (o.back ? -1 : 1) * rnd(160, 330), rnd(-90, 90), o.chain); }
+      G.st.train += o.chain.kills - (o.cnt || 0); o.cnt = o.chain.kills;
       if (n) { o.chain.t = 0; G.shake = max(G.shake, 6); G.st.best = max(G.st.best, o.chain.kills); showChain(o.chain); SND.boom(1); } if (tail < W && nose > 0) { G.shake = max(G.shake, 2.5); SND.train(); }
       const p = G.pl; if (!G.demo && abs(p.y - o.y + 2) < d.half + 3 && p.x > a && p.x < b) { hurtP(d.self); p.y = p.y < o.y ? o.y - d.half - 6 : o.y + d.half + 4; }
       if (tail > W) { o.run = -1; o.wait = d.every - d.warn; }

@@ -2,7 +2,7 @@
 // ボスの動き。数値は data.js の bosses。攻撃を増やすときは BOSS_MOVES に足して、bosses の moves に名前を書く。
 // 攻撃は「予告（wind）→ 実行（act）→ すき（rest）」の順。予告は地面に赤く出る。
 function spawnBoss() {
-  const d = DATA.bosses[G.stage.boss]; let x = 0, y = 264;
+  const d0 = DATA.bosses[G.stage.boss], d = { ...d0, hp: d0.hp * G.df.boss, gap: d0.gap.map(v => v * G.df.gap) }; let x = 0, y = 264;
   x = G.pl.x > W / 2 ? 40 : W - 40; // 主人公から遠い側に出る
   const z = newZ(d.art, d, x, y); Object.assign(z, { boss: true, st: 'walk', cd: 2.5, tm: 0, mv: null, n: 0, dir: 0 });
   G.zs.push(z); G.boss = z; txt($('bossN'), d.name); $('app').classList.add('boss');

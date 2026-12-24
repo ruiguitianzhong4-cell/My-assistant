@@ -103,6 +103,15 @@ const DATA = {
     { id: 'heal',  name: '応急手当', desc: 'HPを45回復', icon: 'heart', max: 99, heal: 45, needHurt: true },
   ],
 
+  // ---- 難易度。前の難易度でそのステージのボスを倒すと開く。hp・boss は敵とボスの体力、dmg は受けるダメージ、mix は俊足型と巨体型の割合、gap はボスの攻撃の間
+  difficulties: [
+    { name: 'ふつう', hp: 1, rate: 1, speed: 1, dmg: 1, boss: 1, mix: 1, gap: 1, reward: 1 },
+    { name: 'むずかしい', hp: 1.4, rate: 1.12, speed: 1.1, dmg: 1.6, boss: 1.15, mix: 1.3, gap: .88, reward: 1.5 },
+    { name: '地獄', hp: 1.9, rate: 1.25, speed: 1.2, dmg: 2.5, boss: 1.4, mix: 1.7, gap: .75, reward: 2.2, night: 'rgba(58,4,20,.58)' },
+  ],
+  // ---- ★の課題（ステージの missions）。test は things.js の MISSION_TEST の名前。はじめて達成すると starGift×難易度の報酬
+  starGift: { mat: 30, part: 10, data: 10 },
+
   // ---- 出現。rate は1秒あたりの数（間はなめらかにつなぐ）。rush は一方向から来る大群
   maxZombies: 240,
   rate: [[0, 1.4], [30, 2.0], [60, 3.0], [120, 4.8], [165, 6.5], [180, 6.5]],
@@ -111,7 +120,7 @@ const DATA = {
   // ---- ステージ。gims は [種類, x, y, 追加の設定]、mix は [開始秒, 種類, 出る割合]
   stages: [
     {
-      id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。連鎖の基本を覚えるステージ', level: 1, reward: 1, boss: 'brute', start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
+      id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。連鎖の基本を覚えるステージ', missions: [['boss', 1, 'ボスを倒す'], ['chain', 5, '5連鎖する'], ['hp', 50, 'HP半分以上でクリア']], level: 1, reward: 1, boss: 'brute', start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
       mix: [[45, 'fast', .12], [100, 'fast', .2], [70, 'giant', .015], [130, 'giant', .025]],
       gims: [
         ['barrel', 196, 250], ['barrel', 232, 262], ['barrel', 268, 250], ['barrel', 560, 250], ['barrel', 596, 262], ['barrel', 632, 250], ['barrel', 668, 262],
@@ -122,7 +131,7 @@ const DATA = {
       lamps: [[330, 186], [502, 186], [330, 338], [502, 338], [120, 186], [712, 186], [120, 338], [712, 338]],
     },
     {
-      id: 'factory', name: '化学工場', desc: 'ガスを広げて引火。電気柵の裏も安全地帯', level: 2, reward: 1.25, boss: 'toxic', start: [416, 270], night: 'rgba(4,20,34,.60)', rate: 0.80,
+      id: 'factory', name: '化学工場', desc: 'ガスを広げて引火。電気柵の裏も安全地帯', missions: [['boss', 1, 'ボスを倒す'], ['gas', 40, 'ガスで合計40体倒す'], ['hp', 50, 'HP半分以上でクリア']], level: 2, reward: 1.25, boss: 'toxic', start: [416, 270], night: 'rgba(4,20,34,.60)', rate: 0.80,
       mix: [[25, 'fast', .15], [90, 'fast', .22], [50, 'giant', .02], [120, 'giant', .035]],
       gims: [
         ['gas', 200, 150], ['gas', 632, 150], ['gas', 200, 380], ['gas', 632, 380], ['gas', 416, 92], ['gas', 416, 440],
@@ -133,7 +142,7 @@ const DATA = {
       lamps: [[150, 120], [664, 120], [150, 430], [664, 430], [330, 280], [488, 280]],
     },
     {
-      id: 'subway', name: '地下鉄ホーム', desc: '線路に集めて、列車でまとめてひく', level: 3, reward: 1.5, boss: 'master', start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.40,
+      id: 'subway', name: '地下鉄ホーム', desc: '線路に集めて、列車でまとめてひく', missions: [['boss', 1, 'ボスを倒す'], ['train', 100, '列車で合計100体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.5, boss: 'master', start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.40,
       mix: [[20, 'fast', .18], [80, 'fast', .28], [45, 'giant', .025], [110, 'giant', .04]],
       gims: [
         ['train', 0, 176], ['train', 0, 384, { offset: 11, back: true }],

@@ -64,18 +64,20 @@ const SND = (() => {
 
 // ---------- 状態 ----------
 const grounds = {}, groundOf = id => grounds[id] = grounds[id] || ART.ground(id, W, H);
-const sel = { stage: 0, weapon: 'shotgun', traps: ['mine', 'snare'] }; // 出撃準備で選んだもの
+const sel = { diff: 0, stage: 0, weapon: 'shotgun', traps: ['mine', 'snare'] }; // 出撃準備で選んだもの
 let clean, loadout = ['siren'];
 const floorCv = ART.mk(W, H), fctx = floorCv.getContext('2d');
 let G;
 function reset(demo) {
-  const P = DATA.player, s = { ...DATA.stats }; if (!demo) applyBase(s); const stage = DATA.stages[demo ? 0 : sel.stage]; clean = groundOf(stage.id); loadout = ['siren', ...sel.traps];
+  const P = DATA.player, s = { ...DATA.stats }; if (!demo) applyBase(s); const df = DATA.difficulties[demo ? 0 : sel.diff], stage = { ...DATA.stages[demo ? 0 : sel.stage] }; if (df.night) stage.night = df.night;
+  const zd = {}; for (const k in DATA.zombies) { const d = DATA.zombies[k]; zd[k] = { ...d, hp: d.hp * df.hp, speed: d.speed.map(v => v * df.speed) }; }
+  clean = groundOf(stage.id); loadout = ['siren', ...sel.traps];
   fctx.globalAlpha = 1; fctx.drawImage(clean, 0, 0);
   G = {
-    demo, stage, s, over: false, paused: false, t: 0, freeze: 0, slow: 0, shake: 0, fade: 0, spawnAcc: 0, rushI: 0, cam: { x: 0, y: 0 },
+    demo, stage, s, df, zd, star: 0, over: false, paused: false, t: 0, freeze: 0, slow: 0, shake: 0, fade: 0, spawnAcc: 0, rushI: 0, cam: { x: 0, y: 0 },
     pl: { x: stage.start[0], y: stage.start[1], hp: s.hpMax, inv: 0, cd: .5, aim: 0, face: 1, walk: 0, flash: 0, scrap: P.scrap + s.iron, muzzle: 0 },
     zs: [], gim: [], put: [], clouds: [], shots: [], corpses: [], parts: [], rings: [], tracers: [], bolts: [], flashes: [], chains: [], cds: {},
-    st: { kills: 0, by: { gun: 0, trap: 0 }, chain: 0, best: 0, giants: 0 }, hint: 0, xp: 0, lv: 1, need: DATA.xp.base, got: {},
+    st: { kills: 0, by: { gun: 0, trap: 0 }, chain: 0, best: 0, giants: 0, gas: 0, train: 0 }, hint: 0, xp: 0, lv: 1, need: DATA.xp.base, got: {},
   };
   for (const [type, x, y, more] of stage.gims) { const o = { type, x, y, ...more }; GIMMICK_LOGIC[type].init(o); G.gim.push(o); }
   G.cam.x = G.pl.x - VW / 2; G.cam.y = G.pl.y - VH / 2;
@@ -93,12 +95,12 @@ function near(x, y, r, fn) {
 
 // ---------- 敵 ----------
 function pickType() { // ステージの mix から、今の時間に合う種類を選ぶ（同じ種類は後の行が優先）
-  if (G.demo) return 'normal'; const w = {}; for (const [t, k, v] of G.stage.mix) if (G.t >= t) w[k] = max(w[k] || 0, v);
+  if (G.demo) return 'normal'; const w = {}; for (const [t, k, v] of G.stage.mix) if (G.t >= t) w[k] = max(w[k] || 0, v * G.df.mix);
   let x = random(); for (const k in w) if ((x -= w[k]) < 0) return k; return 'normal';
 }
 function spawn(type, x, y) {
   if (G.zs.length >= DATA.maxZombies) return;
-  type = type || pickType(); const d = DATA.zombies[type];
+  type = type || pickType(); const d = G.zd[type];
   G.zs.push(newZ(type, d, x, y));
 }
 function newZ(type, d, x, y) {
@@ -130,8 +132,9 @@ function stampBlood(x, y) { fctx.globalAlpha = .75; const s = rnd(.9, 2); fctx.d
 function explode(x, y, key, chain) {
   const b0 = DATA.blasts[key], b = { ...b0, r: b0.r * G.s.blast }, src = b.src || 'trap', dmg = b.dmg * (src === 'gun' ? G.s.dmg : G.s.trap), link = b.chain !== false;
   chain = chain || { n: 0, kills: 0, t: 0 }; if (link && !G.chains.includes(chain)) G.chains.push(chain);
-  chain.n++; chain.t = 0;
+  chain.n++; chain.t = 0; const k0 = G.st.kills;
   near(x, y, b.r, (z, d, dx, dy) => { const f = 1 - d / b.r, k = b.push * (.5 + f) / (d || 1); hurtZ(z, dmg * (.45 + .55 * f) * (key === z.d.weakTo ? 2.6 : 1), src, dx * k, dy * k, chain); });
+  if (key === 'gas' || key === 'acid') G.st.gas += G.st.kills - k0;
   const reach = b.r * DATA.chain.reach; // 誘爆
   if (link) {
     for (const o of G.gim) if (o.alive && o.fuse < 0 && o.z <= 0 && hypot(o.x - x, o.y - y) < reach) { o.fuse = DATA.chain.delay; o.chain = chain; }
@@ -180,7 +183,7 @@ function detonate() {
 const inp = { x: 0, y: 0, keys: {} };
 function hurtP(d) {
   const p = G.pl; if (p.inv > 0 || G.over || G.demo) return;
-  p.hp = max(0, p.hp - d * G.s.armor); p.inv = DATA.player.iframe; p.flash = .12; G.shake = max(G.shake, 3); SND.hurt(); $('hurt').classList.remove('on'); void $('hurt').offsetWidth; $('hurt').classList.add('on');
+  p.hp = max(0, p.hp - d * G.s.armor * G.df.dmg); p.inv = DATA.player.iframe; p.flash = .12; G.shake = max(G.shake, 3); SND.hurt(); $('hurt').classList.remove('on'); void $('hurt').offsetWidth; $('hurt').classList.add('on');
   if (p.hp <= 0) finish(false);
 }
 function updatePlayer(dt) {
@@ -200,7 +203,7 @@ const rateAt = t => { const r = DATA.rate; for (let i = 1; i < r.length; i++) if
 function step(dt) {
   G.t += dt; const p = G.pl;
   if (G.demo) demoStep(); else {
-    for (G.spawnAcc += rateAt(G.t) * G.stage.rate * (G.boss ? DATA.bossRate : 1) * dt; G.spawnAcc >= 1; G.spawnAcc--) spawnFar();
+    for (G.spawnAcc += rateAt(G.t) * G.stage.rate * G.df.rate * (G.boss ? DATA.bossRate : 1) * dt; G.spawnAcc >= 1; G.spawnAcc--) spawnFar();
     if (!G.boss && G.t >= DATA.bossAt) spawnBoss();
     const r = DATA.rushes[G.rushI];
     if (r && G.t >= r.t) { // 大群：主人公から遠い側の1か所からまとまって来る
@@ -236,7 +239,7 @@ function step(dt) {
   G.zs = G.zs.filter(z => !z.dead); G.put = G.put.filter(o => !o.dead);
   for (const c of G.chains) c.t += dt; G.chains = G.chains.filter(c => c.t < 1);
   fx(dt);
-  if (!G.demo && !G.over) { if (G.bossEnd > 0) stepBossEnd(dt); else if (G.t >= DATA.runTime) finish('time'); else if (G.xp >= G.need) levelUp(); }
+  if (!G.demo && !G.over) { checkMissions(); if (G.bossEnd > 0) stepBossEnd(dt); else if (G.t >= DATA.runTime) finish('time'); else if (G.xp >= G.need) levelUp(); }
 }
 function fx(dt) {
   for (const c of G.corpses) { c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.vz -= 420 * dt; c.rot += c.spin * dt; if (c.z <= 0) { c.dead = true; stampBlood(c.x, c.y); fctx.save(); fctx.translate(c.x, c.y); fctx.rotate(c.face * PI / 2); fctx.globalAlpha = .8; const im = ART.dead[c.type][c.pal]; fctx.drawImage(im, -im.width / 2, -im.height / 2); fctx.restore(); } }
@@ -374,9 +377,10 @@ function showStats() { const s = G.s, w = DATA.weapons[sel.weapon]; $('stats').i
 function prep() {
   reset(true); show('prep'); const thumb = (c, st) => { c.width = 190; c.height = 78; const g = c.getContext('2d'), [ox, oy] = { cross: [174, 208], factory: [150, 118], subway: [200, 158] }[st.id]; g.drawImage(groundOf(st.id), -ox, -oy); if (st.id === 'subway') { g.drawImage(ART.car, 20, -12); g.drawImage(ART.car, 153, -12); g.drawImage(ART.car, -113, -12); } for (const [t, x, y] of st.gims) { const im = t === 'barrel' ? ART.barrel : t === 'gas' ? ART.gas : t === 'spikes' ? ART.spikes[2] : null; if (im) g.drawImage(im, x - ox - (im.width >> 1), y - oy - im.height + 4); } };
   const list = (el, items, on, pick) => { el.textContent = ''; for (const [k, name, draw, desc] of items) { const b = document.createElement('button'); b.className = 'pick' + (on(k) ? ' on' : ''); b.setAttribute('aria-pressed', on(k)); b.dataset.id = k; b.innerHTML = '<canvas></canvas><b></b>'; wrapText(b.lastChild, name); draw(b); b.onclick = () => { pick(k); $('desc').textContent = desc; SND.init(); SND.put(); paint(); }; el.append(b); } };
-  const best = s => { const b = SV.best[s.id]; return s.desc + (b ? `（最高 ${b.kills}体・評価${b.rank}${b.boss ? '・ボス撃破' : ''}）` : ''); };
+  const best = s => { const b = SV.best[runKey(DATA.stages.indexOf(s), sel.diff)]; return `危険度${s.level}。${s.desc}` + (b ? `（最高 ${b.kills}体・評価${b.rank}${b.boss ? '・ボス撃破' : ''}）` : ''); };
   const paint = () => {
-    list($('stages'), DATA.stages.map((s, i) => [i, `${s.name}　${'★'.repeat(s.level)}`, b => thumb(b.firstChild, s), best(s)]), k => k === sel.stage, k => { sel.stage = k; });
+    list($('stages'), DATA.stages.map((s, i) => [i, `${s.name}| ${starText(i, sel.diff)}`, b => thumb(b.firstChild, s), best(s)]), k => k === sel.stage, k => { sel.stage = k; sel.diff = min(sel.diff, maxDiff(k)); });
+    $('diffs').textContent = ''; DATA.difficulties.forEach((d, i) => { const open = i <= maxDiff(sel.stage), b = document.createElement('button'); b.className = 'dif' + (i === sel.diff ? ' on' : '') + (open ? '' : ' lock'); b.dataset.id = i; b.setAttribute('aria-pressed', i === sel.diff); b.textContent = d.name; b.onclick = () => { SND.init(); if (!open) { SND.no(); $('desc').textContent = `「${DATA.difficulties[i - 1].name}」でこのステージのボスを倒すと開く`; return; } sel.diff = i; SND.put(); $('desc').textContent = i ? `敵が強くなり、報酬は${d.reward}倍` : best(DATA.stages[sel.stage]); paint(); }; $('diffs').append(b); }); missionList($('mis'), sel.stage, sel.diff);
     list($('weps'), Object.entries(DATA.weapons).map(([k, w]) => [k, w.wrap || w.name, b => icon(b, ART.gun[k]), w.desc]), k => k === sel.weapon, k => { sel.weapon = k; });
     list($('traps'), Object.entries(DATA.places).filter(([, d]) => d.trap).map(([k, d]) => [k, d.wrap || d.name, b => { icon(b, iconOf(k)); if (!unlocked(k)) b.classList.add('lock'); }, unlocked(k) ? d.desc : `防衛施設 Lv ${d.need} で使えるようになる`]), k => sel.traps.includes(k), k => { if (unlocked(k) && !sel.traps.includes(k)) sel.traps = [...sel.traps, k].slice(-DATA.trapSlots); }); // 選ぶと古い方と入れかわる
   };
@@ -385,11 +389,12 @@ function prep() {
 function start() { SND.init(); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('chain').classList.remove('on'); hint({ cross: 'ドラム缶のそばで「サイレン」を置こう', factory: 'ガスタンクを起爆 → 広がったガスに爆発で引火', subway: '列車が来る線路に「サイレン」を置こう' }[G.stage.id]); }
 function pause(v) { if (G.demo || G.over || $('app').dataset.s === 'level') return; if (v) showStats(); G.paused = v; stickEnd(); inp.keys = {}; show(v ? 'pause' : 'play'); }
 function finish(win) {
-  if (G.over) return; G.over = true; stickEnd(); const s = G.st, run = G, rw = reward(win); BGM.jingle(!!win); // 報酬は先に保存する（結果画面の前に閉じても失わない）
+  if (G.over) return; G.over = true; stickEnd(); const s = G.st, run = G, rw = (checkMissions(win), reward(win)); BGM.jingle(!!win); // 報酬は先に保存する（結果画面の前に閉じても失わない）
   setTimeout(() => {
     if (G !== run) return; const tot = max(1, s.kills), tr = round(s.by.trap / tot * 100), t = floor(min(G.t, DATA.runTime));
-    $('rT').textContent = win === 'boss' ? 'ボス撃破！' : win ? '生き残った！' : '力尽きた…'; $('rT').className = win === 'boss' ? 'gold' : ''; $('rS').textContent = `${G.stage.name}・Lv ${G.lv}・` + (win === 'boss' ? 'ボスを倒して制圧した' : win ? 'ボスには逃げられた' : `${floor(t / 60)}分${t % 60}秒 生存`);
+    $('rT').textContent = win === 'boss' ? 'ボス撃破！' : win ? '生き残った！' : '力尽きた…'; $('rT').className = win === 'boss' ? 'gold' : ''; $('rS').textContent = `${G.stage.name}・${G.df.name}・` + (win === 'boss' ? 'ボスを倒して制圧した' : win ? 'ボスには逃げられた' : `${floor(t / 60)}分${t % 60}秒 生存`);
     $('rR').textContent = rw.rank; $('rR').dataset.r = rw.rank; $('rG2').textContent = ''; for (const k in RES) { const e = el('span', k), c = el('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(ART.res[k], 0, 0); e.append(c, `${RES[k]} +${rw.got[k]}`); $('rG2').append(e); }
+    missionList($('rM'), sel.stage, sel.diff, rw.fresh); $('rN').textContent = rw.opened ? `難易度「${rw.opened}」が開いた！` : '';
     $('rK').textContent = s.kills; $('rB').textContent = s.best; $('rC').textContent = s.chain;
     $('rBar').style.width = tr + '%'; $('rP').textContent = `罠で ${s.by.trap}体（${s.kills ? tr : 0}%）`; $('rG').textContent = `銃で ${s.by.gun}体`; show('result');
   }, 1100);

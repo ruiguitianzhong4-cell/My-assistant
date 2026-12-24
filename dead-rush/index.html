@@ -64,7 +64,9 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
 #stages,#weps,#traps,#cards{display:flex;gap:calc(10px*var(--u));justify-content:center}#stages{width:min(100%,900px)}
 .pick{position:relative;flex:1 1 0;min-width:0;padding:0 0 6px;background:#262336;border:3px solid var(--k);box-shadow:0 0 0 2px #6d6580;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;font-size:max(13px,calc(14px*var(--u)));line-height:1.15;color:#c9bfd4}
 .pick b{font-weight:400}.pick.on{background:#8f2a2c;box-shadow:0 0 0 3px #ffd24a;color:#fff3da}
-#stages .pick canvas{width:100%;height:calc(92px*var(--u));object-fit:cover;filter:brightness(.6)}#stages .pick.on canvas{filter:none}
+#stages .pick canvas{width:100%;height:calc(70px*var(--u));object-fit:cover;filter:brightness(.6)}#stages .pick.on canvas{filter:none}
+#chal{display:flex;gap:calc(18px*var(--u));align-items:center;width:min(100%,900px)}#diffs{display:flex;gap:8px;flex:none}.dif{min-height:44px;padding:4px 12px;background:#262336;border:3px solid var(--k);box-shadow:0 0 0 2px #6d6580;color:#c9bfd4;font-size:max(13px,calc(15px*var(--u)))}.dif.on{background:#8f2a2c;box-shadow:0 0 0 3px #ffd24a;color:#fff3da}.dif.lock{color:#7d7590;background:#1a1828}
+.mis{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:max(13px,calc(14px*var(--u)));color:#a79fb8;text-align:left;line-height:1.3}.mis span{white-space:nowrap}.mis .got{color:#ffd24a}.mis .new{animation:nw .5s steps(2) 6}@keyframes nw{50%{color:#fff}}#rM{justify-content:center;font-size:max(13px,calc(16px*var(--u)))}#result #rN:empty{display:none}#result #rN{color:#ffd24a}
 #gear{display:flex;gap:calc(22px*var(--u));width:min(100%,900px)}#gear section{flex:5;min-width:0}#gear section:first-child{flex:4}h3{margin:0 0 6px;font-weight:400;font-size:max(13px,calc(15px*var(--u)));text-align:left;color:#ffd24a}
 #gear .pick b{letter-spacing:-.5px;margin:0 -3px}#gear .pick{height:calc(82px*var(--u));padding-top:8px;justify-content:space-around}#gear .pick canvas{height:calc(26px*var(--u));max-width:90%}
 #foot{display:flex;align-items:center;gap:16px;width:min(100%,900px)}#foot p{flex:1;margin:0;text-align:left;font-size:max(14px,calc(16px*var(--u)));line-height:1.35}#foot .go{padding-block:6px;min-width:calc(130px*var(--u));font-size:calc(21px*var(--u))}#foot .go.s{min-width:0;font-size:calc(16px*var(--u))}
@@ -79,7 +81,7 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
 #bpanel{position:absolute;right:var(--e);top:calc(24px + 44px*var(--u));bottom:14px;width:47%;overflow-y:auto;touch-action:pan-y;background:#1b1730f2;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da;padding:10px 14px;text-align:left;font-size:max(13px,calc(14px*var(--u)));line-height:1.3}#bpanel header{display:flex;justify-content:space-between;align-items:center}#bpanel h3{margin:0;font-size:calc(20px*var(--u))}#bpanel p{margin:0 0 6px;color:#c9bfd4}.x{width:44px;height:44px;margin:-6px -10px -6px 0;font-size:26px}
 .line{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:1px solid #4a4560;padding:6px 0;min-height:52px}.line div{min-width:0}.line b{display:block;font-weight:400}.line span{color:#c9bfd4}.line .max{flex:none;color:#ffd24a;max-width:44%;text-align:right}.buy{flex:none;min-width:92px;min-height:44px;background:#2d3560;border:2px solid var(--k);box-shadow:0 0 0 2px #fff3da;padding:2px 8px;line-height:1.25}#bpanel .foot{position:sticky;bottom:-10px;margin:0 -14px -10px;padding:8px 14px 12px;background:#1b1730;border-top:1px solid #4a4560;flex-wrap:nowrap}#bpanel button{touch-action:pan-y}
 #rR{font-weight:400;font-size:calc(46px*var(--u));line-height:1;color:#9f97ad}#rR[data-r=S]{color:#ffd24a}#rR[data-r=A]{color:#ff8a5a}#rR[data-r=B]{color:#9fd4ff}#rR:before{content:'評価 ';font-size:calc(17px*var(--u));color:#c9bfd4}
-#result{gap:calc(10px*var(--u))}
+#result{gap:calc(7px*var(--u))}#result h2{font-size:calc(32px*var(--u))}#result .got2{margin:0;padding:0;gap:2px 18px}
 #level{background:#0d0b1ac0}#level p{margin:0;font-size:calc(17px*var(--u))}#lvN{color:#9fe2ff}#cards{gap:calc(18px*var(--u));width:min(94%,700px)}
 .card{flex:1 1 0;min-width:0;min-height:calc(178px*var(--u));padding:14px 8px;background:#2d3560;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da,0 5px 0 2px var(--k);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;line-height:1.25;font-size:max(14px,calc(15px*var(--u)))}
 .card canvas{height:calc(44px*var(--u));max-width:80%;object-fit:contain}.card b{font-weight:400;font-size:calc(23px*var(--u));color:#ffd24a}.card small{font-size:13px;letter-spacing:2px;color:#9fe2ff;min-height:16px}.card:active,.pick:active{translate:0 2px}
@@ -119,6 +121,7 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
   </div>
   <div id="prep" class="scr">
     <div id="stages"></div>
+    <div id="chal"><div id="diffs"></div><div id="mis" class="mis"></div></div>
     <div id="gear"><section><h3>武器</h3><div id="weps"></div></section><section><h3>罠（2つ持てる）</h3><div id="traps"></div></section></div>
     <div id="foot"><button id="back" class="go s">もどる</button><p id="desc"></p><button id="sortie" class="go">出撃</button></div>
   </div>
@@ -126,9 +129,10 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
   <div id="pause" class="scr"><h2>一時停止</h2><div id="stats"></div><button id="res" class="go">つづける</button><div class="row"><button id="retry" class="go s">最初から</button><button id="mute" class="go s"></button><button id="bgm" class="go s"></button><button id="quit" class="go s">拠点へ</button></div></div>
   <div id="result" class="scr">
     <div class="row"><h2 id="rT"></h2><b id="rR"></b></div><p id="rS"></p>
+    <div id="rM" class="mis"></div>
     <div id="nums"><div><b id="rK"></b>撃破した数</div><div><b id="rB"></b>一度の最多撃破</div><div><b id="rC"></b>最大連鎖</div></div>
     <div id="mix"><div><div id="rBar"></div></div><p><span id="rP"></span><span id="rG"></span></p></div>
-    <div id="rG2"></div>
+    <div class="row got2"><div id="rG2"></div><p id="rN"></p></div>
     <div class="row"><button id="again" class="go">もう一度</button><button id="change" class="go s">準備を変える</button><button id="home" class="go s">拠点へ</button></div>
   </div>
 </div>
