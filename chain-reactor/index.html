@@ -17,7 +17,7 @@
 <div id="hud" hidden>
   <div class="row">
     <div class="box left"><div class="lbl">SCORE</div><div id="score" class="val">0</div><div id="next" class="lbl"></div></div>
-    <div class="box mid"><div id="time" class="val">3:00</div></div>
+    <div class="box mid"><div id="time" class="val">3:00</div><div id="styleTag"></div></div>
     <div class="box right"><button id="pauseBtn" aria-label="一時停止">❚❚</button></div>
   </div>
   <div class="row sub">
@@ -81,7 +81,8 @@
 
 <div id="upgrade" class="ov" hidden>
   <div id="upLevel" class="lbl">UPGRADE</div>
-  <h2>強化を1つ選ぶ</h2>
+  <h2 id="upTitle">強化を1つ選ぶ</h2>
+  <p id="upNote" class="how">このプレイの間ずっと続きます。得と損があります。</p>
   <div id="cards"></div>
 </div>
 

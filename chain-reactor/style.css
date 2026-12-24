@@ -194,3 +194,23 @@ button.big:active { box-shadow: 0 0 36px #3fe6ffcc; }
 .rbtns { flex-direction: row; gap: 10px; }
 .rbtns button.big { min-width: 0; padding: 14px 34px; }
 .rbtns #menuBtn { min-width: 0; padding: 14px 20px; }
+
+/* 型 */
+#styleTag { font-size: 13px; font-weight: 800; letter-spacing: .06em; min-height: 1.3em; white-space: nowrap; }
+.card.style { border-color: var(--sc); box-shadow: 0 0 20px color-mix(in srgb, var(--sc) 45%, transparent); }
+.card.style .rar, .card.style .nm { color: var(--sc); }
+.card .tip { grid-column: 1 / -1; font-size: 13px; font-weight: 700; margin-top: 2px; }
+#energy.full #energyFill { background: linear-gradient(90deg, #ff7a2f, #ffd08a); }
+#energy.full #energyNum { color: #ffb27a; }
+#upgrade { justify-content: safe center; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 14px); gap: 10px; }
+#upgrade h2 { font-size: min(7vw, 30px); letter-spacing: .06em; white-space: nowrap; }
+#upNote { font-size: 12px; line-height: 1.4; }
+.card.style .rar, .card.style .cat { display: none; }
+@media (max-height: 620px) {
+  #upgrade { gap: 6px; }
+  #upgrade #cards { gap: 8px; }
+  #upgrade .card { padding: 8px 12px; }
+  #upgrade .card .nm { font-size: 17px; }
+  #upgrade .card .ds { font-size: 12px; line-height: 1.4; }
+  #upgrade .card .tip { font-size: 12px; margin-top: 0; }
+}

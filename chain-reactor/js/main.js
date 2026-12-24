@@ -45,7 +45,7 @@ window.CR = window.CR || {};
   }, { passive: false });
   // スクロール・ズーム・長押しメニューなどの誤操作を防ぐ
   ['touchstart', 'touchmove', 'gesturestart', 'dblclick', 'contextmenu'].forEach(ev =>
-    document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('button, input, label, .list, #result')) e.preventDefault(); }, { passive: false }));
+    document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('button, input, label, .list, #result, #upgrade')) e.preventDefault(); }, { passive: false }));
 
   // ---- 画面切り替え ----
   function show(id) {
@@ -174,7 +174,8 @@ window.CR = window.CR || {};
   });
 
   // ---- 強化選択 ----
-  const RCOL = { COMMON: 'common', RARE: 'rare', EPIC: 'epic' };
+  let styleCard = null;   // 選んだ型（HUD に出す）
+  const RCOL = { COMMON: 'common', RARE: 'rare', EPIC: 'epic', STYLE: 'style' };
   game.on('upgradeReady', () => {
     if (choosing) return;
     choosing = true;
@@ -185,20 +186,26 @@ window.CR = window.CR || {};
       const b = document.createElement('button');
       b.className = 'card ' + RCOL[u.rarity];
       const owned = game.owned[u.id] || 0;
-      const parts = [['rar', u.rarity], ['cat', u.cat + (u.unique ? '・特殊' : '')], ['nm', u.name], ['ds', u.desc]];
+      const parts = [['rar', u.rarity === 'STYLE' ? '型' : u.rarity], ['cat', u.rarity === 'STYLE' ? '' : u.cat], ['nm', u.name], ['ds', u.desc]];
+      if (u.tip) parts.push(['tip', '▶ ' + u.tip]);
+      if (u.color) b.style.setProperty('--sc', u.color);
       if (owned) parts.push(['own', '所持 ×' + owned]);
       parts.forEach(([c, t]) => { const d = document.createElement('div'); d.className = c; d.textContent = t; b.appendChild(d); });
       b.addEventListener('click', () => {
         if (performance.now() < lockUntil || !choosing) return;
         game.applyUpgrade(u);
-        AU.se.upgradeSelect(u.rarity === 'EPIC');
+        AU.se.upgradeSelect(u.rarity === 'EPIC' || u.rarity === 'STYLE');
+        if (u.rarity === 'STYLE') { styleCard = u; banner(u.name, 1.4); }
         choosing = false;
         show(null);
         last = performance.now();
       });
       box.appendChild(b);
     });
-    $('upLevel').textContent = 'UPGRADE ' + (game.upgradeCount + 1);
+    const pickStyle = !game.mods.style;
+    $('upLevel').textContent = pickStyle ? 'STYLE' : 'UPGRADE ' + (game.upgradeCount + 1);
+    $('upTitle').textContent = pickStyle ? '戦い方の型を選ぶ' : '強化を1つ選ぶ';
+    $('upNote').hidden = !pickStyle;
     lockUntil = performance.now() + C.upgrade.inputLock * 1000;
     $('cards').classList.add('locked');
     setTimeout(() => $('cards').classList.remove('locked'), C.upgrade.inputLock * 1000);
@@ -300,6 +307,10 @@ window.CR = window.CR || {};
     if (hudCache.ready !== ready) { hudCache.ready = ready; $('energy').classList.toggle('empty', !ready); }
     const free = game.nextTapFree;
     if (hudCache.free !== free) { hudCache.free = free; $('energy').classList.toggle('free', free); }
+    const st = game.mods.style && styleCard ? styleCard : null;
+    if (hudCache.style !== st) { hudCache.style = st; $('styleTag').textContent = st ? st.name : ''; $('styleTag').style.color = st ? st.color : ''; }
+    const full = game.mods.fullShot > 1 && game.fullReady && game.state === 'playing';
+    if (hudCache.full !== full) { hudCache.full = full; $('energy').classList.toggle('full', full); }
     setText('next', game.phase.softCap ? '' : '次の強化 ' + Math.max(0, game.nextUpgradeAt - game.score).toLocaleString());
   }
 

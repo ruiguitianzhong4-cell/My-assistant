@@ -54,6 +54,7 @@ window.CR = window.CR || {};
         this.pop(x, y - 34, 'LINK ' + links, '#ffd23f');
         this.zoom = Math.min(0.06, this.zoom + 0.015);
       });
+      game.on('fullShot', (x, y, k) => { this.ring(x, y, 10, 200, 0.5, 8, '#ff8f4d'); this.pop(x, y - 52, '満タン ×' + k.toFixed(1), '#ff8f4d'); });
       game.on('linkOpen', (x, y) => { this.ring(x, y, 90, 12, 0.45, 3, '#ffd23f'); });
       game.on('tapFail', (x, y) => {
         this.ring(x, y, 22, 8, 0.2, 2, '#ff3b5c');

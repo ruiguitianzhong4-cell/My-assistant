@@ -27,6 +27,7 @@ CR.CONFIG = {
     minGain: 3,           // 直前のタップでこの数以上爆発していないと受付が開かない（空打ちで延命させない）
     scoreStep: 0.15,      // LINK 1 回ごとのスコア倍率の増加
     scoreMax: 3,
+    joinMax: 1.7,           // 連打型の倍率の上限
   },
 
   energy: {
@@ -113,8 +114,18 @@ CR.CONFIG = {
     thresholdExp: 1.7,
     rarity: { COMMON: 65, RARE: 25, EPIC: 10 },
     choices: 3,
+    styleChance: 0.6,     // 2 回目以降、型を伸ばす強化が 1 枚混ざる確率
     inputLock: 0.6,       // 表示直後の誤タップ防止（秒）
     noUpgradeInFinal: true, // FINAL BURST 中は止めない
+  },
+
+  // 型（最初の強化で選ぶ）。向いた打ち方をしたときにどれも同じくらい伸びるように調整する
+  styles: {
+    mono:   { fav: 1.8, other: 0.6, spawn: 1.6 },            // 単色特化：1 色だけ高得点
+    rapid:  { cost: 0.8, wave: 0.75, joinStep: 0.02 },     // 連打型：連鎖中のタップすべてで倍率が伸びる
+    sniper: { full: 2.8, cost: 1.7, fullAt: 0.97 },            // 一撃型：満タンの 1 発が高得点
+    link:   { step: 1.25, window: 1.25, unlinked: 0.7 },       // リンク型：LINK の倍率が大きく伸びる
+    prism:  { cross: 1.9, same: 0.8 },                       // 混色型：色をまたぐ誘爆が高得点
   },
 
   // ラストスパート：残り時間 from 秒から適用（出現ペース倍率・電撃距離倍率・自然回復倍率）
@@ -125,14 +136,14 @@ CR.CONFIG = {
     { from: 10, name: 'FINAL BURST', spawnMul: 2.8,  arcRangeMul: 1.3,  regenMul: 2.2, softCap: 0.85, anyColor: true },
   ],
 
-  // スコアランク（結果画面）。sim の目安：適当に撃つ≒D〜C、溜めて 1 回ずつ≒B、色を読んで LINK≒A〜S
+  // スコアランク（結果画面）。sim の目安：中級≒A〜S、型に合った上手い打ち方≒S〜SS
   scoreRanks: [
     { min: 0,      name: 'D',  color: '#8aa0b8' },
-    { min: 15000,  name: 'C',  color: '#7ff0ff' },
-    { min: 35000,  name: 'B',  color: '#5cff9d' },
-    { min: 60000,  name: 'A',  color: '#3aa8ff' },
-    { min: 90000,  name: 'S',  color: '#ffd23f' },
-    { min: 130000, name: 'SS', color: '#ff5cf0' },
+    { min: 20000,  name: 'C',  color: '#7ff0ff' },
+    { min: 45000,  name: 'B',  color: '#5cff9d' },
+    { min: 80000,  name: 'A',  color: '#3aa8ff' },
+    { min: 120000,  name: 'S',  color: '#ffd23f' },
+    { min: 180000, name: 'SS', color: '#ff5cf0' },
   ],
 
   // ゲーム内通貨（見た目アイテムの購入専用。ゲームの強さには使えない）
