@@ -82,6 +82,15 @@ const PLACE_LOGIC = {
     update(o, d, dt) { if (o.fuse < 0) return stepOn(o, d, dt, () => { o.fuse = d.fuse; }); if ((o.fuse -= dt) <= 0) { o.dead = true; const r = d.r * G.s.blast; near(o.x, o.y, r, z => { const t = d.hold * (z.d.hold || 1); z.hold = max(z.hold, t); if (z.st !== 'stun') { z.weakT = G.t + t; z.weak = d.weak; } }); G.rings.push({ x: o.x, y: o.y, r: 6, to: r, t: 0, life: .4, c: '#cfe6ff' }); SND.snap(); } },
     draw(o, x, y) { ctx.drawImage(ART.snare, x - 9, y - 7 - (o.fuse >= 0 || o.wake > 0 ? floor(o.age * 16) % 2 : 0)); },
   },
+  decoy: { // 小さな誘導。まわりの敵の数だけ早く壊れる
+    update(o, d, dt) { let n = 0; near(o.x, o.y, 22, () => { n++; }); o.life -= dt * (1 + n * d.bite); if (o.life <= 0) { o.dead = true; SND.snap(); return; } if ((o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .8; G.rings.push({ x: o.x, y: o.y, r: 6, to: d.radius * G.s.siren * .5, t: 0, life: .7, c: '#ffd24a', soft: true }); } },
+    draw(o, x, y, d) { shadow(x, y, 5); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(ART.decoy, x - 9 + round(sin(G.t * 14)), y - 24); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ffd24a'); },
+  },
+  pfence: {
+    init(o) { const p = G.pl, v = abs(cos(p.aim)) > .7, L = DATA.places.pfence.len; o.v = v; o.len = L; if (v) { o.x += p.face * 12; o.y -= L / 2; } else { o.y += sin(p.aim) * 12; o.x -= L / 2; } GIMMICK_LOGIC.fence.init(o); },
+    update(o, d, dt) { if ((o.life -= dt) <= 0) { o.dead = true; return; } GIMMICK_LOGIC.fence.update(o, d, dt); },
+    draw(o, x, y) { if (o.life > 1.5 || floor(o.life * 12) % 2) GIMMICK_LOGIC.fence.draw(o, x, y); },
+  },
   turret: {
     update(o, d, dt) {
       if ((o.life -= dt) <= 0) { o.dead = true; return; }
@@ -99,7 +108,7 @@ const lifeBar = (x, y, k, c) => { ctx.fillStyle = '#0b0a14'; ctx.fillRect(x - 9,
 const canister = (art, w, h, onBlow) => ({
   init(o) { Object.assign(o, { alive: true, fuse: -1, chain: null, wait: 0, z: 0 }); },
   update(o, d, dt) {
-    if (o.alive) { if (o.z > 0) o.z = max(0, o.z - 260 * dt); if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.alive = false; o.wait = d.respawn; onBlow(o, d); } }
+    if (o.alive) { if (o.z > 0) o.z = max(0, o.z - 260 * dt); if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.alive = false; o.wait = d.respawn / G.s.refill; onBlow(o, d); } }
     else if ((o.wait -= dt) <= 0) Object.assign(o, { alive: true, fuse: -1, chain: null, z: 90 });
   },
   draw(o, x, y, d, tg) {
@@ -117,7 +126,7 @@ const GIMMICK_LOGIC = {
     update(o, d, dt) {
       const on = (z, m) => o.v ? abs(z.x - o.x) < m && z.y > o.y - 3 && z.y < o.y2 + 3 : abs(z.y - o.y) < m && z.x > o.x - 3 && z.x < o.x2 + 3;
       let n = 0; for (const z of G.zs) if (!z.dead && on(z, 6)) { n++; z.slow = min(z.slow, d.slow); dot(z, d.dps * G.s.trap * dt, 'trap'); if (random() < 5 * dt) { zap(z.x, z.y - 14, z.x + rnd(-6, 6), z.y); } }
-      if (n && (o.tick -= dt) <= 0) { o.tick = .35; SND.zap(.4); } if (!G.demo && on(G.pl, 5)) hurtP(d.self);
+      if (n && (o.tick -= dt) <= 0) { o.tick = .35; SND.zap(.4); } if (!G.demo && d.self && on(G.pl, 5)) hurtP(d.self);
     },
     draw(o, x, y) {
       const q = (a, b) => { shadow(a, b, 3); ctx.drawImage(ART.post, a - 4, b - 16); }, X = round(x + o.x2 - o.x), Y = round(y + o.y2 - o.y), f = floor(G.t * 14 + o.x) % 5;

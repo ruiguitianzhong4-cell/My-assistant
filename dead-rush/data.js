@@ -9,9 +9,9 @@ const DATA = {
 
   // ---- 武器（自動攻撃）
   weapons: {
-    shotgun: { name: 'ショットガン', desc: '近くの敵をまとめて撃ち、押し返す', range: 74, arc: 0.40, dmg: 15, maxHit: 4, cd: 0.85, knock: 90 },
-    flame:   { name: '火炎放射器', desc: '焼き続ける。火は近くの敵に燃え移り、ガスにも引火する', range: 62, arc: 0.34, dmg: 1.8, maxHit: 7, cd: 0.1, burn: 2.2, burnDps: 7, spread: 11 },
-    rocket:  { name: 'ロケットランチャー', short: 'ロケット砲', desc: '遅いが強力な範囲爆発。ドラム缶は誘爆しない', range: 150, cd: 1.95, speed: 210, minRange: 34, blast: 'rocket' },
+    shotgun: { name: 'ショットガン', wrap: 'ショット|ガン', desc: '近くの敵をまとめて撃ち、押し返す', range: 74, arc: 0.40, dmg: 15, maxHit: 4, cd: 0.85, knock: 90 },
+    flame:   { name: '火炎放射器', wrap: '火炎|放射器', desc: '焼き続ける。火は近くの敵に燃え移り、ガスにも引火する', range: 62, arc: 0.34, dmg: 1.8, maxHit: 7, cd: 0.1, burn: 2.2, burnDps: 7, spread: 11 },
+    rocket:  { name: 'ロケットランチャー', short: 'ロケット砲', wrap: 'ロケット|砲', desc: '遅いが強力な範囲爆発。ドラム缶は誘爆しない', range: 150, cd: 1.95, speed: 210, minRange: 34, blast: 'rocket' },
     tesla:   { name: '電撃銃', desc: '敵から敵へ電撃が飛び移り、しびれさせる', range: 92, dmg: 17, cd: 1.0, jumps: 5, jump: 38, stun: 0.45 },
   },
 
@@ -40,8 +40,28 @@ const DATA = {
     siren:  { name: 'サイレン', cost: 0, cd: 10, max: 1, life: 6, radius: 240, haste: 1.45 },
     mine:   { name: '地雷', desc: '踏んだ敵を爆破。ドラム缶とも誘爆する', trap: true, cost: 7, cd: 0.7, max: 6, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.3, blast: 'mine' },
     snare:  { name: '捕獲罠', desc: 'まわりの敵をまとめて縛る。縛った敵は受けるダメージ1.6倍', trap: true, cost: 9, cd: 1.2, max: 4, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.2, r: 68, hold: 4.5, weak: 1.6 },
-    turret: { name: '自動砲台', desc: 'しばらくの間、近くの敵を撃ち続ける', trap: true, cost: 18, cd: 3, max: 2, life: 18, range: 100, dmg: 15, rate: 0.24 },
+    turret: { name: '自動砲台', wrap: '自動|砲台', desc: 'しばらくの間、近くの敵を撃ち続ける', trap: true, cost: 18, cd: 3, max: 2, life: 18, range: 100, dmg: 15, rate: 0.24 },
+    // need は使うのに必要な防衛施設のLv
+    decoy:  { name: 'おとり装置', wrap: 'おとり|装置', desc: 'せまい範囲の敵を長めに引きつける。かじられると早く壊れる', trap: true, need: 1, cost: 14, cd: 8, max: 1, life: 14, radius: 120, haste: 1.15, bite: .06 },
+    pfence: { name: '携帯電気柵', wrap: '携帯|電気柵', desc: '向いている方向をふさぐ電気柵を張る', trap: true, need: 2, cost: 16, cd: 4, max: 2, life: 15, len: 64, dps: 26, slow: .35, self: 0 },
   },
+
+  // ---- 拠点。施設の建設・強化は資材、中の強化は res で払う。強化は施設Lv×linesPerLv 段階まで
+  plot: { x: 284, y: 214, c: 11, r: 5, s: 24 }, baseLamps: [[262, 222], [572, 222], [262, 356], [572, 356]],
+  startRes: { mat: 40, part: 0, data: 0 }, facMax: 5, linesPerLv: 2, facCost: [30, 80, 170, 300, 480],
+  facilities: { // cost は [最初の値段, 1段階ごとに増える値段]、fmt の # に合計の効果が入る
+    shop: { name: '武器工房', desc: '武器の威力を上げる', res: 'part', lines: [
+      { id: 'w_shotgun', name: 'ショットガン', weapon: 'shotgun', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_flame', name: '火炎放射器', weapon: 'flame', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] },
+      { id: 'w_rocket', name: 'ロケットランチャー', weapon: 'rocket', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_tesla', name: '電撃銃', weapon: 'tesla', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }] },
+    medic: { name: '医療施設', desc: 'HPと回復を強くする', res: 'mat', lines: [
+      { id: 'hp', name: '最大HP', stat: 'hpMax', per: 6, fmt: '+#', max: 10, cost: [20, 16] }, { id: 'heal', name: 'レベルアップ時の回復', stat: 'lvHeal', per: 1.5, fmt: '+#', max: 10, cost: [20, 16] }] },
+    lab: { name: '研究所', desc: '罠とサイレンを強くする', res: 'data', lines: [
+      { id: 'trap', name: '罠とギミックの威力', stat: 'trap', per: .05, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'siren', name: 'サイレンの範囲と時間', stat: 'siren', per: .04, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'iron', name: '出撃時の鉄', stat: 'iron', per: 4, fmt: '+#', max: 10, cost: [6, 5] }] },
+    defense: { name: '防衛施設', desc: '新しい装置を使えるようにする', res: 'data', unlocks: ['decoy', 'pfence'], lines: [
+      { id: 'refill', name: '缶の補充の速さ', stat: 'refill', per: .06, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }] },
+  },
+  // 戦闘の報酬。評価（rank）とステージの倍率（stages の reward）がかかる
+  rewards: { matPerKill: .15, partPerGiant: 1, partPerLv: 1, dataPerTrapKill: .03, dataPerBest: .2, boss: { mat: 40, part: 15, data: 15 }, rank: { S: 1.5, A: 1.25, B: 1, C: .8 } },
 
   // ---- ステージに最初からあるもの。shoot:true は「起爆」で撃てる、solid は体がぶつかる
   gimmicks: {
@@ -67,7 +87,7 @@ const DATA = {
 
   // ---- 戦闘中の強化（経験値がたまると3つ出る）。add は足し算、mul は掛け算でステータス G.s に効く
   xp: { base: 10, step: 11 },
-  stats: { dmg: 1, rate: 1, range: 1, trap: 1, blast: 1, speed: 1, hpMax: 100, cdr: 1, siren: 1, scrap: 1, slots: 0, armor: 1 },
+  stats: { dmg: 1, rate: 1, range: 1, trap: 1, blast: 1, speed: 1, hpMax: 100, cdr: 1, siren: 1, scrap: 1, slots: 0, armor: 1, lvHeal: 0, iron: 0, refill: 1 },
   upgrades: [
     { id: 'dmg',   name: '火力',     desc: '武器の威力 +25%', icon: 'weapon', max: 5, add: { dmg: .25 } },
     { id: 'rate',  name: '早撃ち',   desc: '武器の連射 +18%', icon: 'weapon', max: 5, add: { rate: .18 } },
@@ -79,7 +99,7 @@ const DATA = {
     { id: 'speed', name: '俊敏',     desc: '移動の速さ +8%', icon: 'boot', max: 4, add: { speed: .08 } },
     { id: 'hp',    name: '体力増強', desc: '最大HP +25、25回復', icon: 'heart', max: 4, add: { hpMax: 25 }, heal: 25 },
     { id: 'armor', name: '防護服',   desc: '受けるダメージ −12%', icon: 'heart', max: 3, mul: { armor: .88 } },
-    { id: 'scrap', name: '回収術',   desc: '拾う資材 +40%', icon: 'scrap', max: 3, add: { scrap: .4 } },
+    { id: 'scrap', name: '回収術',   desc: '拾う鉄 +40%', icon: 'scrap', max: 3, add: { scrap: .4 } },
     { id: 'heal',  name: '応急手当', desc: 'HPを45回復', icon: 'heart', max: 99, heal: 45, needHurt: true },
   ],
 
@@ -91,7 +111,7 @@ const DATA = {
   // ---- ステージ。gims は [種類, x, y, 追加の設定]、mix は [開始秒, 種類, 出る割合]
   stages: [
     {
-      id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。連鎖の基本を覚えるステージ', level: 1, boss: 'brute', start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
+      id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。連鎖の基本を覚えるステージ', level: 1, reward: 1, boss: 'brute', start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
       mix: [[45, 'fast', .12], [100, 'fast', .2], [70, 'giant', .015], [130, 'giant', .025]],
       gims: [
         ['barrel', 196, 250], ['barrel', 232, 262], ['barrel', 268, 250], ['barrel', 560, 250], ['barrel', 596, 262], ['barrel', 632, 250], ['barrel', 668, 262],
@@ -102,7 +122,7 @@ const DATA = {
       lamps: [[330, 186], [502, 186], [330, 338], [502, 338], [120, 186], [712, 186], [120, 338], [712, 338]],
     },
     {
-      id: 'factory', name: '化学工場', desc: 'ガスを広げて引火。電気柵の裏も安全地帯', level: 2, boss: 'toxic', start: [416, 270], night: 'rgba(4,20,34,.60)', rate: 0.80,
+      id: 'factory', name: '化学工場', desc: 'ガスを広げて引火。電気柵の裏も安全地帯', level: 2, reward: 1.25, boss: 'toxic', start: [416, 270], night: 'rgba(4,20,34,.60)', rate: 0.80,
       mix: [[25, 'fast', .15], [90, 'fast', .22], [50, 'giant', .02], [120, 'giant', .035]],
       gims: [
         ['gas', 200, 150], ['gas', 632, 150], ['gas', 200, 380], ['gas', 632, 380], ['gas', 416, 92], ['gas', 416, 440],
@@ -113,7 +133,7 @@ const DATA = {
       lamps: [[150, 120], [664, 120], [150, 430], [664, 430], [330, 280], [488, 280]],
     },
     {
-      id: 'subway', name: '地下鉄ホーム', desc: '線路に集めて、列車でまとめてひく', level: 3, boss: 'master', start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.40,
+      id: 'subway', name: '地下鉄ホーム', desc: '線路に集めて、列車でまとめてひく', level: 3, reward: 1.5, boss: 'master', start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.40,
       mix: [[20, 'fast', .18], [80, 'fast', .28], [45, 'giant', .025], [110, 'giant', .04]],
       gims: [
         ['train', 0, 176], ['train', 0, 384, { offset: 11, back: true }],

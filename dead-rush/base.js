@@ -1,0 +1,99 @@
+'use strict';
+// 拠点・報酬・保存。数値は data.js の facilities / rewards。
+// 保存データの形を変えるときは、loadSave() で古い形も読めるようにすること（キーは変えない）。
+const PLOT = DATA.plot, BW = 3, BH = 2; // 敷地と、施設1つの大きさ（マス）
+const SAVE_KEY = 'deadrush_save_v1';
+const RES = { mat: '資材', part: '部品', data: '研究データ' };
+let SV = loadSave(), saveOk = true;
+function loadSave() {
+  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, runs: 0, sel: null };
+  try {
+    const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return s;
+    for (const k in RES) if (o.res && Number.isFinite(o.res[k])) s.res[k] = max(0, floor(o.res[k])); s.runs = o.runs | 0;
+    for (const k in DATA.facilities) { const b = o.b && o.b[k]; if (b && b.lv > 0) s.b[k] = { x: clamp(b.x | 0, 0, PLOT.c - BW), y: clamp(b.y | 0, 0, PLOT.r - BH), lv: clamp(b.lv | 0, 1, DATA.facMax) }; for (const l of DATA.facilities[k].lines) if (o.up && o.up[l.id] > 0) s.up[l.id] = min(l.max, o.up[l.id] | 0); }
+    for (const st of DATA.stages) if (o.best && o.best[st.id]) s.best[st.id] = o.best[st.id];
+    if (o.sel && DATA.stages[o.sel.stage] && DATA.weapons[o.sel.weapon] && Array.isArray(o.sel.traps) && o.sel.traps.length === DATA.trapSlots && o.sel.traps.every(t => DATA.places[t] && DATA.places[t].trap)) s.sel = o.sel;
+  } catch (e) { } return s;
+}
+function save() { SV.sel = sel; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SV)); saveOk = true; } catch (e) { saveOk = false; } }
+if (SV.sel) Object.assign(sel, SV.sel);
+const facLv = k => SV.b[k] ? SV.b[k].lv : 0;
+const unlocked = k => !DATA.places[k].need || facLv('defense') >= DATA.places[k].need;
+sel.traps = sel.traps.every(unlocked) ? sel.traps : ['mine', 'snare'];
+
+// 拠点の強化を戦闘のステータスに足す（game.js の reset から呼ぶ）
+function applyBase(s) { for (const k in DATA.facilities) for (const l of DATA.facilities[k].lines) { const n = SV.up[l.id] || 0; if (n && (!l.weapon || l.weapon === sel.weapon)) s[l.stat] += l.per * n; } }
+
+// ---------- 報酬と評価 ----------
+function reward(result) {
+  const R = DATA.rewards, s = G.st, tr = s.by.trap / max(1, s.kills); let p = 0;
+  if (result) p += 2; if (result === 'boss') p += 2; if (s.kills >= 350) p++; if (s.kills >= 650) p++; if (tr >= .6) p++; if (s.best >= 40) p++;
+  const rank = p >= 6 ? 'S' : p >= 4 ? 'A' : p >= 2 ? 'B' : 'C', m = R.rank[rank] * G.stage.reward;
+  const got = { mat: s.kills * R.matPerKill, part: s.giants * R.partPerGiant + G.lv * R.partPerLv, data: s.by.trap * R.dataPerTrapKill + s.best * R.dataPerBest };
+  if (result === 'boss') for (const k in R.boss) got[k] += R.boss[k];
+  for (const k in got) { got[k] = round(got[k] * m); SV.res[k] += got[k]; }
+  const b = SV.best[G.stage.id] || { kills: 0, rank: 'C', boss: false }, O = 'CBAS'; SV.best[G.stage.id] = { kills: max(b.kills, s.kills), rank: O.indexOf(rank) > O.indexOf(b.rank) ? rank : b.rank, boss: b.boss || result === 'boss' };
+  SV.runs++; save(); return { rank, got };
+}
+
+// ---------- 拠点の画面 ----------
+let picked = null, placing = null, ghost = null, bcam = null, puffs = [];
+const cost = (k, lv = facLv(k)) => DATA.facCost[lv], lineCost = l => l.cost[0] + l.cost[1] * (SV.up[l.id] || 0), lineMax = (k, l) => min(l.max, facLv(k) * DATA.linesPerLv);
+const free = (k, x, y) => x >= 0 && y >= 0 && x <= PLOT.c - BW && y <= PLOT.r - BH && !Object.entries(SV.b).some(([q, b]) => q !== k && abs(b.x - x) < BW && abs(b.y - y) < BH);
+function openBase() { reset(true); picked = placing = ghost = null; bcam = null; show('base'); paintBase(); if (!facLv('shop') && !SV.runs) note('まず「武器工房」を建ててみよう'); else if (!saveOk) note('この端末では記録を保存できません'); }
+let noteT; const note = s => { clearTimeout(noteT); $('bnote').textContent = s; noteT = setTimeout(() => { $('bnote').textContent = placing ? '置く場所をタップ' : ''; }, 3500); };
+function el(tag, cls, text, on) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (on) e.onclick = on; return e; }
+function price(b, res, n) { b.classList.toggle('off', SV.res[res] < n); const s = el('small', res, `${RES[res]} ${n}`); b.append(s); }
+function pay(res, n) { if (SV.res[res] < n) { SND.no(); note(`${RES[res]}が足りない（あと${n - SV.res[res]}）`); return false; } SV.res[res] -= n; return true; }
+function paintBase() {
+  $('bres').textContent = ''; for (const k in RES) { const d = el('span', k + ' t'); const c = el('canvas'); c.width = 16; c.height = 16; c.getContext('2d').drawImage(ART.res[k], 0, 0); d.append(c, `${RES[k]} ${SV.res[k]}`); $('bres').append(d); }
+  const bar = $('bbar'), pn = $('bpanel'); bar.textContent = ''; pn.textContent = ''; pn.hidden = !picked; $('app').classList.toggle('panel', !!picked);
+  if (placing) { bar.append(el('button', 'go s', 'やめる', () => { placing = ghost = null; $('bnote').textContent = ''; paintBase(); })); return; }
+  if (!picked) { for (const k in DATA.facilities) if (!SV.b[k]) { const b = el('button', 'go s bld', DATA.facilities[k].name + 'を建てる', () => { if (SV.res.mat < cost(k)) return pay('mat', cost(k)); beginPlace(k); }); price(b, 'mat', cost(k)); b.dataset.k = k; bar.append(b); } return; }
+  const k = picked, f = DATA.facilities[k], lv = facLv(k), h = el('header'); h.append(el('h3', '', `${f.name}　Lv ${lv}`), el('button', 'x', '×', () => { picked = null; paintBase(); })); h.lastChild.setAttribute('aria-label', '閉じる'); pn.append(h, el('p', '', f.desc));
+  for (const l of f.lines) {
+    const n = SV.up[l.id] || 0, m = lineMax(k, l), row = el('div', 'line'), t = el('div'); t.append(el('b', '', l.name), el('span', '', `${l.fmt.replace('#', +(l.per * n * (l.pct ? 100 : 1)).toFixed(0))}　${n}/${l.max}`)); row.append(t);
+    if (n >= l.max) row.append(el('span', 'max', '最大')); else if (n >= m) row.append(el('span', 'max', `施設Lv ${lv + 1}で解放`));
+    else { const c = lineCost(l), b = el('button', 'buy', '強化', () => { if (!pay(f.res, c)) return; SV.up[l.id] = n + 1; save(); SND.level(); paintBase(); }); b.dataset.id = l.id; price(b, f.res, c); row.append(b); } pn.append(row);
+  }
+  if (f.unlocks) for (const q of f.unlocks) { const row = el('div', 'line'), t = el('div'), d = DATA.places[q]; t.append(el('b', '', d.name), el('span', '', d.desc)); row.append(t, el('span', 'max', unlocked(q) ? '解放ずみ' : `施設Lv ${d.need}で解放`)); pn.append(row); }
+  const foot = el('div', 'row foot'); if (lv < DATA.facMax) { const b = el('button', 'go s up', '施設を強化', () => { if (!pay('mat', cost(k))) return; SV.b[k].lv++; save(); SND.level(); poof(k); paintBase(); }); price(b, 'mat', cost(k)); foot.append(b); } foot.append(el('button', 'go s mv', '移動', () => beginPlace(k))); pn.append(foot);
+}
+function beginPlace(k) { placing = k; picked = null; ghost = null; SND.put(); paintBase(); clearTimeout(noteT); $('bnote').textContent = '置く場所をタップ'; }
+const poof = k => { const b = SV.b[k]; for (let i = 0; i < 18; i++) puffs.push({ x: PLOT.x + (b.x + rnd(0, BW)) * PLOT.s, y: PLOT.y + (b.y + rnd(.6, BH)) * PLOT.s, r: rnd(4, 9), t: 0 }); };
+$('bpad').addEventListener('pointerdown', e => {
+  e.preventDefault(); if (!bcam) return; const [lx, ly] = local(e), k = VW / $('app').clientWidth, x = (lx * k + bcam.x - PLOT.x) / PLOT.s, y = (ly * k + bcam.y - PLOT.y) / PLOT.s;
+  if (placing) {
+    const cx = clamp(round(x - BW / 2), 0, PLOT.c - BW), cy = clamp(round(y - BH / 2), 0, PLOT.r - BH), p = placing;
+    if (!free(p, cx, cy)) { ghost = { x: cx, y: cy }; SND.no(); return note('そこには置けない'); }
+    if (SV.b[p]) Object.assign(SV.b[p], { x: cx, y: cy }); else { if (!pay('mat', cost(p))) return; SV.b[p] = { x: cx, y: cy, lv: 1 }; }
+    placing = ghost = null; picked = p; $('bnote').textContent = ''; save(); poof(p); SND.boom(0); return paintBase();
+  }
+  const hit = Object.entries(SV.b).filter(([, b]) => x >= b.x && x < b.x + BW && y >= b.y - .9 && y < b.y + BH).sort((a, b) => b[1].y - a[1].y)[0]; picked = hit ? hit[0] : null; if (hit) SND.put(); paintBase();
+});
+$('bpad').addEventListener('pointermove', e => { if (!placing || !bcam) return; const [lx, ly] = local(e), k = VW / $('app').clientWidth; ghost = { x: clamp(round((lx * k + bcam.x - PLOT.x) / PLOT.s - BW / 2), 0, PLOT.c - BW), y: clamp(round((ly * k + bcam.y - PLOT.y) / PLOT.s - BH / 2), 0, PLOT.r - BH) }; });
+
+function drawBase(now) {
+  const t = now / 1000, q = picked && SV.b[picked], mx = PLOT.x + PLOT.c * PLOT.s / 2, tx = q ? PLOT.x + (q.x + BW / 2) * PLOT.s - VW * .25 : mx - VW / 2, ty = PLOT.y + PLOT.r * PLOT.s / 2 - VH * .5;
+  if (!bcam) bcam = { x: tx, y: ty }; bcam.x += (tx - bcam.x) * .15; bcam.y += (ty - bcam.y) * .15; const cx = clamp(round(bcam.x), 0, W - VW), cy = clamp(round(bcam.y), 0, H - VH), ox = PLOT.x - cx, oy = PLOT.y - cy, s = PLOT.s;
+  ctx.drawImage(groundOf('base'), cx, cy, VW, VH, 0, 0, VW, VH);
+  if (placing) { for (let y = 0; y < PLOT.r; y++) for (let x = 0; x < PLOT.c; x++) { ctx.fillStyle = (x + y) % 2 ? 'rgba(160,220,255,.10)' : 'rgba(160,220,255,.18)'; ctx.fillRect(ox + x * s, oy + y * s, s, s); } if (ghost) { ctx.fillStyle = free(placing, ghost.x, ghost.y) ? 'rgba(110,230,130,.45)' : 'rgba(255,70,60,.45)'; ctx.fillRect(ox + ghost.x * s, oy + ghost.y * s, BW * s, BH * s); } }
+  const list = Object.entries(SV.b).map(([k, b]) => [b.y, k, b]); if (placing && ghost && !list.some(l => l[1] === placing)) list.push([ghost.y, placing, { ...ghost, lv: 1, g: 1 }]); list.sort((a, b) => a[0] - b[0]);
+  for (const [, k, b] of list) {
+    const g = placing === k, at = g && ghost ? ghost : b, x = ox + at.x * s, y = oy + (at.y + BH) * s - 72; ctx.globalAlpha = g ? .65 : 1; ctx.drawImage(ART.build[k], x, y);
+    if (k === picked) { ctx.fillStyle = '#ffd24a'; for (const [a, c] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = x + a * (BW * s - 9), Y = y + 22 + c * 47; ctx.fillRect(X, Y, 9, 2); ctx.fillRect(x + a * (BW * s - 2), y + 22 + c * 40, 2, 9); } }
+    for (let i = 0; i < b.lv; i++) { ctx.fillStyle = '#0b0a14'; ctx.fillRect(x + 36 - b.lv * 3.5 + i * 7 | 0, y + 65, 6, 6); ctx.fillStyle = '#ffd24a'; ctx.fillRect((x + 36 - b.lv * 3.5 + i * 7 | 0) + 1, y + 66, 4, 4); } ctx.globalAlpha = 1;
+    if (k === 'shop' && !g) for (let i = 0; i < 4; i++) { const a = (t * .5 + i / 4) % 1; ctx.globalAlpha = .5 * (1 - a); ctx.drawImage(ART.puff[5][3 + (a * 5 | 0)], round(x + 55 + a * 9), round(y + 2 - a * 24)); ctx.globalAlpha = 1; }
+  }
+  for (const [x, y] of DATA.baseLamps) ctx.drawImage(ART.lamp, x - cx - 5, y - cy - 49);
+  puffs = puffs.filter(o => (o.t += 1 / 60) < .7); for (const o of puffs) ctx.drawImage(ART.puff[5][clamp(round(o.r * (1.3 - o.t)), 1, 16)], round(o.x - cx - o.r), round(o.y - cy - o.r - o.t * 20));
+  dctx.globalCompositeOperation = 'source-over'; dctx.globalAlpha = 1; dctx.clearRect(0, 0, VW, VH); dctx.fillStyle = 'rgba(12,10,44,.55)'; dctx.fillRect(0, 0, VW, VH); dctx.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a) => { dctx.globalAlpha = a; dctx.drawImage(ART.light.hole, x - r, y - r, r * 2, r * 2); }; hole(mx - cx, oy + 60, 210, .75); for (const [x, y] of DATA.baseLamps) hole(x - cx + 8, y - cy - 8, 84, .85); for (const k in SV.b) hole(ox + (SV.b[k].x + 1.5) * s, oy + SV.b[k].y * s + 22, 58, .8);
+  ctx.drawImage(dark, 0, 0, dark.width * 2, dark.height * 2); ctx.globalCompositeOperation = 'lighter';
+  for (const [x, y] of DATA.baseLamps) { ctx.globalAlpha = .42; ctx.drawImage(ART.light.lamp, x - cx - 25, y - cy - 76, 68, 68); } if (SV.b.defense) { ctx.globalAlpha = .3 + .25 * sin(t * 4); const b = SV.b.defense; ctx.drawImage(ART.light.red, ox + b.x * s + 39, oy + (b.y + BH) * s - 86, 40, 40); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}
+
+// ---------- 起動 ----------
+{ const l = ART.logo(), c = $('logo'); c.width = l.width; c.height = l.height; c.getContext('2d').drawImage(l, 0, 0); }
+layout(); reset(true); buildButtons(); show('title'); requestAnimationFrame(frame);
