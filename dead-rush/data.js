@@ -13,6 +13,17 @@ const DATA = {
     flame:   { name: '火炎放射器', wrap: '火炎|放射器', desc: '焼き続ける。火は近くの敵に燃え移り、ガスにも引火する', range: 62, arc: 0.34, dmg: 1.8, maxHit: 7, cd: 0.1, burn: 2.2, burnDps: 7, spread: 11 },
     rocket:  { name: 'ロケットランチャー', short: 'ロケット砲', wrap: 'ロケット|砲', desc: '遅いが強力な範囲爆発。ドラム缶は誘爆しない', range: 150, cd: 1.95, speed: 210, minRange: 34, blast: 'rocket' },
     tesla:   { name: '電撃銃', desc: '敵から敵へ電撃が飛び移り、しびれさせる', range: 92, dmg: 17, cd: 1.0, jumps: 5, jump: 38, stun: 0.45 },
+    // need は使うのに必要な武器工房のLv
+    magnet:  { name: '磁力銃', need: 2, desc: '当たった場所に、まわりの敵を引き寄せてかためる', range: 105, dmg: 11, cd: 1.15, pull: 62 },
+    freeze:  { name: '冷凍銃', need: 3, desc: '当て続けると凍って止まる。凍った敵は受けるダメージ1.5倍', range: 76, arc: 0.36, dmg: 2.1, maxHit: 8, cd: 0.12, cold: .17, hold: 1.8, weak: 1.5 },
+  },
+
+  // ---- キャラ。add は基本ステータスに足す。lure は「おびき寄せる道具」（places の lure:true のもの）。need は宿舎のLv、cost は仲間にする資源
+  chars: {
+    soldier:  { name: '兵士', lure: 'siren', desc: '武器の威力 +10%', add: { dmg: .1 } },
+    engineer: { name: 'エンジニア', lure: 'rcar', desc: '罠の威力 +15%、置ける数 +1', add: { trap: .15, slots: 1 }, need: 1, cost: ['data', 60] },
+    medic:    { name: '医療兵', lure: 'beacon', desc: '最大HP +20、レベルアップで4回復', add: { hpMax: 20, lvHeal: 4 }, need: 2, cost: ['mat', 200] },
+    bomber:   { name: '爆破専門家', lure: 'abomb', desc: '爆発の範囲 +15%、武器の威力 −10%', add: { blast: .15, dmg: -.1 }, need: 3, cost: ['part', 120] },
   },
 
   // ---- ゾンビ。xp は経験値、mass は吹き飛びにくさ
@@ -41,7 +52,10 @@ const DATA = {
   // 踏む罠は、踏まれてから crowd 体集まるか wait 秒たつと、fuse 秒後に発動する（先頭の1体で使い切らないため）
   trapSlots: 2,
   places: {
-    siren:  { name: 'サイレン', cost: 0, cd: 10, max: 1, life: 6, radius: 240, haste: 1.45 },
+    siren:  { name: 'サイレン', lure: true, desc: '広い範囲の敵を集める', cost: 0, cd: 10, max: 1, life: 6, radius: 240, haste: 1.45 },
+    rcar:   { name: 'ラジコン', lure: true, desc: '進んでいる方向へ走って敵を引き連れ、缶の前か3秒で止まる', cost: 0, cd: 10, max: 1, life: 7, radius: 230, haste: 1.6, speed: 38, run: 3 },
+    beacon: { name: '救護灯', lure: true, desc: '敵を集める。そばにいるとHPが回復する', cost: 0, cd: 11, max: 1, life: 6, radius: 225, haste: 1.45, heal: 3, healR: 46 },
+    abomb:  { name: '音響爆弾', wrap: '音響|爆弾', lure: true, desc: '前に投げる。敵を集めたあと爆発する', cost: 0, cd: 9, max: 1, life: 5.4, radius: 225, haste: 1.6, toss: 62, blast: 'abomb' },
     mine:   { name: '地雷', desc: '踏んだ敵を爆破。ドラム缶とも誘爆する', trap: true, cost: 7, cd: 0.7, max: 6, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.3, blast: 'mine' },
     snare:  { name: '捕獲罠', desc: 'まわりの敵をまとめて縛る。縛った敵は受けるダメージ1.6倍', trap: true, cost: 9, cd: 1.2, max: 4, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.2, r: 68, hold: 4.5, weak: 1.6 },
     turret: { name: '自動砲台', wrap: '自動|砲台', desc: 'しばらくの間、近くの敵を撃ち続ける', trap: true, cost: 18, cd: 3, max: 2, life: 18, range: 100, dmg: 15, rate: 0.24 },
@@ -56,7 +70,10 @@ const DATA = {
   facilities: { // cost は [最初の値段, 1段階ごとに増える値段]、fmt の # に合計の効果が入る
     shop: { name: '武器工房', desc: '武器の威力を上げる', res: 'part', lines: [
       { id: 'w_shotgun', name: 'ショットガン', weapon: 'shotgun', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_flame', name: '火炎放射器', weapon: 'flame', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] },
-      { id: 'w_rocket', name: 'ロケットランチャー', weapon: 'rocket', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_tesla', name: '電撃銃', weapon: 'tesla', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }] },
+      { id: 'w_rocket', name: 'ロケットランチャー', weapon: 'rocket', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_tesla', name: '電撃銃', weapon: 'tesla', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] },
+      { id: 'w_magnet', name: '磁力銃', weapon: 'magnet', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_freeze', name: '冷凍銃', weapon: 'freeze', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }] },
+    barracks: { name: '宿舎', desc: '仲間をふやす。戦えるのは1人', res: 'mat', chars: true, lines: [
+      { id: 'foot', name: '移動の速さ', stat: 'speed', per: .01, pct: 1, fmt: '+#%', max: 10, cost: [20, 14] }, { id: 'study', name: 'もらえる経験値', stat: 'xp', per: .02, pct: 1, fmt: '+#%', max: 10, cost: [20, 14] }] },
     medic: { name: '医療施設', desc: 'HPと回復を強くする', res: 'mat', lines: [
       { id: 'hp', name: '最大HP', stat: 'hpMax', per: 6, fmt: '+#', max: 10, cost: [20, 16] }, { id: 'heal', name: 'レベルアップ時の回復', stat: 'lvHeal', per: 1.5, fmt: '+#', max: 10, cost: [20, 16] }] },
     lab: { name: '研究所', desc: '罠とサイレンを強くする', res: 'data', lines: [
@@ -84,6 +101,7 @@ const DATA = {
     mine:   { r: 60, dmg: 125, self: 8,  push: 160, puffs: 22, shake: 6 },
     gas:    { r: 66, dmg: 130, self: 18, push: 150, puffs: 34, shake: 9 },
     acid:   { r: 46, dmg: 120, self: 12, push: 130, puffs: 18, shake: 5 },
+    abomb:  { r: 58, dmg: 115, self: 6, push: 160, puffs: 24, shake: 7 },
     boss:   { r: 78, dmg: 400, self: 0,  push: 230, puffs: 26, shake: 9 },
     rocket: { r: 32, dmg: 76,  self: 0,  push: 120, puffs: 11, shake: 3, src: 'gun', chain: false },
   },
@@ -91,7 +109,7 @@ const DATA = {
 
   // ---- 戦闘中の強化（経験値がたまると3つ出る）。add は足し算、mul は掛け算でステータス G.s に効く
   xp: { base: 10, step: 11 },
-  stats: { dmg: 1, rate: 1, range: 1, trap: 1, blast: 1, speed: 1, hpMax: 100, cdr: 1, siren: 1, scrap: 1, slots: 0, armor: 1, lvHeal: 0, iron: 0, refill: 1 },
+  stats: { dmg: 1, rate: 1, range: 1, trap: 1, blast: 1, speed: 1, hpMax: 100, cdr: 1, siren: 1, scrap: 1, slots: 0, armor: 1, lvHeal: 0, iron: 0, refill: 1, xp: 1 },
   upgrades: [
     { id: 'dmg',   name: '火力',     desc: '武器の威力 +25%', icon: 'weapon', max: 5, add: { dmg: .25 } },
     { id: 'rate',  name: '早撃ち',   desc: '武器の連射 +18%', icon: 'weapon', max: 5, add: { rate: .18 } },

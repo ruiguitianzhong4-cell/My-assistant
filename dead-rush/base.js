@@ -6,12 +6,13 @@ const SAVE_KEY = 'deadrush_save_v1';
 const RES = { mat: '資材', part: '部品', data: '研究データ' };
 let SV = loadSave(), saveOk = true;
 function loadSave() {
-  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, runs: 0, sel: null, opt: { se: 1, bgm: 1 } };
+  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, runs: 0, sel: null, opt: { se: 1, bgm: 1 } };
   try {
     const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return s;
     for (const k in RES) if (o.res && Number.isFinite(o.res[k])) s.res[k] = max(0, floor(o.res[k])); s.runs = o.runs | 0;
     for (const k in DATA.facilities) { const b = o.b && o.b[k]; if (b && b.lv > 0) s.b[k] = { x: clamp(b.x | 0, 0, PLOT.c - BW), y: clamp(b.y | 0, 0, PLOT.r - BH), lv: clamp(b.lv | 0, 1, DATA.facMax) }; for (const l of DATA.facilities[k].lines) if (o.up && o.up[l.id] > 0) s.up[l.id] = min(l.max, o.up[l.id] | 0); }
     DATA.stages.forEach((st, i) => DATA.difficulties.forEach((D, d) => { const k = runKey(i, d); if (o.best && o.best[k]) s.best[k] = o.best[k]; if (D.endless) return; if (o.stars && o.stars[k] > 0) s.stars[k] = o.stars[k] & 7; if (s.best[k] && s.best[k].boss) s.stars[k] |= 1; })); // ★を入れる前の記録でも、倒したボスは数える
+    for (const k in DATA.chars) if (o.chars && o.chars[k]) s.chars[k] = 1;
     if (o.opt) s.opt = { se: o.opt.se === 0 ? 0 : 1, bgm: o.opt.bgm === 0 ? 0 : 1 };
     if (o.sel && DATA.stages[o.sel.stage] && DATA.weapons[o.sel.weapon] && Array.isArray(o.sel.traps) && o.sel.traps.length === DATA.trapSlots && o.sel.traps.every(t => DATA.places[t] && DATA.places[t].trap)) s.sel = o.sel;
   } catch (e) { } return s;
@@ -32,6 +33,8 @@ function missionList(el, st, d, fresh = 0) { el.textContent = ''; if (DATA.diffi
 const facLv = k => SV.b[k] ? SV.b[k].lv : 0;
 const unlocked = k => !DATA.places[k].need || facLv('defense') >= DATA.places[k].need;
 sel.stage = clamp(sel.stage | 0, 0, DATA.stages.length - 1); if (!stageOpen(sel.stage)) sel.stage = 0; if (!DATA.difficulties[sel.diff] || !diffOpen(sel.stage, sel.diff)) sel.diff = maxDiff(sel.stage);
+const wepOpen = k => facLv('shop') >= (DATA.weapons[k].need || 0), charOpen = k => !!DATA.chars[k] && (!DATA.chars[k].cost || !!SV.chars[k]);
+if (!wepOpen(sel.weapon)) sel.weapon = 'shotgun'; if (!charOpen(sel.char)) sel.char = 'soldier';
 sel.traps = sel.traps.every(unlocked) ? sel.traps : ['mine', 'snare'];
 
 // 拠点の強化を戦闘のステータスに足す（game.js の reset から呼ぶ）
@@ -71,9 +74,14 @@ function paintBase() {
   if (placing) { bar.append(el('button', 'go s', 'やめる', () => { placing = ghost = null; $('bnote').textContent = ''; paintBase(); })); return; }
   if (!picked) { for (const k in DATA.facilities) if (!SV.b[k]) { const b = el('button', 'go s bld', DATA.facilities[k].name + 'を建てる', () => { if (SV.res.mat < cost(k)) return pay('mat', cost(k)); beginPlace(k); }); price(b, 'mat', cost(k)); b.dataset.k = k; bar.append(b); } return; }
   const k = picked, f = DATA.facilities[k], lv = facLv(k), h = el('header'); h.append(el('h3', '', `${f.name}　Lv ${lv}`), el('button', 'x', '×', () => { picked = null; paintBase(); })); h.lastChild.setAttribute('aria-label', '閉じる'); pn.append(h, el('p', '', f.desc));
+  if (f.chars) for (const q in DATA.chars) { // 仲間。横のボタンで交代する
+    const c = DATA.chars[q], l = DATA.places[c.lure], row = el('div', 'line man'), t = el('div'), im = el('canvas'), a = ART.player[q][0].r; im.width = a.width; im.height = a.height; im.getContext('2d').drawImage(a, 0, 0); t.append(el('b', '', c.name), el('span', '', `${c.desc}。${l.name}：${l.desc}`)); row.append(im, t);
+    if (sel.char === q) row.append(el('span', 'max', '出撃中')); else if (charOpen(q)) row.append(el('button', 'buy', '交代', () => { sel.char = q; save(); SND.put(); paintBase(); }));
+    else if (lv < c.need) row.append(el('span', 'max', `施設Lv ${c.need}で解放`)); else { const b = el('button', 'buy', '仲間にする', () => { if (!pay(...c.cost)) return; SV.chars[q] = 1; sel.char = q; save(); SND.level(); paintBase(); }); price(b, ...c.cost); row.append(b); } row.lastChild.dataset.char = q; pn.append(row);
+  }
   for (const l of f.lines) {
-    const n = SV.up[l.id] || 0, m = lineMax(k, l), row = el('div', 'line'), t = el('div'); t.append(el('b', '', l.name), el('span', '', `${l.fmt.replace('#', +(l.per * n * (l.pct ? 100 : 1)).toFixed(0))}　${n}/${l.max}`)); row.append(t);
-    if (n >= l.max) row.append(el('span', 'max', '最大')); else if (n >= m) row.append(el('span', 'max', `施設Lv ${lv + 1}で解放`));
+    const n = SV.up[l.id] || 0, m = l.weapon && !wepOpen(l.weapon) ? 0 : lineMax(k, l), row = el('div', 'line'), t = el('div'); t.append(el('b', '', l.name), el('span', '', `${l.fmt.replace('#', +(l.per * n * (l.pct ? 100 : 1)).toFixed(0))}　${n}/${l.max}`)); row.append(t);
+    if (n >= l.max) row.append(el('span', 'max', '最大')); else if (n >= m) row.append(el('span', 'max', `施設Lv ${l.weapon && !wepOpen(l.weapon) ? DATA.weapons[l.weapon].need : lv + 1}で解放`));
     else { const c = lineCost(l), b = el('button', 'buy', '強化', () => { if (!pay(f.res, c)) return; SV.up[l.id] = n + 1; save(); SND.level(); paintBase(); }); b.dataset.id = l.id; price(b, f.res, c); row.append(b); } pn.append(row);
   }
   if (f.unlocks) for (const q of f.unlocks) { const row = el('div', 'line'), t = el('div'), d = DATA.places[q]; t.append(el('b', '', d.name), el('span', '', d.desc)); row.append(t, el('span', 'max', unlocked(q) ? '解放ずみ' : `施設Lv ${d.need}で解放`)); pn.append(row); }

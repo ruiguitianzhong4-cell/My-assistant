@@ -47,6 +47,21 @@ const WEAPON_LOGIC = {
     SND.zap();
   },
 };
+Object.assign(WEAPON_LOGIC, {
+  magnet(p, t, d, w) { // まわりの敵を、狙った敵の所へ寄せ集める
+    muzzle(p); let x = 0, y = 0, c = 0; near(t.x, t.y, w.pull, z => { x += z.x; y += z.y; c++; }); x /= c; y /= c; zap(p.x + cos(p.aim) * 16, p.y - 8 + sin(p.aim) * 16, x, y - 8); let n = 0;
+    near(x, y, w.pull, (z, e, dx, dy) => { if (!z.boss) { const k = 6.6 / max(1, z.d.mass * .8); z.kx = -dx * k; z.ky = -dy * k; z.stun = max(z.stun, .2); } if (n++ < 9 || z === t) hurtZ(z, w.dmg * G.s.dmg, 'gun', 0, 0); });
+    G.rings.push({ x, y, r: w.pull, to: 5, t: 0, life: .32, c: '#c79bff' }); G.flashes.push({ x, y, r: 40, t: 0, life: .2, c: 'blue' }); SND.zap(.7);
+  },
+  freeze(p, t, d, w) {
+    muzzle(p, 40); const hit = []; inCone(p, w, (z, e) => hit.push([e, z]));
+    hit.sort((m, n) => m[0] - n[0]).slice(0, w.maxHit).forEach(([, z]) => {
+      z.chill = .5; z.burn = 0; if (!z.boss && !(z.ice > G.t)) { z.cold = (z.cold || 0) + w.cold / sqrt(z.d.mass); if (z.cold >= 1) { z.cold = 0; z.ice = G.t + w.hold; z.hold = max(z.hold, w.hold); z.weakT = z.ice; z.weak = w.weak; } } dot(z, w.dmg * G.s.dmg, 'gun');
+    });
+    for (let i = 0; i < 3; i++) { const b = p.aim + rnd(-w.arc, w.arc) * .7, s = w.range * rnd(2, 3); G.parts.push({ k: 2, x: p.x + cos(p.aim) * 14, y: p.y - 7 + sin(p.aim) * 14, vx: cos(b) * s, vy: sin(b) * s, r: 1 + (random() * 3 | 0), t: .05, life: rnd(.3, .5) }); }
+    SND.flame();
+  },
+});
 function updateShots(dt) { // ロケット弾
   for (const o of G.shots) {
     o.x += o.vx * dt; o.y += o.vy * dt; const m = hypot(o.vx, o.vy) * dt; o.left -= m; o.min -= m;
@@ -75,13 +90,32 @@ function stepOn(o, d, dt, fn) { // 踏まれたら、敵が集まるまで少し
   if (!(o.wake > 0)) { let hit = false; near(o.x, o.y, d.touch, () => { hit = true; }); if (hit) o.wake = d.wait; return; }
   let n = 0; near(o.x, o.y, 34, () => { n++; }); o.wake -= dt; if (n >= d.crowd || o.wake <= 0) { o.wake = 0; fn(); }
 }
+const wail = (o, d, dt, c, gap = .4) => { if ((o.tick = (o.tick || 0) - dt) <= 0) { o.tick = gap; o.hi = !o.hi; SND.siren(o.hi); G.rings.push({ x: o.x, y: o.y, r: 8, to: d.radius * G.s.siren * .6, t: 0, life: .9, c, soft: true }); } };
 const PLACE_LOGIC = {
   siren: {
     update(o, d, dt) {
       if ((o.life -= dt) <= 0) { o.dead = true; return; }
-      if ((o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .4; o.hi = !o.hi; SND.siren(o.hi); G.rings.push({ x: o.x, y: o.y, r: 8, to: d.radius * G.s.siren * .6, t: 0, life: .9, c: '#ff5a4a', soft: true }); }
+      wail(o, d, dt, '#ff5a4a');
     },
     draw(o, x, y, d) { shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(ART.siren[o.hi ? 1 : 0], x - 10, y - 25); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff5a4a'); },
+  },
+  rcar: { // 走るサイレン。缶や端に当たると止まる
+    init(o) { o.dir = G.pl.dir || 0; },
+    update(o, d, dt) {
+      if ((o.life -= dt) <= 0) { o.dead = true; return; } wail(o, d, dt, '#ffb03a'); if (o.stop || o.age > d.run) { o.stop = true; return; }
+      const x = o.x + cos(o.dir) * d.speed * dt, y = o.y + sin(o.dir) * d.speed * dt;
+      if (x < PAD || x > W - PAD || y < PAD + 8 || y > H - PAD || o.age > .3 && G.gim.some(q => DATA.gimmicks[q.type].solid && q.alive && hypot(q.x - x, q.y - y) < 15)) { o.stop = true; return; } o.x = x; o.y = y;
+    },
+    draw(o, x, y, d) { shadow(x, y, 7); if (o.life < 1.2 && floor(o.life * 12) % 2) return; const im = ART.rcar[o.hi ? 1 : 0], b = o.stop ? 0 : floor(G.t * 14) % 2; ctx.save(); ctx.translate(x, y - 15 - b); if (cos(o.dir) < 0) ctx.scale(-1, 1); ctx.drawImage(im, -11, 0); ctx.restore(); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ffb03a'); },
+  },
+  beacon: { // そばにいると回復
+    update(o, d, dt) { if ((o.life -= dt) <= 0) { o.dead = true; return; } wail(o, d, dt, '#7cf0b0', .5); const p = G.pl; if (hypot(p.x - o.x, p.y - o.y) < d.healR && p.hp < G.s.hpMax) { p.hp = min(G.s.hpMax, p.hp + d.heal * dt); if (random() < 5 * dt) G.parts.push({ k: 3, x: p.x + rnd(-7, 7), y: p.y - rnd(4, 18), vx: 0, vy: -26, r: 3, t: 0, life: .6 }); } },
+    draw(o, x, y, d) { ctx.strokeStyle = 'rgba(124,240,176,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, d.healR, d.healR * .85, 0, 0, TAU); ctx.stroke(); shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(ART.beacon[o.hi ? 1 : 0], x - 9, y - 25); lifeBar(x, y, o.life / (d.life * G.s.siren), '#7cf0b0'); },
+  },
+  abomb: { // 投げて、集めて、爆発
+    init(o) { const a = G.pl.dir || 0, L = DATA.places.abomb.toss; o.x0 = o.x; o.y0 = o.y; o.x = clamp(o.x + cos(a) * L, PAD, W - PAD); o.y = clamp(o.y + sin(a) * L, PAD + 8, H - PAD); },
+    update(o, d, dt) { if ((o.life -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast); return; } if (o.age > .35) wail(o, d, dt, '#ff7ad0', o.life < 1.2 ? .15 : .4); },
+    draw(o, x, y, d) { const k = min(1, o.age / .35), X = round(x + (o.x0 - o.x) * (1 - k)), Y = round(y + (o.y0 - o.y) * (1 - k)); shadow(X, Y, 5); ctx.drawImage(ART.abomb[o.hi ? 1 : 0], X - 8, Y - 15 - round(sin(k * PI) * 30)); if (k === 1) lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff7ad0'); },
   },
   mine: {
     flat: true,

@@ -18,7 +18,7 @@ const ART = (() => {
   }
   const flip = c => { const o = mk(c.width, c.height), g = o.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return o; };
   const tint = (c, col) => { const o = mk(c.width, c.height), g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return o; };
-  const set = c => { const l = flip(c); return { r: c, l, wr: tint(c, '#fff'), wl: tint(l, '#fff') }; };
+  const set = c => { const l = flip(c); return { r: c, l, wr: tint(c, '#fff'), wl: tint(l, '#fff'), ir: tint(c, '#8fdcff'), il: tint(l, '#8fdcff') }; };
 
   // ---- ゾンビ（20x24、足もとは x=9,y=22）
   const ZP = [
@@ -97,20 +97,25 @@ const ART = (() => {
   for (const t in zombie) dead[t] = zombie[t].map(z => { const o = z[0].r, c = mk(o.width, o.height), g = c.getContext('2d'); g.drawImage(o, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,18,40,.62)'; g.fillRect(0, 0, c.width, c.height); return c; });
 
   // ---- 主人公：兵士（夜でも見失わないようにオレンジのベスト）
-  const player = [0, 1, 2, 3].map(f => set(sprite(20, 24, p => {
+  // キャラごとに [服, 服の影, 服の明かり, 帯, 帽子, 帽子の明かり, 帽子の影] の色だけ変える
+  const PC = { soldier: ['#ff8b2b', '#c95a1c', '#ffb45c', '#ffe9b8', '#55697f', '#7790a8', '#3c4c60'], engineer: ['#3f8fd0', '#2a639c', '#74bdf0', '#ffe58a', '#ffc93c', '#fff0a8', '#c98a1c'], medic: ['#f2f5f6', '#aeb6c4', '#ffffff', '#e2506a', '#f2f5f6', '#ffffff', '#aeb6c4'], bomber: ['#d8364a', '#97202f', '#ff7a80', '#ffc93c', '#3a2c2a', '#5a4640', '#241a1a'] };
+  const player = {}; for (const who in PC) player[who] = [0, 1, 2, 3].map(f => { const [v, vd, vl, band, cap, cl, cd] = PC[who]; return set(sprite(20, 24, p => {
     const b = f & 1, [lx, lh, rx, rh] = LEG[f];
     p('#4a5364', lx, 16, 3, lh); p('#39414f', rx, 16, 3, rh); p('#1d1a24', lx, 16 + lh, 4, 2); p('#1d1a24', rx, 16 + rh, 4, 2);
     p('#39414f', 2, 9 + b, 3, 7); p('#2c3340', 2, 9 + b, 1, 7);
-    p('#ff8b2b', 5, 9 + b, 9, 7); p('#c95a1c', 5, 9 + b, 2, 7); p('#ffe9b8', 5, 12 + b, 9, 1); p('#ffb45c', 11, 9 + b, 2, 3); p('#3b2c2c', 5, 15 + b, 9, 1);
+    p(v, 5, 9 + b, 9, 7); p(vd, 5, 9 + b, 2, 7); p(band, 5, 12 + b, 9, 1); p(vl, 11, 9 + b, 2, 3); p('#3b2c2c', 5, 15 + b, 9, 1);
     p('#e9b48a', 6, 5 + b, 8, 4); p('#c48a68', 6, 7 + b, 2, 2);
-    p('#55697f', 5, 1 + b, 9, 4); p('#7790a8', 8, 1 + b, 4, 1); p('#3c4c60', 4, 3 + b, 3, 4); p('#3c4c60', 5, 4 + b, 10, 1);
+    p(cap, 5, 1 + b, 9, 4); p(cl, 8, 1 + b, 4, 1); p(cd, 4, 3 + b, 3, 4); p(cd, 5, 4 + b, 10, 1);
+    if (who === 'medic') { p('#e2506a', 9, 1 + b, 1, 3); p('#e2506a', 8, 2 + b, 3, 1); p('#e2506a', 9, 10 + b, 1, 4); } if (who === 'bomber') { p('#ff5a4a', 4, 4 + b, 11, 1); p('#ff5a4a', 2, 5 + b, 2, 1); p('#ffc93c', 7, 13 + b, 1, 3); p('#ffc93c', 10, 13 + b, 1, 3); } if (who === 'engineer') { p('#8be9ff', 9, 4 + b, 2, 1); p('#8be9ff', 12, 4 + b, 2, 1); }
     p('#1c1420', 9, 6 + b, 1, 2); p('#1c1420', 12, 6 + b, 1, 2);
-  })));
+  })); });
   const gun = {
     shotgun: sprite(18, 7, p => { p('#6b4028', 1, 2, 4, 3); p('#8d5a36', 1, 2, 4, 1); p('#4a5160', 5, 1, 11, 2); p('#7c8798', 5, 1, 11, 1); p('#6b4028', 8, 3, 4, 2); }),
     flame: sprite(18, 9, p => { p('#5a6172', 1, 2, 5, 3); p('#c4302b', 5, 4, 6, 4); p('#ff7a4d', 5, 4, 6, 1); p('#7c8798', 6, 1, 9, 2); p('#ffc93c', 14, 1, 3, 3); }),
     rocket: sprite(22, 9, p => { p('#4f6a4a', 1, 2, 17, 5); p('#7d9a6c', 1, 2, 17, 1); p('#35482f', 1, 6, 17, 1); p('#ffc93c', 5, 2, 2, 5); p('#c4302b', 18, 2, 3, 5); p('#ff7a4d', 18, 3, 2, 1); }),
     tesla: sprite(20, 9, p => { p('#3f4a78', 1, 2, 9, 5); p('#6d7fc0', 1, 2, 9, 1); p('#2a3154', 3, 6, 3, 2); p('#8be9ff', 10, 1, 2, 7); p('#5b6f9c', 12, 3, 4, 3); p('#8be9ff', 14, 2, 1, 5); p('#ffffff', 16, 3, 3, 3); }),
+    magnet: sprite(20, 11, p => { p('#5a4a80', 1, 3, 9, 5); p('#8f78c8', 1, 3, 9, 1); p('#3a2f58', 3, 8, 3, 2); p('#e23b32', 10, 1, 7, 3); p('#e23b32', 10, 7, 7, 3); p('#e23b32', 9, 3, 3, 5); p('#e9f0fa', 15, 1, 3, 3); p('#e9f0fa', 15, 7, 3, 3); p('#ff8a72', 10, 1, 5, 1); }),
+    freeze: sprite(20, 10, p => { p('#4a6a88', 1, 2, 8, 5); p('#8fb8d8', 1, 2, 8, 1); p('#2f465c', 3, 7, 3, 2); p('#a8ecff', 5, 4, 7, 4); p('#ffffff', 6, 5, 4, 1); p('#7c8798', 9, 2, 6, 2); p('#d8f6ff', 14, 1, 4, 5); p('#ffffff', 16, 2, 2, 2); }),
   };
   const missile = sprite(12, 7, p => { p('#d9d2c0', 2, 2, 7, 3); p('#c4302b', 8, 2, 3, 3); p('#ff9426', 1, 3, 1, 1); p('#7c8798', 2, 1, 2, 5); });
   // 強化カードの小さな絵
@@ -170,6 +175,11 @@ const ART = (() => {
     lab: house({ w: '#4a5a80', wd: '#323f60', wl: '#7088b8', r: '#3a4a74', rd: '#28345a', rl: '#6d84c4', d: '#5fe0c0' }, p => { p('#241f30', 10, 6, 26, 24); p('#2f8a90', 11, 10, 24, 19); p('#6fe0d8', 13, 7, 20, 14); p('#c8fff6', 15, 8, 7, 5); p('#2f8a90', 22, 7, 1, 22); p('#8b93a5', 52, 12, 3, 12); p('#c9ced8', 46, 5, 14, 4); p('#c9ced8', 48, 9, 10, 2); p('#ff5a4a', 52, 2, 3, 4); }),
     defense: house({ w: '#5e6a4c', wd: '#414a38', wl: '#8a9a6a', r: '#4d5a42', rd: '#353f30', rl: '#7d8e62', d: '#4a5160' }, p => { p('#6d7588', 28, 8, 20, 12); p('#9aa3b8', 28, 8, 20, 3); p('#474d5c', 28, 17, 20, 3); p('#4a5160', 6, 11, 23, 3); p('#8b93a5', 6, 11, 23, 1); p('#4a5160', 57, 2, 2, 16); p('#ff5a4a', 56, 1, 4, 3); for (let i = 0; i < 6; i++) { p('#a8966f', 3 + i * 4, 60 + (i % 2) * 3, 8, 5); p('#8a7a5c', 3 + i * 4, 63 + (i % 2) * 3, 8, 2); } p('#ffc93c', 50, 24, 14, 7); p('#2a1a1e', 53, 24, 3, 7); p('#2a1a1e', 59, 24, 3, 7); }),
   };
+  build.barracks = house({ w: '#7a5a78', wd: '#543c56', wl: '#a07a9a', r: '#b04a5a', rd: '#7c2f42', rl: '#e07a82', d: '#6b4028' }, p => { p('#241f30', 22, 10, 28, 20); p('#ffe9b8', 23, 11, 26, 18); for (const [x, c] of [[26, '#ff8b2b'], [33, '#3f8fd0'], [40, '#d8364a']]) { p('#c48a68', x + 1, 15, 4, 4); p(c, x, 19, 6, 7); } p('#8a7a5c', 58, 0, 2, 18); p('#ff5a4a', 60, 1, 9, 6); });
+  // おびき寄せる道具
+  const rcar = [0, 1].map(on => sprite(24, 18, p => { p('#d8364a', 2, 8, 19, 5); p('#ff7a80', 2, 8, 19, 1); p('#97202f', 2, 12, 19, 1); p('#74bdf0', 11, 5, 6, 3); p('#d8364a', 5, 5, 6, 3); p('#1d1a24', 3, 12, 5, 4); p('#1d1a24', 15, 12, 5, 4); p('#7c8798', 5, 13, 1, 2); p('#7c8798', 17, 13, 1, 2); p('#fff2b8', 20, 9, 2, 2); p(on ? '#ffb03a' : '#8c5a1c', 6, 1, 5, 4); p(on ? '#fff6d0' : '#c98a1c', 7, 2, 2, 2); p('#4a5160', 2, 1, 1, 7); }));
+  const beacon = [0, 1].map(on => sprite(18, 28, p => { p('#474d5c', 8, 14, 2, 10); p('#474d5c', 4, 24, 10, 2); p('#f2f5f6', 3, 9, 12, 8); p('#aeb6c4', 3, 15, 12, 2); p('#e2506a', 8, 10, 2, 6); p('#e2506a', 6, 12, 6, 2); p(on ? '#7cf0b0' : '#2f7a58', 5, 3, 8, 6); p(on ? '#ffffff' : '#4fae80', 7, 4, 3, 2); }));
+  const abomb = [0, 1].map(on => sprite(16, 18, p => { p('#4a3a58', 3, 4, 10, 10); p('#4a3a58', 2, 6, 12, 6); p('#7a6290', 4, 5, 4, 3); p('#8b93a5', 5, 8, 6, 5); p('#2a1a1e', 6, 9, 4, 3); p('#c98a1c', 7, 2, 2, 2); p(on ? '#ff7ad0' : '#7a2c5e', 6, 0, 4, 3); }));
   const lamp = sprite(20, 52, p => {
     p('#3b4152', 4, 6, 2, 43); p('#596178', 4, 6, 1, 43); p('#2a2e3b', 2, 47, 6, 3); p('#3b4152', 4, 4, 11, 2); p('#596178', 4, 4, 11, 1); p('#fff2b8', 11, 6, 6, 2);
   });
@@ -293,5 +303,5 @@ const ART = (() => {
     const base = sprite(188, 38, p => { face(p, 0, 3, [['#4a1420', '#4a1420', '#4a1420'], ['#5c3a10', '#5c3a10', '#5c3a10']]); face(p, 0, 0, [['#ff6a4d', '#e23b32', '#b3202c'], ['#fff1b8', '#ffd24a', '#ff9a2a']]); });
     return base;
   }
-  return { mk, rng, root, decoy, pfence, res, build, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, dead, player, gun, barrel, siren, mine, lamp, boom, puff, blood, light, ground, logo };
+  return { mk, rng, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, dead, player, gun, barrel, siren, mine, lamp, boom, puff, blood, light, ground, logo };
 })();
