@@ -22,6 +22,17 @@ const DATA = {
     giant:  { hp: 260, speed: [17, 21], r: 9,   dmg: 16, atkCd: 1.1, scrap: 6, xp: 8, mass: 5 },
   },
 
+  // ---- ボス。gunMul は銃の効きにくさ、hold は縛られる時間の倍率、stunWeak は気絶中に受けるダメージの倍率、crash は突進で缶にぶつかったときのダメージ
+  bossAt: 125, bossRate: 0.7, // 出る時間と、出ている間のゾンビの湧く量
+  bosses: {
+    brute: { name: '暴走巨人', art: 'bossBrute', hint: '突進をドラム缶にぶつけて気絶させよう', hp: 2400, speed: [27, 27], r: 14, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.8, 3],
+      moves: { charge: { wind: 1, time: 1, speed: 250, dmg: 24, stun: 3 }, slam: { wind: .85, r: 66, dmg: 20 } } },
+    toxic: { name: '毒ぶくれ', art: 'bossToxic', hint: '吐いた毒ガスに引火させて焼き返そう', hp: 2100, weakTo: 'acid', speed: [22, 22], r: 15, dmg: 14, atkCd: 1, mass: 45, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1.1, gap: [1.6, 2.6],
+      moves: { spit: { wind: .9, n: 3 }, slam: { wind: .85, r: 70, dmg: 20 }, charge: { wind: 1.15, time: .8, speed: 210, dmg: 22, stun: 3 } } },
+    master: { name: '終電の車掌', art: 'bossMaster', hint: 'サイレンで線路におびき出し、列車にひかせよう', hp: 3100, speed: [30, 30], r: 13, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.6], train: 3,
+      moves: { charge: { wind: .85, time: .8, speed: 270, dmg: 22, stun: 2.6, times: 2 }, slam: { wind: .8, r: 62, dmg: 20 }, roar: { wind: .9, n: 14 } } },
+  },
+
   // ---- 自分で置くもの。サイレンは必ず持ち、罠は出撃前に2つ選ぶ
   // 踏む罠は、踏まれてから crowd 体集まるか wait 秒たつと、fuse 秒後に発動する（先頭の1体で使い切らないため）
   trapSlots: 2,
@@ -36,18 +47,20 @@ const DATA = {
   gimmicks: {
     barrel: { name: 'ドラム缶', r: 6, solid: true, shoot: true, respawn: 15, blast: 'barrel' },
     gas:    { name: 'ガスタンク', r: 7, solid: true, shoot: true, respawn: 20, cloud: 'gas' },
-    fence:  { name: '電気柵', dps: 24, slow: 0.4, self: 5 },
+    fence:  { name: '電気柵', dps: 24, slow: 0.4, self: 3 },
     spikes: { name: 'トゲ床', w: 44, h: 30, cycle: 2.6, up: 0.7, dmg: 24, hold: 0.7, self: 9, flat: true },
     train:  { name: '列車', every: 22, first: 12, warn: 3.2, speed: 640, len: 400, half: 20, dmg: 240, self: 35, flat: true },
   },
   shootRange: 130,
-  clouds: { gas: { r: 58, life: 8, dps: 7, slow: 0.55, arm: 0.35, blast: 'gas' } },
+  clouds: { gas: { r: 58, life: 8, dps: 7, slow: 0.55, arm: 0.35, blast: 'gas' }, acid: { r: 34, life: 7, dps: 4, slow: 0.8, arm: 0.35, blast: 'acid', self: 5 } },
 
   // ---- 爆発。src は撃破の数え方、chain:false は誘爆させない
   blasts: {
     barrel: { r: 50, dmg: 110, self: 15, push: 170, puffs: 26, shake: 7 },
     mine:   { r: 60, dmg: 125, self: 8,  push: 160, puffs: 22, shake: 6 },
     gas:    { r: 66, dmg: 130, self: 18, push: 150, puffs: 34, shake: 9 },
+    acid:   { r: 46, dmg: 120, self: 12, push: 130, puffs: 18, shake: 5 },
+    boss:   { r: 78, dmg: 400, self: 0,  push: 230, puffs: 26, shake: 9 },
     rocket: { r: 32, dmg: 76,  self: 0,  push: 120, puffs: 11, shake: 3, src: 'gun', chain: false },
   },
   chain: { delay: 0.14, reach: 1.15 },   // 誘爆までの間と、爆風の届く倍率
@@ -73,12 +86,12 @@ const DATA = {
   // ---- 出現。rate は1秒あたりの数（間はなめらかにつなぐ）。rush は一方向から来る大群
   maxZombies: 240,
   rate: [[0, 1.4], [30, 2.0], [60, 3.0], [120, 4.8], [165, 6.5], [180, 6.5]],
-  rushes: [{ t: 35, n: 30 }, { t: 75, n: 45 }, { t: 115, n: 60 }, { t: 150, n: 80 }],
+  rushes: [{ t: 35, n: 30 }, { t: 75, n: 45 }, { t: 115, n: 60 }, { t: 155, n: 45 }],
 
   // ---- ステージ。gims は [種類, x, y, 追加の設定]、mix は [開始秒, 種類, 出る割合]
   stages: [
     {
-      id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。連鎖の基本を覚えるステージ', level: 1, start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
+      id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。連鎖の基本を覚えるステージ', level: 1, boss: 'brute', start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
       mix: [[45, 'fast', .12], [100, 'fast', .2], [70, 'giant', .015], [130, 'giant', .025]],
       gims: [
         ['barrel', 196, 250], ['barrel', 232, 262], ['barrel', 268, 250], ['barrel', 560, 250], ['barrel', 596, 262], ['barrel', 632, 250], ['barrel', 668, 262],
@@ -89,7 +102,7 @@ const DATA = {
       lamps: [[330, 186], [502, 186], [330, 338], [502, 338], [120, 186], [712, 186], [120, 338], [712, 338]],
     },
     {
-      id: 'factory', name: '化学工場', desc: 'ガスを広げて引火。電気柵の裏も安全地帯', level: 2, start: [416, 270], night: 'rgba(4,20,34,.60)', rate: 0.95,
+      id: 'factory', name: '化学工場', desc: 'ガスを広げて引火。電気柵の裏も安全地帯', level: 2, boss: 'toxic', start: [416, 270], night: 'rgba(4,20,34,.60)', rate: 0.80,
       mix: [[25, 'fast', .15], [90, 'fast', .22], [50, 'giant', .02], [120, 'giant', .035]],
       gims: [
         ['gas', 200, 150], ['gas', 632, 150], ['gas', 200, 380], ['gas', 632, 380], ['gas', 416, 92], ['gas', 416, 440],
@@ -100,7 +113,7 @@ const DATA = {
       lamps: [[150, 120], [664, 120], [150, 430], [664, 430], [330, 280], [488, 280]],
     },
     {
-      id: 'subway', name: '地下鉄ホーム', desc: '線路に集めて、列車でまとめてひく', level: 3, start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.32,
+      id: 'subway', name: '地下鉄ホーム', desc: '線路に集めて、列車でまとめてひく', level: 3, boss: 'master', start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.40,
       mix: [[20, 'fast', .18], [80, 'fast', .28], [45, 'giant', .025], [110, 'giant', .04]],
       gims: [
         ['train', 0, 176], ['train', 0, 384, { offset: 11, back: true }],

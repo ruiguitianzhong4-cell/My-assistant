@@ -30,7 +30,7 @@ const WEAPON_LOGIC = {
   tesla(p, t, d, w) {
     muzzle(p); let x = p.x + cos(p.aim) * 16, y = p.y - 8 + sin(p.aim) * 16, cur = t, dmg = w.dmg * G.s.dmg; const seen = new Set();
     for (let i = 0; i <= w.jumps && cur; i++) {
-      seen.add(cur); zap(x, y, cur.x, cur.y - 9); x = cur.x; y = cur.y - 9; cur.stun = max(cur.stun, w.stun); hurtZ(cur, dmg, 'gun', 0, 0); dmg *= .92; G.flashes.push({ x, y, r: 26, t: 0, life: .16, c: 'blue' });
+      seen.add(cur); zap(x, y, cur.x, cur.y - 9); x = cur.x; y = cur.y - 9; if (!cur.boss) cur.stun = max(cur.stun, w.stun); hurtZ(cur, dmg, 'gun', 0, 0); dmg *= .92; G.flashes.push({ x, y, r: 26, t: 0, life: .16, c: 'blue' });
       let nx = null, bd = w.jump * G.s.range; near(cur.x, cur.y, bd, (z, e) => { if (!seen.has(z) && e < bd) { bd = e; nx = z; } }); cur = nx;
     }
     SND.zap();
@@ -52,6 +52,7 @@ function updateClouds(dt) {
   for (const o of G.clouds) {
     const d = DATA.clouds[o.type]; o.t += dt; o.r = d.r * G.s.blast * min(1, .35 + o.t * 1.6);
     near(o.x, o.y, o.r, z => { z.slow = min(z.slow, d.slow); if (z.burn > 0 && o.t > d.arm && o.fuse < 0) o.fuse = .05; dot(z, d.dps * G.s.trap * dt, 'trap'); });
+    if (d.self && !G.demo && hypot(G.pl.x - o.x, G.pl.y - o.y) < o.r * .85) hurtP(d.self); // ボスの毒は主人公にも効く
     if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast, o.chain); } else if (o.t > d.life) o.dead = true;
   }
   G.clouds = G.clouds.filter(o => !o.dead);
@@ -78,7 +79,7 @@ const PLACE_LOGIC = {
   },
   snare: {
     flat: true,
-    update(o, d, dt) { if (o.fuse < 0) return stepOn(o, d, dt, () => { o.fuse = d.fuse; }); if ((o.fuse -= dt) <= 0) { o.dead = true; const r = d.r * G.s.blast; near(o.x, o.y, r, z => { z.hold = max(z.hold, d.hold); z.weakT = G.t + d.hold; z.weak = d.weak; }); G.rings.push({ x: o.x, y: o.y, r: 6, to: r, t: 0, life: .4, c: '#cfe6ff' }); SND.snap(); } },
+    update(o, d, dt) { if (o.fuse < 0) return stepOn(o, d, dt, () => { o.fuse = d.fuse; }); if ((o.fuse -= dt) <= 0) { o.dead = true; const r = d.r * G.s.blast; near(o.x, o.y, r, z => { const t = d.hold * (z.d.hold || 1); z.hold = max(z.hold, t); if (z.st !== 'stun') { z.weakT = G.t + t; z.weak = d.weak; } }); G.rings.push({ x: o.x, y: o.y, r: 6, to: r, t: 0, life: .4, c: '#cfe6ff' }); SND.snap(); } },
     draw(o, x, y) { ctx.drawImage(ART.snare, x - 9, y - 7 - (o.fuse >= 0 || o.wake > 0 ? floor(o.age * 16) % 2 : 0)); },
   },
   turret: {
@@ -128,7 +129,7 @@ const GIMMICK_LOGIC = {
     init(o) { o.t = random() * DATA.gimmicks.spikes.cycle; },
     update(o, d, dt) {
       o.t += dt; if (o.t < d.cycle) return; o.t -= d.cycle; let n = 0; const inside = z => abs(z.x - o.x) < d.w / 2 + 2 && abs(z.y - o.y) < d.h / 2 + 2;
-      near(o.x, o.y, 32, z => { if (inside(z)) { n++; z.hold = max(z.hold, d.hold); hurtZ(z, d.dmg * G.s.trap, 'trap', rnd(-10, 10), -20); } }); if (n) SND.snap(); if (inside(G.pl)) hurtP(d.self);
+      near(o.x, o.y, 32, z => { if (inside(z)) { n++; if (!z.boss) z.hold = max(z.hold, d.hold); hurtZ(z, d.dmg * G.s.trap, 'trap', rnd(-10, 10), -20); } }); if (n) SND.snap(); if (inside(G.pl)) hurtP(d.self);
     },
     draw(o, x, y, d) { ctx.drawImage(ART.spikes[o.t < d.up ? 2 : o.t > d.cycle - .55 ? 1 : 0], x - 22, y - 19); },
   },
@@ -137,7 +138,7 @@ const GIMMICK_LOGIC = {
     update(o, d, dt) {
       if (o.run < 0) { const was = o.wait; o.wait -= dt; if (was > d.warn && o.wait <= d.warn) { SND.rush(); if (!G.demo) banner(o.back ? '列車が来る ←' : '列車が来る →'); } if (o.wait <= d.warn && (o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .4; o.hi = !o.hi; SND.bell(o.hi); } if (o.wait <= 0) { o.run = 0; o.chain = { n: 1, kills: 0, t: 0, label: '列車で' }; G.chains.push(o.chain); } return; }
       o.run += d.speed * dt; const nose = o.run, tail = o.run - d.len, a = o.back ? W - nose : tail, b = o.back ? W - tail : nose; o.a = a; o.b = b; let n = 0;
-      for (const z of G.zs) if (!z.dead && abs(z.y - o.y + 2) < d.half + z.d.r && z.x > a && z.x < b && !(z.hitT > G.t)) { z.hitT = G.t + .5; n++; hurtZ(z, d.dmg * G.s.trap, 'trap', (o.back ? -1 : 1) * rnd(160, 330), rnd(-90, 90), o.chain); }
+      for (const z of G.zs) if (!z.dead && abs(z.y - o.y + 2) < d.half + z.d.r && z.x > a && z.x < b && !(z.hitT > G.t)) { z.hitT = G.t + 1; n++; hurtZ(z, d.dmg * G.s.trap * (z.d.train || 1), 'trap', (o.back ? -1 : 1) * rnd(160, 330), rnd(-90, 90), o.chain); }
       if (n) { o.chain.t = 0; G.shake = max(G.shake, 6); G.st.best = max(G.st.best, o.chain.kills); showChain(o.chain); SND.boom(1); } if (tail < W && nose > 0) { G.shake = max(G.shake, 2.5); SND.train(); }
       const p = G.pl; if (!G.demo && abs(p.y - o.y + 2) < d.half + 3 && p.x > a && p.x < b) { hurtP(d.self); p.y = p.y < o.y ? o.y - d.half - 6 : o.y + d.half + 4; }
       if (tail > W) { o.run = -1; o.wait = d.every - d.warn; }

@@ -1,0 +1,72 @@
+'use strict';
+// ボスの動き。数値は data.js の bosses。攻撃を増やすときは BOSS_MOVES に足して、bosses の moves に名前を書く。
+// 攻撃は「予告（wind）→ 実行（act）→ すき（rest）」の順。予告は地面に赤く出る。
+function spawnBoss() {
+  const d = DATA.bosses[G.stage.boss]; let x = 0, y = 264;
+  x = G.pl.x > W / 2 ? 40 : W - 40; // 主人公から遠い側に出る
+  const z = newZ(d.art, d, x, y); Object.assign(z, { boss: true, st: 'walk', cd: 2.5, tm: 0, mv: null, n: 0, dir: 0 });
+  G.zs.push(z); G.boss = z; txt($('bossN'), d.name); $('app').classList.add('boss');
+  banner(d.name + ' 出現！'); hint(d.hint); SND.roar(); G.shake = 8;
+}
+const bossRest = (z, t, stun) => { z.st = stun ? 'stun' : 'rest'; z.tm = t; if (stun) { z.weakT = G.t + t; z.weak = z.d.stunWeak; } };
+const hitPl = (x, y, r, dmg) => { if (hypot(G.pl.x - x, G.pl.y - y) < r + DATA.player.r) hurtP(dmg); };
+// 近くのドラム缶・ガスタンクに火をつける（ボスの攻撃も連鎖の始まりになる）
+const bossBump = (x, y, r) => { let n = 0; for (const o of G.gim) if (DATA.gimmicks[o.type].shoot && o.alive && o.fuse < 0 && o.z <= 0 && hypot(o.x - x, o.y - y) < r) { o.fuse = .05; n++; } return n; };
+
+const BOSS_MOVES = {
+  charge: { // 突進。向きは予告の終わりまで狙う相手（サイレンがあればサイレン）を追う
+    ok: (z, d) => d > 50, wind(z, m, tx, ty) { if (z.tm > .22) z.dir = atan2(ty - z.y, tx - z.x); },
+    act(z, m, dt) {
+      z.x += cos(z.dir) * m.speed * dt; z.y += sin(z.dir) * m.speed * dt; z.ph += dt * 14; hitPl(z.x, z.y - 2, z.d.r + 2, m.dmg);
+      near(z.x, z.y, z.d.r + 10, (o, e, dx, dy) => { if (o !== z) { o.kx += dx * 14; o.ky += dy * 14; } }); if (random() < .5) dust(z.x, z.y);
+      if (bossBump(z.x, z.y, z.d.r + 9)) { G.shake = 8; bossRest(z, m.stun, true); hurtZ(z, z.d.crash, 'trap', 0, 0); return true; } // 缶にぶつかると気絶して大ダメージ
+      if (z.x < PAD || z.x > W - PAD || z.y < PAD + 10 || z.y > H - PAD) { z.x = clamp(z.x, PAD, W - PAD); z.y = clamp(z.y, PAD + 10, H - PAD); G.shake = 6; SND.boom(0); bossRest(z, m.stun * .5, true); return true; }
+    },
+    draw(z, m, x, y, k) { ctx.save(); ctx.translate(x, y - 4); ctx.rotate(z.dir); const L = m.speed * m.time; ctx.fillStyle = 'rgba(255,60,50,.22)'; ctx.fillRect(0, -z.d.r, L, z.d.r * 2); ctx.fillStyle = 'rgba(255,90,70,.4)'; ctx.fillRect(0, -z.d.r, L * k, z.d.r * 2); ctx.restore(); },
+  },
+  slam: { // 地面をたたく。まわりの円
+    ok: (z, d, m) => d < m.r, wind() { },
+    act(z, m) { hitPl(z.x, z.y, m.r - 6, m.dmg); bossBump(z.x, z.y, m.r); G.shake = 9; SND.boom(3); G.rings.push({ x: z.x, y: z.y, r: 10, to: m.r, t: 0, life: .3, c: '#ffb08a' }); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; dust(z.x + cos(a) * m.r * .6, z.y + sin(a) * m.r * .5); } return true; },
+    draw(z, m, x, y, k) { for (const [r, a] of [[m.r, .2], [m.r * k, .32]]) { ctx.fillStyle = `rgba(255,60,50,${a})`; ctx.beginPath(); ctx.ellipse(x, y, r, r * .9, 0, 0, TAU); ctx.fill(); } },
+  },
+  spit: { // 毒ガスを主人公の足もとへ。燃やせば逆にダメージを与えられる
+    ok: () => true, wind(z, m, tx, ty) { if (!z.spots || z.tm > m.wind - .05) z.spots = Array.from({ length: m.n }, (_, i) => [clamp(G.pl.x + (i ? rnd(-75, 75) : 0), PAD, W - PAD), clamp(G.pl.y + (i ? rnd(-55, 55) : 0), PAD, H - PAD)]); },
+    act(z) { for (const [x, y] of z.spots) addCloud('acid', x, y); z.spots = null; SND.gas(); return true; },
+    draw(z, m, x, y, k, cx, cy) { if (z.spots) for (const [a, b] of z.spots) { ctx.fillStyle = `rgba(150,235,90,${.15 + .25 * k})`; ctx.beginPath(); ctx.ellipse(a - cx, b - cy, 34, 30, 0, 0, TAU); ctx.fill(); } },
+  },
+  roar: { // 雄叫びで仲間を呼ぶ
+    ok: () => G.zs.length < DATA.maxZombies - 30, wind() { },
+    act(z, m) { for (let i = 0; i < m.n; i++) spawnFar(); SND.roar(); G.shake = 5; for (let i = 0; i < 3; i++) G.rings.push({ x: z.x, y: z.y - 20, r: 8 + i * 8, to: 120, t: -i * .08, life: .6, c: '#ff7a5a', soft: true }); return true; },
+    draw(z, m, x, y, k) { ctx.strokeStyle = `rgba(255,120,90,${k * .8})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y - 20, 34 * (1 - k) + 8, 30 * (1 - k) + 7, 0, 0, TAU); ctx.stroke(); },
+  },
+};
+const dust = (x, y) => G.parts.push({ k: 0, x, y, vx: rnd(-20, 20), vy: rnd(-16, 4), r: rnd(3, 6), t: .7, life: 1.1 });
+
+function stepBoss(z, dt, lures) {
+  const p = G.pl, d = z.d; z.flash -= dt; z.atk -= dt; z.stun -= dt; z.x += z.kx * dt; z.y += z.ky * dt; z.kx *= 1 - 7 * dt; z.ky *= 1 - 7 * dt;
+  let tx = p.x, ty = p.y; z.lure = false; for (const o of lures) if (hypot(o.x - z.x, o.y - z.y) < DATA.places[o.type].radius * G.s.siren) { tx = o.x; ty = o.y; z.lure = true; }
+  const dx = tx - z.x, dy = ty - z.y, dist = hypot(dx, dy) || 1; z.tm -= dt;
+  near(z.x, z.y, d.r + 4, (o, e, ox, oy) => { if (o !== z) { const k = (d.r + 4 - e) / (e || 1) * .3; o.x += ox * k; o.y += oy * k; } });
+  if (z.hold > 0) { z.hold -= dt; if (z.st !== 'stun') { z.st = 'walk'; z.mv = null; } return; } // 縛られると攻撃も止まる
+  if (z.st === 'walk') {
+    if (dist > 10) { z.x += dx / dist * z.sp * z.slow * dt; z.y += dy / dist * z.sp * z.slow * dt; } z.ph += dt * 4; if (abs(dx) > 3) z.face = dx > 0 ? 1 : -1;
+    if (z.atk <= 0 && !z.lure && hypot(p.x - z.x, p.y - z.y) < d.r + 7) { z.atk = d.atkCd; hurtP(d.dmg); }
+    if ((z.cd -= dt) <= 0) { const list = Object.keys(d.moves).filter(k => k !== z.last && BOSS_MOVES[k].ok(z, dist, d.moves[k])), k = list[random() * list.length | 0]; if (k) { z.mv = k; z.last = Object.keys(d.moves).length > 2 ? k : null; z.st = 'wind'; z.tm = d.moves[k].wind; z.n = d.moves[k].times || 1; SND.growl(); } else z.cd = .3; }
+  } else if (z.st === 'wind') {
+    const m = d.moves[z.mv]; BOSS_MOVES[z.mv].wind(z, m, tx, ty); if (z.mv === 'charge') z.face = cos(z.dir) >= 0 ? 1 : -1; if (z.tm <= 0) { z.st = 'act'; z.tm = m.time || 0; }
+  } else if (z.st === 'act') {
+    const m = d.moves[z.mv], done = BOSS_MOVES[z.mv].act(z, m, dt); if (z.st !== 'act') return;
+    if (done || z.tm <= 0) { if (--z.n > 0) { z.st = 'wind'; z.tm = m.wind * .75; } else bossRest(z, d.rest); }
+  } else if (z.tm <= 0) { z.st = 'walk'; z.cd = rnd(...d.gap); z.mv = null; }
+}
+function drawBossGround(cx, cy) { const z = G.boss; if (!z || z.dead || z.st !== 'wind') return; const m = z.d.moves[z.mv]; BOSS_MOVES[z.mv].draw(z, m, round(z.x - cx), round(z.y - cy), clamp(1 - z.tm / m.wind, 0, 1), cx, cy); }
+function drawBossTop(cx, cy) { // 気絶の星と、画面の外にいるときの矢印
+  const z = G.boss; if (!z || z.dead) return; const x = z.x - cx, y = z.y - cy;
+  if (z.st === 'stun') for (let i = 0; i < 4; i++) { const a = G.t * 5 + i * PI / 2; ctx.fillStyle = i % 2 ? '#fff6d0' : '#ffd24a'; ctx.fillRect(round(x + cos(a) * 15) - 1, round(y - 58 + sin(a) * 5) - 1, 3, 3); }
+  if (x < -10 || y < 0 || x > VW + 10 || y > VH + 40) { const a = atan2(y - VH / 2, x - VW / 2), r = min((VW / 2 - 16) / max(.01, abs(cos(a))), (VH / 2 - 16) / max(.01, abs(sin(a)))); ctx.save(); ctx.translate(round(VW / 2 + cos(a) * r), round(VH / 2 + sin(a) * r)); ctx.rotate(a); for (const [c, o] of [['#0b0a14', 2], ['#ff4a3d', 0]]) { ctx.fillStyle = c; for (let i = 0; i < 9; i++) ctx.fillRect(-4 + i - o, -8 + i - o, 1 + o * 2, 17 - i * 2 + o * 2); } ctx.restore(); }
+}
+function bossDown(z) { G.bossEnd = 1.9; G.slow = .7; G.shake = 12; G.pl.inv = 9; banner('撃破！'); SND.roar(); G.end = { x: z.x, y: z.y, n: 0 }; }
+function stepBossEnd(dt) { // 倒すと大爆発が広がり、まわりのゾンビも吹き飛ぶ
+  buildGrid(); // 直前に倒れた敵が消えて番号がずれているので、作り直してから爆発させる
+  G.bossEnd -= dt; const e = G.end; if (1.9 - G.bossEnd > e.n * .16 && e.n < 9) { const a = e.n * 2.4, r = e.n * 13; e.n++; explode(e.x + cos(a) * r, e.y + sin(a) * r * .8, 'boss', e.chain = e.chain || { n: 0, kills: 0, t: 0, label: 'ボス撃破' }); } if (G.bossEnd <= 0) finish('boss');
+}
