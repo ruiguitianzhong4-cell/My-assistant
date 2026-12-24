@@ -44,7 +44,7 @@ function applyBase(s) { for (const k in DATA.facilities) for (const l of DATA.fa
 function reward(result) {
   const R = DATA.rewards, s = G.st, tr = s.by.trap / max(1, s.kills); let p = 0;
   if (result) p += 2; if (result === 'boss') p += 2; if (s.kills >= 350) p++; if (s.kills >= 650) p++; if (tr >= .6) p++; if (s.best >= 40) p++;
-  const E = G.df.endless, T = G.town, time = floor(G.t), rank = T ? result ? (DATA.town.ranks.find(r => T.load >= r[0]) || [0, 'C'])[1] : 'C' : E ? (G.df.ranks.find(r => time >= r[0]) || [0, 'C'])[1] : p >= 6 ? 'S' : p >= 4 ? 'A' : p >= 2 ? 'B' : 'C', m = R.rank[rank] * G.stage.reward * G.df.reward, key = runKey(sel.stage, sel.diff), was = maxDiff(sel.stage), wasOpen = stageOpen(FINAL), wasClear = cleared(); let fresh = E ? 0 : G.star & ~starsOf(sel.stage, sel.diff);
+  const E = G.df.endless, T = G.town, time = floor(G.t), rank = T ? result ? ((G.stage.ranks || DATA.town.ranks).find(r => T.load >= r[0]) || [0, 'C'])[1] : 'C' : E ? (G.df.ranks.find(r => time >= r[0]) || [0, 'C'])[1] : p >= 6 ? 'S' : p >= 4 ? 'A' : p >= 2 ? 'B' : 'C', m = R.rank[rank] * G.stage.reward * G.df.reward, key = runKey(sel.stage, sel.diff), was = maxDiff(sel.stage), wasOpen = stageOpen(FINAL), wasClear = cleared(); let fresh = E ? 0 : G.star & ~starsOf(sel.stage, sel.diff);
   const got = { mat: s.kills * R.matPerKill, part: s.giants * R.partPerGiant + G.lv * R.partPerLv, data: s.by.trap * R.dataPerTrapKill + s.best * R.dataPerBest };
   if (T) for (const k in got) got[k] = (T.bag[k] * (result ? 1 : .5) + (k === 'mat' ? s.kills * DATA.town.matPerKill : 0)) / R.rank[rank]; // 探索は、持ち帰った荷物がそのまま報酬
   for (const k in R.boss) got[k] += R.boss[k] * (E ? G.bossN : result === 'boss' ? 1 : 0);

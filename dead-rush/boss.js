@@ -58,7 +58,7 @@ const dust = (x, y) => G.parts.push({ k: 0, x, y, vx: rnd(-20, 20), vy: rnd(-16,
 
 function stepBoss(z, dt, lures) {
   const p = G.pl, d = z.d; z.flash -= dt; z.atk -= dt; z.stun -= dt; z.x += z.kx * dt; z.y += z.ky * dt; z.kx *= 1 - 7 * dt; z.ky *= 1 - 7 * dt;
-  let tx = p.x, ty = p.y; z.lure = false; for (const o of lures) if (hypot(o.x - z.x, o.y - z.y) < DATA.places[o.type].radius * G.s.siren) { tx = o.x; ty = o.y; z.lure = true; }
+  let tx = p.x, ty = p.y; z.lure = false; for (const o of lures) if (hypot(o.x - z.x, o.y - z.y) < lureOf(o).radius * G.s.siren) { tx = o.x; ty = o.y; z.lure = true; }
   const dx = tx - z.x, dy = ty - z.y, dist = hypot(dx, dy) || 1; z.tm -= dt; const ph = d.phases && d.phases[z.phase + 1]; for (const o of z.thorns) o.t += dt; z.thorns = z.thorns.filter(o => o.t < .5);
   if (ph && z.hp / d.hp <= ph.at) { z.phase++; nextPhase(z, ph); }
   near(z.x, z.y, d.r + 4, (o, e, ox, oy) => { if (o !== z) { const k = (d.r + 4 - e) / (e || 1) * .3; o.x += ox * k; o.y += oy * k; } });

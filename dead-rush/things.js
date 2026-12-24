@@ -6,7 +6,7 @@
 // win が true のものは結果が出てから、それ以外は戦闘中に達成した時点で決まる
 const MISSION_TEST = {
   boss: { win: true, ok: (n, r) => r === 'boss' }, hp: { win: true, ok: (n, r) => !!r && G.pl.hp / G.s.hpMax * 100 >= n },
-  haul: { win: true, ok: (n, r) => r === 'escape' && G.town.load >= n }, gates: { ok: n => G.town.opened >= n },
+  haul: { win: true, ok: (n, r) => r === 'escape' && G.town.load >= n }, early: { win: true, ok: (n, r) => r === 'escape' && !G.town.surge },
   chain: { ok: n => G.st.chain >= n }, best: { ok: n => G.st.best >= n }, gas: { ok: n => G.st.gas >= n }, train: { ok: n => G.st.train >= n },
 };
 function checkMissions(result) { // 達成ぐあいを G.star（ビット）に入れる
@@ -164,6 +164,16 @@ const canister = (art, w, h, onBlow) => ({
 });
 const GIMMICK_LOGIC = {
   barrel: canister('barrel', 16, 20, (o, d) => explode(o.x, o.y, d.blast, o.chain)),
+  wreck: canister('wreck', 34, 24, (o, d) => explode(o.x, o.y, d.blast, o.chain)),
+  bell: { // 撃つ（または爆風を受ける）と鳴り、群れを集める
+    init(o) { Object.assign(o, { alive: true, fuse: -1, chain: null, wait: 0, on: 0, z: 0 }); },
+    update(o, d, dt) {
+      if (o.alive) { if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.alive = false; o.on = d.ring; } }
+      else if (o.on > 0) { o.on -= dt; wail(o, d, dt, '#ffd24a', .3); if (o.on <= 0) o.wait = d.respawn; }
+      else if ((o.wait -= dt) <= 0) Object.assign(o, { alive: true, fuse: -1, chain: null });
+    },
+    draw(o, x, y, d, tg) { shadow(x, y, 5); const s = o.on > 0 ? (floor(G.t * 24) & 1) : 0; ctx.globalAlpha = o.alive || o.on > 0 ? 1 : .45; ctx.drawImage(ART.bell[o.on > 0 && o.hi ? 1 : 0], x - 9 + s, y - 27); ctx.globalAlpha = 1; if (o.on > 0) lifeBar(x, y, o.on / d.ring, '#ffd24a'); if (tg) reticle(x, y - 18); },
+  },
   gas: canister('gas', 18, 22, (o, d) => { // 誘爆で割れたときは、連鎖を引き継いですぐ引火する
     addCloud(d.cloud, o.x, o.y, o.chain); if (o.chain) G.clouds[G.clouds.length - 1].fuse = .3; SND.gas();
   }),
