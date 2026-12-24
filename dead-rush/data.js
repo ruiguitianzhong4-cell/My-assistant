@@ -1,53 +1,114 @@
 'use strict';
-// DEAD RUSH の数値表。武器・罠・敵を増やすときは、まずここに1行足す。
-// 動き（ロジック）が必要なものは game.js の PLACE_LOGIC / GIMMICK_LOGIC に同じ名前で足す。
-// 長さの単位はドット、時間は秒。
+// DEAD RUSH の数値表。武器・罠・敵・ステージ・強化を増やすときは、まずここに足す。
+// 動き（ロジック）が必要なものは things.js の同じ名前の所に足す。長さはドット、時間は秒。
 const DATA = {
   world: { w: 832, h: 512, pad: 28 },
   runTime: 180,
 
-  player: { hp: 100, speed: 66, r: 5, iframe: 0.35, weapon: 'shotgun', scrap: 24, scrapMax: 99 },
+  player: { hp: 100, speed: 66, r: 5, iframe: 0.35, scrap: 24, scrapMax: 99 },
 
+  // ---- 武器（自動攻撃）
   weapons: {
-    shotgun: { name: 'ショットガン', range: 74, arc: 0.40, dmg: 15, maxHit: 4, cd: 0.85, knock: 90 },
+    shotgun: { name: 'ショットガン', desc: '近くの敵をまとめて撃ち、押し返す', range: 74, arc: 0.40, dmg: 15, maxHit: 4, cd: 0.85, knock: 90 },
+    flame:   { name: '火炎放射器', desc: '焼き続ける。火は近くの敵に燃え移り、ガスにも引火する', range: 62, arc: 0.34, dmg: 1.8, maxHit: 7, cd: 0.1, burn: 2.2, burnDps: 7, spread: 11 },
+    rocket:  { name: 'ロケットランチャー', short: 'ロケット砲', desc: '遅いが強力な範囲爆発。ドラム缶は誘爆しない', range: 150, cd: 1.95, speed: 210, minRange: 34, blast: 'rocket' },
+    tesla:   { name: '電撃銃', desc: '敵から敵へ電撃が飛び移り、しびれさせる', range: 92, dmg: 17, cd: 1.0, jumps: 5, jump: 38, stun: 0.45 },
   },
 
+  // ---- ゾンビ。xp は経験値、mass は吹き飛びにくさ
   zombies: {
-    normal: { hp: 30, speed: [23, 34], r: 4.5, dmg: 6, atkCd: 0.8, scrap: 1 },
+    normal: { hp: 30,  speed: [23, 34], r: 4.5, dmg: 6,  atkCd: 0.8, scrap: 1, xp: 1, mass: 1 },
+    fast:   { hp: 17,  speed: [52, 62], r: 4,   dmg: 5,  atkCd: 0.7, scrap: 1, xp: 1, mass: 0.8 },
+    giant:  { hp: 260, speed: [17, 21], r: 9,   dmg: 16, atkCd: 1.1, scrap: 6, xp: 8, mass: 5 },
   },
 
-  // プレイヤーが足もとに置くもの。loadout の順に右側のボタンになる（key は PC 用）
-  loadout: ['siren', 'mine'],
+  // ---- 自分で置くもの。サイレンは必ず持ち、罠は出撃前に2つ選ぶ
+  trapSlots: 2,
   places: {
-    siren: { name: 'サイレン', key: '1', cost: 0, cd: 10, max: 1, life: 6, radius: 240, haste: 1.45 },
-    mine:  { name: '地雷',     key: '2', cost: 8, cd: 0.8, max: 6, arm: 0.6, touch: 9, fuse: 0.45, blast: 'mine' },
+    siren:  { name: 'サイレン', cost: 0, cd: 10, max: 1, life: 6, radius: 240, haste: 1.45 },
+    mine:   { name: '地雷', desc: '踏んだ敵を爆破。ドラム缶とも誘爆する', trap: true, cost: 8, cd: 0.8, max: 6, arm: 0.6, touch: 9, fuse: 0.45, blast: 'mine' },
+    snare:  { name: '捕獲罠', desc: '踏むと、まわりの敵をまとめて縛って止める', trap: true, cost: 10, cd: 1.5, max: 4, arm: 0.6, touch: 9, r: 46, hold: 3.6 },
+    turret: { name: '自動砲台', desc: 'しばらくの間、近くの敵を撃ち続ける', trap: true, cost: 20, cd: 3, max: 2, life: 16, range: 84, dmg: 10, rate: 0.27 },
   },
 
-  // ステージに最初からあるもの
+  // ---- ステージに最初からあるもの。shoot:true は「起爆」で撃てる、solid は体がぶつかる
   gimmicks: {
-    barrel: { name: 'ドラム缶', r: 6, shootRange: 130, respawn: 15, blast: 'barrel' },
+    barrel: { name: 'ドラム缶', r: 6, solid: true, shoot: true, respawn: 15, blast: 'barrel' },
+    gas:    { name: 'ガスタンク', r: 7, solid: true, shoot: true, respawn: 20, cloud: 'gas' },
+    fence:  { name: '電気柵', dps: 24, slow: 0.4, self: 5 },
+    spikes: { name: 'トゲ床', w: 44, h: 30, cycle: 2.6, up: 0.7, dmg: 24, hold: 0.7, self: 9, flat: true },
+    train:  { name: '列車', every: 22, first: 12, warn: 3.2, speed: 640, len: 400, half: 20, dmg: 240, self: 35, flat: true },
   },
+  shootRange: 130,
+  clouds: { gas: { r: 58, life: 8, dps: 7, slow: 0.55, arm: 0.35, blast: 'gas' } },
 
+  // ---- 爆発。src は撃破の数え方、chain:false は誘爆させない
   blasts: {
     barrel: { r: 50, dmg: 110, self: 15, push: 170, puffs: 26, shake: 7 },
-    mine:   { r: 36, dmg: 90,  self: 8, push: 140, puffs: 15, shake: 4 },
+    mine:   { r: 36, dmg: 90,  self: 8,  push: 140, puffs: 15, shake: 4 },
+    gas:    { r: 66, dmg: 130, self: 18, push: 150, puffs: 34, shake: 9 },
+    rocket: { r: 32, dmg: 76,  self: 0,  push: 120, puffs: 11, shake: 3, src: 'gun', chain: false },
   },
   chain: { delay: 0.14, reach: 1.15 },   // 誘爆までの間と、爆風の届く倍率
 
-  // 出現。rate は1秒あたりの数（間はなめらかにつなぐ）。rush は一方向から来る大群
+  // ---- 戦闘中の強化（経験値がたまると3つ出る）。add は足し算、mul は掛け算でステータス G.s に効く
+  xp: { base: 10, step: 11 },
+  stats: { dmg: 1, rate: 1, range: 1, trap: 1, blast: 1, speed: 1, hpMax: 100, cdr: 1, siren: 1, scrap: 1, slots: 0, armor: 1 },
+  upgrades: [
+    { id: 'dmg',   name: '火力',     desc: '武器の威力 +25%', icon: 'weapon', max: 5, add: { dmg: .25 } },
+    { id: 'rate',  name: '早撃ち',   desc: '武器の連射 +18%', icon: 'weapon', max: 5, add: { rate: .18 } },
+    { id: 'range', name: '長射程',   desc: '武器の射程 +15%', icon: 'weapon', max: 3, add: { range: .15 } },
+    { id: 'trap',  name: '罠強化',   desc: '罠とギミックの威力 +25%', icon: 'mine', max: 5, add: { trap: .25 } },
+    { id: 'blast', name: '爆風拡大', desc: '爆発の範囲 +12%', icon: 'boom', max: 5, add: { blast: .12 } },
+    { id: 'slots', name: '仕掛け上手', desc: '罠を置ける数 +1、待ち時間 −15%', icon: 'snare', max: 3, add: { slots: 1 }, mul: { cdr: .85 } },
+    { id: 'siren', name: '大音量',   desc: 'サイレンの範囲と時間 +20%', icon: 'siren', max: 3, add: { siren: .2 } },
+    { id: 'speed', name: '俊敏',     desc: '移動の速さ +8%', icon: 'boot', max: 4, add: { speed: .08 } },
+    { id: 'hp',    name: '体力増強', desc: '最大HP +25、25回復', icon: 'heart', max: 4, add: { hpMax: 25 }, heal: 25 },
+    { id: 'armor', name: '防護服',   desc: '受けるダメージ −12%', icon: 'heart', max: 3, mul: { armor: .88 } },
+    { id: 'scrap', name: '回収術',   desc: '拾う資材 +40%', icon: 'scrap', max: 3, add: { scrap: .4 } },
+    { id: 'heal',  name: '応急手当', desc: 'HPを45回復', icon: 'heart', max: 99, heal: 45, needHurt: true },
+  ],
+
+  // ---- 出現。rate は1秒あたりの数（間はなめらかにつなぐ）。rush は一方向から来る大群
   maxZombies: 240,
   rate: [[0, 1.4], [30, 2.0], [60, 3.0], [120, 4.8], [165, 6.5], [180, 6.5]],
   rushes: [{ t: 35, n: 30 }, { t: 75, n: 45 }, { t: 115, n: 60 }, { t: 150, n: 80 }],
 
-  stage: {
-    start: [416, 300],
-    barrels: [
-      [196, 250], [232, 262], [268, 250],            // 西の道路
-      [560, 250], [596, 262], [632, 250], [668, 262],// 東の道路
-      [398, 108], [434, 122], [404, 148],            // 北
-      [396, 408], [434, 420],                        // 南
-      [120, 110], [156, 122], [700, 400], [736, 412],// 角
-    ],
-    lamps: [[330, 186], [502, 186], [330, 338], [502, 338], [120, 186], [712, 186], [120, 338], [712, 338]],
-  },
+  // ---- ステージ。gims は [種類, x, y, 追加の設定]、mix は [開始秒, 種類, 出る割合]
+  stages: [
+    {
+      id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。連鎖の基本を覚えるステージ', level: 1, start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
+      mix: [[45, 'fast', .12], [100, 'fast', .2], [70, 'giant', .015], [130, 'giant', .025]],
+      gims: [
+        ['barrel', 196, 250], ['barrel', 232, 262], ['barrel', 268, 250], ['barrel', 560, 250], ['barrel', 596, 262], ['barrel', 632, 250], ['barrel', 668, 262],
+        ['barrel', 398, 108], ['barrel', 434, 122], ['barrel', 404, 148], ['barrel', 396, 408], ['barrel', 434, 420],
+        ['barrel', 120, 110], ['barrel', 156, 122], ['barrel', 700, 400], ['barrel', 736, 412],
+        ['spikes', 310, 232], ['spikes', 522, 296],
+      ],
+      lamps: [[330, 186], [502, 186], [330, 338], [502, 338], [120, 186], [712, 186], [120, 338], [712, 338]],
+    },
+    {
+      id: 'factory', name: '化学工場', desc: 'ガスを広げて引火。電気柵の裏も安全地帯', level: 2, start: [416, 270], night: 'rgba(4,20,34,.60)', rate: 0.95,
+      mix: [[25, 'fast', .15], [90, 'fast', .22], [50, 'giant', .02], [120, 'giant', .035]],
+      gims: [
+        ['gas', 200, 150], ['gas', 632, 150], ['gas', 200, 380], ['gas', 632, 380], ['gas', 416, 92], ['gas', 416, 440],
+        ['barrel', 246, 168], ['barrel', 586, 168], ['barrel', 246, 362], ['barrel', 586, 362], ['barrel', 372, 104], ['barrel', 460, 428], ['barrel', 90, 264], ['barrel', 742, 264],
+        ['fence', 316, 196, { len: 72 }], ['fence', 444, 196, { len: 72 }], ['fence', 316, 340, { len: 72 }], ['fence', 444, 340, { len: 72 }], ['fence', 296, 222, { len: 92, v: true }], ['fence', 536, 222, { len: 92, v: true }],
+        ['spikes', 416, 196], ['spikes', 416, 340], ['spikes', 140, 264], ['spikes', 692, 264],
+      ],
+      lamps: [[150, 120], [664, 120], [150, 430], [664, 430], [330, 280], [488, 280]],
+    },
+    {
+      id: 'subway', name: '地下鉄ホーム', desc: '線路に集めて、列車でまとめてひく', level: 3, start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.32,
+      mix: [[20, 'fast', .18], [80, 'fast', .28], [45, 'giant', .025], [110, 'giant', .04]],
+      gims: [
+        ['train', 0, 176], ['train', 0, 384, { offset: 11, back: true }],
+        ['barrel', 236, 262], ['barrel', 272, 274], ['barrel', 308, 262], ['barrel', 524, 262], ['barrel', 560, 274], ['barrel', 596, 262], ['barrel', 160, 84], ['barrel', 196, 96], ['barrel', 640, 468], ['barrel', 676, 456],
+        ['gas', 416, 250], ['gas', 100, 290], ['gas', 732, 290], ['gas', 560, 90],
+        ['fence', 130, 236, { len: 80 }], ['fence', 622, 236, { len: 80 }], ['fence', 130, 326, { len: 80 }], ['fence', 622, 326, { len: 80 }],
+        ['spikes', 350, 320], ['spikes', 482, 320],
+      ],
+      lamps: [[200, 300], [340, 300], [476, 300], [616, 300], [300, 110], [520, 110], [300, 470], [520, 470]],
+    },
+  ],
 };

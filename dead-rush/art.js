@@ -29,20 +29,35 @@ const ART = (() => {
     { s: '#a0ad7c', d: '#737f58', h: '#8c5a2e', c: '#7b5a8c', cd: '#573f68', p: '#26303f' },
   ];
   const LEG = [[5, 4, 10, 4], [4, 4, 11, 3], [5, 4, 10, 4], [6, 3, 9, 4]];
-  const zombie = ZP.map((c, k) => [0, 1, 2, 3].map(f => set(sprite(20, 24, p => {
-    const b = f & 1, [lx, lh, rx, rh] = LEG[f], a = f === 1 ? 1 : f === 3 ? -1 : 0;
+  const zb = (c, k, lean = 0) => [0, 1, 2, 3].map(f => set(sprite(20, 24, q => {
+    const p = (col, x, y, w, h) => q(col, x + (y < 9 ? lean : 0), y, w, h), b = f & 1, [lx, lh, rx, rh] = LEG[f], a = f === 1 ? 1 : f === 3 ? -1 : 0;
     p(c.p, lx, 16, 3, lh); p(c.p, rx, 16, 3, rh); p('#191522', lx, 16 + lh, 4, 2); p('#191522', rx, 16 + rh, 4, 2);
     p(c.s, 13, 10 + b + a, 5, 2); p(c.d, 13, 11 + b + a, 4, 1);
     p(c.c, 5, 9 + b, 9, 8); p(c.cd, 5, 9 + b, 2, 8); p(c.cd, 5, 15 + b, 9, 1);
     p(c.d, 9, 14 + b, 3, 2); p('#8e1f2b', 8, 12 + b, 2, 3); p('#c0303a', 9, 12 + b, 1, 1);
     p(c.c, 10, 12 + b - a, 3, 3); p(c.s, 13, 12 + b - a, 4, 2); p(c.d, 13, 13 + b - a, 5, 1);
     p(c.s, 5, 2 + b, 9, 7); p(c.d, 5, 3 + b, 2, 6); p(c.d, 6, 8 + b, 7, 1);
-    p(c.h, 5, 1 + b, 8, 2); p(c.h, 4, 2 + b, 3, k === 4 ? 6 : 3); if (k !== 3) p(c.h, 12, 2 + b, 2, 1);
+    p(c.h, 5, 1 + b, 8, 2); p(c.h, 4, 2 + b, 3, k === 4 ? 6 : 3); if (k !== 3) p(c.h, 12, 2 + b, 2, 1); if (lean) { p(c.c, 4, 1 + b, 6, 2); p(c.c, 3, 2 + b, 3, 7); p(c.cd, 3, 3 + b, 1, 6); }
     p('#1c1420', 8, 4 + b, 2, 2); p('#1c1420', 11, 4 + b, 3, 2); p('#ffe66b', 9, 4 + b); p('#ffe66b', 12, 4 + b);
     p('#3a1220', 9, 7 + b, 4, 1); p('#e8e0c8', 10, 7 + b); p('#b02a35', 12, 8 + b, 1, 2);
-  }))));
+  })));
+  const zgiant = c => [0, 1, 2, 3].map(f => set(sprite(36, 40, p => { // 巨体型：太い体と大きな腕
+    const b = f & 1, a = f === 1 ? 1 : f === 3 ? -1 : 0, l = f === 1 ? 1 : 0, m = f === 3 ? 1 : 0;
+    p(c.p, 9, 29, 7, 7 - l); p(c.p, 19, 29, 7, 7 - m); p('#191522', 9, 36 - l, 8, 2); p('#191522', 19, 36 - m, 8, 2);
+    p(c.d, 23, 17 + b + a, 9, 5); p(c.d, 28, 19 + b + a, 6, 9);
+    p(c.c, 6, 12 + b, 22, 18); p(c.cd, 6, 12 + b, 5, 18); p(c.cd, 6, 27 + b, 22, 3); p(c.s, 14, 20 + b, 11, 7); p(c.d, 14, 25 + b, 11, 2); p('#8e1f2b', 17, 21 + b, 5, 4); p('#c0303a', 18, 21 + b, 2, 2); p('#e8e0c8', 17, 23 + b, 5, 1);
+    p(c.s, 13, 3 + b, 12, 10); p(c.d, 13, 5 + b, 3, 8); p(c.d, 15, 12 + b, 9, 1); p(c.h, 13, 2 + b, 10, 2);
+    p('#1c1420', 17, 6 + b, 3, 3); p('#1c1420', 21, 6 + b, 4, 3); p('#ff5a3d', 18, 7 + b, 2, 1); p('#ff5a3d', 22, 7 + b, 2, 1); p('#3a1220', 18, 10 + b, 6, 2); p('#e8e0c8', 19, 10 + b); p('#e8e0c8', 22, 10 + b);
+    p(c.c, 3, 13 + b, 8, 6); p(c.s, 2, 18 + b - a, 7, 11); p(c.d, 2, 18 + b - a, 2, 11); p(c.s, 2, 28 + b - a, 8, 4); p(c.d, 2, 31 + b - a, 8, 1);
+  })));
+  const zombie = {
+    normal: ZP.map((c, k) => zb(c, k)),
+    fast: [{ s: '#c9b7a0', d: '#94806f', h: '#7c1f2c', c: '#d94a34', cd: '#9a2b2b', p: '#2b2f44' }, { s: '#bcb39c', d: '#877d6c', h: '#a34a14', c: '#f08a2c', cd: '#b3561c', p: '#26303f' }].map((c, k) => zb(c, k, 2)),
+    giant: [{ s: '#8a9a6a', d: '#5d6d49', h: '#3a2f38', c: '#6a5a86', cd: '#493d63', p: '#2f2a3c' }, { s: '#9a8a78', d: '#6d5d55', h: '#2a2430', c: '#4f6f78', cd: '#36505b', p: '#2c2838' }].map(zgiant),
+  };
 
-  const dead = zombie.map(z => { const c = mk(20, 24), g = c.getContext('2d'); g.drawImage(z[0].r, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,18,40,.62)'; g.fillRect(0, 0, 20, 24); return c; }); // 地面に残る死体（暗くして生きている敵と区別）
+  const dead = {}; // 地面に残る死体（暗くして生きている敵と区別）
+  for (const t in zombie) dead[t] = zombie[t].map(z => { const o = z[0].r, c = mk(o.width, o.height), g = c.getContext('2d'); g.drawImage(o, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,18,40,.62)'; g.fillRect(0, 0, c.width, c.height); return c; });
 
   // ---- 主人公：兵士（夜でも見失わないようにオレンジのベスト）
   const player = [0, 1, 2, 3].map(f => set(sprite(20, 24, p => {
@@ -54,7 +69,17 @@ const ART = (() => {
     p('#55697f', 5, 1 + b, 9, 4); p('#7790a8', 8, 1 + b, 4, 1); p('#3c4c60', 4, 3 + b, 3, 4); p('#3c4c60', 5, 4 + b, 10, 1);
     p('#1c1420', 9, 6 + b, 1, 2); p('#1c1420', 12, 6 + b, 1, 2);
   })));
-  const gun = sprite(18, 7, p => { p('#6b4028', 1, 2, 4, 3); p('#8d5a36', 1, 2, 4, 1); p('#4a5160', 5, 1, 11, 2); p('#7c8798', 5, 1, 11, 1); p('#6b4028', 8, 3, 4, 2); });
+  const gun = {
+    shotgun: sprite(18, 7, p => { p('#6b4028', 1, 2, 4, 3); p('#8d5a36', 1, 2, 4, 1); p('#4a5160', 5, 1, 11, 2); p('#7c8798', 5, 1, 11, 1); p('#6b4028', 8, 3, 4, 2); }),
+    flame: sprite(18, 9, p => { p('#5a6172', 1, 2, 5, 3); p('#c4302b', 5, 4, 6, 4); p('#ff7a4d', 5, 4, 6, 1); p('#7c8798', 6, 1, 9, 2); p('#ffc93c', 14, 1, 3, 3); }),
+    rocket: sprite(22, 9, p => { p('#4f6a4a', 1, 2, 17, 5); p('#7d9a6c', 1, 2, 17, 1); p('#35482f', 1, 6, 17, 1); p('#ffc93c', 5, 2, 2, 5); p('#c4302b', 18, 2, 3, 5); p('#ff7a4d', 18, 3, 2, 1); }),
+    tesla: sprite(20, 9, p => { p('#3f4a78', 1, 2, 9, 5); p('#6d7fc0', 1, 2, 9, 1); p('#2a3154', 3, 6, 3, 2); p('#8be9ff', 10, 1, 2, 7); p('#5b6f9c', 12, 3, 4, 3); p('#8be9ff', 14, 2, 1, 5); p('#ffffff', 16, 3, 3, 3); }),
+  };
+  const missile = sprite(12, 7, p => { p('#d9d2c0', 2, 2, 7, 3); p('#c4302b', 8, 2, 3, 3); p('#ff9426', 1, 3, 1, 1); p('#7c8798', 2, 1, 2, 5); });
+  // 強化カードの小さな絵
+  const heart = sprite(16, 15, p => { p('#e23b32', 2, 2, 5, 6); p('#e23b32', 9, 2, 5, 6); p('#e23b32', 3, 5, 10, 4); p('#e23b32', 5, 9, 6, 2); p('#b3202c', 6, 11, 4, 1); p('#b3202c', 7, 12, 2, 1); p('#ff9a86', 3, 3, 2, 2); });
+  const boot = sprite(16, 16, p => { p('#8d5a36', 4, 2, 5, 9); p('#b57a4c', 7, 2, 2, 9); p('#8d5a36', 4, 9, 10, 4); p('#b57a4c', 8, 9, 5, 1); p('#2a1a1e', 4, 13, 10, 1); p('#ffe9b8', 1, 5, 2, 1); p('#ffe9b8', 1, 9, 2, 1); });
+  const scrap = sprite(16, 16, p => { for (const r of [[6, 1, 4, 14], [1, 6, 14, 4], [3, 3, 10, 10]]) p('#c98a1c', ...r); p('#ffc93c', 4, 4, 7, 7); p('#5a3b12', 6, 6, 4, 4); });
 
   // ---- 置き物
   const barrel = sprite(16, 20, p => {
@@ -72,6 +97,22 @@ const ART = (() => {
     p('#3d4a44', 2, 3, 10, 5); p('#61756a', 3, 2, 8, 3); p('#8aa394', 4, 2, 4, 1); p('#232c2a', 2, 7, 10, 1);
     p(on ? '#ff4038' : '#5a1a20', 6, 3, 2, 2);
   }));
+  const gas = sprite(18, 22, p => { // ガスタンク
+    p('#2f8a78', 2, 6, 14, 14); p('#57c4a2', 4, 6, 3, 14); p('#a4f0cc', 5, 7, 1, 11); p('#1d5a56', 13, 6, 3, 14); p('#3ba48c', 4, 4, 10, 2); p('#1d5a56', 2, 9, 14, 1); p('#1d5a56', 2, 17, 14, 1);
+    p('#7c8798', 7, 1, 4, 3); p('#c4302b', 5, 1, 8, 1); p('#e9f7d0', 6, 10, 6, 6); p('#1c2a2a', 7, 11, 4, 3); p('#e9f7d0', 7, 12); p('#e9f7d0', 10, 12); p('#1c2a2a', 8, 14, 2, 1);
+  });
+  const snare = sprite(18, 12, p => { p('#565f74', 2, 4, 14, 5); p('#8e9ab0', 3, 3, 12, 1); for (let i = 0; i < 5; i++) { p('#dfe6f0', 3 + i * 3, 1, 1, 3); p('#a9b4c6', 3 + i * 3, 8, 1, 3); } p('#2a2e3b', 4, 5, 10, 3); p('#ffc93c', 8, 5, 2, 2); });
+  const turret = sprite(20, 18, p => { p('#474d5c', 4, 12, 3, 5); p('#474d5c', 13, 12, 3, 5); p('#6d7588', 8, 10, 4, 6); p('#3f6a8c', 4, 3, 12, 8); p('#6fa4c8', 4, 3, 12, 2); p('#29475f', 4, 9, 12, 2); p('#ffc93c', 6, 6, 3, 2); });
+  const tgun = sprite(14, 6, p => { p('#8b93a5', 1, 1, 12, 1); p('#4a5160', 1, 2, 12, 3); p('#2a1a1e', 11, 1, 2, 4); });
+  const spikes = [0, 1, 2].map(s => sprite(44, 34, p => { // 0:引っこみ 1:予告 2:出た
+    p('#3a3d4c', 0, 4, 44, 30); p('#565b70', 0, 4, 44, 1); p('#262835', 0, 33, 44, 1); p('#262835', 43, 4, 1, 30);
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 5; x++) { const X = 4 + x * 8, Y = 10 + y * 9; p('#15151f', X, Y, 5, 3); if (s === 1) p('#ff7a5a', X + 1, Y, 3, 1); if (s === 2) { p('#8b95ab', X + 1, Y - 5, 3, 6); p('#e9f0fa', X + 1, Y - 6, 1, 6); p('#e9f0fa', X + 2, Y - 8, 1, 4); } }
+  }, null));
+  const post = sprite(8, 18, p => { p('#565b70', 2, 4, 4, 13); p('#8b93a5', 2, 4, 1, 13); p('#ffc93c', 2, 9, 4, 2); p('#8be9ff', 2, 1, 4, 3); p('#ffffff', 3, 1, 2, 1); });
+  const car = sprite(134, 50, p => { // 列車1両
+    p('#c9ced8', 1, 4, 132, 36); p('#eef2f6', 1, 4, 132, 3); p('#8790a2', 1, 34, 132, 6); p('#ff7a2c', 1, 26, 132, 5); p('#c4502a', 1, 30, 132, 1); p('#22242f', 3, 41, 128, 6);
+    for (let i = 0; i < 6; i++) { const x = 6 + i * 21; if (i % 3 === 1) { p('#9aa3b4', x, 9, 16, 29); p('#ffe9a8', x + 2, 11, 5, 12); p('#ffe9a8', x + 9, 11, 5, 12); p('#5a6172', x + 7, 9, 2, 29); } else { p('#3a4358', x, 11, 17, 12); p('#ffe9a8', x + 1, 12, 15, 10); p('#fff6d8', x + 1, 12, 15, 3); p('#4a3a52', x + 4 + i, 16, 4, 6); } }
+  });
   const lamp = sprite(20, 52, p => {
     p('#3b4152', 4, 6, 2, 43); p('#596178', 4, 6, 1, 43); p('#2a2e3b', 2, 47, 6, 3); p('#3b4152', 4, 4, 11, 2); p('#596178', 4, 4, 11, 1); p('#fff2b8', 11, 6, 6, 2);
   });
@@ -88,16 +129,48 @@ const ART = (() => {
     if (r > 2) { g.globalCompositeOperation = 'source-atop'; disc(g, PUFH[s], r + 1 - (r >> 2), r + 1 - (r >> 2), Math.round(r * .62)); }
     return c;
   }));
+  const fog = [12, 14, 16].map(r => { const c = mk(r * 2 + 3, r * 2 + 3), g = c.getContext('2d'); disc(g, '#6fd46a', r + 1, r + 1, r); g.globalCompositeOperation = 'source-atop'; disc(g, '#a5ef7c', r - 3, r - 3, r >> 1); return c; });
   const blood = sprite(8, 6, p => { p('#7c1a28', 1, 1, 6, 4); p('#a3242f', 2, 1, 4, 2); p('#7c1a28', 0, 2, 8, 2); }, null);
 
   // ---- 光（中心が明るい丸）
   const glow = col => { const c = mk(128, 128), g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, col + 'ff'); r.addColorStop(.35, col + 'aa'); r.addColorStop(1, col + '00'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return c; };
-  const light = { hole: glow('#000000'), warm: glow('#ff8a2a'), red: glow('#ff2a2a'), lamp: glow('#ffb45a') };
+  const light = { hole: glow('#000000'), warm: glow('#ff8a2a'), red: glow('#ff2a2a'), lamp: glow('#ffb45a'), blue: glow('#4ab4ff') };
 
   // ---- 地面（夜の交差点）
-  function ground(W, H) {
+  function ground(id, W, H) {
     const c = mk(W, H), g = c.getContext('2d'), R = rng(77), ri = n => R() * n | 0;
     const p = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const crack = (n, col) => { for (let k = 0; k < n; k++) { let x = ri(W), y = ri(H); for (let i = 0; i < 26; i++) { p(col, x, y, 1 + ri(2), 1); x += ri(3); y += ri(3) - 1; } } };
+    const stain = n => { for (let k = 0; k < n; k++) g.drawImage(blood, ri(W), ri(H), 8 + ri(12), 5 + ri(6)); };
+    const hazard = (x, y, w, h) => { p('#d9a62e', x, y, w, h); g.fillStyle = '#211d29'; for (let i = 0; i < w + h; i++) if (i % 12 < 6) for (let j = 0; j < h; j++) if (i - j >= 0 && i - j < w) g.fillRect(x + i - j, y + j, 1, 1); };
+    if (id === 'factory') {
+      for (let y = 0; y < H; y += 32) for (let x = 0; x < W; x += 32) { // 鉄板の床
+        const v = R(); p(v < .15 ? '#37444f' : v > .88 ? '#46545f' : '#3e4b56', x, y, 32, 32); p('#2c3741', x, y + 31, 32, 1); p('#2c3741', x + 31, y, 1, 32); p('#53636f', x, y, 31, 1);
+        for (const [a, b] of [[3, 3], [27, 3], [3, 27], [27, 27]]) p('#66767f', x + a, y + b, 2, 1);
+        if (v > .7 && v < .82) for (let i = 0; i < 10; i++) p('#2c3741', x + 5 + (i % 5) * 5, y + 9 + (i / 5 | 0) * 10, 3, 6);
+      }
+      for (const y of [28, 470]) { p('#232b33', 0, y, W, 16); for (let x = 0; x < W; x += 10) p('#323d47', x, y + 2, 7, 12); hazard(0, y - 5, W, 5); hazard(0, y + 16, W, 5); } // 止まったコンベア
+      hazard(300, 200, 236, 4); hazard(300, 336, 236, 4); p('#2b3640', 304, 208, 228, 124); for (let y = 208; y < 332; y += 8) for (let x = 304; x < 532; x += 8) { p('#45545f', x, y, 7, 1); p('#38454f', x, y, 1, 7); } // 中央の足場
+      for (const [x, y, r] of [[150, 220, 34], [690, 330, 30], [560, 90, 24], [250, 440, 26]]) for (let i = 4; i > 0; i--) { g.globalAlpha = .28; g.drawImage(puff[5][16], x - r * i / 4, y - r * i / 8, r * i / 2, r * i / 4); g.globalAlpha = 1; } // 油
+      for (const [x, y] of [[64, 90], [720, 90], [64, 390], [720, 390]]) { p('#1f272e', x - 1, y - 1, 48, 38); p('#2f8a78', x, y, 46, 36); p('#1d5a56', x + 3, y + 3, 40, 30); for (let i = 0; i < 40; i++) p(R() < .5 ? '#49e0a0' : '#2fae84', x + 4 + ri(36), y + 4 + ri(28), 2 + ri(4), 1); hazard(x - 1, y + 36, 48, 4); } // 薬品のプール
+      crack(12, '#27313a'); stain(18);
+      for (let x = 0; x < W; x += 1) if (x % 40 < 38) { p('#5a6b78', x, 4, 1, 7); p('#8fa3b0', x, 5, 1, 1); p('#7a4a3a', x, 14, 1, 5); p('#5a6b78', x, H - 14, 1, 7); p('#8fa3b0', x, H - 13, 1, 1); } else { p('#2a343c', x, 3, 1, 9); p('#2a343c', x, 13, 1, 7); p('#2a343c', x, H - 15, 1, 9); } // 配管
+      return c;
+    }
+    if (id === 'subway') {
+      for (let y = 0; y < H; y += 12) for (let x = 0; x < W; x += 24) { const o = (y / 12 & 1) * 12, v = R(); p(v < .1 ? '#625c66' : v > .92 ? '#79727a' : '#6d6670', x - o, y, 24, 12); p('#565060', x - o, y + 11, 24, 1); p('#565060', x - o + 23, y, 1, 12); p('#827b82', x - o, y, 23, 1); }
+      for (const ty of [176, 384]) { // 線路
+        const y = ty - 28; p('#1b1824', 0, y, W, 52); for (let i = 0; i < 2600; i++) p(['#2c2836', '#39343f', '#242030'][ri(3)], ri(W), y + 3 + ri(46), 2, 1);
+        for (let x = 4; x < W; x += 16) { p('#4b3930', x, y + 6, 7, 40); p('#614a3b', x, y + 6, 7, 1); } for (const r of [y + 13, y + 36]) { p('#a7adba', 0, r, W, 1); p('#6d7382', 0, r + 1, W, 2); p('#15131c', 0, r + 3, W, 1); }
+        p('#0f0d15', 0, y, W, 4); p('#b9b2b4', 0, y - 3, W, 3); p('#b9b2b4', 0, y + 52, W, 2);
+        for (const q of [y - 14, y + 57]) for (let x = 0; x < W; x += 8) { p('#d9a62e', x, q, 7, 7); p('#f4cd62', x + 1, q + 1, 2, 2); p('#f4cd62', x + 4, q + 1, 2, 2); p('#f4cd62', x + 1, q + 4, 2, 2); p('#f4cd62', x + 4, q + 4, 2, 2); } // 点字ブロック
+      }
+      for (const x of [240, 392, 544]) { p('#3a3442', x, 296, 46, 13); p('#8d5a36', x + 1, 294, 44, 9); p('#b57a4c', x + 1, 294, 44, 2); p('#5e3b26', x + 1, 298, 44, 1); } // ベンチ
+      crack(20, '#4a4452'); stain(26); for (let k = 0; k < 70; k++) p(['#d8d2c4', '#8f9ab0', '#b8604a'][ri(3)], ri(W), 30 + ri(H - 60), 2 + ri(4), 1 + ri(2));
+      for (const y of [0, H - 18]) { p('#2a2634', 0, y, W, 18); for (let x = 0; x < W; x += 12) { p('#c9c4bc', x, y + 2, 11, 6); p('#aea8a4', x + (x % 24 ? 0 : 0), y + 9, 11, 6); } p('#c4502a', 0, y + 7, W, 2); } // 壁のタイル
+      for (let x = 60; x < W; x += 170) { p('#17151f', x, 1, 40, 15); p(['#5b6f9c', '#9c4d4a', '#4b7a6a'][x % 3], x + 2, 3, 36, 11); p('#ffe9b8', x + 6, 6, 18, 2); p('#ffe9b8', x + 6, 10, 26, 1); }
+      return c;
+    }
     const RX = [356, 476], RY = [204, 324];
     p('#4b4a5c', 0, 0, W, H);
     for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16) { // 歩道のタイル
@@ -141,5 +214,5 @@ const ART = (() => {
     const base = sprite(188, 38, p => { face(p, 0, 3, [['#4a1420', '#4a1420', '#4a1420'], ['#5c3a10', '#5c3a10', '#5c3a10']]); face(p, 0, 0, [['#ff6a4d', '#e23b32', '#b3202c'], ['#fff1b8', '#ffd24a', '#ff9a2a']]); });
     return base;
   }
-  return { mk, rng, zombie, dead, player, gun, barrel, siren, mine, lamp, boom, puff, blood, light, ground, logo };
+  return { mk, rng, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, dead, player, gun, barrel, siren, mine, lamp, boom, puff, blood, light, ground, logo };
 })();

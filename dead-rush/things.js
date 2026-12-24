@@ -1,0 +1,148 @@
+'use strict';
+// 武器・置く罠・固定ギミックの動き。数値は data.js。名前をそろえてここに足せば増やせる。
+// G.s は強化で変わるステータス（data.js の stats）。
+
+// ---------- 武器 ----------
+// fire(p, t, d, w) : p=主人公 t=狙う敵 d=距離 w=数値（射程は強化ずみ）
+const inCone = (p, w, fn) => near(p.x, p.y, w.range, (z, d, dx, dy) => { let e = abs(atan2(dy, dx) - p.aim); if (e > PI) e = TAU - e; if (e < w.arc || d < 12) fn(z, d, dx, dy); });
+const muzzle = (p, r = 46) => { p.muzzle = .07; G.flashes.push({ x: p.x + cos(p.aim) * 14, y: p.y - 6 + sin(p.aim) * 14, r, t: 0, life: .1 }); };
+function ignite(z, t, dps, spread) { if (z.dead) return; z.burn = max(z.burn, t); z.burnDps = dps; z.spread = spread; }
+function zap(x, y, x2, y2) { // 稲妻のギザギザ
+  const n = max(2, round(hypot(x2 - x, y2 - y) / 9)), pts = [[x, y]]; for (let i = 1; i < n; i++) pts.push([x + (x2 - x) * i / n + rnd(-4, 4), y + (y2 - y) * i / n + rnd(-4, 4)]); pts.push([x2, y2]); G.bolts.push({ pts, t: 0, life: .16 });
+}
+const WEAPON_LOGIC = {
+  shotgun(p, t, d, w) {
+    muzzle(p); const hit = []; inCone(p, w, (z, d, dx, dy) => hit.push([d, z, dx, dy]));
+    hit.sort((m, n) => m[0] - n[0]).slice(0, w.maxHit).forEach(([d, z, dx, dy]) => hurtZ(z, w.dmg * G.s.dmg * (d < w.range * .5 ? 1.4 : 1), 'gun', dx / (d || 1) * w.knock, dy / (d || 1) * w.knock));
+    for (let i = 0; i < 6; i++) { const b = p.aim + rnd(-w.arc, w.arc) * .8, r = w.range * rnd(.7, 1); G.tracers.push({ x: p.x + cos(b) * 13, y: p.y - 8 + sin(b) * 13, x2: p.x + cos(b) * r, y2: p.y - 8 + sin(b) * r, t: 0, life: .07 }); }
+    G.shake = max(G.shake, 1.2); SND.shot();
+  },
+  flame(p, t, d, w) {
+    muzzle(p, 60); const hit = []; inCone(p, w, (z, d) => hit.push([d, z]));
+    hit.sort((m, n) => m[0] - n[0]).slice(0, w.maxHit).forEach(([, z]) => { ignite(z, w.burn, w.burnDps * G.s.dmg, w.spread); dot(z, w.dmg * G.s.dmg, 'gun'); });
+    for (let i = 0; i < 3; i++) { const b = p.aim + rnd(-w.arc, w.arc) * .7, s = w.range * rnd(2.6, 3.4); G.parts.push({ k: 0, x: p.x + cos(p.aim) * 14, y: p.y - 7 + sin(p.aim) * 14, vx: cos(b) * s, vy: sin(b) * s, r: rnd(3, 6), t: .05, life: rnd(.3, .48) }); }
+    SND.flame();
+  },
+  rocket(p, t, d, w) {
+    muzzle(p, 60); G.shots.push({ x: p.x + cos(p.aim) * 14, y: p.y - 7 + sin(p.aim) * 14, vx: cos(p.aim) * w.speed, vy: sin(p.aim) * w.speed, a: p.aim, left: w.range * 1.15, blast: w.blast, min: w.minRange });
+    G.shake = max(G.shake, 1.5); SND.shot();
+  },
+  tesla(p, t, d, w) {
+    muzzle(p); let x = p.x + cos(p.aim) * 16, y = p.y - 8 + sin(p.aim) * 16, cur = t, dmg = w.dmg * G.s.dmg; const seen = new Set();
+    for (let i = 0; i <= w.jumps && cur; i++) {
+      seen.add(cur); zap(x, y, cur.x, cur.y - 9); x = cur.x; y = cur.y - 9; cur.stun = max(cur.stun, w.stun); hurtZ(cur, dmg, 'gun', 0, 0); dmg *= .92; G.flashes.push({ x, y, r: 26, t: 0, life: .16, c: 'blue' });
+      let nx = null, bd = w.jump * G.s.range; near(cur.x, cur.y, bd, (z, e) => { if (!seen.has(z) && e < bd) { bd = e; nx = z; } }); cur = nx;
+    }
+    SND.zap();
+  },
+};
+function updateShots(dt) { // ロケット弾
+  for (const o of G.shots) {
+    o.x += o.vx * dt; o.y += o.vy * dt; const m = hypot(o.vx, o.vy) * dt; o.left -= m; o.min -= m;
+    if (random() < .6) G.parts.push({ k: 0, x: o.x - o.vx * .03, y: o.y - o.vy * .03, vx: 0, vy: 0, r: 2.6, t: .1, life: .4 });
+    let hit = o.left <= 0; if (o.min <= 0) near(o.x, o.y + 6, 9, () => { hit = true; });
+    if (hit) { o.dead = true; explode(o.x, o.y + 5, o.blast); }
+  }
+  G.shots = G.shots.filter(o => !o.dead);
+}
+
+// ---------- ガスの雲。爆発か燃えている敵に触れると引火する ----------
+function addCloud(type, x, y, chain) { G.clouds.push({ type, x, y, t: 0, fuse: -1, chain: chain || null }); }
+function updateClouds(dt) {
+  for (const o of G.clouds) {
+    const d = DATA.clouds[o.type]; o.t += dt; o.r = d.r * G.s.blast * min(1, .35 + o.t * 1.6);
+    near(o.x, o.y, o.r, z => { z.slow = min(z.slow, d.slow); if (z.burn > 0 && o.t > d.arm && o.fuse < 0) o.fuse = .05; dot(z, d.dps * G.s.trap * dt, 'trap'); });
+    if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast, o.chain); } else if (o.t > d.life) o.dead = true;
+  }
+  G.clouds = G.clouds.filter(o => !o.dead);
+}
+
+// ---------- 自分で置くもの ----------
+const stepOn = (o, d, fn) => { if (o.age > d.arm) { let hit = false; near(o.x, o.y, d.touch, () => { hit = true; }); if (hit) fn(); } };
+const PLACE_LOGIC = {
+  siren: {
+    update(o, d, dt) {
+      if ((o.life -= dt) <= 0) { o.dead = true; return; }
+      if ((o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .4; o.hi = !o.hi; SND.siren(o.hi); G.rings.push({ x: o.x, y: o.y, r: 8, to: d.radius * G.s.siren * .6, t: 0, life: .9, c: '#ff5a4a', soft: true }); }
+    },
+    draw(o, x, y, d) { shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(ART.siren[o.hi ? 1 : 0], x - 10, y - 25); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff5a4a'); },
+  },
+  mine: {
+    flat: true,
+    update(o, d, dt) { if (o.fuse < 0) stepOn(o, d, () => { o.fuse = d.fuse; }); else { SND.beep(); if ((o.fuse -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast, o.chain); } } },
+    draw(o, x, y) { ctx.drawImage(ART.mine[o.fuse >= 0 ? floor(o.fuse * 20) % 2 : floor(o.age * 2) % 2], x - 7, y - 6); },
+  },
+  snare: {
+    flat: true,
+    update(o, d) { stepOn(o, d, () => { o.dead = true; const r = d.r * G.s.blast; near(o.x, o.y, r, z => { z.hold = max(z.hold, d.hold); }); G.rings.push({ x: o.x, y: o.y, r: 6, to: r, t: 0, life: .4, c: '#cfe6ff' }); SND.snap(); }); },
+    draw(o, x, y) { ctx.drawImage(ART.snare, x - 9, y - 7); },
+  },
+  turret: {
+    update(o, d, dt) {
+      if ((o.life -= dt) <= 0) { o.dead = true; return; }
+      let t = null, bd = d.range; near(o.x, o.y, d.range, (z, e) => { if (e < bd) { bd = e; t = z; } }); o.cd = (o.cd || 0) - dt; if (!t) return;
+      o.aim = atan2(t.y - 2 - o.y, t.x - o.x); if (o.cd > 0) return; o.cd = d.rate;
+      G.tracers.push({ x: o.x + cos(o.aim) * 13, y: o.y - 11 + sin(o.aim) * 13, x2: t.x, y2: t.y - 9, t: 0, life: .06 }); G.flashes.push({ x: o.x, y: o.y - 8, r: 30, t: 0, life: .07 }); SND.tick(); hurtZ(t, d.dmg * G.s.trap, 'trap', cos(o.aim) * 25, sin(o.aim) * 25);
+    },
+    draw(o, x, y, d) { shadow(x, y, 7); if (o.life < 1.5 && floor(o.life * 12) % 2) return; ctx.drawImage(ART.turret, x - 10, y - 16); ctx.save(); ctx.translate(x, y - 11); ctx.rotate(o.aim || 0); ctx.drawImage(ART.tgun, 0, -3); ctx.restore(); lifeBar(x, y, o.life / d.life, '#6fd4ff'); },
+  },
+};
+const lifeBar = (x, y, k, c) => { ctx.fillStyle = '#0b0a14'; ctx.fillRect(x - 9, y + 3, 18, 3); ctx.fillStyle = c; ctx.fillRect(x - 8, y + 4, round(16 * clamp(k, 0, 1)), 1); };
+
+// ---------- 固定ギミック ----------
+// 起爆や誘爆で反応する缶（ドラム缶・ガスタンク）は共通の動き
+const canister = (art, w, h, onBlow) => ({
+  init(o) { Object.assign(o, { alive: true, fuse: -1, chain: null, wait: 0, z: 0 }); },
+  update(o, d, dt) {
+    if (o.alive) { if (o.z > 0) o.z = max(0, o.z - 260 * dt); if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.alive = false; o.wait = d.respawn; onBlow(o, d); } }
+    else if ((o.wait -= dt) <= 0) Object.assign(o, { alive: true, fuse: -1, chain: null, z: 90 });
+  },
+  draw(o, x, y, d, tg) {
+    if (!o.alive) return; if (o.z > 0) { shadow(x, y, 5); y -= o.z; } else shadow(x, y, 7);
+    ctx.drawImage(ART[art], x - (w >> 1), y - h + 3); if (o.fuse >= 0) { ctx.globalAlpha = .7; ctx.drawImage(ART.puff[0][7], x - 8, y - 16); ctx.globalAlpha = 1; } if (tg) reticle(x, y - 8);
+  },
+});
+const GIMMICK_LOGIC = {
+  barrel: canister('barrel', 16, 20, (o, d) => explode(o.x, o.y, d.blast, o.chain)),
+  gas: canister('gas', 18, 22, (o, d) => { // 誘爆で割れたときは、連鎖を引き継いですぐ引火する
+    addCloud(d.cloud, o.x, o.y, o.chain); if (o.chain) G.clouds[G.clouds.length - 1].fuse = .3; SND.gas();
+  }),
+  fence: { // 触れている間ダメージと足止め。主人公もしびれる
+    init(o) { o.x2 = o.x + (o.v ? 0 : o.len); o.y2 = o.y + (o.v ? o.len : 0); o.tick = 0; },
+    update(o, d, dt) {
+      const on = (z, m) => o.v ? abs(z.x - o.x) < m && z.y > o.y - 3 && z.y < o.y2 + 3 : abs(z.y - o.y) < m && z.x > o.x - 3 && z.x < o.x2 + 3;
+      let n = 0; for (const z of G.zs) if (!z.dead && on(z, 6)) { n++; z.slow = min(z.slow, d.slow); dot(z, d.dps * G.s.trap * dt, 'trap'); if (random() < 5 * dt) { zap(z.x, z.y - 14, z.x + rnd(-6, 6), z.y); } }
+      if (n && (o.tick -= dt) <= 0) { o.tick = .35; SND.zap(.4); } if (!G.demo && on(G.pl, 5)) hurtP(d.self);
+    },
+    draw(o, x, y) {
+      const q = (a, b) => { shadow(a, b, 3); ctx.drawImage(ART.post, a - 4, b - 16); }, X = round(x + o.x2 - o.x), Y = round(y + o.y2 - o.y), f = floor(G.t * 14 + o.x) % 5;
+      q(x, y); ctx.lineWidth = 1; for (const h of [13, 8]) { ctx.strokeStyle = f === h % 5 ? '#ffffff' : '#6fd4ff'; ctx.beginPath(); ctx.moveTo(x, y - h); const n = 7; for (let i = 1; i < n; i++) ctx.lineTo(x + (X - x) * i / n + (o.v ? rnd(-1.6, 1.6) : 0), y - h + (Y - y) * i / n + (o.v ? 0 : rnd(-1.6, 1.6))); ctx.lineTo(X, Y - h); ctx.stroke(); } q(X, Y);
+    },
+    light(o, lit, hole) { const n = 2; for (let i = 0; i <= n; i++) { const x = o.x + (o.x2 - o.x) * i / n, y = o.y + (o.y2 - o.y) * i / n; if (hole) hole(x, y - 6, 34, .7); else lit(ART.light.blue, x, y - 8, 26, .3); } },
+  },
+  spikes: { // 決まった間隔で飛び出す。出る直前に赤く光る
+    init(o) { o.t = random() * DATA.gimmicks.spikes.cycle; },
+    update(o, d, dt) {
+      o.t += dt; if (o.t < d.cycle) return; o.t -= d.cycle; let n = 0; const inside = z => abs(z.x - o.x) < d.w / 2 + 2 && abs(z.y - o.y) < d.h / 2 + 2;
+      near(o.x, o.y, 32, z => { if (inside(z)) { n++; z.hold = max(z.hold, d.hold); hurtZ(z, d.dmg * G.s.trap, 'trap', rnd(-10, 10), -20); } }); if (n) SND.snap(); if (inside(G.pl)) hurtP(d.self);
+    },
+    draw(o, x, y, d) { ctx.drawImage(ART.spikes[o.t < d.up ? 2 : o.t > d.cycle - .55 ? 1 : 0], x - 22, y - 19); },
+  },
+  train: { // 線路にいるものをまとめてひく。来る前に警告が光る
+    init(o) { o.wait = DATA.gimmicks.train.first + (o.offset || 0); o.run = -1; },
+    update(o, d, dt) {
+      if (o.run < 0) { const was = o.wait; o.wait -= dt; if (was > d.warn && o.wait <= d.warn) { SND.rush(); if (!G.demo) banner(o.back ? '列車が来る ←' : '列車が来る →'); } if (o.wait <= d.warn && (o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .4; o.hi = !o.hi; SND.bell(o.hi); } if (o.wait <= 0) { o.run = 0; o.chain = { n: 1, kills: 0, t: 0, label: '列車で' }; G.chains.push(o.chain); } return; }
+      o.run += d.speed * dt; const nose = o.run, tail = o.run - d.len, a = o.back ? W - nose : tail, b = o.back ? W - tail : nose; o.a = a; o.b = b; let n = 0;
+      for (const z of G.zs) if (!z.dead && abs(z.y - o.y + 2) < d.half + z.d.r && z.x > a && z.x < b && !(z.hitT > G.t)) { z.hitT = G.t + .5; n++; hurtZ(z, d.dmg * G.s.trap, 'trap', (o.back ? -1 : 1) * rnd(160, 330), rnd(-90, 90), o.chain); }
+      if (n) { o.chain.t = 0; G.shake = max(G.shake, 6); G.st.best = max(G.st.best, o.chain.kills); showChain(o.chain); SND.boom(1); } if (tail < W && nose > 0) { G.shake = max(G.shake, 2.5); SND.train(); }
+      const p = G.pl; if (!G.demo && abs(p.y - o.y + 2) < d.half + 3 && p.x > a && p.x < b) { hurtP(d.self); p.y = p.y < o.y ? o.y - d.half - 6 : o.y + d.half + 4; }
+      if (tail > W) { o.run = -1; o.wait = d.every - d.warn; }
+    },
+    draw(o, x, y, d) { // 警告：線路が赤く点滅
+      if (o.run >= 0 || o.wait > d.warn) return; if (floor(o.wait * 5) % 2) { ctx.fillStyle = 'rgba(255,60,50,.28)'; ctx.fillRect(0, y - 26, VW, 48); }
+      ctx.fillStyle = '#ffe66b'; for (let i = -1; i < VW / 60 + 1; i++) { const X = round(i * 60 + (o.back ? -1 : 1) * (G.t * 90 % 60)); for (let j = 0; j < 7; j++) ctx.fillRect(X + (o.back ? j : -j), y - 2 - j, 3, 1), ctx.fillRect(X + (o.back ? j : -j), y - 2 + j, 3, 1); }
+    },
+    drawTall(o, cx, y, d) { if (o.run < 0) return; for (let i = 0; i < 3; i++) ctx.drawImage(ART.car, round(o.a + i * 133 - cx), y - 30); },
+    light(o, lit, hole, d) { if (o.run < 0) return; const x = o.back ? o.a : o.b; if (hole) { hole(x, o.y, 120, 1); hole((o.a + o.b) / 2, o.y - 6, 230, .8); } else lit(ART.light.lamp, x + (o.back ? -20 : 20), o.y - 8, 70, .7); },
+  },
+};

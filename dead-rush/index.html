@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>DEAD RUSH</title>
-<meta name="claude:search" content="DEAD RUSHは、ゾンビの大群をサイレンで誘導し、地雷とドラム缶の連鎖爆発で一掃する、見下ろし型2Dドット絵アクションゲーム。横画面、1回3分。左で移動、右のボタンで罠と起爆。夜の交差点が舞台。Top-down zombie horde trap game prototype.">
+<meta name="claude:search" content="DEAD RUSHは、ゾンビの大群をサイレンで誘導し、地雷・ガス・電気柵・列車などの罠の連鎖で一掃する、見下ろし型2Dドット絵アクションゲーム。横画面、1回3分。左で移動、右のボタンで罠と起爆。交差点・化学工場・地下鉄の3ステージ、武器4種、レベルアップの3択強化。Top-down zombie horde trap game prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -16,8 +16,8 @@ canvas{image-rendering:pixelated;display:block}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
 button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
 #play,.scr{position:absolute;inset:0;display:none;pointer-events:none}
-#app:not([data-s=title]) #play{display:block}#app:not([data-s=play]) #play{visibility:hidden}#app[data-s=pause] #play{visibility:visible}
-#app[data-s=title] #title,#app[data-s=pause] #pause,#app[data-s=result] #result{display:flex;pointer-events:auto}
+#app:not([data-s=title],[data-s=prep]) #play{display:block}#app:not([data-s=play]) #play{visibility:hidden}#app[data-s=pause] #play,#app[data-s=level] #play{visibility:visible}
+#app[data-s=title] #title,#app[data-s=pause] #pause,#app[data-s=result] #result,#app[data-s=prep] #prep,#app[data-s=level] #level{display:flex;pointer-events:auto}
 #play>*,#play button{pointer-events:none}#app[data-s=play] #pad,#app[data-s=play] #play button{pointer-events:auto}
 .t{text-shadow:2px 0 var(--k),-2px 0 var(--k),0 2px var(--k),0 -2px var(--k),2px 2px var(--k),-2px 2px var(--k)}
 
@@ -55,6 +55,21 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
 #logo{height:calc(104px*var(--u));max-width:94%;object-fit:contain}#title p{margin:0;font-size:calc(19px*var(--u))}
 .go{min-width:calc(220px*var(--u));padding:calc(12px*var(--u)) 26px;min-height:48px;font-size:calc(25px*var(--u));background:#c4302b;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da,0 5px 0 2px var(--k)}
 .go.s{background:#2d3560;min-width:0;font-size:calc(18px*var(--u))}.row{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap}
+#xpw{position:absolute;left:0;right:0;top:0;height:6px;background:#0b0a14}#xp{height:100%;background:#6fd4ff;transform-origin:0 0;transform:scaleX(0)}
+#lv{font-size:calc(18px*var(--u));color:#9fe2ff}
+.act{width:calc(70px*var(--u))!important}
+#prep{background:#0d0b1ae0;gap:calc(10px*var(--u));padding-block:12px}
+#stages,#weps,#traps,#cards{display:flex;gap:calc(10px*var(--u));justify-content:center}#stages{width:min(100%,900px)}
+.pick{position:relative;flex:1 1 0;min-width:0;padding:0 0 6px;background:#262336;border:3px solid var(--k);box-shadow:0 0 0 2px #6d6580;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;font-size:max(13px,calc(14px*var(--u)));line-height:1.15;color:#c9bfd4}
+.pick b{font-weight:400}.pick.on{background:#8f2a2c;box-shadow:0 0 0 3px #ffd24a;color:#fff3da}
+#stages .pick canvas{width:100%;height:calc(92px*var(--u));object-fit:cover;filter:brightness(.6)}#stages .pick.on canvas{filter:none}
+#gear{display:flex;gap:calc(22px*var(--u));width:min(100%,900px)}#gear section:first-child{flex:4}#gear section{flex:3;min-width:0}h3{margin:0 0 6px;font-weight:400;font-size:max(13px,calc(15px*var(--u)));text-align:left;color:#ffd24a}
+#gear .pick b{letter-spacing:-.5px;margin:0 -3px}#gear .pick{height:calc(82px*var(--u));padding-top:8px;justify-content:space-around}#gear .pick canvas{height:calc(26px*var(--u));max-width:90%}
+#foot{display:flex;align-items:center;gap:16px;width:min(100%,900px)}#foot p{flex:1;margin:0;text-align:left;font-size:max(14px,calc(16px*var(--u)));line-height:1.35}#foot .go{padding-block:6px;min-width:calc(130px*var(--u));font-size:calc(21px*var(--u))}#foot .go.s{min-width:0;font-size:calc(16px*var(--u))}
+#level{background:#0d0b1ac0}#level p{margin:0;font-size:calc(17px*var(--u))}#lvN{color:#9fe2ff}#cards{gap:calc(18px*var(--u));width:min(94%,700px)}
+.card{flex:1 1 0;min-width:0;min-height:calc(178px*var(--u));padding:14px 8px;background:#2d3560;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da,0 5px 0 2px var(--k);display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;line-height:1.25;font-size:max(14px,calc(15px*var(--u)))}
+.card canvas{height:calc(44px*var(--u));max-width:80%;object-fit:contain}.card b{font-weight:400;font-size:calc(23px*var(--u));color:#ffd24a}.card small{font-size:13px;letter-spacing:2px;color:#9fe2ff;min-height:16px}.card:active,.pick:active{translate:0 2px}
+#stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px 22px;width:min(92%,700px);font-size:max(13px,calc(14px*var(--u)));color:#c9bfd4}#stats div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid #4a4560;padding:3px 0;white-space:nowrap}#stats b{font-weight:400;color:#fff3da;overflow:hidden;text-overflow:ellipsis}
 #pause,#result{background:#0d0b1ad9}h2{margin:0;font-weight:400;font-size:calc(38px*var(--u));line-height:1.1}#result p{margin:0;color:#c9bfd4;font-size:calc(17px*var(--u))}
 #nums{display:flex;gap:calc(44px*var(--u))}#nums div{font-size:calc(15px*var(--u));color:#c9bfd4}#nums b{display:block;font-weight:400;font-size:calc(50px*var(--u));line-height:1;color:#ffd24a}
 #mix{width:min(480px,86%);font-size:calc(15px*var(--u))}#mix>div{height:14px;background:#5b6f9c;border:3px solid var(--k);box-sizing:content-box}#rBar{height:100%;background:#ff7a2c}#mix p{display:flex;justify-content:space-between;margin-top:5px;color:#fff3da}
@@ -68,8 +83,9 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
     <div id="pad"></div>
     <div id="stick"><div id="knob"></div></div>
     <div id="hpw"><div id="hp"></div></div><div id="scrap" class="t"></div>
+    <div id="xpw"><div id="xp"></div></div>
     <div id="time" class="t"></div>
-    <div id="kr"><span id="kills" class="t"></span><button id="pz" aria-label="一時停止"></button></div>
+    <div id="kr"><span id="lv" class="t"></span><span id="kills" class="t"></span><button id="pz" aria-label="一時停止"></button></div>
     <div id="hint" class="t"></div><div id="banner" class="t"></div>
     <div id="chain" class="t"><div id="chN"></div><div id="chK"></div></div>
     <div id="acts"></div>
@@ -79,14 +95,20 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
     <canvas id="logo" role="img" aria-label="DEAD RUSH"></canvas>
     <div class="row" style="flex-direction:column"><p class="t">集めて、つないで、まとめて吹き飛ばせ</p><button id="go" class="go">はじめる</button></div>
   </div>
-  <div id="pause" class="scr"><h2>一時停止</h2><button id="res" class="go">つづける</button><div class="row"><button id="retry" class="go s">最初から</button><button id="mute" class="go s">音：あり</button><button id="quit" class="go s">タイトルへ</button></div></div>
+  <div id="prep" class="scr">
+    <div id="stages"></div>
+    <div id="gear"><section><h3>武器</h3><div id="weps"></div></section><section><h3>罠（2つ持てる）</h3><div id="traps"></div></section></div>
+    <div id="foot"><button id="back" class="go s">もどる</button><p id="desc"></p><button id="sortie" class="go">出撃</button></div>
+  </div>
+  <div id="level" class="scr"><h2 id="lvN"></h2><p>強化を1つ選ぼう</p><div id="cards"></div></div>
+  <div id="pause" class="scr"><h2>一時停止</h2><div id="stats"></div><button id="res" class="go">つづける</button><div class="row"><button id="retry" class="go s">最初から</button><button id="mute" class="go s">音：あり</button><button id="quit" class="go s">タイトルへ</button></div></div>
   <div id="result" class="scr">
     <h2 id="rT"></h2><p id="rS"></p>
     <div id="nums"><div><b id="rK"></b>撃破した数</div><div><b id="rB"></b>一度の最多撃破</div><div><b id="rC"></b>最大連鎖</div></div>
     <div id="mix"><div><div id="rBar"></div></div><p><span id="rP"></span><span id="rG"></span></p></div>
-    <div class="row"><button id="again" class="go">もう一度</button><button id="home" class="go s">タイトルへ</button></div>
+    <div class="row"><button id="again" class="go">もう一度</button><button id="change" class="go s">準備を変える</button><button id="home" class="go s">タイトルへ</button></div>
   </div>
 </div>
-<script src="data.js"></script><script src="art.js"></script><script src="game.js"></script>
+<script src="data.js"></script><script src="art.js"></script><script src="things.js"></script><script src="game.js"></script>
 </body>
 </html>
