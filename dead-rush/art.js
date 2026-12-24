@@ -290,6 +290,37 @@ const ART = (() => {
     return c;
   }
 
+  // ---- 探索の街。かべは建物の屋根と正面の壁、それ以外は道路
+  function town(st) {
+    const W = st.w, H = st.h, C = 32, M = st.map, c = mk(W, H), g = c.getContext('2d'), R = rng(41), ri = n => R() * n | 0, p = (col, x, y, w = 1, h = 1) => { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    p('#2e2d3c', 0, 0, W, H); for (let i = 0; i < 52000; i++) p(R() < .5 ? '#363546' : '#272633', ri(W), ri(H), 1 + ri(2), 1);
+    const pave = (x, y, w, h) => { p('#77768c', x - 3, y - 3, w + 6, h + 6); for (let j = 0; j < h; j += 16) for (let i = 0; i < w; i += 16) { p(R() < .14 ? '#454456' : '#4b4a5c', x + i, y + j, 16, 16); p('#3f3e50', x + i, y + j + 15, 16, 1); p('#3f3e50', x + i + 15, y + j, 1, 16); } };
+    for (const [x, y, w, h] of [[6, 5, 9, 8], [20, 5, 10, 8], [35, 5, 11, 8], [6, 18, 9, 8], [20, 18, 10, 8], [35, 18, 11, 8]]) pave(x * C - 14, y * C - 14, w * C + 28, h * C + 28); // 歩道
+    for (const [y] of [[3], [15.5], [28.5]]) for (let x = 6; x < W; x += 34) if (![3.5, 17.5, 32.5, 48.5].some(k => Math.abs(x - k * C) < 80)) for (let j = 0; j < 3; j++) for (let i = 0; i < 18; i++) if (R() > .2) p('#c79a3c', x + i, y * C + j);
+    for (const x of [3.5, 17.5, 32.5, 48.5]) for (let y = 6; y < H; y += 34) if (![3, 15.5, 28.5].some(k => Math.abs(y - k * C) < 84)) for (let j = 0; j < 18; j++) for (let i = 0; i < 3; i++) if (R() > .2) p('#c79a3c', x * C + i, y + j);
+    for (const x of [17.5, 32.5]) for (const y of [15.5, 28.5]) for (const s of [-1, 1]) for (let k = -4; k < 5; k++) for (let j = 0; j < 22; j++) for (let i = 0; i < 7; i++) if (R() > .25) { p('#a9a7ad', x * C + k * 14 + i, y * C + s * 82 + j - 11); p('#a9a7ad', x * C + s * 82 + j - 11, y * C + k * 14 + i); }
+    { const x = 23 * C, y = 5 * C, w = 7 * C, h = 8 * C; p('#2f5140', x, y, w, h); p('#2f5140', 20 * C, 8 * C, 3 * C, 5 * C); for (let i = 0; i < 2600; i++) p(R() < .5 ? '#284636' : '#3c644a', 20 * C + ri(10 * C - 2), (R() < .7 ? 8 * C + ri(5 * C - 1) : y + ri(3 * C)), 1 + ri(2), 1); p('#57545f', 25 * C, y, 40, h); p('#4a4753', 25 * C, y, 1, h); } // 公園
+    for (const [x, y, w, h, a, b] of [[7, 19, 7, 6, '#5d5a66', '#524f5b'], [36, 6, 9, 6, '#4a5560', '#3f4953']]) { p(b, x * C, y * C, w * C, h * C); for (let j = 0; j < h * 2; j++) for (let i = 0; i < w * 2; i++) p((i + j) % 2 ? a : b, (x + i / 2) * C, (y + j / 2) * C, 15, 15); } // 店と倉庫の床
+    for (let i = 0; i < 5; i++) { p('#1f1e29', (8 + i * 1.1) * C, 19.3 * C, 26, 10); p('#8d5a36', (8 + i * 1.1) * C, 19.2 * C, 26, 9); p('#c4302b', (8 + i * 1.1) * C + 3, 19.2 * C + 2, 5, 5); p('#ffc93c', (8 + i * 1.1) * C + 11, 19.2 * C + 2, 5, 5); }
+    { const y = 30.6 * C; p('#1b3a52', 36 * C, y, W, H); for (let i = 0; i < 400; i++) p(R() < .5 ? '#2a5674' : '#3f7a9a', 36 * C + ri(W - 36 * C), y + 3 + ri(H - y), 5 + ri(9), 1); p('#b9b2b4', 36 * C, y - 4, W, 4); p('#d9a62e', 36 * C, y - 8, W, 3); } // 港
+    const car = (x, y, col, dk) => { p('#1a1924', x - 1, y + 3, 46, 19); p(col, x, y, 44, 19); p(dk, x, y + 14, 44, 5); p('#1f2a3a', x + 9, y + 3, 8, 11); p('#1f2a3a', x + 30, y + 3, 6, 11); p('#8fa3b8', x + 10, y + 3, 2, 5); p('#0f0e16', x + 5, y + 18, 8, 3); p('#0f0e16', x + 31, y + 18, 8, 3); };
+    for (const [x, y, a, b] of [[250, 470, '#9c4d4a', '#6f3339'], [700, 840, '#5b6f9c', '#3f4d74'], [1090, 250, '#c3b9a0', '#8e8573'], [120, 330, '#4b7a6a', '#33574e'], [1180, 60, '#c2622a', '#87401f'], [900, 60, '#7b5a8c', '#573f68']]) car(x, y, a, b); // 乗り捨てられた車（飾り）
+    for (let k = 0; k < 60; k++) { let x = ri(W), y = ri(H); for (let i = 0; i < 26; i++) { p('#211f2c', x, y, 1 + ri(2), 1); x += ri(3); y += ri(3) - 1; } } for (let k = 0; k < 170; k++) p(['#b9b4a4', '#7d8aa0', '#8c5a4a'][ri(3)], ri(W), ri(H), 2 + ri(3), 1 + ri(2)); for (let k = 0; k < 46; k++) g.drawImage(blood, ri(W), ri(H), 8 + ri(12), 5 + ri(6));
+    const RC = [['#6a4a4a', '#54383c', '#8a5a50', '#5f3b38'], ['#4a5a74', '#3a475e', '#66789a', '#46546f'], ['#5f6a52', '#4a543f', '#8a9a6a', '#5e6a4c'], ['#6d5a78', '#54445e', '#8f7a9c', '#665272']];
+    M.walls.forEach(([x, y, w, h], n) => { // 建物
+      const X = x * C, Y = y * C, w1 = w * C, h1 = h * C, [r1, r2, f1, f2] = RC[n % 4], thin = w === 1 || h === 1, F = Math.min(22, h1 - 6);
+      p('#14121d', X, Y + 2, w1 + 3, h1 + 3); p(r1, X, Y, w1, h1 - F); for (let j = 6; j < h1 - F; j += 8) p(r2, X, Y + j, w1, 1); p(f1, X, Y, w1, 2); p(f1, X, Y, 2, h1 - F); p(r2, X + w1 - 3, Y, 3, h1 - F);
+      p(f2, X, Y + h1 - F, w1, F); p('#1a1826', X, Y + h1 - F, w1, 2); p('#1a1826', X, Y + h1 - 1, w1, 1);
+      if (!thin) { for (let i = 10; i < w1 - 14; i += 20) { const lit = R() < .22; p('#1a1826', X + i - 1, Y + h1 - F + 5, 12, 11); p(lit ? '#ffdc8a' : '#2b3650', X + i, Y + h1 - F + 6, 10, 9); p(lit ? '#c98a1c' : '#3f4d74', X + i + 5, Y + h1 - F + 6, 1, 9); } for (let i = 0; i < w * h / 8; i++) { const a = X + 10 + ri(w1 - 40), b = Y + 10 + ri(Math.max(1, h1 - F - 34)); p('#1f1d2a', a, b + 3, 20, 13); p('#8b93a5', a, b, 19, 12); p('#5a6172', a + 3, b + 3, 6, 6); p('#5a6172', a + 11, b + 3, 6, 6); } }
+      else if (h === 1) for (let i = 4; i < w1 - 4; i += 12) p(f1, X + i, Y + h1 - F + 5, 8, 6);
+    });
+    for (const [x, y, t] of [[14 * C + 4, 19 * C + 2, '#c4302b'], [38 * C, 12 * C + 2, '#d9a62e']]) p(t, x, y, 24, 6);
+    return c;
+  }
+  const crate = [[16, 14], [24, 20]].map(([w, h]) => sprite(w + 2, h + 2, p => { p('#8d5a36', 1, 1, w, h); p('#b57a4c', 1, 1, w, h * .3 | 0); p('#5e3b26', 1, h * .3 | 0, w, 1); p('#5e3b26', 1, h - 2, w, 2); p('#ffc93c', (w >> 1) - 1, (h * .3 | 0) + 1, 4, 4); p('#5e3b26', 3, 1, 1, h); p('#5e3b26', w - 2, 1, 1, h); }));
+  const barricade = sprite(34, 46, p => { p('#4a3a34', 1, 26, 32, 18); for (const [x, y, w, c] of [[1, 14, 32, '#8d5a36'], [1, 22, 32, '#7a4c2e'], [1, 30, 32, '#8d5a36'], [1, 38, 32, '#6b4028']]) { p(c, x, y, w, 6); p('#b57a4c', x, y, w, 1); p('#3b2418', x, y + 5, w, 1); } p('#5a6172', 5, 8, 4, 36); p('#8b93a5', 5, 8, 1, 36); p('#5a6172', 25, 8, 4, 36); p('#8b93a5', 25, 8, 1, 36); p('#c4302b', 12, 18, 10, 10); p('#ffe9b8', 14, 22, 6, 2); for (let i = 2; i < 32; i += 6) { p('#aeb6c4', i, 11, 3, 1); p('#aeb6c4', i + 1, 10, 1, 3); } });
+  const truck = sprite(64, 36, p => { p('#4f6a4a', 2, 4, 40, 22); p('#7d9a6c', 2, 4, 40, 3); p('#35482f', 2, 21, 40, 5); p('#ffe9b8', 14, 11, 14, 7); p('#4f6a4a', 20, 13, 2, 3); p('#5e7a56', 43, 9, 18, 17); p('#8fb080', 43, 9, 18, 2); p('#9fd4ff', 50, 12, 10, 7); p('#e9f6ff', 51, 12, 3, 5); p('#fff2b8', 60, 21, 2, 3); p('#2a2e3b', 2, 26, 60, 3); for (const x of [6, 18, 46]) { p('#14121d', x, 24, 10, 10); p('#6d7588', x + 3, 27, 4, 4); } });
+
   // ---- ロゴ（7x9 のブロック文字）
   const F = {
     D: ['11111.', '111111', '11..11', '11..11', '11..11', '11..11', '11..11', '111111', '11111.'], E: ['111111', '111111', '11....', '11111.', '11111.', '11....', '11....', '111111', '111111'],
@@ -303,5 +334,5 @@ const ART = (() => {
     const base = sprite(188, 38, p => { face(p, 0, 3, [['#4a1420', '#4a1420', '#4a1420'], ['#5c3a10', '#5c3a10', '#5c3a10']]); face(p, 0, 0, [['#ff6a4d', '#e23b32', '#b3202c'], ['#fff1b8', '#ffd24a', '#ff9a2a']]); });
     return base;
   }
-  return { mk, rng, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, dead, player, gun, barrel, siren, mine, lamp, boom, puff, blood, light, ground, logo };
+  return { mk, rng, town, crate, barricade, truck, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, dead, player, gun, barrel, siren, mine, lamp, boom, puff, blood, light, ground, logo };
 })();

@@ -58,6 +58,12 @@ const SONGS = {
     lead: ['e5 - - - g5 - b5 -', 'c6 - - b5 g5 - e5 -', 'a5 - - - f#5 - d5 -', 'f#5 - - - d#5 - b4 -', 'e5 - g5 - b5 - e6 -', 'd6 - - b5 g5 - - -', 'c6 - a5 - e5 - c5 -', 'b4 - d#5 - f#5 - a5 -'],
     lead2: ['b5 - - a5 g5 - e5 -', 'g5 - - e5 c5 - - -', 'f#5 - - a5 d6 - - -', 'd#6 - - - b5 - f#5 -', 'e6 - - d6 b5 - g5 -', 'b5 - - a5 g5 - d5 -', 'e5 - a5 - c6 - - -', 'd#6 - b5 - f#5 - - -'],
   },
+  town: { // 廃墟の街：静かに歩く曲。大群が来ると全部の楽器が入る
+    bpm: 100, chords: ['a1 m', 'f1 M', 'g1 M', 'e2 m', 'a1 m', 'd2 m', 'f1 M', 'e2 M'], bass: 'x.....x...x.....', bassType: 'triangle', cut: 700,
+    kick: 'x.........x.....', snare: '........x.......', hat: '....x.......x.x.', hat2: 'x.x.x.xxx.x.x.x.', arp: '0.1.2.3.2.1.3.2.', leadType: 'triangle', leadVol: .14,
+    lead: ['a4 - - - c5 - e5 -', 'f5 - - - c5 - a4 -', 'g4 - - - b4 - d5 -', 'e5 - - - b4 - - -', 'c5 - - - e5 - a5 -', 'f5 - - - d5 - - -', 'c5 - a4 - f4 - - -', 'b4 - - - g#4 - - -'],
+    lead2: ['e5 - - d5 c5 - - -', 'a4 - - - c5 - f5 -', 'd5 - - b4 g4 - - -', 'b4 - - - g4 - e4 -', 'a5 - - g5 e5 - - -', 'd5 - - - f5 - a5 -', 'a5 - - f5 c5 - - -', 'g#4 - b4 - e5 - - -'],
+  },
   ending: { // エンディング：夜明け
     bpm: 92, soft: true, chords: ['c2 M', 'g1 M', 'a1 m', 'f1 M', 'c2 M', 'f1 M', 'g1 M', 'c2 M'], bass: 'x.......x.....x.', bassType: 'triangle', cut: 900,
     kick: 'x.......x.......', snare: '', hat: '....x.......x...', hat2: '....x.......x...', arp: '0.1.2.3.2.3.2.1.', leadType: 'triangle', leadVol: .16,
@@ -97,7 +103,7 @@ const BGM = (() => {
   function want() {
     const s = $('app').dataset.s; if (s === 'title' || s === 'base' || s === 'prep') return ['base', 2, 0, .8]; if (s === 'ending') return performance.now() - jingleAt > 1500 ? ['ending', 2, 0, 1] : null; if (s === 'result') return performance.now() - jingleAt > 3200 ? ['base', 2, 0, .6] : null;
     if (G.over || G.demo) return null; const v = s === 'play' ? 1 : .35; if (G.boss) return G.boss.dead ? null : [G.boss.d.art, 3, (G.boss.phase || 0) * 2, v * 1.15]; if (G.warn) return null; // ボスの前は曲を止めて警報だけにする
-    return [G.stage.id, G.t < 18 ? 1 : G.t < 75 ? 2 : 3, 0, v];
+    if (G.town) return ['town', G.town.surge ? 3 : 2, 0, v]; return [G.stage.id, G.t < 18 ? 1 : G.t < 75 ? 2 : 3, 0, v];
   }
   let cur = null, bus = null, master = null, at = 0, i = 0, off = false, jingleAt = -1e9, vol = -1;
   function tick() {

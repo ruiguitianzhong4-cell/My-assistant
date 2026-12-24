@@ -6,6 +6,7 @@
 // win が true のものは結果が出てから、それ以外は戦闘中に達成した時点で決まる
 const MISSION_TEST = {
   boss: { win: true, ok: (n, r) => r === 'boss' }, hp: { win: true, ok: (n, r) => !!r && G.pl.hp / G.s.hpMax * 100 >= n },
+  haul: { win: true, ok: (n, r) => r === 'escape' && G.town.load >= n }, gates: { ok: n => G.town.opened >= n },
   chain: { ok: n => G.st.chain >= n }, best: { ok: n => G.st.best >= n }, gas: { ok: n => G.st.gas >= n }, train: { ok: n => G.st.train >= n },
 };
 function checkMissions(result) { // 達成ぐあいを G.star（ビット）に入れる
@@ -104,7 +105,7 @@ const PLACE_LOGIC = {
     update(o, d, dt) {
       if ((o.life -= dt) <= 0) { o.dead = true; return; } wail(o, d, dt, '#ffb03a'); if (o.stop || o.age > d.run) { o.stop = true; return; }
       const x = o.x + cos(o.dir) * d.speed * dt, y = o.y + sin(o.dir) * d.speed * dt;
-      if (x < PAD || x > W - PAD || y < PAD + 8 || y > H - PAD || o.age > .3 && G.gim.some(q => DATA.gimmicks[q.type].solid && q.alive && hypot(q.x - x, q.y - y) < 15)) { o.stop = true; return; } o.x = x; o.y = y;
+      if (x < PAD || x > W - PAD || y < PAD + 8 || y > H - PAD || G.town && block[cellOf(x, y)] || o.age > .3 && G.gim.some(q => DATA.gimmicks[q.type].solid && q.alive && hypot(q.x - x, q.y - y) < 15)) { o.stop = true; return; } o.x = x; o.y = y;
     },
     draw(o, x, y, d) { shadow(x, y, 7); if (o.life < 1.2 && floor(o.life * 12) % 2) return; const im = ART.rcar[o.hi ? 1 : 0], b = o.stop ? 0 : floor(G.t * 14) % 2; ctx.save(); ctx.translate(x, y - 15 - b); if (cos(o.dir) < 0) ctx.scale(-1, 1); ctx.drawImage(im, -11, 0); ctx.restore(); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ffb03a'); },
   },
@@ -113,7 +114,7 @@ const PLACE_LOGIC = {
     draw(o, x, y, d) { ctx.strokeStyle = 'rgba(124,240,176,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, d.healR, d.healR * .85, 0, 0, TAU); ctx.stroke(); shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(ART.beacon[o.hi ? 1 : 0], x - 9, y - 25); lifeBar(x, y, o.life / (d.life * G.s.siren), '#7cf0b0'); },
   },
   abomb: { // 投げて、集めて、爆発
-    init(o) { const a = G.pl.dir || 0, L = DATA.places.abomb.toss; o.x0 = o.x; o.y0 = o.y; o.x = clamp(o.x + cos(a) * L, PAD, W - PAD); o.y = clamp(o.y + sin(a) * L, PAD + 8, H - PAD); },
+    init(o) { const a = G.pl.dir || 0, L0 = DATA.places.abomb.toss; let L = L0; if (G.town) while (L > 0 && !sees(o.x, o.y, o.x + cos(a) * (L + 8), o.y + sin(a) * (L + 8))) L -= 8; o.x0 = o.x; o.y0 = o.y; o.x = clamp(o.x + cos(a) * L, PAD, W - PAD); o.y = clamp(o.y + sin(a) * L, PAD + 8, H - PAD); },
     update(o, d, dt) { if ((o.life -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast); return; } if (o.age > .35) wail(o, d, dt, '#ff7ad0', o.life < 1.2 ? .15 : .4); },
     draw(o, x, y, d) { const k = min(1, o.age / .35), X = round(x + (o.x0 - o.x) * (1 - k)), Y = round(y + (o.y0 - o.y) * (1 - k)); shadow(X, Y, 5); ctx.drawImage(ART.abomb[o.hi ? 1 : 0], X - 8, Y - 15 - round(sin(k * PI) * 30)); if (k === 1) lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff7ad0'); },
   },

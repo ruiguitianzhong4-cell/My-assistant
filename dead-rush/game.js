@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const { sqrt, min, max, abs, floor, round, random, atan2, cos, sin, PI, hypot } = Math;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + random() * (b - a), TAU = PI * 2;
-const W = DATA.world.w, H = DATA.world.h, PAD = DATA.world.pad;
+let W = DATA.world.w, H = DATA.world.h; const PAD = DATA.world.pad;
 
 // ---------- 画面 ----------
 const cv = $('cv'), ctx = cv.getContext('2d', { alpha: false }), dark = ART.mk(8, 8), dctx = dark.getContext('2d');
@@ -16,7 +16,7 @@ function layout() {
   app.width = w + 'px'; app.height = h + 'px';
   $('app').style.setProperty('--u', clamp(h / 390, .72, 1.6));
   const dpr = devicePixelRatio || 1, k = max(1, round(h * dpr / 224));  // 1ドット＝整数ピクセルにして、くっきり見せる
-  VW = min(W, Math.ceil(w * dpr / k)); VH = min(H, Math.ceil(h * dpr / k));
+  VW = min(DATA.world.w, Math.ceil(w * dpr / k)); VH = min(DATA.world.h, Math.ceil(h * dpr / k));
   cv.width = VW; cv.height = VH; cv.style.width = VW * k / dpr + 'px'; cv.style.height = VH * k / dpr + 'px';
   dark.width = Math.ceil(VW / 2); dark.height = Math.ceil(VH / 2); dctx.scale(.5, .5); ctx.imageSmoothingEnabled = false;
 }
@@ -64,7 +64,7 @@ const SND = (() => {
 })();
 
 // ---------- 状態 ----------
-const grounds = {}, groundOf = id => grounds[id] = grounds[id] || ART.ground(id, W, H);
+const grounds = {}, groundOf = id => grounds[id] = grounds[id] || (id === 'town' ? ART.town(DATA.stages.find(s => s.id === id)) : ART.ground(id, DATA.world.w, DATA.world.h));
 const sel = { char: 'soldier', diff: 0, stage: 0, weapon: 'shotgun', traps: ['mine', 'snare'] }; // 出撃準備で選んだもの
 let clean, loadout = ['siren'];
 const floorCv = ART.mk(W, H), fctx = floorCv.getContext('2d');
@@ -72,22 +72,26 @@ let G;
 function reset(demo) {
   const P = DATA.player, s = { ...DATA.stats }; if (!demo) { applyBase(s); const a = DATA.chars[sel.char].add; for (const k in a) s[k] += a[k]; } const df = DATA.difficulties[demo ? 0 : sel.diff], stage = { ...DATA.stages[demo ? 0 : sel.stage] }; if (df.night) stage.night = df.night;
   const zd = {}; for (const k in DATA.zombies) { const d = DATA.zombies[k]; zd[k] = { ...d, hp: d.hp * df.hp, speed: d.speed.map(v => v * df.speed) }; }
-  if (df.endless) stage.missions = []; const bossAt = demo ? 1e9 : df.bossAt || stage.bossAt || DATA.bossAt;
-  clean = groundOf(stage.id); loadout = [DATA.chars[sel.char].lure, ...sel.traps];
+  if (df.endless) stage.missions = []; const bossAt = demo || stage.explore ? 1e9 : df.bossAt || stage.bossAt || DATA.bossAt;
+  setWorld(stage.w || DATA.world.w, stage.h || DATA.world.h); clean = groundOf(stage.id); loadout = [DATA.chars[sel.char].lure, ...sel.traps];
   fctx.globalAlpha = 1; fctx.drawImage(clean, 0, 0);
   G = {
-    demo, stage, s, df, zd, star: 0, time: df.endless ? Infinity : stage.time || DATA.runTime, bossT: bossAt, bossN: 0, warn: false, rushes: DATA.rushes.slice(), over: false, paused: false, t: 0, freeze: 0, slow: 0, shake: 0, fade: 0, spawnAcc: 0, rushI: 0, cam: { x: 0, y: 0 },
+    demo, stage, s, df, zd, star: 0, town: null, time: df.endless || stage.explore ? Infinity : stage.time || DATA.runTime, bossT: bossAt, bossN: 0, warn: false, rushes: stage.explore ? [] : DATA.rushes.slice(), over: false, paused: false, t: 0, freeze: 0, slow: 0, shake: 0, fade: 0, spawnAcc: 0, rushI: 0, cam: { x: 0, y: 0 },
     pl: { x: stage.start[0], y: stage.start[1], hp: s.hpMax, inv: 0, cd: .5, aim: 0, face: 1, walk: 0, flash: 0, scrap: P.scrap + s.iron, muzzle: 0 },
     zs: [], gim: [], put: [], clouds: [], shots: [], corpses: [], parts: [], rings: [], tracers: [], bolts: [], flashes: [], chains: [], cds: {},
     st: { kills: 0, by: { gun: 0, trap: 0 }, chain: 0, best: 0, giants: 0, gas: 0, train: 0 }, hint: 0, xp: 0, lv: 1, need: DATA.xp.base, got: {},
   };
   for (const [type, x, y, more] of stage.gims) { const o = { type, x, y, ...more }; GIMMICK_LOGIC[type].init(o); G.gim.push(o); }
+  if (stage.explore) initTown();
   G.cam.x = G.pl.x - VW / 2; G.cam.y = G.pl.y - VH / 2;
 }
 
 // ---------- 近くの敵を速く探すためのマス目 ----------
-const CELL = 16, OFF = 48, GC = Math.ceil((W + OFF * 2) / CELL), GR = Math.ceil((H + OFF * 2) / CELL);
-const head = new Int32Array(GC * GR), next = new Int32Array(1024);
+const CELL = 16, OFF = 48; let GC, GR, head;
+function setWorld(w, h) { // 戦場の広さを変える（探索ステージは広い）
+  if (head && w === W && h === H) return; W = w; H = h; GC = Math.ceil((W + OFF * 2) / CELL); GR = Math.ceil((H + OFF * 2) / CELL); head = new Int32Array(GC * GR); if (floorCv.width !== W || floorCv.height !== H) { floorCv.width = W; floorCv.height = H; }
+}
+const next = new Int32Array(1024);
 const gx = x => clamp(floor((x + OFF) / CELL), 0, GC - 1), gy = y => clamp(floor((y + OFF) / CELL), 0, GR - 1);
 function buildGrid() { head.fill(-1); G.zs.forEach((z, i) => { const c = gy(z.y) * GC + gx(z.x); next[i] = head[c]; head[c] = i; }); }
 function near(x, y, r, fn) {
@@ -113,18 +117,19 @@ function edgePoint(side) {
   return side === 0 ? [rnd(0, W), -14] : side === 1 ? [W + 14, rnd(0, H)] : side === 2 ? [rnd(0, W), H + 20] : [-14, rnd(0, H)];
 }
 function spawnFar(type) { // 画面の外から出す
+  if (G.town) return spawnTown(type);
   for (let i = 0; i < 12; i++) { const [x, y] = edgePoint(random() * 4 | 0); if (abs(x - G.pl.x) > VW / 2 || abs(y - G.pl.y) > VH / 2) return spawn(type, x, y); }
 }
 const weak = z => z.weakT > G.t ? z.weak : 1; // 捕獲罠で縛られている間は受けるダメージが増える
 function hurtZ(z, dmg, src, vx, vy, chain) {
-  if (z.dead) return; z.hp -= dmg * weak(z) * (src === 'gun' && z.d.gunMul || 1); z.flash = .09; vx /= z.d.mass; vy /= z.d.mass;
+  if (z.dead) return; z.idle = false; z.hp -= dmg * weak(z) * (src === 'gun' && z.d.gunMul || 1); z.flash = .09; vx /= z.d.mass; vy /= z.d.mass;
   if (z.hp > 0) { z.kx += vx * .8; z.ky += vy * .8; return; }
   killZ(z, src, vx, vy, chain);
 }
 function dot(z, dmg, src) { if (z.dead) return; z.hp -= dmg * weak(z) * (src === 'gun' && z.d.gunMul || 1); if (z.hp <= 0) killZ(z, src, rnd(-20, 20), rnd(-20, 20)); } // 燃焼・ガス・電気柵など、続くダメージ
 function killZ(z, src, vx, vy, chain) {
   z.dead = true; G.st.kills++; G.st.by[src]++; G.xp += z.d.xp * G.s.xp; G.pl.scrap = min(DATA.player.scrapMax, G.pl.scrap + z.d.scrap * G.s.scrap); if (chain) chain.kills++;
-  if (z.boss) return bossDown(z);
+  if (z.boss) return bossDown(z); if (G.town && src === 'trap') gateHit(z.x, z.y);
   if (z.type === 'giant') { G.st.giants++; G.shake = max(G.shake, 4); G.rings.push({ x: z.x, y: z.y, r: 6, to: 34, t: 0, life: .3, c: '#ffd24a' }); }
   if (G.corpses.length < 90) G.corpses.push({ type: z.type, x: z.x, y: z.y, z: 6, vx, vy, vz: src === 'trap' && chain ? rnd(90, 190) : rnd(30, 60), rot: 0, spin: rnd(-14, 14) / z.d.mass, pal: z.pal, face: z.face });
   else stampBlood(z.x, z.y);
@@ -138,6 +143,7 @@ function explode(x, y, key, chain) {
   chain.n++; chain.t = 0; const k0 = G.st.kills;
   near(x, y, b.r, (z, d, dx, dy) => { const f = 1 - d / b.r, k = b.push * (.5 + f) / (d || 1); hurtZ(z, dmg * (.45 + .55 * f) * (key === z.d.weakTo ? 2.6 : 1), src, dx * k, dy * k, chain); });
   if (key === 'gas' || key === 'acid') G.st.gas += G.st.kills - k0;
+  if (G.town) noise(x, y, 190);
   const reach = b.r * DATA.chain.reach; // 誘爆
   if (link) {
     for (const o of G.gim) if (o.alive && o.fuse < 0 && o.z <= 0 && hypot(o.x - x, o.y - y) < reach) { o.fuse = DATA.chain.delay; o.chain = chain; }
@@ -171,7 +177,7 @@ function place(type) {
 }
 function shotTarget() { // 起爆ボタンで撃つ缶＝射程内でいちばん近いもの（照準で見える）
   let b = null, bd = DATA.shootRange;
-  for (const o of G.gim) if (DATA.gimmicks[o.type].shoot && o.alive && o.fuse < 0 && o.z <= 0) { const d = hypot(o.x - G.pl.x, o.y - G.pl.y); if (d < bd) { bd = d; b = o; } }
+  for (const o of G.gim) if (DATA.gimmicks[o.type].shoot && o.alive && o.fuse < 0 && o.z <= 0) { const d = hypot(o.x - G.pl.x, o.y - G.pl.y); if (d < bd && (!G.town || sees(G.pl.x, G.pl.y, o.x, o.y))) { bd = d; b = o; } }
   return b;
 }
 function detonate() {
@@ -190,15 +196,16 @@ function hurtP(d) {
   if (p.hp <= 0) finish(false);
 }
 function updatePlayer(dt) {
-  const p = G.pl, P = DATA.player, w0 = DATA.weapons[sel.weapon], w = { ...w0, range: w0.range * G.s.range }, sp = P.speed * G.s.speed, K = inp.keys;
+  const p = G.pl, P = DATA.player, w0 = DATA.weapons[sel.weapon], w = { ...w0, range: w0.range * G.s.range }, sp = P.speed * G.s.speed * (G.town ? townSlow() : 1), K = inp.keys;
   let x = inp.x + ((K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0)), y = inp.y + ((K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0)); const l = hypot(x, y); if (l > 1) { x /= l; y /= l; }
   p.x = clamp(p.x + x * sp * dt, PAD, W - PAD); p.y = clamp(p.y + y * sp * dt, PAD + 8, H - PAD + 4);
   for (const o of G.gim) if (o.alive && o.z <= 0) { const dx = p.x - o.x, dy = p.y - o.y, d = hypot(dx, dy), m = P.r + DATA.gimmicks[o.type].r; if (d < m && d > 0) { p.x = o.x + dx / d * m; p.y = o.y + dy / d * m; } }
+  if (G.town) wallPush(p, 6);
   p.moving = l > .1; if (p.moving) p.dir = atan2(y, x); if (p.moving) p.walk += dt * 9; p.inv -= dt; p.flash -= dt; p.muzzle -= dt; p.cd -= dt;
-  let t = null, bd = w.range; near(p.x, p.y, w.range, (z, d) => { if (d < bd) { bd = d; t = z; } });
+  let t = null, bd = w.range; near(p.x, p.y, w.range, (z, d) => { if (d < bd && !z.idle && (!G.town || sees(p.x, p.y, z.x, z.y))) { bd = d; t = z; } }); // 眠っている敵は撃たない
   if (t && p.muzzle <= 0) p.aim = atan2(t.y - p.y, t.x - p.x); else if (!t && p.moving) p.aim = atan2(y, x);
   p.face = cos(p.aim) >= 0 ? 1 : -1;
-  if (t && p.cd <= 0) { p.cd = w.cd / G.s.rate; WEAPON_LOGIC[sel.weapon](p, t, bd, w); }
+  if (t && p.cd <= 0) { if (G.town) noise(p.x, p.y, 84); p.cd = w.cd / G.s.rate; WEAPON_LOGIC[sel.weapon](p, t, bd, w); }
 }
 
 // ---------- 1コマ進める ----------
@@ -206,7 +213,7 @@ const rateAt = t => { const r = DATA.rate; for (let i = 1; i < r.length; i++) if
 function step(dt) {
   G.t += dt; const p = G.pl;
   if (G.demo) demoStep(); else {
-    for (G.spawnAcc += rateAt(G.t) * G.stage.rate * G.df.rate * (G.t > 180 ? .5 + grow() / 2 : 1) * (G.boss ? DATA.bossRate : 1) * dt; G.spawnAcc >= 1; G.spawnAcc--) spawnFar();
+    for (G.spawnAcc += rateAt(G.t) * G.stage.rate * G.df.rate * (G.t > 180 ? .5 + grow() / 2 : 1) * (G.town && G.town.surge ? DATA.town.surge : 1) * (G.boss ? DATA.bossRate : 1) * dt; G.spawnAcc >= 1; G.spawnAcc--) spawnFar();
     if (!G.boss && G.t >= G.bossT - DATA.bossWarn) { if (!G.warn) { G.warn = true; banner('警告！ ボスが来る'); } if (floor(G.t / .8) !== floor((G.t - dt) / .8)) SND.alarm(); if (G.t >= G.bossT) spawnBoss(); }
     if (G.df.endless && !G.rushes[G.rushI]) G.rushes.push({ t: G.t + 38, n: min(90, 40 + G.t / 12) });
     const r = G.rushes[G.rushI];
@@ -223,13 +230,14 @@ function step(dt) {
   if (!G.demo) updatePlayer(dt);
   // 誘導：いちばん近いサイレンに引かれる。なければ主人公を追う
   const solids = G.gim.filter(o => DATA.gimmicks[o.type].solid), lures = G.put.filter(o => !o.dead && DATA.places[o.type].radius);
+  if (G.town && !G.over) townStep(dt, lures);
   for (const z of G.zs) {
     if (z.dead) continue;
     if (z.burn > 0) { z.burn -= dt; dot(z, z.burnDps * dt, 'gun'); if (random() < 1.1 * dt) near(z.x, z.y, z.spread, o => { if (!(o.burn > 0)) ignite(o, z.burn * .7, z.burnDps, z.spread); }); if (z.dead) continue; }
     if (z.boss) { stepBoss(z, dt, lures); continue; }
     let tx = p.x, ty = p.y, L = null, bd = 1e9;
     for (const o of lures) { const d = hypot(o.x - z.x, o.y - z.y); if (d < DATA.places[o.type].radius * G.s.siren && d < bd) { bd = d; L = o; tx = o.x; ty = o.y; } }
-    z.lure = !!L;
+    z.lure = !!L; if (G.town) { z.flash -= dt; if (sleeping(z, L)) continue; z.flash += dt; [tx, ty] = steer(z, tx, ty, L || p); }
     const dx = tx - z.x, dy = ty - z.y, d = hypot(dx, dy) || 1, sp = z.sp * (L ? DATA.places[L.type].haste : 1) * (z.hold > 0 || z.stun > 0 ? 0 : z.slow), stop = L ? 8 : 5 + z.d.r / 2; z.hold -= dt; z.stun -= dt;
     if (d > stop) { z.x += dx / d * sp * dt; z.y += dy / d * sp * dt; }
     z.x += z.kx * dt; z.y += z.ky * dt; const f = max(0, 1 - 7 * dt); z.kx *= f; z.ky *= f;
@@ -237,6 +245,7 @@ function step(dt) {
     // 押し合い
     const R = z.d.r; near(z.x, z.y, R + 9, (o, e, ox, oy) => { const m = R + o.d.r; if (o === z || e >= m) return; if (e < .01) { ox = random() - .5; oy = random() - .5; e = .5; } const k = (m - e) / e * .44 * o.d.mass / (o.d.mass + z.d.mass); z.x -= ox * k; z.y -= oy * k; });
     for (const o of solids) if (o.alive && abs(o.x - z.x) < 11 && abs(o.y - z.y) < 11) { const ax = z.x - o.x, ay = z.y - o.y, e = hypot(ax, ay) || 1; if (e < 10) { z.x = o.x + ax / e * 10; z.y = o.y + ay / e * 10; if (abs(ax * dy - ay * dx) < 60) z.x += ay > 0 ? .4 : -.4; } }
+    if (G.town) wallPush(z, min(8, z.d.r + 1));
     if (!G.demo && !z.lure && z.atk <= 0 && z.stun <= 0 && hypot(p.x - z.x, p.y - z.y) < 6.5 + z.d.r) { z.atk = z.d.atkCd; hurtP(z.d.dmg); }
   }
   for (const k in G.cds) G.cds[k] -= dt;
@@ -269,13 +278,14 @@ function draw() {
   const vis = (x, y, m = 24) => x > -m && y > -m && x < VW + m && y < VH + m + 20;
   ctx.drawImage(floorCv, cx, cy, VW, VH, 0, 0, VW, VH);
   for (const o of G.rings) { const k = o.t / o.life, r = o.r + (o.to - o.r) * (1 - (1 - k) ** 2); ctx.globalAlpha = (1 - k) * (o.soft ? .5 : .9); ctx.strokeStyle = o.c; ctx.lineWidth = o.soft ? 1.5 : 1 + 4 * (1 - k); ctx.beginPath(); ctx.ellipse(o.x - cx, o.y - cy, r, r * .85, 0, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1;
-  drawBossGround(cx, cy);
+  drawBossGround(cx, cy); if (G.town) townFlat(cx, cy);
   const list = [], tg = G.demo || G.over ? null : shotTarget();
   for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type], d = DATA.gimmicks[o.type]; if (d.flat) { if (o.type === 'train' || vis(o.x - cx, o.y - cy, 30)) L.draw(o, round(o.x - cx), round(o.y - cy), d); if (L.drawTall) list.push([o.y + 12, 5, o]); } else list.push([o.v ? o.y2 : o.y, 2, o]); }
   for (const o of G.put) if (PLACE_LOGIC[o.type].flat) PLACE_LOGIC[o.type].draw(o, round(o.x - cx), round(o.y - cy), DATA.places[o.type]); else list.push([o.y, 1, o]);
   for (const z of G.zs) if (vis(z.x - cx, z.y - cy)) list.push([z.y, 0, z]);
   if (!G.demo) list.push([p.y, 3, p]);
   for (const [x, y] of G.stage.lamps) list.push([y, 4, { x, y }]);
+  if (G.town) townList(list, vis, cx, cy);
   list.sort((a, b) => a[0] - b[0]);
   for (const [, k, o] of list) {
     const x = round(o.x - cx), y = round(o.y - cy);
@@ -284,6 +294,7 @@ function draw() {
     else if (k === 2) GIMMICK_LOGIC[o.type].draw(o, x, y, DATA.gimmicks[o.type], o === tg);
     else if (k === 3) drawPlayer(o, x, y);
     else if (k === 5) GIMMICK_LOGIC[o.type].drawTall(o, cx, y, DATA.gimmicks[o.type]);
+    else if (k === 6) o.f(x, y);
     else ctx.drawImage(ART.lamp, x - 5, y - 49);
   }
   for (const c of G.corpses) { const x = c.x - cx, y = c.y - cy; if (!vis(x, y)) continue; shadow(round(x), round(y), 4); ctx.save(); ctx.translate(round(x), round(y - c.z - 8)); ctx.rotate(c.rot); const im = ART.zombie[c.type][c.pal][1][c.face > 0 ? 'r' : 'l']; ctx.drawImage(im, -im.width >> 1, -im.height >> 1); ctx.restore(); }
@@ -296,6 +307,7 @@ function draw() {
   const hole = (x, y, r, a = 1) => { x -= cx; y -= cy; if (x < -r || y < -r || x > VW + r || y > VH + r) return; dctx.globalAlpha = a; dctx.drawImage(ART.light.hole, x - r, y - r, r * 2, r * 2); };
   if (!G.demo) hole(p.x, p.y - 6, 118, .9);
   for (const [x, y] of G.stage.lamps) hole(x + 8, y - 8, 84, .85);
+  if (G.town) townLight(hole);
   for (const o of G.put) hole(o.x, o.y, DATA.places[o.type].lure ? 110 : 16, .8);
   for (const o of G.clouds) hole(o.x, o.y, o.r * 1.3, .5);
   for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type]; if (L.light) L.light(o, null, hole, DATA.gimmicks[o.type]); }
@@ -328,6 +340,7 @@ function drawZombie(o, x, y) {
   if (o.ice > G.t) { ctx.fillStyle = '#d8f6ff'; const r = round(o.d.r) + 2; ctx.fillRect(x - r, y - 3, r * 2, 4); ctx.fillStyle = '#7cc8f0'; ctx.fillRect(x - r, y, r * 2, 2); }
   else if (o.hold > 0) { ctx.fillStyle = '#dfe6f0'; const r = round(o.d.r) + 1; ctx.fillRect(x - r, y - 6, r * 2, 1); ctx.fillRect(x - r, y - 3, r * 2, 1); ctx.fillStyle = '#8e9ab0'; ctx.fillRect(x - r, y - 5, r * 2, 1); }
   if (o.type === 'giant' && o.hp < o.max) { ctx.fillStyle = '#0b0a14'; ctx.fillRect(x - 13, top - 4, 26, 4); ctx.fillStyle = '#ff5a4a'; ctx.fillRect(x - 12, top - 3, round(24 * max(0, o.hp) / o.max), 2); }
+  if (o.idle && floor(G.t * 1.2 + o.ph) % 3 === 0) { ctx.fillStyle = '#9fd4ff'; ctx.fillRect(x + 5, top - 4, 4, 1); ctx.fillRect(x + 7, top - 3, 1, 1); ctx.fillRect(x + 6, top - 2, 1, 1); ctx.fillRect(x + 5, top - 1, 4, 1); } // 眠っている
   if (o.lure && !G.demo) { ctx.fillStyle = '#ff4a3d'; ctx.fillRect(x, top - 9, 2, 3); ctx.fillRect(x, top - 5, 2, 1); }
 }
 function drawPlayer(p, x, y) {
@@ -354,9 +367,9 @@ function press(b, fn) { b.addEventListener('pointerdown', e => { e.preventDefaul
 press($('det'), detonate);
 const txt = (el, s) => { if (el._s !== s) { el._s = s; el.textContent = s; } };
 function hud() {
-  if (G.demo) return; const p = G.pl, left = G.df.endless ? floor(G.t) : max(0, Math.ceil(G.time - G.t)); $('app').classList.toggle('warn', G.warn);
+  if (G.demo) return; const p = G.pl, left = G.df.endless ? floor(G.t) : max(0, Math.ceil((G.town ? DATA.town.time : G.time) - G.t)); $('app').classList.toggle('warn', G.warn);
   $('hp').style.transform = `scaleX(${p.hp / G.s.hpMax})`; $('hpw').classList.toggle('low', p.hp <= 30);
-  txt($('time'), floor(left / 60) + ':' + String(left % 60).padStart(2, '0')); txt($('kills'), G.st.kills + '体'); txt($('scrap'), '鉄 ' + floor(p.scrap)); txt($('lv'), 'Lv ' + G.lv); $('xp').style.transform = `scaleX(${min(1, G.xp / G.need)})`;
+  txt($('time'), floor(left / 60) + ':' + String(left % 60).padStart(2, '0')); txt($('kills'), G.st.kills + '体'); txt($('scrap'), '鉄 ' + floor(p.scrap) + (G.town ? '　荷物 ' + G.town.load : '')); txt($('lv'), 'Lv ' + G.lv); $('xp').style.transform = `scaleX(${min(1, G.xp / G.need)})`;
   for (const k in btns) { const d = DATA.places[k], b = btns[k], c = max(0, G.cds[k] || 0); b.firstChild.style.transform = `scaleY(${min(1, c / (d.cd * G.s.cdr))})`; b.classList.toggle('off', !canPut(k)); txt(b.lastChild, c > 1 ? Math.ceil(c) + '秒' : d.cost ? (countPut(k) >= maxPut(k) ? '上限' : '鉄 ' + d.cost) : 'OK'); }
   $('det').classList.toggle('off', !shotTarget()); if (G.boss) $('bossH').style.transform = `scaleX(${max(0, G.boss.hp / G.boss.d.hp)})`;
 }
@@ -384,12 +397,12 @@ function showStats() { const s = G.s, w = DATA.weapons[sel.weapon]; $('stats').i
 
 // 出撃準備
 function prep() {
-  reset(true); show('prep'); const thumb = (c, st) => { c.width = 190; c.height = 78; const g = c.getContext('2d'), [ox, oy] = { cross: [174, 208], factory: [150, 118], subway: [200, 158], final: [321, 108] }[st.id]; g.drawImage(groundOf(st.id), -ox, -oy); if (st.id === 'subway') { g.drawImage(ART.car, 20, -12); g.drawImage(ART.car, 153, -12); g.drawImage(ART.car, -113, -12); } for (const [t, x, y] of st.gims) { const im = t === 'barrel' ? ART.barrel : t === 'gas' ? ART.gas : t === 'spikes' ? ART.spikes[2] : null; if (im) g.drawImage(im, x - ox - (im.width >> 1), y - oy - im.height + 4); } };
+  reset(true); show('prep'); const thumb = (c, st) => { c.width = 190; c.height = 78; const g = c.getContext('2d'), [ox, oy] = { cross: [174, 208], factory: [150, 118], subway: [200, 158], final: [321, 108], town: [460, 600] }[st.id]; g.drawImage(groundOf(st.id), -ox, -oy); if (st.id === 'subway') { g.drawImage(ART.car, 20, -12); g.drawImage(ART.car, 153, -12); g.drawImage(ART.car, -113, -12); } for (const [t, x, y] of st.gims) { const im = t === 'barrel' ? ART.barrel : t === 'gas' ? ART.gas : t === 'spikes' ? ART.spikes[2] : null; if (im) g.drawImage(im, x - ox - (im.width >> 1), y - oy - im.height + 4); } };
   const list = (el, items, on, pick) => { el.textContent = ''; for (const [k, name, draw, desc] of items) { const b = document.createElement('button'); b.className = 'pick' + (on(k) ? ' on' : ''); b.setAttribute('aria-pressed', on(k)); b.dataset.id = k; b.innerHTML = '<canvas></canvas><b></b>'; wrapText(b.lastChild, name); draw(b); b.onclick = () => { pick(k); $('desc').textContent = desc; SND.init(); SND.put(); paint(); }; el.append(b); } };
-  const best = s => { const i = DATA.stages.indexOf(s), b = SV.best[runKey(i, sel.diff)]; if (!stageOpen(i)) return 'ほかの3つのステージでボスを倒すと開く'; if (DATA.difficulties[sel.diff].endless) return '倒れるまで続く。時間がたつほど敵が強くなり、ボスも何度も来る'; return `危険度${s.level}。${s.desc}` + (b ? `（最高 ${b.kills}体・評価${b.rank}${b.boss ? '・ボス撃破' : ''}）` : ''); };
+  const best = s => { const i = DATA.stages.indexOf(s), b = SV.best[runKey(i, sel.diff)]; if (!stageOpen(i)) return 'ほかの3つのステージでボスを倒すと開く'; if (DATA.difficulties[sel.diff].endless) return '倒れるまで続く。時間がたつほど敵が強くなり、ボスも何度も来る'; return `危険度${s.level}。${s.desc}` + (b && s.explore ? `（最高 荷物${b.load}・評価${b.rank}）` : b ? `（最高 ${b.kills}体・評価${b.rank}${b.boss ? '・ボス撃破' : ''}）` : ''); };
   const paint = () => {
     list($('stages'), DATA.stages.map((s, i) => [i, `${s.name}| ${starText(i, sel.diff)}`, b => { thumb(b.firstChild, s); if (!stageOpen(i)) b.classList.add('lock'); }, best(s)]), k => k === sel.stage, k => { if (!stageOpen(k)) return; sel.stage = k; if (!diffOpen(k, sel.diff)) sel.diff = maxDiff(k); });
-    $('diffs').textContent = ''; DATA.difficulties.forEach((d, i) => { const open = diffOpen(sel.stage, i), b = document.createElement('button'); b.className = 'dif' + (i === sel.diff ? ' on' : '') + (open ? '' : ' lock'); b.dataset.id = i; b.setAttribute('aria-pressed', i === sel.diff); b.textContent = d.name; b.onclick = () => { SND.init(); if (!open) { SND.no(); $('desc').textContent = d.endless ? '最終ステージをクリアすると、全ステージで開く' : `「${DATA.difficulties[i - 1].name}」でこのステージのボスを倒すと開く`; return; } sel.diff = i; SND.put(); $('desc').textContent = i && !d.endless ? `敵が強くなり、報酬は${d.reward}倍` : best(DATA.stages[sel.stage]); paint(); }; $('diffs').append(b); }); missionList($('mis'), sel.stage, sel.diff);
+    $('diffs').textContent = ''; DATA.difficulties.forEach((d, i) => { const open = diffOpen(sel.stage, i), b = document.createElement('button'); b.className = 'dif' + (i === sel.diff ? ' on' : '') + (open ? '' : ' lock'); b.dataset.id = i; b.setAttribute('aria-pressed', i === sel.diff); b.textContent = d.name; b.onclick = () => { SND.init(); if (!open) { SND.no(); $('desc').textContent = d.endless && DATA.stages[sel.stage].explore ? '探索にエンドレスはない' : d.endless ? '最終ステージをクリアすると、全ステージで開く' : `「${DATA.difficulties[i - 1].name}」で${DATA.stages[sel.stage].explore ? '荷物10以上を持って脱出する' : 'このステージのボスを倒す'}と開く`; return; } sel.diff = i; SND.put(); $('desc').textContent = i && !d.endless ? `敵が強くなり、報酬は${d.reward}倍` : best(DATA.stages[sel.stage]); paint(); }; $('diffs').append(b); }); missionList($('mis'), sel.stage, sel.diff);
     list($('weps'), Object.entries(DATA.weapons).map(([k, w]) => [k, w.wrap || w.name, b => { icon(b, ART.gun[k]); if (!wepOpen(k)) b.classList.add('lock'); }, wepOpen(k) ? w.desc : `武器工房 Lv ${w.need} で使えるようになる`]), k => k === sel.weapon, k => { if (wepOpen(k)) sel.weapon = k; });
     list($('traps'), Object.entries(DATA.places).filter(([, d]) => d.trap).map(([k, d]) => [k, d.wrap || d.name, b => { icon(b, iconOf(k)); if (!unlocked(k)) b.classList.add('lock'); }, unlocked(k) ? d.desc : `防衛施設 Lv ${d.need} で使えるようになる`]), k => sel.traps.includes(k), k => { if (unlocked(k) && !sel.traps.includes(k)) sel.traps = [...sel.traps, k].slice(-DATA.trapSlots); }); // 選ぶと古い方と入れかわる
   };
@@ -397,13 +410,13 @@ function prep() {
   $('who').onclick = () => { SND.init(); if (team.length < 2) { SND.no(); $('desc').textContent = '拠点の「宿舎」で仲間をふやせる'; return; } sel.char = team[(team.indexOf(sel.char) + 1) % team.length]; SND.put(); who(); const c = DATA.chars[sel.char], l = DATA.places[c.lure]; $('desc').textContent = `${c.desc}。${l.name}：${l.desc}`; };
   paint(); $('desc').textContent = best(DATA.stages[sel.stage]);
 }
-function start() { SND.init(); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('chain').classList.remove('on'); hint({ cross: 'ドラム缶のそばで「サイレン」を置こう', factory: 'ガスタンクを起爆 → 広がったガスに爆発で引火', subway: '列車が来る線路に「サイレン」を置こう', final: 'ここがすべての始まり。罠を使いこなそう' }[G.stage.id]); }
+function start() { SND.init(); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('app').classList.toggle('town', !!G.town); $('chain').classList.remove('on'); hint({ cross: 'ドラム缶のそばで「サイレン」を置こう', factory: 'ガスタンクを起爆 → 広がったガスに爆発で引火', subway: '列車が来る線路に「サイレン」を置こう', final: 'ここがすべての始まり。罠を使いこなそう', town: '物資を拾って、出口まで持ち帰ろう' }[G.stage.id]); }
 function pause(v) { if (G.demo || G.over || $('app').dataset.s === 'level') return; if (v) showStats(); G.paused = v; stickEnd(); inp.keys = {}; show(v ? 'pause' : 'play'); }
 function finish(win) {
   if (G.over) return; G.over = true; stickEnd(); const s = G.st, run = G, rw = (checkMissions(win), reward(win)); BGM.jingle(!!win); // 報酬は先に保存する（結果画面の前に閉じても失わない）
   setTimeout(() => {
     if (G !== run) return; const tot = max(1, s.kills), tr = round(s.by.trap / tot * 100), t = floor(min(G.t, G.time)), clock = `${floor(t / 60)}分${t % 60}秒`;
-    $('rT').textContent = G.df.endless ? clock : win === 'boss' ? 'ボス撃破！' : win ? '生き残った！' : '力尽きた…'; $('rT').className = win === 'boss' ? 'gold' : ''; $('rS').textContent = `${G.stage.name}・${G.df.name}・` + (win === 'boss' ? 'ボスを倒して制圧した' : win ? 'ボスには逃げられた' : G.df.endless ? `ボスを${G.bossN}体倒した` : clock + ' 生存');
+    $('rT').textContent = win === 'escape' ? '脱出成功！' : G.df.endless ? clock : win === 'boss' ? 'ボス撃破！' : win ? '生き残った！' : '力尽きた…'; $('rT').className = win === 'boss' || win === 'escape' ? 'gold' : ''; $('rS').textContent = `${G.stage.name}・${G.df.name}・` + (G.town ? (win ? `荷物${G.town.load}を持ち帰った` : '荷物を半分落とした') : win === 'boss' ? 'ボスを倒して制圧した' : win ? 'ボスには逃げられた' : G.df.endless ? `ボスを${G.bossN}体倒した` : clock + ' 生存');
     $('rR').textContent = rw.rank; $('rR').dataset.r = rw.rank; $('rG2').textContent = ''; for (const k in RES) { const e = el('span', k), c = el('canvas'); c.width = c.height = 16; c.getContext('2d').drawImage(ART.res[k], 0, 0); e.append(c, `${RES[k]} +${rw.got[k]}`); $('rG2').append(e); }
     missionList($('rM'), sel.stage, sel.diff, rw.fresh); $('rN').textContent = rw.opened;
     $('rK').textContent = s.kills; $('rB').textContent = s.best; $('rC').textContent = s.chain;

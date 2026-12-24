@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>DEAD RUSH</title>
-<meta name="claude:search" content="DEAD RUSHは、ゾンビの大群をサイレンで誘導し、地雷・ガス・電気柵・列車などの罠の連鎖で一掃する、見下ろし型2Dドット絵アクションゲーム。横画面、1回3分。左で移動、右のボタンで罠と起爆。交差点・化学工場・地下鉄と最終ステージ、難易度3つとエンドレス、武器6種、キャラ4人、レベルアップの3択強化、ステージごとのボス、施設を建てて強くなる拠点。Top-down zombie horde trap game prototype.">
+<meta name="claude:search" content="DEAD RUSHは、ゾンビの大群をサイレンで誘導し、地雷・ガス・電気柵・列車などの罠の連鎖で一掃する、見下ろし型2Dドット絵アクションゲーム。横画面、1回3分。左で移動、右のボタンで罠と起爆。交差点・化学工場・地下鉄と最終ステージ、物資を集めて脱出する探索ステージ、難易度3つとエンドレス、武器6種、キャラ4人、レベルアップの3択強化、ステージごとのボス、施設を建てて強くなる拠点。Top-down zombie horde trap game prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -25,6 +25,7 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
 #hpw{position:absolute;left:var(--e);top:14px;width:calc(190px*var(--u));height:calc(18px*var(--u));background:#3a1420;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da}
 #hp{height:100%;background:linear-gradient(#ff8a63 0 35%,#e23b32 35%);transform-origin:0 0}#hpw.low{animation:bl .5s steps(2) infinite}@keyframes bl{50%{box-shadow:0 0 0 2px #ff4a3d}}
 #scrap{position:absolute;left:var(--e);top:calc(18px + 26px*var(--u));font-size:calc(17px*var(--u));color:#ffd24a}
+#map{display:none;position:absolute;left:var(--e);top:calc(26px + 48px*var(--u));width:calc(117px*var(--u));height:calc(72px*var(--u));border:2px solid var(--k);box-shadow:0 0 0 1px #8f8aa3;opacity:.88}.town #map{display:block}
 #time{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:calc(34px*var(--u));line-height:1.1}
 #kr{position:absolute;right:var(--e);top:10px;display:flex;gap:14px;align-items:center}#kills{font-size:calc(22px*var(--u))}
 #pz{width:44px;height:44px;background:#241f3a;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da;display:grid;place-items:center}#pz::after{content:"";width:14px;height:16px;border:solid #fff3da;border-width:0 5px}
@@ -100,7 +101,7 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
     <div id="hurt"></div>
     <div id="pad"></div>
     <div id="stick"><div id="knob"></div></div>
-    <div id="hpw"><div id="hp"></div></div><div id="scrap" class="t"></div>
+    <div id="hpw"><div id="hp"></div></div><div id="scrap" class="t"></div><canvas id="map" role="img" aria-label="地図"></canvas>
     <div id="xpw"><div id="xp"></div></div>
     <div id="time" class="t"></div>
     <div id="kr"><span id="lv" class="t"></span><span id="kills" class="t"></span><button id="pz" aria-label="一時停止"></button></div>
@@ -139,6 +140,6 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
     <div class="row"><button id="again" class="go">もう一度</button><button id="change" class="go s">準備を変える</button><button id="home" class="go s">拠点へ</button></div>
   </div>
 </div>
-<script src="data.js"></script><script src="art.js"></script><script src="things.js"></script><script src="boss.js"></script><script src="game.js"></script><script src="bgm.js"></script><script src="ending.js"></script><script src="base.js"></script>
+<script src="data.js"></script><script src="art.js"></script><script src="things.js"></script><script src="boss.js"></script><script src="game.js"></script><script src="town.js"></script><script src="bgm.js"></script><script src="ending.js"></script><script src="base.js"></script>
 </body>
 </html>
