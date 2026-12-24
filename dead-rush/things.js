@@ -58,7 +58,11 @@ function updateClouds(dt) {
 }
 
 // ---------- 自分で置くもの ----------
-const stepOn = (o, d, fn) => { if (o.age > d.arm) { let hit = false; near(o.x, o.y, d.touch, () => { hit = true; }); if (hit) fn(); } };
+function stepOn(o, d, dt, fn) { // 踏まれたら、敵が集まるまで少し待ってから発動
+  if (o.age < d.arm) return;
+  if (!(o.wake > 0)) { let hit = false; near(o.x, o.y, d.touch, () => { hit = true; }); if (hit) o.wake = d.wait; return; }
+  let n = 0; near(o.x, o.y, 34, () => { n++; }); o.wake -= dt; if (n >= d.crowd || o.wake <= 0) { o.wake = 0; fn(); }
+}
 const PLACE_LOGIC = {
   siren: {
     update(o, d, dt) {
@@ -69,13 +73,13 @@ const PLACE_LOGIC = {
   },
   mine: {
     flat: true,
-    update(o, d, dt) { if (o.fuse < 0) stepOn(o, d, () => { o.fuse = d.fuse; }); else { SND.beep(); if ((o.fuse -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast, o.chain); } } },
-    draw(o, x, y) { ctx.drawImage(ART.mine[o.fuse >= 0 ? floor(o.fuse * 20) % 2 : floor(o.age * 2) % 2], x - 7, y - 6); },
+    update(o, d, dt) { if (o.fuse < 0) stepOn(o, d, dt, () => { o.fuse = d.fuse; }); else { SND.beep(); if ((o.fuse -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast, o.chain); } } },
+    draw(o, x, y) { ctx.drawImage(ART.mine[o.fuse >= 0 ? floor(o.fuse * 20) % 2 : floor(o.age * (o.wake > 0 ? 9 : 2)) % 2], x - 7, y - 6); },
   },
   snare: {
     flat: true,
-    update(o, d) { stepOn(o, d, () => { o.dead = true; const r = d.r * G.s.blast; near(o.x, o.y, r, z => { z.hold = max(z.hold, d.hold); }); G.rings.push({ x: o.x, y: o.y, r: 6, to: r, t: 0, life: .4, c: '#cfe6ff' }); SND.snap(); }); },
-    draw(o, x, y) { ctx.drawImage(ART.snare, x - 9, y - 7); },
+    update(o, d, dt) { if (o.fuse < 0) return stepOn(o, d, dt, () => { o.fuse = d.fuse; }); if ((o.fuse -= dt) <= 0) { o.dead = true; const r = d.r * G.s.blast; near(o.x, o.y, r, z => { z.hold = max(z.hold, d.hold); z.weakT = G.t + d.hold; z.weak = d.weak; }); G.rings.push({ x: o.x, y: o.y, r: 6, to: r, t: 0, life: .4, c: '#cfe6ff' }); SND.snap(); } },
+    draw(o, x, y) { ctx.drawImage(ART.snare, x - 9, y - 7 - (o.fuse >= 0 || o.wake > 0 ? floor(o.age * 16) % 2 : 0)); },
   },
   turret: {
     update(o, d, dt) {

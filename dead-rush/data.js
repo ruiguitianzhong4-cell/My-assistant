@@ -23,12 +23,13 @@ const DATA = {
   },
 
   // ---- 自分で置くもの。サイレンは必ず持ち、罠は出撃前に2つ選ぶ
+  // 踏む罠は、踏まれてから crowd 体集まるか wait 秒たつと、fuse 秒後に発動する（先頭の1体で使い切らないため）
   trapSlots: 2,
   places: {
     siren:  { name: 'サイレン', cost: 0, cd: 10, max: 1, life: 6, radius: 240, haste: 1.45 },
-    mine:   { name: '地雷', desc: '踏んだ敵を爆破。ドラム缶とも誘爆する', trap: true, cost: 8, cd: 0.8, max: 6, arm: 0.6, touch: 9, fuse: 0.45, blast: 'mine' },
-    snare:  { name: '捕獲罠', desc: '踏むと、まわりの敵をまとめて縛って止める', trap: true, cost: 10, cd: 1.5, max: 4, arm: 0.6, touch: 9, r: 46, hold: 3.6 },
-    turret: { name: '自動砲台', desc: 'しばらくの間、近くの敵を撃ち続ける', trap: true, cost: 20, cd: 3, max: 2, life: 16, range: 84, dmg: 10, rate: 0.27 },
+    mine:   { name: '地雷', desc: '踏んだ敵を爆破。ドラム缶とも誘爆する', trap: true, cost: 7, cd: 0.7, max: 6, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.3, blast: 'mine' },
+    snare:  { name: '捕獲罠', desc: 'まわりの敵をまとめて縛る。縛った敵は受けるダメージ1.6倍', trap: true, cost: 9, cd: 1.2, max: 4, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.2, r: 68, hold: 4.5, weak: 1.6 },
+    turret: { name: '自動砲台', desc: 'しばらくの間、近くの敵を撃ち続ける', trap: true, cost: 18, cd: 3, max: 2, life: 18, range: 100, dmg: 15, rate: 0.24 },
   },
 
   // ---- ステージに最初からあるもの。shoot:true は「起爆」で撃てる、solid は体がぶつかる
@@ -45,7 +46,7 @@ const DATA = {
   // ---- 爆発。src は撃破の数え方、chain:false は誘爆させない
   blasts: {
     barrel: { r: 50, dmg: 110, self: 15, push: 170, puffs: 26, shake: 7 },
-    mine:   { r: 36, dmg: 90,  self: 8,  push: 140, puffs: 15, shake: 4 },
+    mine:   { r: 60, dmg: 125, self: 8,  push: 160, puffs: 22, shake: 6 },
     gas:    { r: 66, dmg: 130, self: 18, push: 150, puffs: 34, shake: 9 },
     rocket: { r: 32, dmg: 76,  self: 0,  push: 120, puffs: 11, shake: 3, src: 'gun', chain: false },
   },

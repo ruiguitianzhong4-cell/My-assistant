@@ -105,12 +105,13 @@ function edgePoint(side) {
 function spawnFar(type) { // 画面の外から出す
   for (let i = 0; i < 12; i++) { const [x, y] = edgePoint(random() * 4 | 0); if (abs(x - G.pl.x) > VW / 2 || abs(y - G.pl.y) > VH / 2) return spawn(type, x, y); }
 }
+const weak = z => z.weakT > G.t ? z.weak : 1; // 捕獲罠で縛られている間は受けるダメージが増える
 function hurtZ(z, dmg, src, vx, vy, chain) {
-  if (z.dead) return; z.hp -= dmg; z.flash = .09; vx /= z.d.mass; vy /= z.d.mass;
+  if (z.dead) return; z.hp -= dmg * weak(z); z.flash = .09; vx /= z.d.mass; vy /= z.d.mass;
   if (z.hp > 0) { z.kx += vx * .8; z.ky += vy * .8; return; }
   killZ(z, src, vx, vy, chain);
 }
-function dot(z, dmg, src) { if (z.dead) return; z.hp -= dmg; if (z.hp <= 0) killZ(z, src, rnd(-20, 20), rnd(-20, 20)); } // 燃焼・ガス・電気柵など、続くダメージ
+function dot(z, dmg, src) { if (z.dead) return; z.hp -= dmg * weak(z); if (z.hp <= 0) killZ(z, src, rnd(-20, 20), rnd(-20, 20)); } // 燃焼・ガス・電気柵など、続くダメージ
 function killZ(z, src, vx, vy, chain) {
   z.dead = true; G.st.kills++; G.st.by[src]++; G.xp += z.d.xp; G.pl.scrap = min(DATA.player.scrapMax, G.pl.scrap + z.d.scrap * G.s.scrap); if (chain) chain.kills++;
   if (z.type === 'giant') { G.shake = max(G.shake, 4); G.rings.push({ x: z.x, y: z.y, r: 6, to: 34, t: 0, life: .3, c: '#ffd24a' }); }
