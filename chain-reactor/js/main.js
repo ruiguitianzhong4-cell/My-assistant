@@ -74,7 +74,7 @@ window.CR = window.CR || {};
     const leg = $('legend');
     leg.textContent = '';
     const AC = CR.Skin.attrColors();
-    ['青 拡散', '赤 爆発', '紫 分岐', '緑 回復'].forEach((t, i) => {
+    ['青 拡散(全色)', '赤 爆発', '紫 分岐', '緑 回復'].forEach((t, i) => {
       const sp = document.createElement('span');
       sp.style.color = AC[i];
       sp.textContent = t;
@@ -160,6 +160,7 @@ window.CR = window.CR || {};
   game.on('tap', (x, y, free) => AU.se.tap(free));
   game.on('explode', (x, y, tier, chain) => { AU.se.explode(tier, chain); if (chain > 1) AU.se.zap(); });
   game.on('combo', () => AU.se.combo());
+  game.on('link', (x, y, n) => AU.se.link(n));
   game.on('rank', (rank) => AU.se.rank(rank));
   game.on('chainEnd', (count) => {
     if (count >= 50) AU.se.bigBoom(count);
@@ -253,6 +254,7 @@ window.CR = window.CR || {};
       ab.appendChild(s);
     });
     $('rCombo').textContent = game.comboCount;
+    $('rLink').textContent = game.linkCount + ' 回（最大 ' + game.maxLinks + ' 連続）';
     $('rUp').textContent = game.ownedList.length ? game.ownedList.map(u => u.name).join('・') : 'なし';
     $('rBest').textContent = best.bestScore.toLocaleString();
     show('result');

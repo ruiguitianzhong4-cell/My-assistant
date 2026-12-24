@@ -113,6 +113,14 @@ CR.Audio = (function () {
       tone('triangle', 1046, 0, t, 0.1, 0.09);
       tone('triangle', 1568, 0, t + 0.05, 0.14, 0.08);
     },
+    // 追いタップ成功：つながるほど音が高くなる
+    link(n) {
+      if (!ok()) return;
+      const t = ctx.currentTime;
+      const f = mtof(72 + Math.min(n, 12) * 2);
+      tone('square', f, 0, t, 0.08, 0.07);
+      tone('triangle', f * 1.5, 0, t + 0.06, 0.18, 0.12);
+    },
     // コンボランク：ランクが上がるほど長く高い上昇音
     rank(i) {
       if (!ok()) return;

@@ -19,16 +19,29 @@ CR.CONFIG = {
 
   shockwave: { maxRadius: 115, speed: 650 },
 
+  // 追いタップ（LINK）：連鎖が途切れた直後の受付時間内にタップすると、連鎖数を引き継いで続けられる
+  link: {
+    window: 1.1,          // 最初の受付時間（秒）
+    windowDecay: 0.88,    // LINK するたびに受付時間がこの倍率で短くなる
+    windowMin: 0.3,
+    minGain: 3,           // 直前のタップでこの数以上爆発していないと受付が開かない（空打ちで延命させない）
+    scoreStep: 0.15,      // LINK 1 回ごとのスコア倍率の増加
+    scoreMax: 3,
+  },
+
   energy: {
     max: 100,
     start: 100,
     tapCost: 20,
     regenPerSec: 7,           // 自然回復（0 から 1 回分まで約 3 秒）
-    recoverPerParticle: 0.5,  // 爆発 1 個ごとの回復
-    recoverPerChain: 0.02,    // 連鎖数 × これ を追加で回復（大連鎖ほど多く回復）
+    recoverPerParticle: 0.3,  // 爆発 1 個ごとの回復
+    recoverPerChain: 0.005,    // 連鎖数 × これ を追加で回復（大連鎖ほど多く回復）
   },
 
   particles: {
+    packMin: 3,         // 新しい粒子は同じ色のまとまりで入ってくる（この数の範囲）
+    packMax: 6,
+    packSpread: 48,     // まとまりの広がり
     limit: 150,         // 粒子数上限（到達でゲーム終了）
     initial: 45,        // 開始時の粒子数
     warnYellow: 0.8,    // 80%：画面端が黄色く点滅
@@ -56,7 +69,7 @@ CR.CONFIG = {
     { key: 'green',  name: '緑', label: '回復', color: '#3dff8a', weight: 1 },
   ],
   attr: {
-    blueWaveMul: 2.4,     // 青：爆発時に「爆発範囲 × これ」まで広がる衝撃波を出す
+    blueWaveMul: 1.8,     // 青（色をまたぐ橋渡し役。衝撃波は全色に当たる）：爆発時に「爆発範囲 × これ」まで広がる衝撃波を出す
     blueWaveSpeed: 420,
     redBlastMul: 1.6,     // 赤：爆発範囲の倍率
     purpleArcsAdd: 2,     // 紫：電撃の本数 +
@@ -77,6 +90,7 @@ CR.CONFIG = {
     waveFuse: 0.02,       // 衝撃波に触れてから爆発までの時間
     blastDelayMin: 0.05,  // 爆風で誘爆するまでの時間（近いほど速い）
     blastDelayMax: 0.13,
+    sameColorArcs: true,  // 電撃は同じ色の粒子にだけ飛ぶ（FINAL BURST 中は全色に飛ぶ）
     arcSpeed: 1500,       // 電撃の飛ぶ速さ（論理px/秒）
     arcMinTime: 0.07,
     multStep: 0.08,       // 連鎖1つごとのスコア倍率の増加
@@ -108,10 +122,10 @@ CR.CONFIG = {
     { from: 30, name: 'LAST SPURT',  spawnMul: 1.35, arcRangeMul: 1.0,  regenMul: 1.0 },
     { from: 20, name: 'RUSH',        spawnMul: 1.7,  arcRangeMul: 1.15, regenMul: 1.4 },
     // softCap：FINAL BURST 中は粒子数がこの割合以上なら新しく出さない（理不尽な終了と処理負荷を防ぐ）
-    { from: 10, name: 'FINAL BURST', spawnMul: 2.8,  arcRangeMul: 1.3,  regenMul: 2.2, softCap: 0.85 },
+    { from: 10, name: 'FINAL BURST', spawnMul: 2.8,  arcRangeMul: 1.3,  regenMul: 2.2, softCap: 0.85, anyColor: true },
   ],
 
-  // スコアランク（結果画面）。sim の目安：こまめに撃つ≒B、溜めて大連鎖≒A〜S
+  // スコアランク（結果画面）。sim の目安：適当に撃つ≒D〜C、溜めて 1 回ずつ≒B、色を読んで LINK≒A〜S
   scoreRanks: [
     { min: 0,      name: 'D',  color: '#8aa0b8' },
     { min: 15000,  name: 'C',  color: '#7ff0ff' },

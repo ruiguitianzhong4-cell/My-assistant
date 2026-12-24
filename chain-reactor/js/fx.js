@@ -49,6 +49,12 @@ window.CR = window.CR || {};
         this.ring(x, y, 4, 30, 0.25, 3, free ? '#ffd23f' : '#ffffff');
         if (free) this.pop(x, y - 30, 'FREE', '#ffd23f');
       });
+      game.on('link', (x, y, links, mul) => {
+        this.ring(x, y, 10, 130, 0.4, 5, '#ffd23f');
+        this.pop(x, y - 34, 'LINK ' + links, '#ffd23f');
+        this.zoom = Math.min(0.06, this.zoom + 0.015);
+      });
+      game.on('linkOpen', (x, y) => { this.ring(x, y, 90, 12, 0.45, 3, '#ffd23f'); });
       game.on('tapFail', (x, y) => {
         this.ring(x, y, 22, 8, 0.2, 2, '#ff3b5c');
       });

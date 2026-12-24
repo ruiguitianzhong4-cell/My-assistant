@@ -474,7 +474,7 @@ window.CR = window.CR || {};
       const cx = this.view.W / 2;
       const top = this.labelTop;
       let g = null;
-      for (let i = 0; i < game.groups.length; i++) if (!g || game.groups[i].count > g.count) g = game.groups[i];
+      if (game.state !== 'over') for (let i = 0; i < game.groups.length; i++) if (!g || game.groups[i].count > g.count) g = game.groups[i];
       if (g && g.count >= 3) {
         const pulse = 1 + (fx.rankPulse || 0) * 0.25;
         const size = Math.min(72, 30 + g.count * 0.5) * pulse;
@@ -482,6 +482,20 @@ window.CR = window.CR || {};
         if (g.rank >= 0) {
           const R = C.ranks[g.rank];
           this.text(ctx, R.name, cx, top + size * 1.35, size * 0.55, 1, R.color);
+        }
+        // 追いタップ（LINK）の受付：残り時間のバー。ここで別の群れをタップすると連鎖が続く
+        const left = game.linkLeft;
+        const y = top + size * 1.75 + 14;
+        if (left > 0) {
+          const w = 220;
+          this.text(ctx, 'TAP!', cx, y, 26, 1, '#ffd23f');
+          ctx.globalAlpha = 1;
+          ctx.fillStyle = 'rgba(0,10,30,0.8)';
+          ctx.fillRect(cx - w / 2 - 2, y + 18, w + 4, 12);
+          ctx.fillStyle = left < 0.35 ? COL.warnRed : '#ffd23f';
+          ctx.fillRect(cx - w * left / 2, y + 20, w * left, 8);
+        } else if (g.links > 0) {
+          this.text(ctx, 'LINK ' + g.links + '  ×' + game.linkMul(g).toFixed(2), cx, y, 20, 1, '#ffd23f');
         }
         ctx.globalAlpha = 1;
         return;

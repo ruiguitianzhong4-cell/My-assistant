@@ -75,6 +75,9 @@ window.CR = window.CR || {};
       this.maxRank = -1;        // このプレイで到達した最高のコンボランク
       this.maxChainFinal = 0;   // FINAL BURST 中の最大連鎖
       this.epicTaken = 0;
+      this.linkCount = 0;       // 追いタップの成功回数
+      this.maxLinks = 0;        // 1 回の連鎖での最大 LINK 数
+      this.nextPack = 0;
       this.spawnTimer = 0;
       this.tapCd = 0;
       this.taps = 0;
@@ -92,7 +95,7 @@ window.CR = window.CR || {};
       while (this.arcs.length) this.arcPool.push(this.arcs.pop());
       while (this.waves.length) this.wavePool.push(this.waves.pop());
       this.groups.length = 0;
-      for (let i = 0; i < P.initial; i++) this.spawn(true);
+      for (let n = P.initial; n > 0;) n -= this.spawnPack(true, n);
     }
 
     start() { if (this.state === 'ready') this.state = 'playing'; }
@@ -110,6 +113,9 @@ window.CR = window.CR || {};
     get tapCost() { return E.tapCost * this.mods.tapCostMul; }
     get nextTapFree() { return this.mods.freeShot && (this.taps + 1) % 4 === 0; }
     get canTap() { return this.nextTapFree || this.energy >= this.tapCost; }
+
+    // 追いタップ受付の残り（1→0）。受付中でなければ 0
+    get linkLeft() { const g = this.groups[0]; return g && g.window > 0 ? g.window / g.windowMax : 0; }
 
     // いま一番大きい進行中の連鎖数
     get currentChain() {
@@ -145,6 +151,29 @@ window.CR = window.CR || {};
         if (r <= 0) return i;
       }
       return 0;
+    }
+
+    // 同じ色のまとまりを 1 つ出す。まとまりは同じ向き・近い速さで動くので、しばらく群れのまま漂う
+    spawnPack(inside, max) {
+      const n = Math.min(max, P.packMin + ((Math.random() * (P.packMax - P.packMin + 1)) | 0));
+      const lead = this.spawn(inside);
+      if (!lead) return 1;
+      const m = 20;
+      for (let i = 1; i < n; i++) {
+        const p = this.spawn(inside);
+        if (!p) break;
+        const a = Math.random() * 6.283, d = P.packSpread * Math.sqrt(Math.random());
+        p.attr = lead.attr;
+        p.phase = lead.phase;
+        p.x = lead.x + Math.cos(a) * d; p.y = lead.y + Math.sin(a) * d;
+        if (inside) {
+          p.x = Math.max(m, Math.min(this.W - m, p.x));
+          p.y = Math.max(m, Math.min(this.H - m, p.y));
+        }
+        p.vx = lead.vx * rand(0.92, 1.08); p.vy = lead.vy * rand(0.92, 1.08);
+        p.base = lead.base * rand(0.92, 1.08);
+      }
+      return n;
     }
 
     spawn(inside) {
@@ -191,12 +220,26 @@ window.CR = window.CR || {};
       if (!free) this.energy -= this.tapCost;
       this.taps++;
       this.tapCd = C.tap.cooldown;
-      const g = { id: ++this.groupSeq, count: 0, pending: 0, score: 0, lastX: x, lastY: y, rank: -1 };
-      this.groups.push(g);
+      // 進行中の連鎖があればそれに合流する。受付時間（window）内なら LINK 成功
+      let g = this.groups[0];
+      if (!g) {
+        g = { id: ++this.groupSeq, count: 0, pending: 0, score: 0, lastX: x, lastY: y, rank: -1,
+          links: 0, window: 0, windowMax: 0, tapCount: 0 };
+        this.groups.push(g);
+      } else if (g.window > 0) {
+        g.links++;
+        g.window = 0;
+        this.linkCount++;
+        if (g.links > this.maxLinks) this.maxLinks = g.links;
+        this.emit('link', x, y, g.links, this.linkMul(g));
+      }
+      g.tapCount = g.count;
       this.addWave(x, y, C.shockwave.maxRadius * this.mods.waveMul, C.shockwave.speed, g, -1);
       this.emit('tap', x, y, free);
       return true;
     }
+
+    linkMul(g) { return Math.min(C.link.scoreMax, 1 + g.links * C.link.scoreStep); }
 
     addWave(x, y, maxR, speed, g, attr) {
       const w = this.wavePool.pop();
@@ -241,7 +284,7 @@ window.CR = window.CR || {};
 
       // スコア
       const mult = Math.min(CH.multMax, 1 + (g.count - 1) * CH.multStep * m.multStepMul);
-      const pts = Math.round(T.score * mult * m.scoreMul * (combo ? combo.score : 1) * (nova ? 2 : 1));
+      const pts = Math.round(T.score * mult * this.linkMul(g) * m.scoreMul * (combo ? combo.score : 1) * (nova ? 2 : 1));
       this.score += pts;
       g.score += pts;
 
@@ -283,6 +326,7 @@ window.CR = window.CR || {};
       const knock = CH.knockImpulse * m.knockMul;
       const near = this._near, nearD = this._nearD;
       let nk = 0;
+      const anyColor = !CH.sameColorArcs || this.phase.anyColor;
       for (let i = 0; i < this.parts.length; i++) {
         const q = this.parts[i];
         if (!q.active || q.state !== IDLE) continue;
@@ -301,7 +345,7 @@ window.CR = window.CR || {};
           q.vy += (dy / d) * f;
         }
         // 電撃の候補：近い順に K 個
-        if (K > 0 && d <= arcR + q.r) {
+        if (K > 0 && (anyColor || q.attr === attr) && d <= arcR + q.r) {
           let j;
           if (nk < K) j = nk++;
           else { if (d >= nearD[K - 1]) continue; j = K - 1; }
@@ -370,10 +414,12 @@ window.CR = window.CR || {};
         const refill = this.count < P.refillBelow ? P.refillMul : 1;
         const interval = (P.spawnIntervalStart + (P.spawnIntervalEnd - P.spawnIntervalStart) * prog) / (this.phase.spawnMul * refill);
         this.spawnTimer += dt;
-        while (this.spawnTimer >= interval) {
-          this.spawnTimer -= interval;
-          if (this.phase.softCap && this.count >= P.limit * this.phase.softCap) continue;
-          this.spawn(false);
+        // 平均の出現ペースは変えず、まとまりの数だけ時間がたまったら一度に出す
+        if (!this.nextPack) this.nextPack = P.packMin + ((Math.random() * (P.packMax - P.packMin + 1)) | 0);
+        while (this.spawnTimer >= interval * this.nextPack) {
+          this.spawnTimer -= interval * this.nextPack;
+          if (!(this.phase.softCap && this.count >= P.limit * this.phase.softCap)) this.spawnPack(false, this.nextPack);
+          this.nextPack = P.packMin + ((Math.random() * (P.packMax - P.packMin + 1)) | 0);
         }
         if (this.time <= 0) {
           this.time = 0;
@@ -398,7 +444,16 @@ window.CR = window.CR || {};
       // 終わった連鎖を片付ける
       for (let i = this.groups.length - 1; i >= 0; i--) {
         const g = this.groups[i];
-        if (g.pending <= 0) {
+        if (g.pending > 0) continue;
+        // 連鎖が止まった：追いタップの受付を開く
+        if (g.window === 0 && this.state === 'playing' && g.count - g.tapCount >= C.link.minGain) {
+          g.window = g.windowMax = Math.max(C.link.windowMin, C.link.window * Math.pow(C.link.windowDecay, g.links));
+          this.emit('linkOpen', g.lastX, g.lastY);
+          continue;
+        }
+        if (g.window > 0 && this.state === 'playing') g.window -= dt;
+        else g.window = 0;
+        if (g.window <= 0) {
           this.groups[i] = this.groups[this.groups.length - 1];
           this.groups.pop();
           this.emit('chainEnd', g.count, g.score, g.lastX, g.lastY, g.rank);
