@@ -6,16 +6,17 @@ const SAVE_KEY = 'deadrush_save_v1';
 const RES = { mat: '資材', part: '部品', data: '研究データ' };
 let SV = loadSave(), saveOk = true;
 function loadSave() {
-  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, runs: 0, sel: null };
+  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, runs: 0, sel: null, opt: { se: 1, bgm: 1 } };
   try {
     const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return s;
     for (const k in RES) if (o.res && Number.isFinite(o.res[k])) s.res[k] = max(0, floor(o.res[k])); s.runs = o.runs | 0;
     for (const k in DATA.facilities) { const b = o.b && o.b[k]; if (b && b.lv > 0) s.b[k] = { x: clamp(b.x | 0, 0, PLOT.c - BW), y: clamp(b.y | 0, 0, PLOT.r - BH), lv: clamp(b.lv | 0, 1, DATA.facMax) }; for (const l of DATA.facilities[k].lines) if (o.up && o.up[l.id] > 0) s.up[l.id] = min(l.max, o.up[l.id] | 0); }
     for (const st of DATA.stages) if (o.best && o.best[st.id]) s.best[st.id] = o.best[st.id];
+    if (o.opt) s.opt = { se: o.opt.se === 0 ? 0 : 1, bgm: o.opt.bgm === 0 ? 0 : 1 };
     if (o.sel && DATA.stages[o.sel.stage] && DATA.weapons[o.sel.weapon] && Array.isArray(o.sel.traps) && o.sel.traps.length === DATA.trapSlots && o.sel.traps.every(t => DATA.places[t] && DATA.places[t].trap)) s.sel = o.sel;
   } catch (e) { } return s;
 }
-function save() { SV.sel = sel; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SV)); saveOk = true; } catch (e) { saveOk = false; } }
+function save() { SV.sel = sel; SV.opt = { se: SND.off ? 0 : 1, bgm: BGM.off ? 0 : 1 }; try { localStorage.setItem(SAVE_KEY, JSON.stringify(SV)); saveOk = true; } catch (e) { saveOk = false; } }
 if (SV.sel) Object.assign(sel, SV.sel);
 const facLv = k => SV.b[k] ? SV.b[k].lv : 0;
 const unlocked = k => !DATA.places[k].need || facLv('defense') >= DATA.places[k].need;
@@ -96,4 +97,5 @@ function drawBase(now) {
 
 // ---------- 起動 ----------
 { const l = ART.logo(), c = $('logo'); c.width = l.width; c.height = l.height; c.getContext('2d').drawImage(l, 0, 0); }
+SND.off = !SV.opt.se; BGM.off = !SV.opt.bgm; paintSound();
 layout(); reset(true); buildButtons(); show('title'); requestAnimationFrame(frame);

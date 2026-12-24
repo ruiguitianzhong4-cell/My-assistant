@@ -25,7 +25,7 @@ const local = e => rotated ? [e.clientY, innerWidth - e.clientX] : [e.clientX - 
 
 // ---------- 音（合成。ファイルなし） ----------
 const SND = (() => {
-  let ac, out, noise, mute = false; const last = {};
+  let ac, out, bus, noise, mute = false; const last = {};
   const ok = (k, gap) => { if (!ac || mute || G.demo) return false; const t = ac.currentTime; if (t - (last[k] || -9) < gap) return false; last[k] = t; return true; };
   const env = (v, d, t = ac.currentTime) => { const g = ac.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); g.connect(out); return g; };
   const nz = (v, d, f0, f1, type = 'lowpass') => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), t = ac.currentTime; s.buffer = noise; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); s.connect(f).connect(env(v, d)); s.start(t, random()); s.stop(t + d); };
@@ -34,13 +34,13 @@ const SND = (() => {
     init() {
       try {
         if (!ac) {
-          ac = new (window.AudioContext || window.webkitAudioContext)(); const c = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = .7; out.connect(c).connect(ac.destination);
+          ac = new (window.AudioContext || window.webkitAudioContext)(); const c = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = .7; bus = c; out.connect(c).connect(ac.destination);
           noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = random() * 2 - 1;
         }
         ac.resume();
       } catch (e) { ac = null; }
     },
-    toggle() { mute = !mute; return mute; },
+    ac: () => ac, bus: () => bus, get off() { return mute; }, set off(v) { mute = v; },
     shot() { if (ok('s', .05)) { nz(.35, .16, 3800, 300); tone('square', .12, .08, 220, 60); } },
     boom(s) { if (ok('b', .04)) { nz(.5 + s * .05, .7, 1400, 50); tone('sine', .8, .5, 120, 28); } },
     siren(hi) { if (ok('w', .2)) tone('sawtooth', .07, .34, hi ? 620 : 430, hi ? 820 : 600); },
@@ -385,7 +385,7 @@ function prep() {
 function start() { SND.init(); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('chain').classList.remove('on'); hint({ cross: 'ドラム缶のそばで「サイレン」を置こう', factory: 'ガスタンクを起爆 → 広がったガスに爆発で引火', subway: '列車が来る線路に「サイレン」を置こう' }[G.stage.id]); }
 function pause(v) { if (G.demo || G.over || $('app').dataset.s === 'level') return; if (v) showStats(); G.paused = v; stickEnd(); inp.keys = {}; show(v ? 'pause' : 'play'); }
 function finish(win) {
-  if (G.over) return; G.over = true; stickEnd(); const s = G.st, run = G, rw = reward(win); // 報酬は先に保存する（結果画面の前に閉じても失わない）
+  if (G.over) return; G.over = true; stickEnd(); const s = G.st, run = G, rw = reward(win); BGM.jingle(!!win); // 報酬は先に保存する（結果画面の前に閉じても失わない）
   setTimeout(() => {
     if (G !== run) return; const tot = max(1, s.kills), tr = round(s.by.trap / tot * 100), t = floor(min(G.t, DATA.runTime));
     $('rT').textContent = win === 'boss' ? 'ボス撃破！' : win ? '生き残った！' : '力尽きた…'; $('rT').className = win === 'boss' ? 'gold' : ''; $('rS').textContent = `${G.stage.name}・Lv ${G.lv}・` + (win === 'boss' ? 'ボスを倒して制圧した' : win ? 'ボスには逃げられた' : `${floor(t / 60)}分${t % 60}秒 生存`);
@@ -397,7 +397,8 @@ function finish(win) {
 $('change').onclick = $('toPrep').onclick = () => { SND.init(); prep(); }; $('go').onclick = $('back').onclick = $('home').onclick = () => { SND.init(); openBase(); }; $('bback').onclick = () => { reset(true); show('title'); };
 $('sortie').onclick = () => { save(); start(); }; $('again').onclick = $('retry').onclick = start; $('pz').onclick = () => pause(true); $('res').onclick = () => { SND.init(); pause(false); };
 $('quit').onclick = () => openBase();
-$('mute').onclick = e => { e.currentTarget.textContent = SND.toggle() ? '音：なし' : '音：あり'; };
+const paintSound = () => { $('mute').textContent = '効果音：' + (SND.off ? 'なし' : 'あり'); $('bgm').textContent = '曲：' + (BGM.off ? 'なし' : 'あり'); };
+$('mute').onclick = () => { SND.off = !SND.off; paintSound(); save(); }; $('bgm').onclick = () => { BGM.off = !BGM.off; paintSound(); save(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden && !G.paused) pause(true); });
 
 // ---------- 操作 ----------
