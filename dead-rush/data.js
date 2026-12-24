@@ -23,7 +23,7 @@ const DATA = {
   },
 
   // ---- ボス。gunMul は銃の効きにくさ、hold は縛られる時間の倍率、stunWeak は気絶中に受けるダメージの倍率、crash は突進で缶にぶつかったときのダメージ
-  bossAt: 125, bossRate: 0.7, // 出る時間と、出ている間のゾンビの湧く量
+  bossAt: 125, bossWarn: 4, bossRate: 0.7, // 出る時間と、出ている間のゾンビの湧く量
   bosses: {
     brute: { name: '暴走巨人', art: 'bossBrute', hint: '突進をドラム缶にぶつけて気絶させよう', hp: 2400, speed: [27, 27], r: 14, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.8, 3],
       moves: { charge: { wind: 1, time: 1, speed: 250, dmg: 24, stun: 3 }, slam: { wind: .85, r: 66, dmg: 20 } } },
@@ -31,6 +31,10 @@ const DATA = {
       moves: { spit: { wind: .9, n: 3 }, slam: { wind: .85, r: 70, dmg: 20 }, charge: { wind: 1.15, time: .8, speed: 210, dmg: 22, stun: 3 } } },
     master: { name: '終電の車掌', art: 'bossMaster', hint: 'サイレンで線路におびき出し、列車にひかせよう', hp: 3100, speed: [30, 30], r: 13, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.6], train: 3,
       moves: { charge: { wind: .85, time: .8, speed: 270, dmg: 22, stun: 2.6, times: 2 }, slam: { wind: .8, r: 62, dmg: 20 }, roar: { wind: .9, n: 14 } } },
+    // 大ボス。phases は残りHPの割合（at）で使う攻撃が変わる。変わるときに主人公は heal 回復する。moves の数値は共通
+    mother: { name: '感染の母', art: 'bossMother', tall: 82, hint: '突進をドラム缶にぶつけて気絶させよう', hp: 4000, weakTo: 'acid', speed: [20, 20], r: 20, dmg: 16, atkCd: 1, mass: 80, scrap: 20, xp: 0, gunMul: .5, hold: .35, stunWeak: 1.7, crash: 260, rest: 1, gap: [1.4, 2.4], train: 3, heal: 25,
+      phases: [{ at: 1, moves: ['charge', 'roots', 'slam'] }, { at: .66, moves: ['spit', 'roots', 'slam'], n: 10, hint: '毒ガスに引火させて焼き返そう' }, { at: .33, moves: ['charge', 'roots', 'spit', 'roar'], n: 14, hint: 'あと少し！ 線路におびき出して列車にひかせよう' }],
+      moves: { charge: { wind: 1.1, time: .9, speed: 230, dmg: 24, stun: 3 }, slam: { wind: .9, r: 84, dmg: 22 }, spit: { wind: .9, n: 4 }, roar: { wind: .9, n: 10 }, roots: { wind: .95, time: .7, n: 7, r: 17, dmg: 14 } } },
   },
 
   // ---- 自分で置くもの。サイレンは必ず持ち、罠は出撃前に2つ選ぶ
@@ -108,6 +112,8 @@ const DATA = {
     { name: 'ふつう', hp: 1, rate: 1, speed: 1, dmg: 1, boss: 1, mix: 1, gap: 1, reward: 1 },
     { name: 'むずかしい', hp: 1.4, rate: 1.12, speed: 1.1, dmg: 1.6, boss: 1.15, mix: 1.3, gap: .88, reward: 1.5 },
     { name: '地獄', hp: 1.9, rate: 1.25, speed: 1.2, dmg: 2.5, boss: 1.4, mix: 1.7, gap: .75, reward: 2.2, night: 'rgba(58,4,20,.58)' },
+    // エンドレス：最終ステージをクリアすると全ステージで開く。敵は grow 秒ごとに最初の強さぶんずつ強くなり、ボスは bossEvery 秒ごとに来る。★はなし
+    { name: 'エンドレス', endless: true, hp: 1, rate: 1, speed: 1, dmg: 1, boss: .8, mix: 1.2, gap: 1, reward: 1.2, grow: 200, bossAt: 90, bossEvery: 70, ranks: [[480, 'S'], [300, 'A'], [180, 'B']] },
   ],
   // ---- ★の課題（ステージの missions）。test は things.js の MISSION_TEST の名前。はじめて達成すると starGift×難易度の報酬
   starGift: { mat: 30, part: 10, data: 10 },
@@ -152,6 +158,18 @@ const DATA = {
         ['spikes', 350, 320], ['spikes', 482, 320],
       ],
       lamps: [[200, 300], [340, 300], [476, 300], [616, 300], [300, 110], [520, 110], [300, 470], [520, 470]],
+    },
+    { // 最終ステージ。final：ほかの全ステージのボスを倒すと開く。time・bossAt はこのステージだけの長さ
+      id: 'final', final: true, name: '感染の巣', desc: '最終ステージ。今までの罠がすべてそろう', missions: [['boss', 1, 'ボスを倒す'], ['best', 40, '一度に40体倒す'], ['hp', 50, 'HP半分以上でクリア']], level: 4, reward: 2, boss: 'mother', bossPos: [416, 196], time: 240, bossAt: 110, start: [416, 300], night: 'rgba(34,4,34,.60)', rate: .85,
+      mix: [[20, 'fast', .18], [80, 'fast', .26], [40, 'giant', .025], [110, 'giant', .035]],
+      gims: [
+        ['train', 0, 424],
+        ['barrel', 216, 220], ['barrel', 252, 232], ['barrel', 288, 220], ['barrel', 544, 220], ['barrel', 580, 232], ['barrel', 616, 220], ['barrel', 398, 336], ['barrel', 434, 346], ['barrel', 104, 300], ['barrel', 728, 300], ['barrel', 236, 372], ['barrel', 596, 372],
+        ['gas', 150, 140], ['gas', 682, 140], ['gas', 316, 318], ['gas', 516, 318],
+        ['fence', 172, 288, { len: 76 }], ['fence', 584, 288, { len: 76 }], ['fence', 300, 112, { len: 80, v: true }], ['fence', 532, 112, { len: 80, v: true }],
+        ['spikes', 340, 276], ['spikes', 492, 276],
+      ],
+      lamps: [[180, 190], [652, 190], [350, 380], [482, 380], [120, 478], [712, 478], [90, 90], [742, 90]],
     },
   ],
 };

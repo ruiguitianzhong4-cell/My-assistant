@@ -11,7 +11,7 @@ function loadSave() {
     const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return s;
     for (const k in RES) if (o.res && Number.isFinite(o.res[k])) s.res[k] = max(0, floor(o.res[k])); s.runs = o.runs | 0;
     for (const k in DATA.facilities) { const b = o.b && o.b[k]; if (b && b.lv > 0) s.b[k] = { x: clamp(b.x | 0, 0, PLOT.c - BW), y: clamp(b.y | 0, 0, PLOT.r - BH), lv: clamp(b.lv | 0, 1, DATA.facMax) }; for (const l of DATA.facilities[k].lines) if (o.up && o.up[l.id] > 0) s.up[l.id] = min(l.max, o.up[l.id] | 0); }
-    DATA.stages.forEach((st, i) => DATA.difficulties.forEach((_, d) => { const k = runKey(i, d); if (o.best && o.best[k]) s.best[k] = o.best[k]; if (o.stars && o.stars[k] > 0) s.stars[k] = o.stars[k] & 7; if (s.best[k] && s.best[k].boss) s.stars[k] |= 1; })); // ★を入れる前の記録でも、倒したボスは数える
+    DATA.stages.forEach((st, i) => DATA.difficulties.forEach((D, d) => { const k = runKey(i, d); if (o.best && o.best[k]) s.best[k] = o.best[k]; if (D.endless) return; if (o.stars && o.stars[k] > 0) s.stars[k] = o.stars[k] & 7; if (s.best[k] && s.best[k].boss) s.stars[k] |= 1; })); // ★を入れる前の記録でも、倒したボスは数える
     if (o.opt) s.opt = { se: o.opt.se === 0 ? 0 : 1, bgm: o.opt.bgm === 0 ? 0 : 1 };
     if (o.sel && DATA.stages[o.sel.stage] && DATA.weapons[o.sel.weapon] && Array.isArray(o.sel.traps) && o.sel.traps.length === DATA.trapSlots && o.sel.traps.every(t => DATA.places[t] && DATA.places[t].trap)) s.sel = o.sel;
   } catch (e) { } return s;
@@ -23,11 +23,15 @@ function runKey(st, d) { return DATA.stages[st].id + (d ? '_' + d : ''); }
 const starsOf = (st, d) => SV.stars[runKey(st, d)] || 0, bits = n => (n & 1) + (n >> 1 & 1) + (n >> 2 & 1);
 const starText = (st, d) => '★'.repeat(bits(starsOf(st, d))) + '☆'.repeat(3 - bits(starsOf(st, d)));
 const starTotal = () => Object.values(SV.stars).reduce((a, n) => a + bits(n), 0);
-const maxDiff = st => { let d = 0; while (d < DATA.difficulties.length - 1 && starsOf(st, d) & 1) d++; return d; }; // 0ビット目＝ボス撃破
-function missionList(el, st, d, fresh = 0) { el.textContent = ''; DATA.stages[st].missions.forEach(([, , text], i) => { const s = document.createElement('span'), got = starsOf(st, d) & 1 << i; s.className = (got ? 'got' : '') + (fresh & 1 << i ? ' new' : ''); s.textContent = (got ? '★' : '☆') + text; el.append(s); }); }
+const STAR_DIFFS = DATA.difficulties.filter(d => !d.endless).length, starMax = DATA.stages.length * STAR_DIFFS * 3, FINAL = DATA.stages.findIndex(s => s.final);
+const cleared = () => !!(starsOf(FINAL, 0) & 1), stageOpen = i => i !== FINAL || DATA.stages.every((s, j) => s.final || starsOf(j, 0) & 1); // 最終ステージは、ほかの全ボスを倒すと開く
+const diffOpen = (st, d) => DATA.difficulties[d].endless ? cleared() && stageOpen(st) : d <= maxDiff(st);
+const maxDiff = st => { let d = 0; while (d < STAR_DIFFS - 1 && starsOf(st, d) & 1) d++; return d; }; // 0ビット目＝ボス撃破
+function missionList(el, st, d, fresh = 0) { el.textContent = ''; if (DATA.difficulties[d].endless) { const b = SV.best[runKey(st, d)], s = document.createElement('span'); s.textContent = b ? `最高記録 ${floor(b.time / 60)}分${b.time % 60}秒・${b.kills}体` : 'まだ記録なし'; if (fresh) s.className = 'got new'; el.append(s, ...(fresh ? [' 新記録！'] : [])); return; }
+  DATA.stages[st].missions.forEach(([, , text], i) => { const s = document.createElement('span'), got = starsOf(st, d) & 1 << i; s.className = (got ? 'got' : '') + (fresh & 1 << i ? ' new' : ''); s.textContent = (got ? '★' : '☆') + text; el.append(s); }); }
 const facLv = k => SV.b[k] ? SV.b[k].lv : 0;
 const unlocked = k => !DATA.places[k].need || facLv('defense') >= DATA.places[k].need;
-sel.stage = clamp(sel.stage | 0, 0, DATA.stages.length - 1); sel.diff = clamp(sel.diff | 0, 0, maxDiff(sel.stage));
+sel.stage = clamp(sel.stage | 0, 0, DATA.stages.length - 1); if (!stageOpen(sel.stage)) sel.stage = 0; if (!DATA.difficulties[sel.diff] || !diffOpen(sel.stage, sel.diff)) sel.diff = maxDiff(sel.stage);
 sel.traps = sel.traps.every(unlocked) ? sel.traps : ['mine', 'snare'];
 
 // 拠点の強化を戦闘のステータスに足す（game.js の reset から呼ぶ）
@@ -37,25 +41,32 @@ function applyBase(s) { for (const k in DATA.facilities) for (const l of DATA.fa
 function reward(result) {
   const R = DATA.rewards, s = G.st, tr = s.by.trap / max(1, s.kills); let p = 0;
   if (result) p += 2; if (result === 'boss') p += 2; if (s.kills >= 350) p++; if (s.kills >= 650) p++; if (tr >= .6) p++; if (s.best >= 40) p++;
-  const rank = p >= 6 ? 'S' : p >= 4 ? 'A' : p >= 2 ? 'B' : 'C', m = R.rank[rank] * G.stage.reward * G.df.reward, key = runKey(sel.stage, sel.diff), was = maxDiff(sel.stage), fresh = G.star & ~starsOf(sel.stage, sel.diff);
+  const E = G.df.endless, time = floor(G.t), rank = E ? (G.df.ranks.find(r => time >= r[0]) || [0, 'C'])[1] : p >= 6 ? 'S' : p >= 4 ? 'A' : p >= 2 ? 'B' : 'C', m = R.rank[rank] * G.stage.reward * G.df.reward, key = runKey(sel.stage, sel.diff), was = maxDiff(sel.stage), wasOpen = stageOpen(FINAL), wasClear = cleared(); let fresh = E ? 0 : G.star & ~starsOf(sel.stage, sel.diff);
   const got = { mat: s.kills * R.matPerKill, part: s.giants * R.partPerGiant + G.lv * R.partPerLv, data: s.by.trap * R.dataPerTrapKill + s.best * R.dataPerBest };
-  if (result === 'boss') for (const k in R.boss) got[k] += R.boss[k];
+  for (const k in R.boss) got[k] += R.boss[k] * (E ? G.bossN : result === 'boss' ? 1 : 0);
   for (const k in got) { got[k] = round(got[k] * m + DATA.starGift[k] * bits(fresh) * G.df.reward); SV.res[k] += got[k]; }
-  SV.stars[key] = starsOf(sel.stage, sel.diff) | G.star; const b = SV.best[key] || { kills: 0, rank: 'C', boss: false }, O = 'CBAS'; SV.best[key] = { kills: max(b.kills, s.kills), rank: O.indexOf(rank) > O.indexOf(b.rank) ? rank : b.rank, boss: b.boss || result === 'boss' };
-  SV.runs++; save(); return { rank, got, fresh, opened: maxDiff(sel.stage) > was ? DATA.difficulties[maxDiff(sel.stage)].name : '' };
+  if (!E) SV.stars[key] = starsOf(sel.stage, sel.diff) | G.star; const b = SV.best[key] || { kills: 0, rank: 'C', boss: false }, O = 'CBAS'; SV.best[key] = { kills: max(b.kills, s.kills), rank: O.indexOf(rank) > O.indexOf(b.rank) ? rank : b.rank, boss: b.boss || result === 'boss', ...(E && { time: max(b.time || 0, time) }) }; const ending = G.stage.final && !E && !!(fresh & 1); if (E) fresh = time > (b.time || 0) ? 1 : 0; // エンドレスでは新記録の印
+  SV.runs++; save(); 
+  const opened = cleared() && !wasClear ? '「エンドレス」が開いた！' : stageOpen(FINAL) && !wasOpen ? `最終ステージ「${DATA.stages[FINAL].name}」が開いた！` : maxDiff(sel.stage) > was ? `難易度「${DATA.difficulties[maxDiff(sel.stage)].name}」が開いた！` : '';
+  return { rank, got, fresh, ending, opened };
 }
 
 // ---------- 拠点の画面 ----------
 let picked = null, placing = null, ghost = null, bcam = null, puffs = [];
 const cost = (k, lv = facLv(k)) => DATA.facCost[lv], lineCost = l => l.cost[0] + l.cost[1] * (SV.up[l.id] || 0), lineMax = (k, l) => min(l.max, facLv(k) * DATA.linesPerLv);
 const free = (k, x, y) => x >= 0 && y >= 0 && x <= PLOT.c - BW && y <= PLOT.r - BH && !Object.entries(SV.b).some(([q, b]) => q !== k && abs(b.x - x) < BW && abs(b.y - y) < BH);
-function openBase() { reset(true); picked = placing = ghost = null; bcam = null; show('base'); paintBase(); if (!facLv('shop') && !SV.runs) note('まず「武器工房」を建ててみよう'); else if (!saveOk) note('この端末では記録を保存できません'); }
-let noteT; const note = s => { clearTimeout(noteT); $('bnote').textContent = s; noteT = setTimeout(() => { $('bnote').textContent = placing ? '置く場所をタップ' : ''; }, 3500); };
+function openBase() { reset(true); picked = placing = ghost = null; bcam = null; show('base'); paintBase(); if (!saveOk) note('この端末では記録を保存できません'); }
+function goal() { // 次の目標。拠点の上にいつも出す
+  if (!facLv('shop') && !SV.runs) return 'まず「武器工房」を建ててみよう'; const s = DATA.stages.find((s, i) => !s.final && !(starsOf(i, 0) & 1)); if (s) return `目標：「${s.name}」のボスを倒す`;
+  if (!cleared()) return `目標：最終ステージ「${DATA.stages[FINAL].name}」をクリアする`; return starTotal() < starMax ? '目標：★をぜんぶ集める' : 'すべて達成！ エンドレスの記録にいどもう';
+}
+const idleNote = () => placing ? '置く場所をタップ' : picked ? '' : goal();
+let noteT; const note = s => { clearTimeout(noteT); $('bnote').textContent = s; noteT = setTimeout(() => { $('bnote').textContent = idleNote(); }, 3500); };
 function el(tag, cls, text, on) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (on) e.onclick = on; return e; }
 function price(b, res, n) { b.classList.toggle('off', SV.res[res] < n); const s = el('small', res, `${RES[res]} ${n}`); b.append(s); }
 function pay(res, n) { if (SV.res[res] < n) { SND.no(); note(`${RES[res]}が足りない（あと${n - SV.res[res]}）`); return false; } SV.res[res] -= n; return true; }
 function paintBase() {
-  $('bres').textContent = ''; for (const k in RES) { const d = el('span', k + ' t'); const c = el('canvas'); c.width = 16; c.height = 16; c.getContext('2d').drawImage(ART.res[k], 0, 0); d.append(c, `${RES[k]} ${SV.res[k]}`); $('bres').append(d); } $('bres').append(el('span', 't gold', `★ ${starTotal()}/${DATA.stages.length * DATA.difficulties.length * 3}`));
+  $('bres').textContent = ''; for (const k in RES) { const d = el('span', k + ' t'); const c = el('canvas'); c.width = 16; c.height = 16; c.getContext('2d').drawImage(ART.res[k], 0, 0); d.append(c, `${RES[k]} ${SV.res[k]}`); $('bres').append(d); } $('bres').append(el('span', 't gold', `★ ${starTotal()}/${starMax}`)); clearTimeout(noteT); $('bnote').textContent = idleNote();
   const bar = $('bbar'), pn = $('bpanel'); bar.textContent = ''; pn.textContent = ''; pn.hidden = !picked; $('app').classList.toggle('panel', !!picked);
   if (placing) { bar.append(el('button', 'go s', 'やめる', () => { placing = ghost = null; $('bnote').textContent = ''; paintBase(); })); return; }
   if (!picked) { for (const k in DATA.facilities) if (!SV.b[k]) { const b = el('button', 'go s bld', DATA.facilities[k].name + 'を建てる', () => { if (SV.res.mat < cost(k)) return pay('mat', cost(k)); beginPlace(k); }); price(b, 'mat', cost(k)); b.dataset.k = k; bar.append(b); } return; }

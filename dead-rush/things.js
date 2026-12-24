@@ -9,6 +9,7 @@ const MISSION_TEST = {
   chain: { ok: n => G.st.chain >= n }, best: { ok: n => G.st.best >= n }, gas: { ok: n => G.st.gas >= n }, train: { ok: n => G.st.train >= n },
 };
 function checkMissions(result) { // 達成ぐあいを G.star（ビット）に入れる
+  if (G.df.endless) return;
   G.stage.missions.forEach(([k, n, text], i) => { const t = MISSION_TEST[k]; if (G.star & 1 << i || t.win && result === undefined || !t.ok(n, result)) return; G.star |= 1 << i; if (result === undefined) { hint('★ 達成！ ' + text); SND.level(); } });
 }
 

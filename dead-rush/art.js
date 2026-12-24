@@ -68,7 +68,23 @@ const ART = (() => {
     if (kind === 'master') { p('#26305a', 22, 2 + b, 24, 6); p('#3a4888', 22, 2 + b, 24, 2); p('#ffc93c', 22, 7 + b, 24, 2); p('#15182c', 33, 9 + b, 15, 2); p('#ffc93c', 35, 3 + b, 5, 4); }
     p(c.c, 6, 21 + b, 15, 12); p(c.cd, 6, 21 + b, 4, 12); p(c.s, 4, 31 + b - a, 13, 18); p(c.d, 4, 31 + b - a, 4, 18); p(c.s, 3, 47 + b - a, 15, 8); p(c.d, 3, 52 + b - a, 15, 3); p('#e8e0c8', 7, 54 + b - a, 2, 2); p('#e8e0c8', 11, 54 + b - a, 2, 2); p('#e8e0c8', 15, 54 + b - a, 2, 2);
   })));
+  // 大ボス（112x96）。ふくれた体に、人の上半身と触手がついている
+  const zmother = [0, 1, 2, 3].map(f => set(sprite(112, 96, p => {
+    const b = [0, 1, 2, 1][f], a = [0, 3, 0, -3][f], ball = (c, x, y, rx, ry) => { for (let j = -ry; j <= ry; j++) { const w = Math.round(rx * Math.sqrt(1 - j * j / (ry * ry + 1))); if (w) p(c, x - w, y + j, w * 2, 1); } };
+    const limb = (x, y, dx, n, c, d, w = 7) => { for (let i = 0; i < n; i++) { const X = x + dx * i + Math.round(Math.sin(i * .8 + a * .5) * 3), Y = y - Math.round(Math.sin(i / n * 3.1) * 9) + i, W = w - (i * w / n / 1.4 | 0); p(d, X, Y, W, W); p(c, X, Y, W, W >> 1); } };
+    limb(26, 74, -3, 8, '#8a3a62', '#54203f', 9); limb(78, 74, 3, 8, '#8a3a62', '#54203f', 9); limb(30, 58, -3, 9, '#a14a72', '#54203f'); limb(76, 58, 3, 9, '#a14a72', '#54203f');
+    ball('#4a1c3a', 56, 72 + b, 36, 20); ball('#7c3258', 56, 69 + b, 34, 19); ball('#9c4870', 50, 63 + b, 24, 12); ball('#b9648a', 45, 58 + b, 12, 5);
+    for (const [x, y, r] of [[34, 72, 5], [76, 71, 6], [68, 80, 4], [44, 82, 4]]) { ball('#3a1230', x, y + b, r + 1, r + 1); ball('#ffb03a', x, y + b, r, r); ball('#fff0a8', x - 1, y - 1 + b, r >> 1, r >> 1); p('#3a1230', x - 1, y - r + 1 + b, 2, r * 2 - 1); }
+    ball('#5a1632', 56, 70 + b, 9, 9); ball('#ff5a6a', 56, 70 + b, 7 - (f === 2), 7 - (f === 2)); ball('#ffd0b0', 54, 68 + b, 3, 3); // 光る心臓
+    p('#8f8a9c', 47, 34 + b, 20, 22); p('#b8b2c0', 49, 34 + b, 15, 20); p('#8f8a9c', 50, 43 + b, 13, 1); p('#8f8a9c', 50, 47 + b, 13, 1); p('#7c3258', 45, 51 + b, 24, 6); // 上半身
+    for (const [x, d] of [[39, -1], [66, 1]]) { p('#b8b2c0', x, 35 + b, 8, 6); p('#8f8a9c', x + d * 6, 39 + b + a * d, 7, 15); p('#b8b2c0', x + d * 6 + 1, 39 + b + a * d, 3, 15); p('#e8e0c8', x + d * 6, 54 + b + a * d, 2, 5); p('#e8e0c8', x + d * 6 + 3, 54 + b + a * d, 2, 6); p('#e8e0c8', x + d * 6 + 6, 54 + b + a * d, 1, 5); }
+    p('#2a1526', 45, 13 + b, 23, 22); p('#2a1526', 42, 20 + b, 6, 24); p('#2a1526', 65, 20 + b, 6, 22); p('#c9c3cf', 49, 17 + b, 16, 17); p('#9a94a6', 49, 17 + b, 4, 17); p('#3f2138', 47, 13 + b, 18, 5);
+    p('#1c1020', 52, 22 + b, 5, 5); p('#1c1020', 59, 22 + b, 5, 5); p('#ff3a5a', 53, 23 + b, 3, 3); p('#ff3a5a', 60, 23 + b, 3, 3); p('#fff', 54, 24 + b); p('#fff', 61, 24 + b); p('#3a1220', 54, 29 + b, 9, 4); for (let i = 0; i < 4; i++) p('#e8e0c8', 55 + i * 2, 29 + b, 1, 2);
+    for (const [x, h] of [[46, 9], [52, 13], [58, 14], [64, 10]]) { p('#7c3258', x, 14 - h + b, 3, h); p('#b9648a', x, 14 - h + b, 1, h); } // 冠のような角
+  })));
+  const root = sprite(18, 28, p => { p('#54203f', 6, 8, 7, 20); p('#8a3a62', 7, 4, 4, 24); p('#e8e0c8', 8, 1, 2, 6); p('#54203f', 2, 15, 4, 13); p('#8a3a62', 3, 12, 2, 16); p('#e8e0c8', 3, 10, 1, 3); p('#54203f', 13, 17, 3, 11); p('#e8e0c8', 14, 14, 1, 4); });
   const zombie = {
+    bossMother: [zmother],
     bossBrute: [zboss({ s: '#a3785f', d: '#744f46', h: '#2a1c22', c: '#c2622a', cd: '#87401f', cl: '#e88a48', p: '#33405a', pd: '#242d42', e: '#ffdc5e' }, 'brute')],
     bossToxic: [zboss({ s: '#8fae78', d: '#5f7d55', h: '#33402f', c: '#d0b04a', cd: '#94782f', cl: '#f0d57a', p: '#4b4a3a', pd: '#35342a', e: '#b8ff6a' }, 'toxic')],
     bossMaster: [zboss({ s: '#a7a3b8', d: '#736e8a', h: '#1f1d28', c: '#2f3a70', cd: '#1f274e', cl: '#4b5aa0', p: '#26283c', pd: '#191a28', e: '#ff4a4a' }, 'master')],
@@ -175,6 +191,7 @@ const ART = (() => {
 
   // ---- 光（中心が明るい丸）
   const glow = col => { const c = mk(128, 128), g = c.getContext('2d'), r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, col + 'ff'); r.addColorStop(.35, col + 'aa'); r.addColorStop(1, col + '00'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); return c; };
+  const TAU2 = Math.PI * 2;
   const light = { hole: glow('#000000'), warm: glow('#ff8a2a'), red: glow('#ff2a2a'), lamp: glow('#ffb45a'), blue: glow('#4ab4ff') };
 
   // ---- 地面（夜の交差点）
@@ -222,6 +239,17 @@ const ART = (() => {
       for (let x = 60; x < W; x += 170) { p('#17151f', x, 1, 40, 15); p(['#5b6f9c', '#9c4d4a', '#4b7a6a'][x % 3], x + 2, 3, 36, 11); p('#ffe9b8', x + 6, 6, 18, 2); p('#ffe9b8', x + 6, 10, 26, 1); }
       return c;
     }
+    if (id === 'final') { // 感染の巣：根におおわれた地下の実験室
+      for (let y = 0; y < H; y += 24) for (let x = 0; x < W; x += 24) { const v = R(); p(v < .14 ? '#39364a' : v > .9 ? '#4c4860' : '#423e55', x, y, 24, 24); p('#322e42', x, y + 23, 24, 1); p('#322e42', x + 23, y, 1, 24); p('#524e68', x, y, 23, 1); }
+      for (const [x, y] of [[60, 200], [700, 200], [200, 60], [560, 60], [60, 340], [700, 340]]) { p('#1a1726', x - 1, y - 1, 74, 34); p('#2d3f52', x, y, 72, 30); for (let i = 0; i < 3; i++) { p('#12202a', x + 4 + i * 23, y + 4, 18, 20); p(i % 2 ? '#2f8a78' : '#4a9c58', x + 6 + i * 23, y + 6, 14, 16); p('#9ff0c0', x + 8 + i * 23, y + 7, 2, 9); } p('#5a7288', x, y, 72, 2); } // 割れた培養槽
+      { const y = 396; p('#17131f', 0, y, W, 52); for (let i = 0; i < 2600; i++) p(['#262031', '#332a3d', '#1f1a28'][ri(3)], ri(W), y + 3 + ri(46), 2, 1); for (let x = 4; x < W; x += 16) { p('#463442', x, y + 6, 7, 40); p('#5c4654', x, y + 6, 7, 1); } for (const r of [y + 13, y + 36]) { p('#a7adba', 0, r, W, 1); p('#6d7382', 0, r + 1, W, 2); p('#15131c', 0, r + 3, W, 1); } p('#0f0d15', 0, y, W, 4); hazard(0, y - 6, W, 5); hazard(0, y + 53, W, 5); } // 搬入用の線路
+      const blob = (x, y, r, col) => { g.fillStyle = col; for (let j = -r; j <= r; j++) { const w = Math.sqrt(r * r - j * j) * (.92 + R() * .12) | 0; g.fillRect(x - w, y + (j * .6 | 0), w * 2, 1); } };
+      const vein = (x, y, a, n, w) => { for (let i = 0; i < n; i++) { const q = Math.max(1, w * (1 - i / n) | 0); p('#2a1026', x, y + 1, q + 2, q + 1); p('#6b2a4c', x, y, q + 1, q); if (i % 3 === 0) p('#a14a72', x, y, Math.max(1, q >> 1), 1); x += Math.cos(a) * 3; y += Math.sin(a) * 2.4; a += (R() - .5) * .7; if (w > 3 && R() < .05) vein(x, y, a + (R() < .5 ? 1 : -1), (n - i) * .6 | 0, w * .6); } };
+      for (let i = 0; i < 20; i++) vein(416 + Math.cos(i) * 40, 150 + Math.sin(i) * 20, i * TAU2 / 20 + R() * .3, 60 + ri(70), 6); for (const [x, y, a] of [[0, 260, 0], [W, 280, 3.1], [0, 40, .6], [W, 40, 2.5], [120, H, -1.2], [700, H, -1.9]]) vein(x, y, a, 60, 6);
+      for (const [r, col] of [[78, '#2a1026'], [70, '#4a1c3a'], [58, '#6b2a4c'], [40, '#4a1c3a'], [26, '#1a0a18']]) blob(416, 150, r, col); for (let i = 0; i < 40; i++) { const a = R() * TAU2, q = 34 + ri(34); const x = 416 + Math.cos(a) * q | 0, y = 150 + Math.sin(a) * q * .6 | 0; p('#a14a72', x, y, 3, 2); p('#e08aa8', x, y, 1, 1); } // 巣の中心
+      for (let i = 0; i < 46; i++) { const x = ri(W), y = ri(H); if (y > 385 && y < 455) continue; p('#2a1026', x - 1, y + 2, 9, 4); p('#8a3a62', x, y, 7, 5); p('#ffb03a', x + 2, y + 1, 3, 3); p('#fff0a8', x + 2, y + 1); } // 卵
+      crack(16, '#2c2839'); stain(30); return c;
+    }
     const RX = [356, 476], RY = [204, 324];
     p('#4b4a5c', 0, 0, W, H);
     for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16) { // 歩道のタイル
@@ -265,5 +293,5 @@ const ART = (() => {
     const base = sprite(188, 38, p => { face(p, 0, 3, [['#4a1420', '#4a1420', '#4a1420'], ['#5c3a10', '#5c3a10', '#5c3a10']]); face(p, 0, 0, [['#ff6a4d', '#e23b32', '#b3202c'], ['#fff1b8', '#ffd24a', '#ff9a2a']]); });
     return base;
   }
-  return { mk, rng, decoy, pfence, res, build, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, dead, player, gun, barrel, siren, mine, lamp, boom, puff, blood, light, ground, logo };
+  return { mk, rng, root, decoy, pfence, res, build, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, dead, player, gun, barrel, siren, mine, lamp, boom, puff, blood, light, ground, logo };
 })();

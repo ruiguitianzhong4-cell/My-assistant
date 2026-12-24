@@ -28,14 +28,43 @@ const SONGS = {
     lead: ['b4 - - d5 - - g4 -', 'g4 - - b4 - - e4 -', 'c5 - - e5 - - g4 -', 'a4 - - f#4 - - d4 -', 'b4 - - d5 - - g5 -', 'e5 - - d5 b4 - - -', 'c5 - - b4 a4 - e4 -', 'f#4 - - - a4 - d5 -'],
     lead2: ['d5 - - - b4 - - -', 'e5 - - - g5 - - -', 'e5 - - d5 c5 - - -', 'd5 - - - f#5 - - -', 'g5 - - f#5 d5 - - -', 'b4 - - - e5 - - -', 'a4 - c5 - e5 - - -', 'd5 - - - a4 - - -'],
   },
-  boss: { // ボス：ステージごとに高さが変わる
+  bossBrute: { // 暴走巨人：突き進む曲
     bpm: 156, chords: ['c2 m', 'c2 m', 'ab1 M', 'g1 M', 'c2 m', 'bb1 M', 'f1 m', 'g1 M'], bass: 'x.xxx.xxx.xxxoxo', bassType: 'sawtooth', cut: 760,
     kick: 'x..xx..xx..xx.x.', snare: '....x.......x.xx', hat: 'x.x.x.x.x.x.x.x.', hat2: 'xxxxxxxxxxxxxxxx', arp: '0123210301232103', leadType: 'square', leadVol: .085,
     lead: ['c5 - eb5 - g5 - f#5 -', 'g5 - eb5 - c5 - - -', 'ab5 - - g5 eb5 - c5 -', 'd5 - b4 - g4 - - -', 'c5 - eb5 - g5 - c6 -', 'bb5 - f5 - d5 - - -', 'ab5 - f5 - c5 - f5 -', 'g5 - f5 - d5 - b4 -'],
     lead2: ['eb5 - c5 - g4 - c5 -', 'eb5 - g5 - c6 - - -', 'c6 - - bb5 ab5 - eb5 -', 'b5 - g5 - d5 - - -', 'g5 - - f5 eb5 - c5 -', 'd5 - f5 - bb5 - - -', 'c6 - ab5 - f5 - - -', 'b4 - d5 - g5 - b5 -'],
   },
+  bossToxic: { // 毒ぶくれ：うねるような重い曲
+    bpm: 146, chords: ['d2 m', 'd2 m', 'eb2 M', 'd2 m', 'bb1 M', 'g1 m', 'a1 M', 'a1 M'], bass: 'x..xx..xx..xx.o.', bassType: 'square', cut: 520,
+    kick: 'x..x..x.x..x..x.', snare: '....x.......x..x', hat: 'x.x.x.x.x.x.x.x.', hat2: 'x.xxx.xxx.xxx.xx', clang: '......x.......x.', arp: '0.3.2.1.0.3.2.1.', leadType: 'sawtooth', leadVol: .075,
+    lead: ['d5 - a4 d5 f5 - e5 -', 'd5 - f5 - a5 - - -', 'bb5 - - a5 g5 - eb5 -', 'f5 - e5 - d5 - - -', 'd5 - f5 - bb5 - a5 -', 'g5 - bb5 - d5 - - -', 'e5 - - f5 e5 - c#5 -', 'a4 - c#5 - e5 - g5 -'],
+    lead2: ['a5 - - g5 f5 - d5 -', 'a5 - f5 - d5 - - -', 'g5 - - f5 eb5 - bb4 -', 'd5 - - - f5 - a5 -', 'bb5 - - a5 f5 - d5 -', 'g5 - d5 - bb4 - - -', 'c#5 - e5 - a5 - g5 -', 'e5 - - - c#5 - a4 -'],
+  },
+  bossMaster: { // 終電の車掌：追われるような最速の曲
+    bpm: 172, chords: ['a1 m', 'g1 M', 'f1 M', 'e2 M', 'a1 m', 'c2 M', 'd2 m', 'e2 M'], bass: 'xoxoxoxoxoxoxoxo', bassType: 'sawtooth', cut: 640,
+    kick: 'x...x...x...x...', snare: '....x.......x...', hat: '..x...x...x...x.', hat2: 'x.xxx.xxx.xxx.xx', arp: '0213021302130213', leadType: 'square', leadVol: .08,
+    lead: ['a5 - e5 - c5 - e5 -', 'g5 - d5 - b4 - d5 -', 'a5 - f5 - c5 - f5 -', 'g#5 - - b5 e5 - - -', 'c6 - b5 - a5 - e5 -', 'g5 - - e5 c5 - - -', 'f5 - a5 - d6 - c6 -', 'b5 - g#5 - e5 - - -'],
+    lead2: ['c5 d5 e5 - a5 - - -', 'b4 d5 g5 - b5 - - -', 'c5 f5 a5 - c6 - - -', 'b5 - - a5 g#5 - e5 -', 'e5 - - d5 c5 - a4 -', 'e5 - g5 - c6 - - -', 'a5 - - g5 f5 - d5 -', 'e5 - g#5 - b5 - - -'],
+  },
+  final: { // 感染の巣：静かで不気味な曲
+    bpm: 112, chords: ['c2 m', 'c2 m', 'ab1 M', 'ab1 M', 'f1 m', 'f1 m', 'g1 M', 'g1 M'], bass: 'x.....x.x...x...', bassType: 'sawtooth', cut: 380,
+    kick: 'x.......x.x.....', snare: '....x.......x...', hat: '..x...x...x...x.', hat2: 'x.x.x.xxx.x.x.x.', arp: '0.1.2.3.2.1.2.1.', leadType: 'square', leadVol: .065,
+    lead: ['g4 - - - c5 - eb5 -', 'eb5 - d5 - c5 - - -', 'eb5 - - - c5 - ab4 -', 'c5 - - bb4 ab4 - - -', 'f5 - - eb5 c5 - - -', 'ab4 - c5 - f5 - - -', 'd5 - - - b4 - g4 -', 'b4 - d5 - g5 - - -'],
+    lead2: ['c5 - eb5 - g5 - - -', 'g5 - f5 - eb5 - c5 -', 'ab5 - - g5 eb5 - - -', 'c5 - eb5 - ab5 - - -', 'ab5 - g5 - f5 - c5 -', 'f5 - - - ab5 - - -', 'g5 - - f5 d5 - b4 -', 'd5 - - - g4 - b4 -'],
+  },
+  bossMother: { // 大ボス：いちばん壮大な曲。形態が進むと高くなる
+    bpm: 162, chords: ['e2 m', 'c2 M', 'd2 M', 'b1 M', 'e2 m', 'g2 M', 'a1 m', 'b1 M'], bass: 'x.xxx.xxx.xxxoxo', bassType: 'sawtooth', cut: 820,
+    kick: 'x..xx..xx..xx.x.', snare: '....x.......x.xx', hat: 'x.x.x.x.x.x.x.x.', hat2: 'xxxxxxxxxxxxxxxx', clang: 'x...............', arp: '0123210301232103', leadType: 'square', leadVol: .09,
+    lead: ['e5 - - - g5 - b5 -', 'c6 - - b5 g5 - e5 -', 'a5 - - - f#5 - d5 -', 'f#5 - - - d#5 - b4 -', 'e5 - g5 - b5 - e6 -', 'd6 - - b5 g5 - - -', 'c6 - a5 - e5 - c5 -', 'b4 - d#5 - f#5 - a5 -'],
+    lead2: ['b5 - - a5 g5 - e5 -', 'g5 - - e5 c5 - - -', 'f#5 - - a5 d6 - - -', 'd#6 - - - b5 - f#5 -', 'e6 - - d6 b5 - g5 -', 'b5 - - a5 g5 - d5 -', 'e5 - a5 - c6 - - -', 'd#6 - b5 - f#5 - - -'],
+  },
+  ending: { // エンディング：夜明け
+    bpm: 92, soft: true, chords: ['c2 M', 'g1 M', 'a1 m', 'f1 M', 'c2 M', 'f1 M', 'g1 M', 'c2 M'], bass: 'x.......x.....x.', bassType: 'triangle', cut: 900,
+    kick: 'x.......x.......', snare: '', hat: '....x.......x...', hat2: '....x.......x...', arp: '0.1.2.3.2.3.2.1.', leadType: 'triangle', leadVol: .16,
+    lead: ['e5 - g5 - c5 - - -', 'd5 - - b4 g4 - - -', 'c5 - e5 - a5 - g5 -', 'f5 - - e5 c5 - - -', 'g5 - - e5 c5 - e5 -', 'a5 - - g5 f5 - - -', 'd5 - g5 - b5 - - -', 'c6 - - - g5 - - -'],
+    lead2: ['g5 - - - e5 - c5 -', 'b4 - d5 - g5 - - -', 'e5 - - - c5 - a4 -', 'c5 - f5 - a5 - - -', 'c6 - - b5 g5 - - -', 'f5 - a5 - c6 - a5 -', 'b5 - - a5 g5 - d5 -', 'e5 - - - c5 - - -'],
+  },
 };
-const BOSS_KEY = { cross: 0, factory: 2, subway: -3 }; // ボス曲の高さ（半音）
 
 const BGM = (() => {
   const SEMI = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
@@ -57,6 +86,7 @@ const BGM = (() => {
   function step(ac, out, s, i, t, level, key) {
     const p = i % 16, bar = (i / 16 | 0) % 8, part = [s.notes, s.notes2, null, s.notes2][(i / 128 | 0) % 4], d = 60 / s.bpm / 4, c = s.ch[bar], q = s.soft ? .45 : 1, on = k => s[k] && s[k][p] === 'x';
     if (on('kick')) kick(ac, out, t, .5 * q); if (on('snare')) { hit(ac, out, 'bandpass', 1900, t, .13, .32); tone(ac, out, 'triangle', 55, t, .08, .16); }
+    if (s.bpm > 142 && i % 128 === 0) hit(ac, out, 'highpass', 3800, t, 1.6, .34); // ボス曲の頭でシンバル
     if (level > 2 ? on('hat2') : on('hat')) hit(ac, out, 'highpass', 7500, t, p % 4 ? .035 : .06, .085 * q);
     if (on('clang')) { tone(ac, out, 'square', 86, t, .16, .022); tone(ac, out, 'square', 92.6, t, .2, .02); hit(ac, out, 'bandpass', 4200, t, .09, .12); }
     const b = s.bass[p]; if (b === 'x' || b === 'o') { let n = 1; while (s.soft && p + n < 16 && s.bass[p + n] === '.') n++; tone(ac, out, s.bassType, c.root + key + (b === 'o' ? 12 : 0), t, d * (s.soft ? min(n, 6) : 1.5), s.soft ? .24 : .2, s.cut); }
@@ -65,8 +95,9 @@ const BGM = (() => {
   }
   // 今の画面に合う曲と厚みを選ぶ
   function want() {
-    const s = $('app').dataset.s; if (s === 'title' || s === 'base' || s === 'prep') return ['base', 2, 0, .8]; if (s === 'result') return performance.now() - jingleAt > 3200 ? ['base', 2, 0, .6] : null;
-    if (G.over || G.demo) return null; const v = s === 'play' ? 1 : .35; if (G.boss) return ['boss', 3, BOSS_KEY[G.stage.id] || 0, v]; return [G.stage.id, G.t < 18 ? 1 : G.t < 75 ? 2 : 3, 0, v];
+    const s = $('app').dataset.s; if (s === 'title' || s === 'base' || s === 'prep') return ['base', 2, 0, .8]; if (s === 'ending') return performance.now() - jingleAt > 1500 ? ['ending', 2, 0, 1] : null; if (s === 'result') return performance.now() - jingleAt > 3200 ? ['base', 2, 0, .6] : null;
+    if (G.over || G.demo) return null; const v = s === 'play' ? 1 : .35; if (G.boss) return G.boss.dead ? null : [G.boss.d.art, 3, (G.boss.phase || 0) * 2, v * 1.15]; if (G.warn) return null; // ボスの前は曲を止めて警報だけにする
+    return [G.stage.id, G.t < 18 ? 1 : G.t < 75 ? 2 : 3, 0, v];
   }
   let cur = null, bus = null, master = null, at = 0, i = 0, off = false, jingleAt = -1e9, vol = -1;
   function tick() {
