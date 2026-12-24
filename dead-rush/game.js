@@ -248,7 +248,7 @@ function step(dt) {
     if (abs(dx) > 2) z.face = dx > 0 ? 1 : -1; z.ph += dt * sp * .22; z.flash -= dt; z.atk -= dt;
     // 押し合い
     const R = z.d.r; near(z.x, z.y, R + 9, (o, e, ox, oy) => { const m = R + o.d.r; if (o === z || e >= m) return; if (e < .01) { ox = random() - .5; oy = random() - .5; e = .5; } const k = (m - e) / e * .44 * o.d.mass / (o.d.mass + z.d.mass); z.x -= ox * k; z.y -= oy * k; });
-    for (const o of solids) if (o.alive && abs(o.x - z.x) < 11 && abs(o.y - z.y) < 11) { const ax = z.x - o.x, ay = z.y - o.y, e = hypot(ax, ay) || 1; if (e < 10) { z.x = o.x + ax / e * 10; z.y = o.y + ay / e * 10; if (abs(ax * dy - ay * dx) < (G.town ? 260 : 60)) { if (G.town) { const s = ax * dy - ay * dx > 0 ? -.5 : .5; z.x -= ay / e * s; z.y += ax / e * s; } else z.x += ay > 0 ? .4 : -.4; } } }
+    for (const o of solids) if (o.alive && abs(o.x - z.x) < 11 && abs(o.y - z.y) < 11) { const ax = z.x - o.x, ay = z.y - o.y, e = hypot(ax, ay) || 1; if (e < 10) { z.x = o.x + ax / e * 10; z.y = o.y + ay / e * 10; if (abs(ax * dy - ay * dx) < (G.town ? 260 : 60)) { if (G.town) { const s = ax * dy - ay * dx > 0 ? .5 : -.5; z.x -= ay / e * s; z.y += ax / e * s; } else z.x += ay > 0 ? .4 : -.4; } } }
     if (G.town) wallPush(z, min(8, z.d.r + 1));
     if (!G.demo && !z.lure && z.atk <= 0 && z.stun <= 0 && hypot(p.x - z.x, p.y - z.y) < 6.5 + z.d.r) { z.atk = z.d.atkCd; hurtP(z.d.dmg); }
   }
