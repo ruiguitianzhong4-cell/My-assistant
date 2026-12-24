@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>DEAD RUSH</title>
+<meta name="claude:search" content="DEAD RUSHは、ゾンビの大群をサイレンで誘導し、地雷とドラム缶の連鎖爆発で一掃する、見下ろし型2Dドット絵アクションゲーム。横画面、1回3分。左で移動、右のボタンで罠と起爆。夜の交差点が舞台。Top-down zombie horde trap game prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:Dot;src:url(dotgothic.woff2) format('woff2');font-display:swap}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0b1a;color:#fff3da;touch-action:none;overscroll-behavior:none;font-family:Dot,'Hiragino Kaku Gothic ProN',sans-serif}
+#app{position:fixed;transform-origin:0 0;overflow:hidden;background:#0d0b1a;--e:max(14px,env(safe-area-inset-left),env(safe-area-inset-right),env(safe-area-inset-top),env(safe-area-inset-bottom));--k:#0b0a14}
+canvas{image-rendering:pixelated;display:block}
+#cv,#pad{position:absolute;left:0;top:0}#pad{width:52%;height:100%;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
+#play,.scr{position:absolute;inset:0;display:none;pointer-events:none}
+#app:not([data-s=title]) #play{display:block}#app:not([data-s=play]) #play{visibility:hidden}#app[data-s=pause] #play{visibility:visible}
+#app[data-s=title] #title,#app[data-s=pause] #pause,#app[data-s=result] #result{display:flex;pointer-events:auto}
+#play>*,#play button{pointer-events:none}#app[data-s=play] #pad,#app[data-s=play] #play button{pointer-events:auto}
+.t{text-shadow:2px 0 var(--k),-2px 0 var(--k),0 2px var(--k),0 -2px var(--k),2px 2px var(--k),-2px 2px var(--k)}
+
+/* 上の情報 */
+#hpw{position:absolute;left:var(--e);top:14px;width:calc(190px*var(--u));height:calc(18px*var(--u));background:#3a1420;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da}
+#hp{height:100%;background:linear-gradient(#ff8a63 0 35%,#e23b32 35%);transform-origin:0 0}#hpw.low{animation:bl .5s steps(2) infinite}@keyframes bl{50%{box-shadow:0 0 0 2px #ff4a3d}}
+#scrap{position:absolute;left:var(--e);top:calc(18px + 26px*var(--u));font-size:calc(17px*var(--u));color:#ffd24a}
+#time{position:absolute;left:0;right:0;top:6px;text-align:center;font-size:calc(34px*var(--u));line-height:1.1}
+#kr{position:absolute;right:var(--e);top:10px;display:flex;gap:14px;align-items:center}#kills{font-size:calc(22px*var(--u))}
+#pz{width:44px;height:44px;background:#241f3a;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da;display:grid;place-items:center}#pz::after{content:"";width:14px;height:16px;border:solid #fff3da;border-width:0 5px}
+
+/* 右のボタン */
+#acts{position:absolute;right:calc(var(--e) + 112px*var(--u));bottom:16px;display:flex;gap:calc(12px*var(--u))}
+.act{position:relative;width:calc(76px*var(--u));height:calc(88px*var(--u));padding:0;background:#2d3560;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da,0 5px 0 2px var(--k);display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;overflow:hidden;font-size:calc(14px*var(--u));line-height:1}
+.act b,.act small{font-weight:400;font-size:max(13px,calc(14px*var(--u)));position:relative}.act small{color:#ffd24a}.act canvas{height:calc(38px*var(--u));position:relative}
+.act[data-k=mine] canvas{height:calc(26px*var(--u))}
+.act i{position:absolute;inset:0;background:#0b0a14b0;transform-origin:0 100%;transform:scaleY(0)}
+.act.off{background:#262336;color:#a9a2b8}.act.off canvas{opacity:.55}.act:active,#det:active{translate:0 3px}
+#det{position:absolute;right:var(--e);bottom:16px;width:calc(98px*var(--u));height:calc(112px*var(--u));background:#c4302b;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da,0 5px 0 2px var(--k);padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:calc(22px*var(--u));line-height:1}
+#det canvas{height:calc(48px*var(--u))}#det:not(.off){animation:pu .7s steps(2) infinite}@keyframes pu{50%{background:#ff5a35}}#det.off{background:#3a2430;color:#a9a2b8}#det.off canvas{opacity:.4}
+#stick{position:absolute;width:120px;height:120px;margin:-60px;border:4px solid #fff3da66;border-radius:50%;background:#0b0a1455;left:calc(var(--e) + 76px);top:calc(100% - 84px);opacity:.55}#stick.on{opacity:1}
+#knob{position:absolute;left:29px;top:29px;width:54px;height:54px;border-radius:50%;background:#fff3dacc;border:4px solid var(--k)}
+
+/* 中央の文字 */
+#banner,#hint,#chain{position:absolute;left:0;right:0;text-align:center;opacity:0}
+#banner{top:62%;font-size:calc(34px*var(--u));color:#ff6a4d}#banner.on{animation:bn 2.2s steps(22) both}@keyframes bn{0%{opacity:0;transform:translateX(-60px)}12%,80%{opacity:1;transform:none}100%{opacity:0}}
+#hint{top:calc(14px + 44px*var(--u));font-size:calc(19px*var(--u))}#hint.on{opacity:1}
+#chain{top:19%;line-height:1.05}#chain.on{animation:ch 1.7s both}@keyframes ch{0%{opacity:1;transform:scale(1.6)}10%{transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+#chN{font-size:calc(32px*var(--u)*var(--s,1));color:#ffd24a}#chK{font-size:calc(19px*var(--u)*var(--s,1))}
+#hurt{position:absolute;inset:0;opacity:0;box-shadow:inset 0 0 70px 20px #e21f2a}#hurt.on{animation:hu .4s}@keyframes hu{0%{opacity:.9}100%{opacity:0}}
+
+/* タイトル・一時停止・結果 */
+.scr{flex-direction:column;align-items:center;justify-content:center;gap:calc(16px*var(--u));text-align:center;padding:12px var(--e)}
+#title{justify-content:space-between;padding-block:calc(26px*var(--u));background:linear-gradient(#0d0b1acc,#0d0b1a00 45%,#0d0b1a00 62%,#0d0b1acc)}
+#logo{height:calc(104px*var(--u));max-width:94%;object-fit:contain}#title p{margin:0;font-size:calc(19px*var(--u))}
+.go{min-width:calc(220px*var(--u));padding:calc(12px*var(--u)) 26px;min-height:48px;font-size:calc(25px*var(--u));background:#c4302b;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da,0 5px 0 2px var(--k)}
+.go.s{background:#2d3560;min-width:0;font-size:calc(18px*var(--u))}.row{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap}
+#pause,#result{background:#0d0b1ad9}h2{margin:0;font-weight:400;font-size:calc(38px*var(--u));line-height:1.1}#result p{margin:0;color:#c9bfd4;font-size:calc(17px*var(--u))}
+#nums{display:flex;gap:calc(44px*var(--u))}#nums div{font-size:calc(15px*var(--u));color:#c9bfd4}#nums b{display:block;font-weight:400;font-size:calc(50px*var(--u));line-height:1;color:#ffd24a}
+#mix{width:min(480px,86%);font-size:calc(15px*var(--u))}#mix>div{height:14px;background:#5b6f9c;border:3px solid var(--k);box-sizing:content-box}#rBar{height:100%;background:#ff7a2c}#mix p{display:flex;justify-content:space-between;margin-top:5px;color:#fff3da}
+</style>
+</head>
+<body>
+<div id="app" data-s="title">
+  <canvas id="cv"></canvas>
+  <div id="play">
+    <div id="hurt"></div>
+    <div id="pad"></div>
+    <div id="stick"><div id="knob"></div></div>
+    <div id="hpw"><div id="hp"></div></div><div id="scrap" class="t"></div>
+    <div id="time" class="t"></div>
+    <div id="kr"><span id="kills" class="t"></span><button id="pz" aria-label="一時停止"></button></div>
+    <div id="hint" class="t"></div><div id="banner" class="t"></div>
+    <div id="chain" class="t"><div id="chN"></div><div id="chK"></div></div>
+    <div id="acts"></div>
+    <button id="det"><canvas></canvas>起爆</button>
+  </div>
+  <div id="title" class="scr">
+    <canvas id="logo" role="img" aria-label="DEAD RUSH"></canvas>
+    <div class="row" style="flex-direction:column"><p class="t">集めて、つないで、まとめて吹き飛ばせ</p><button id="go" class="go">はじめる</button></div>
+  </div>
+  <div id="pause" class="scr"><h2>一時停止</h2><button id="res" class="go">つづける</button><div class="row"><button id="retry" class="go s">最初から</button><button id="mute" class="go s">音：あり</button><button id="quit" class="go s">タイトルへ</button></div></div>
+  <div id="result" class="scr">
+    <h2 id="rT"></h2><p id="rS"></p>
+    <div id="nums"><div><b id="rK"></b>撃破した数</div><div><b id="rB"></b>一度の最多撃破</div><div><b id="rC"></b>最大連鎖</div></div>
+    <div id="mix"><div><div id="rBar"></div></div><p><span id="rP"></span><span id="rG"></span></p></div>
+    <div class="row"><button id="again" class="go">もう一度</button><button id="home" class="go s">タイトルへ</button></div>
+  </div>
+</div>
+<script src="data.js"></script><script src="art.js"></script><script src="game.js"></script>
+</body>
+</html>
