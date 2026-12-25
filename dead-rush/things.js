@@ -98,7 +98,7 @@ const PLACE_LOGIC = {
       if ((o.life -= dt) <= 0) { o.dead = true; return; }
       wail(o, d, dt, '#ff5a4a');
     },
-    draw(o, x, y, d) { shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(ART.siren[o.hi ? 1 : 0], x - 10, y - 25); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff5a4a'); },
+    draw(o, x, y, d) { shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(G.look.t.siren[o.hi ? 1 : 0], x - 10, y - 25); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff5a4a'); },
   },
   rcar: { // 走るサイレン。缶や端に当たると止まる
     init(o) { o.dir = G.pl.dir || 0; },
@@ -107,21 +107,21 @@ const PLACE_LOGIC = {
       const x = o.x + cos(o.dir) * d.speed * dt, y = o.y + sin(o.dir) * d.speed * dt;
       if (x < PAD || x > W - PAD || y < PAD + 8 || y > H - PAD || G.town && block[cellOf(x, y)] || o.age > .3 && G.gim.some(q => DATA.gimmicks[q.type].solid && q.alive && hypot(q.x - x, q.y - y) < 15)) { o.stop = true; return; } o.x = x; o.y = y;
     },
-    draw(o, x, y, d) { shadow(x, y, 7); if (o.life < 1.2 && floor(o.life * 12) % 2) return; const im = ART.rcar[o.hi ? 1 : 0], b = o.stop ? 0 : floor(G.t * 14) % 2; ctx.save(); ctx.translate(x, y - 15 - b); if (cos(o.dir) < 0) ctx.scale(-1, 1); ctx.drawImage(im, -11, 0); ctx.restore(); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ffb03a'); },
+    draw(o, x, y, d) { shadow(x, y, 7); if (o.life < 1.2 && floor(o.life * 12) % 2) return; const im = G.look.t.rcar[o.hi ? 1 : 0], b = o.stop ? 0 : floor(G.t * 14) % 2; ctx.save(); ctx.translate(x, y - 15 - b); if (cos(o.dir) < 0) ctx.scale(-1, 1); ctx.drawImage(im, -11, 0); ctx.restore(); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ffb03a'); },
   },
   beacon: { // そばにいると回復
     update(o, d, dt) { if ((o.life -= dt) <= 0) { o.dead = true; return; } wail(o, d, dt, '#7cf0b0', .5); const p = G.pl; if (hypot(p.x - o.x, p.y - o.y) < d.healR && p.hp < G.s.hpMax) { p.hp = min(G.s.hpMax, p.hp + d.heal * dt); if (random() < 5 * dt) G.parts.push({ k: 3, x: p.x + rnd(-7, 7), y: p.y - rnd(4, 18), vx: 0, vy: -26, r: 3, t: 0, life: .6 }); } },
-    draw(o, x, y, d) { ctx.strokeStyle = 'rgba(124,240,176,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, d.healR, d.healR * .85, 0, 0, TAU); ctx.stroke(); shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(ART.beacon[o.hi ? 1 : 0], x - 9, y - 25); lifeBar(x, y, o.life / (d.life * G.s.siren), '#7cf0b0'); },
+    draw(o, x, y, d) { ctx.strokeStyle = 'rgba(124,240,176,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, d.healR, d.healR * .85, 0, 0, TAU); ctx.stroke(); shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(G.look.t.beacon[o.hi ? 1 : 0], x - 9, y - 25); lifeBar(x, y, o.life / (d.life * G.s.siren), '#7cf0b0'); },
   },
   abomb: { // 投げて、集めて、爆発
     init(o) { const a = G.pl.dir || 0, L0 = DATA.places.abomb.toss; let L = L0; if (G.town) while (L > 0 && !sees(o.x, o.y, o.x + cos(a) * (L + 8), o.y + sin(a) * (L + 8))) L -= 8; o.x0 = o.x; o.y0 = o.y; o.x = clamp(o.x + cos(a) * L, PAD, W - PAD); o.y = clamp(o.y + sin(a) * L, PAD + 8, H - PAD); },
     update(o, d, dt) { if ((o.life -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast); return; } if (o.age > .35) wail(o, d, dt, '#ff7ad0', o.life < 1.2 ? .15 : .4); },
-    draw(o, x, y, d) { const k = min(1, o.age / .35), X = round(x + (o.x0 - o.x) * (1 - k)), Y = round(y + (o.y0 - o.y) * (1 - k)); shadow(X, Y, 5); ctx.drawImage(ART.abomb[o.hi ? 1 : 0], X - 8, Y - 15 - round(sin(k * PI) * 30)); if (k === 1) lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff7ad0'); },
+    draw(o, x, y, d) { const k = min(1, o.age / .35), X = round(x + (o.x0 - o.x) * (1 - k)), Y = round(y + (o.y0 - o.y) * (1 - k)); shadow(X, Y, 5); ctx.drawImage(G.look.t.abomb[o.hi ? 1 : 0], X - 8, Y - 15 - round(sin(k * PI) * 30)); if (k === 1) lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff7ad0'); },
   },
   mine: {
     flat: true,
     update(o, d, dt) { if (o.fuse < 0) stepOn(o, d, dt, () => { o.fuse = d.fuse; }); else { SND.beep(); if ((o.fuse -= dt) <= 0) { o.dead = true; const c = o.chain || { n: 0, kills: 0, t: 0 }; explode(o.x, o.y, d.blast, c); if (G.s.twin) G.pend.push({ x: o.x, y: o.y, t: .5, key: 'mine', chain: c }); } } },
-    draw(o, x, y) { ctx.drawImage(ART.mine[o.fuse >= 0 ? floor(o.fuse * 20) % 2 : floor(o.age * (o.wake > 0 ? 9 : 2)) % 2], x - 7, y - 6); },
+    draw(o, x, y) { ctx.drawImage(G.look.t.mine[o.fuse >= 0 ? floor(o.fuse * 20) % 2 : floor(o.age * (o.wake > 0 ? 9 : 2)) % 2], x - 7, y - 6); },
   },
   snare: {
     flat: true,
@@ -130,7 +130,7 @@ const PLACE_LOGIC = {
   },
   decoy: { // 小さな誘導。まわりの敵の数だけ早く壊れる
     update(o, d, dt) { let n = 0; near(o.x, o.y, 22, () => { n++; }); o.life -= dt * (1 + n * d.bite); if (o.life <= 0) { o.dead = true; SND.snap(); return; } if ((o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .8; G.rings.push({ x: o.x, y: o.y, r: 6, to: d.radius * G.s.siren * .5, t: 0, life: .7, c: '#ffd24a', soft: true }); } },
-    draw(o, x, y, d) { shadow(x, y, 5); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(ART.decoy, x - 9 + round(sin(G.t * 14)), y - 24); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ffd24a'); },
+    draw(o, x, y, d) { shadow(x, y, 5); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(G.look.t.decoy, x - 9 + round(sin(G.t * 14)), y - 24); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ffd24a'); },
   },
   pfence: {
     init(o) { o.own = true; const p = G.pl, v = abs(cos(p.aim)) > .7, L = DATA.places.pfence.len; o.v = v; o.len = L; if (v) { o.x += p.face * 12; o.y -= L / 2; } else { o.y += sin(p.aim) * 12; o.x -= L / 2; } GIMMICK_LOGIC.fence.init(o); },
@@ -159,7 +159,7 @@ const canister = (art, w, h, onBlow) => ({
   },
   draw(o, x, y, d, tg) {
     if (!o.alive) return; if (o.z > 0) { shadow(x, y, 5); y -= o.z; } else shadow(x, y, 7);
-    ctx.drawImage(ART[art], x - (w >> 1), y - h + 3); if (o.fuse >= 0) { ctx.globalAlpha = .7; ctx.drawImage(ART.puff[0][7], x - 8, y - 16); ctx.globalAlpha = 1; } if (tg) reticle(x, y - 8);
+    ctx.drawImage(G.look.t[art], x - (w >> 1), y - h + 3); if (o.fuse >= 0) { ctx.globalAlpha = .7; ctx.drawImage(ART.puff[0][7], x - 8, y - 16); ctx.globalAlpha = 1; } if (tg) reticle(x, y - 8);
   },
 });
 const gup = (k, f) => glv(k) * ((DATA.fixTraps[k] || { up: {} }).up[f] || 0); // 固定の罠の強化の伸び

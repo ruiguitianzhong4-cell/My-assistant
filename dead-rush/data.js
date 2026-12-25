@@ -182,21 +182,33 @@ const DATA = {
       dark:    { name: '停電', desc: 'まっ暗な夜。おびき寄せる音は3割遠くまで届く', night: 'rgba(3,2,12,.88)', sight: .85, mul: { siren: 1.3 } },
       glass:   { name: '一発勝負', desc: '受けるダメージも、与えるダメージも1.6倍', mul: { armor: 1.6, dmg: 1.6, trap: 1.6 } },
       scream:  { name: '叫びの夜', desc: '仲間を呼ぶ「叫び屋」が多い。叫ぶ前に倒そう', mix: [[0, 'scream', .1]], cap: { scream: 7 } },
-      present: { name: 'メリークリスマス', desc: 'プレゼント姿の「ふくれ」が大行進。爆発も大きい', holiday: true, mix: [[0, 'puff', .28]], cap: { puff: 14 }, mul: { blast: 1.15 }, look: { zombie: 'xmas', wear: 'santa', blast: 'xmas' } },
-      pumpkin: { name: 'ハロウィンの夜', desc: 'かぼちゃの「ふくれ」と、魔女の「叫び屋」が来る', holiday: true, mix: [[0, 'puff', .2], [30, 'scream', .06]], cap: { puff: 12 }, look: { zombie: 'halloween' } },
+      present: { name: 'メリークリスマス', desc: 'プレゼント姿の「ふくれ」が大行進。爆発も大きい', holiday: true, mix: [[0, 'puff', .28]], cap: { puff: 14 }, mul: { blast: 1.15 }, look: { zombie: 'xmas', wear: 'santa', blast: 'xmas', boss: 'xmas', trap: 'xmas', chain: 'xmas', finish: 'xmas' } },
+      pumpkin: { name: 'ハロウィンの夜', desc: 'かぼちゃの「ふくれ」と、魔女の「叫び屋」が来る', holiday: true, mix: [[0, 'puff', .2], [30, 'scream', .06]], cap: { puff: 12 }, look: { zombie: 'halloween', boss: 'halloween', trap: 'halloween', blast: 'kabocha' } },
     },
   },
 
   // ---- 着せかえ（見た目と音だけ。強さは変わらない）。何も書かなければ最初から使える。medal＝勲章の合計（銅銀金を1つずつ数える）、gold＝金の勲章の数で手に入る。sale＝アプリ版で売る予定（今はお試しだけ）。動きは skins.js、絵は themes.js
   skins: {
-    blast: {
-      normal: { name: 'ふつう', desc: 'いつもの爆発' }, xmas: { name: 'クリスマス', desc: '雪とかざりが舞う' },
-      aoi: { name: '青い炎', desc: '青く燃え上がる', medal: 5 }, hanabi: { name: '花火', desc: '色とりどりに開く', gold: 1 },
-      sakura: { name: '桜吹雪', sale: true }, dokan: { name: 'ドカーン！', sale: true }, coin: { name: '金貨ざくざく', sale: true },
+    wear: {
+      normal: { name: 'ふつう', desc: 'いつもの服' }, santa: { name: 'サンタ', desc: '赤い服と白い袋' }, chef: { name: 'コック', desc: '白い帽子とフライパン' }, knight: { name: '騎士', desc: '銀のよろいとマント', medal: 7 },
+      space: { name: '宇宙服', desc: '丸いヘルメット', medal: 12 }, pirate: { name: '海賊', desc: '三角帽子としま模様', gold: 2 }, neko: { name: 'ねこ着ぐるみ', sale: true }, ninja: { name: '忍者', sale: true }, yukata: { name: '浴衣', sale: true }, dino: { name: '恐竜着ぐるみ', sale: true },
     },
-    gun: { normal: { name: 'ふつう', desc: 'いつもの武器' }, snow: { name: '雪あそび', desc: '白い弾と雪の結晶' }, neon: { name: 'ネオン', desc: 'ピンクと水色に光る', medal: 8 }, gold: { name: '黄金', desc: '金色にかがやく', gold: 3 }, heart: { name: 'ハート', sale: true } },
-    wear: { normal: { name: 'ふつう', desc: 'いつもの服' }, santa: { name: 'サンタ', desc: '赤い服と白い袋' }, space: { name: '宇宙服', desc: '丸いヘルメット', medal: 12 }, neko: { name: 'ねこ着ぐるみ', sale: true }, ninja: { name: '忍者', sale: true } },
-    zombie: { normal: { name: 'ふつう', desc: 'いつものゾンビ' }, xmas: { name: 'クリスマス', desc: 'サンタとトナカイ' }, halloween: { name: 'ハロウィン', desc: 'かぼちゃと魔女', medal: 15 }, summer: { name: '夏休み', sale: true } },
+    gun: {
+      normal: { name: 'ふつう', desc: 'いつもの武器' }, snow: { name: '雪あそび', desc: '白い弾と雪の結晶' }, water: { name: '水でっぽう', desc: '水しぶきと泡', medal: 3 }, neon: { name: 'ネオン', desc: 'ピンクと水色に光る', medal: 8 },
+      gold: { name: '黄金', desc: '金色にかがやく', gold: 3 }, dark: { name: '闇', desc: '紫の炎とコウモリ', gold: 4 }, heart: { name: 'ハート', sale: true }, candy: { name: 'キャンディ', sale: true },
+    },
+    zombie: {
+      normal: { name: 'ふつう', desc: 'いつものゾンビ' }, xmas: { name: 'クリスマス', desc: 'サンタとトナカイ' }, halloween: { name: 'ハロウィン', desc: 'かぼちゃと魔女', medal: 15 }, robo: { name: 'ロボット', desc: 'アンテナと歯車', medal: 20 },
+      summer: { name: '夏休み', sale: true }, kyonshi: { name: 'キョンシー', sale: true }, animal: { name: 'どうぶつ', sale: true },
+    },
+    boss: { normal: { name: 'ふつう', desc: 'いつものボス' }, xmas: { name: 'クリスマス', desc: 'サンタ帽とマフラー' }, halloween: { name: 'ハロウィン', desc: 'かぼちゃ頭と吸血鬼', medal: 13 }, summer: { name: '夏休み', sale: true }, musha: { name: '武者', sale: true } },
+    trap: { normal: { name: 'ふつう', desc: 'いつもの罠' }, xmas: { name: 'クリスマス', desc: 'プレゼントとツリー' }, halloween: { name: 'ハロウィン', desc: 'かぼちゃと大なべ', medal: 10 }, matsuri: { name: '夏祭り', desc: '招き猫と酒だる', medal: 18 }, toy: { name: 'おもちゃ箱', sale: true } },
+    blast: {
+      normal: { name: 'ふつう', desc: 'いつもの爆発' }, xmas: { name: 'クリスマス', desc: '雪とかざりが舞う' }, aoi: { name: '青い炎', desc: '青く燃え上がる', medal: 5 }, kabocha: { name: 'ハロウィン', desc: 'コウモリが飛び出す', medal: 9 }, note: { name: '音符', desc: '音楽がはじける', medal: 16 },
+      hanabi: { name: '花火', desc: '色とりどりに開く', gold: 1 }, rainbow: { name: '虹', desc: '七色の輪が広がる', gold: 5 }, sakura: { name: '桜吹雪', sale: true }, dokan: { name: 'ドカーン！', sale: true }, coin: { name: '金貨ざくざく', sale: true }, bubble: { name: 'シャボン玉', sale: true },
+    },
+    chain: { normal: { name: 'ふつう', desc: '金色の決め文字' }, fude: { name: '筆文字', desc: '墨と赤の和風' }, neon: { name: 'ネオン', desc: '光る文字', medal: 4 }, xmas: { name: 'クリスマス', desc: '緑と赤に雪', medal: 6 }, pop: { name: 'ポップ', sale: true } },
+    finish: { normal: { name: 'ふつう', desc: '光の輪と火花' }, kami: { name: '紙吹雪', desc: '両わきから飛び出す' }, hanabi: { name: '花火大会', desc: '夜空いっぱいの花火', medal: 11 }, xmas: { name: '聖夜', desc: '雪が降りそそぐ', medal: 14 }, coin: { name: '大当たり', sale: true }, sakura: { name: '桜の嵐', sale: true } },
   },
 
   // ---- 勲章。of は base.js の MEDAL_VALUE の名前、to は [銅, 銀, 金]。gift は1つ取るごとの報酬

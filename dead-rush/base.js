@@ -6,7 +6,7 @@ const SAVE_KEY = 'deadrush_save_v1';
 const RES = { mat: '資材', part: '部品', data: '研究データ' };
 let SV = loadSave(), saveOk = true;
 function loadSave() {
-  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, lay: {}, tot: {}, seen: {}, medal: {}, daily: { d: '', n: 0 }, skins: { blast: 'normal', gun: 'normal', wear: 'normal', zombie: 'normal' }, runs: 0, sel: null, opt: { se: 1, bgm: 1 } };
+  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, lay: {}, tot: {}, seen: {}, medal: {}, daily: { d: '', n: 0 }, skins: Object.fromEntries(Object.keys(DATA.skins).map(c => [c, 'normal'])), runs: 0, sel: null, opt: { se: 1, bgm: 1 } };
   try {
     const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return s;
     for (const k in RES) if (o.res && Number.isFinite(o.res[k])) s.res[k] = max(0, floor(o.res[k])); s.runs = o.runs | 0;

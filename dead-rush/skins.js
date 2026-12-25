@@ -2,13 +2,13 @@
 // 着せかえ。名前や手に入れ方は data.js の skins、服・ゾンビ・武器の絵は themes.js。変えるのは見た目と音だけで、当たり判定・範囲の輪は全部同じにする。
 // 爆発を増やすときは SKIN_LOGIC に「爆発したとき」を足す。part は G.parts に入れる粒で、k は下の SKIN_PART の名前。
 let trySkin = {}; // お試し中の見た目 { 種類: 名前 }。1回の出撃で終わる
-const SKIN_CATS = { blast: '爆発', gun: '武器', wear: '服', zombie: 'ゾンビ' };
+const SKIN_CATS = { wear: '服', gun: '武器', zombie: 'ゾンビ', boss: 'ボス', trap: '罠', blast: '爆発', chain: '大連鎖', finish: 'とどめ' };
 const goldCount = () => DATA.medals.filter(m => SV.medal[m.of] >= 3).length, medalCount = () => DATA.medals.reduce((a, m) => a + (SV.medal[m.of] || 0), 0);
 const skinOwned = (c, k) => { const d = Object.keys(DATA.skins[c]).includes(k) && DATA.skins[c][k]; return !!d && !d.sale && goldCount() >= (d.gold || 0) && medalCount() >= (d.medal || 0); };
 const skinOn = c => skinOwned(c, SV.skins[c]) ? SV.skins[c] : 'normal';
 const skinNow = c => G.peek ? G.peek.c === c ? G.peek.k : 'normal' : G.demo ? 'normal' : trySkin[c] || daily && daily.rule.look && daily.rule.look[c] || skinOn(c);
 const skinList = () => Object.keys(DATA.skins).flatMap(c => Object.keys(DATA.skins[c]).filter(k => k !== 'normal').map(k => [c, k]));
-function applyLook() { const z = THEMES.zombie(skinNow('zombie')), g = THEMES.gun(skinNow('gun')); G.look = { z: z.z, dead: z.dead, p: THEMES.wear(skinNow('wear')), gun: g.gun, missile: g.missile, w: g.pal ? g : null }; }
+function applyLook() { const z = THEMES.zombie(skinNow('zombie')), g = THEMES.gun(skinNow('gun')); G.look = { z: { ...z.z, ...THEMES.boss(skinNow('boss')) }, dead: z.dead, t: THEMES.trap(skinNow('trap')), p: THEMES.wear(skinNow('wear')), gun: g.gun, missile: g.missile, w: g.pal ? g : null }; }
 // 武器を撃つ。いつもの演出のあとに、いま出た粒や弾だけ色を変える（WEAPON_LOGIC はそのまま使える）
 function fireGun(name, p, t, d, w) {
   const L = G.look.w, n = L && [G.parts.length, G.tracers.length, G.bolts.length, G.rings.length, G.flashes.length]; WEAPON_LOGIC[name](p, t, d, w); if (!L) return;
@@ -18,13 +18,14 @@ function fireGun(name, p, t, d, w) {
 
 const FIRE = ['#ff5a6a', '#ffd24a', '#6ae08a', '#6ab8ff', '#d48aff', '#ff9a3a'], PETAL = ['#ffd3e2', '#ffb0cc', '#ff8fb6', '#fff0f5'], XMAS = ['#ff4a4a', '#5ae07a', '#ffffff', '#ffd24a'];
 const pinkPuff = ART.puffOf(['#fff5f8', '#ffd3e2', '#ff9fc0', '#d8688f', '#7a4260', '#3a2c44'], ['#ffffff', '#fff0f5', '#ffc4d8', '#f08cae', '#94557a', '#4a3a56']), bluePuff = ART.puffOf(['#f4fdff', '#a8f0ff', '#4ac0ff', '#2a6ae0', '#2c3a7a', '#22264a'], ['#ffffff', '#dcfaff', '#8adcff', '#5a98f8', '#4a5a9c', '#343a60']), snowPuff = ART.puffOf(['#ffffff', '#f0faff', '#cfe6f4', '#93b4d0', '#566a8c', '#30384e'], ['#ffffff', '#ffffff', '#eaf6ff', '#bcd6ea', '#7488a8', '#424c66']);
-const SKIN_PUFF = { sakura: [.45, pinkPuff], hanabi: [.25], dokan: [.45], coin: [.45], aoi: [1, bluePuff], xmas: [.6, snowPuff] }; // [煙の量, 色]
+const nightPuff = ART.puffOf(['#fff0c0', '#ffb84a', '#f0782a', '#8a3a9c', '#4a2468', '#281838'], ['#ffffff', '#ffe0a0', '#ff9a4a', '#a85ac0', '#643a88', '#3c2650']), RAIN = ['#ff5a5a', '#ff9a3a', '#ffe04a', '#5ae07a', '#5ab8ff', '#a87aff'];
+const SKIN_PUFF = { sakura: [.45, pinkPuff], hanabi: [.25], dokan: [.45], coin: [.45], aoi: [1, bluePuff], xmas: [.6, snowPuff], kabocha: [.8, nightPuff], note: [.4], rainbow: [.45, snowPuff], bubble: [.4, bluePuff] }; // [煙の量, 色]
 const words = {}; // 「ドカン！」の絵。文字を小さく描いて、白・黄・赤のふちをつける
-function wordArt(s, u) {
-  const key = s + u; if (words[key]) return words[key];
-  const w = s.length * 16, a = ART.mk(w, 18), g = a.getContext('2d', { willReadFrequently: true }); g.font = '16px Dot'; g.textBaseline = 'top'; g.fillStyle = '#fff'; g.fillText(s, 0, 1);
-  const d = g.getImageData(0, 0, w, 18).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < 18 && d[(y * w + x) * 4 + 3] > 110, c = ART.mk(w * u + 8, 18 * u + 8), q = c.getContext('2d');
-  for (const [col, r] of [['#0b0a14', u + 1], ['#e2362c', 1], ['', 0]]) for (let y = 0; y < 18; y++) for (let x = 0; x < w; x++) if (on(x, y)) { q.fillStyle = col || (y < 8 ? '#fff6c8' : '#ffd24a'); q.fillRect(4 + x * u - r, 4 + y * u - r, u + r * 2, u + r * 2); }
+function wordArt(s, u, C = ['#0b0a14', '#e2362c', '#fff6c8', '#ffd24a']) { // C＝[外のふち, 内のふち, 文字の上, 文字の下]
+  const key = s + u + C; if (words[key]) return words[key];
+  const w = s.length * 16, a = ART.mk(w * 5, 90), g = a.getContext('2d', { willReadFrequently: true }); g.font = '80px Dot'; g.fillStyle = '#fff'; g.fillText(s, 0, 75); // 5倍で描いて、1ドットずつ真ん中を読む（画数の多い漢字がつぶれない）
+  const d = g.getImageData(0, 0, w * 5, 90).data, on = (x, y) => x >= 0 && y >= 0 && x < w && y < 18 && d[((y * 5 + 2) * w * 5 + x * 5 + 2) * 4 + 3] > 127, c = ART.mk(w * u + 8, 18 * u + 8), q = c.getContext('2d');
+  for (const [col, r] of [[C[0], u + 1], [C[1], 1], ['', 0]]) for (let y = 0; y < 18; y++) for (let x = 0; x < w; x++) if (on(x, y)) { q.fillStyle = col || (y < 8 ? C[2] : C[3]); q.fillRect(4 + x * u - r, 4 + y * u - r, u + r * 2, u + r * 2); }
   if (document.fonts.check('16px Dot', s)) words[key] = c; return c; // 字体の読み込み前の絵は使い回さない
 }
 const burst = (n, x, y, fn) => { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), o = fn(i); G.parts.push({ x, y: y - 6, vx: cos(a) * o.s, vy: sin(a) * o.s * .85 - (o.up || 0), ph: rnd(0, TAU), t: 0, ...o }); } };
@@ -43,7 +44,18 @@ const SKIN_LOGIC = {
   xmas(x, y, r, q) { burst(14 * q, x, y, i => ({ k: 'star', s: rnd(1.8, 3.3) * r, g: 40, c: XMAS[i & 3], life: rnd(.7, 1.1) })); burst(18 * q, x, y, () => ({ k: 'flake', s: rnd(.5, 2.6) * r, up: 30, g: 40, c: '#ffffff', life: rnd(1, 1.8) })); SND.chime(); SND.crack(); }, // 雪と、赤と緑のかざり
   coin(x, y, r, q) { burst(22 * q, x, y, () => ({ k: 'coin', s: rnd(.6, 2.6) * r, up: 90, g: 230, life: rnd(.7, 1.1) })); SND.coin(); }, // 金貨が噴き出す
 };
+Object.assign(SKIN_LOGIC, {
+  kabocha(x, y, r, q) { burst(12 * q, x, y, i => ({ k: 'bat', s: rnd(1.2, 3) * r, up: 30, g: -50, c: i & 1 ? '#5a2c80' : '#2a1838', life: rnd(.8, 1.4) })); burst(12 * q, x, y, i => ({ k: 'star', s: rnd(1.5, 3.2) * r, g: 50, c: i & 1 ? '#ff9a3a' : '#c07aff', life: rnd(.6, 1) })); SND.gas(); },
+  note(x, y, r, q, n) { burst(18 * q, x, y, i => ({ k: 'note', s: rnd(.8, 2.8) * r, up: 40, g: -20, c: FIRE[(i + n) % 6], life: rnd(.8, 1.5) })); SND.chime(); SND.bell(n & 1); },
+  rainbow(x, y, r, q) { RAIN.forEach((c, i) => G.rings.push({ x, y, r: 4, to: r * (1.75 - i * .17), t: -i * .035, life: .6, c })); burst(18 * q, x, y, i => ({ k: 'star', s: rnd(1.6, 3.2) * r, g: 20, c: RAIN[i % 6], life: rnd(.6, 1) })); SND.chime(); },
+  bubble(x, y, r, q) { burst(24 * q, x, y, i => ({ k: 'bubble', s: rnd(.4, 2.6) * r, up: 20, g: -46, r: rnd(2, 6), c: i % 3 ? '#a8f0ff' : '#ffc0e8', life: rnd(1, 1.9) })); SND.pop(); },
+});
 const SKIN_PART = {
+  paper(o, k, x, y) { const f = sin(o.t * 9 + o.ph); if (k > .8 && floor(o.t * 30) % 2) return; ctx.fillStyle = o.c; const h = max(1, round(abs(f) * 4)); ctx.fillRect(round(x + cos(o.t * 4 + o.ph) * 4), round(y - h / 2), 3, h); },
+  ink(o, k, x, y) { ctx.globalAlpha = min(1, (1 - k) * 2.5); ctx.fillStyle = o.c; const r = 2 + (o.ph * 7 | 0) % 3; x = round(x); y = round(y); ctx.fillRect(x - r, y - 1, r * 2, 3); ctx.fillRect(x - r + 1, y - 2, r * 2 - 2, 5); ctx.globalAlpha = 1; },
+  bat(o, k, x, y) { ctx.fillStyle = o.c; const u = sin(o.t * 22 + o.ph) > 0 ? -2 : 1; x = round(x); y = round(y); ctx.fillRect(x - 1, y - 1, 3, 3); ctx.fillRect(x - 4, y + u, 3, 2); ctx.fillRect(x + 2, y + u, 3, 2); ctx.fillRect(x - 5, y + u + 1, 1, 2); ctx.fillRect(x + 5, y + u + 1, 1, 2); },
+  note(o, k, x, y) { if (k > .8 && floor(o.t * 30) % 2) return; x = round(x + sin(o.t * 6 + o.ph) * 3); y = round(y); for (const [c, d] of [['#1c1420', 1], [o.c, 0]]) { ctx.fillStyle = c; ctx.fillRect(x - 2 + d, y + 2 + d, 4, 3); ctx.fillRect(x + 1 + d, y - 5 + d, 1, 8); ctx.fillRect(x + 2 + d, y - 5 + d, 3, 2); } },
+  bubble(o, k, x, y) { const r = round(o.r || 3); if (k > .92) return; ctx.globalAlpha = .85; ctx.strokeStyle = o.c; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(round(x + sin(o.t * 4 + o.ph) * 3), round(y), r, 0, TAU); ctx.stroke(); ctx.fillStyle = '#ffffff'; ctx.fillRect(round(x + sin(o.t * 4 + o.ph) * 3 - r * .5), round(y - r * .5), 1, 1); ctx.globalAlpha = 1; },
   star(o, k, x, y) { if (k > .6 && (o.t * 30 + o.x | 0) % 3 === 0) return; ctx.fillStyle = o.c; for (let i = 1; i < 4; i++) { ctx.globalAlpha = (.7 - i * .16) * (1 - k); ctx.fillRect(round(x - o.vx * .03 * i), round(y - o.vy * .03 * i), 2, 2); } ctx.globalAlpha = 1; ctx.fillStyle = k < .18 ? '#fff8dc' : o.c; const r = k > .8 ? 1 : k > .5 ? 2 : 3; ctx.fillRect(round(x), round(y), r, r); },
   petal(o, k, x, y) { const f = sin(o.t * 7 + o.ph); ctx.globalAlpha = min(1, (1 - k) * 3); ctx.fillStyle = o.c; x = round(x + f * 5); y = round(y); if (abs(f) < .4) ctx.fillRect(x, y, 2, 3); else { ctx.fillRect(x, y, 4, 2); ctx.fillRect(x + (f > 0 ? 1 : 0), y + 2, 2, 1); } ctx.globalAlpha = 1; },
   spike(o, k, x, y) { ctx.strokeStyle = k < .5 ? '#fff6c8' : '#ffb03a'; ctx.lineWidth = 3 * (1 - k) + .5; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + cos(o.a) * o.r * (1 - k), y + sin(o.a) * o.r * .85 * (1 - k)); ctx.stroke(); },
@@ -55,14 +67,17 @@ const SKIN_PART = {
 };
 
 // ---------- 着せかえの画面。右側で、選んだものを実際に見せる ----------
-let skinCat = 'blast';
+let skinCat = 'wear';
 function openSkin(c = skinCat) { skinCat = c; trySkin = {}; if (!G.peek) { reset(true); G.gim = []; G.put = []; } peek(skinOn(c)); show('skin'); paintSkin(); }
-function peek(k) { G.peek = { c: skinCat, k, t: 0, n: 0, w: G.peek ? G.peek.w : 0 }; G.zs = []; G.shots = []; G.corpses = []; applyLook(); }
+function peek(k) { G.peek = { c: skinCat, k, t: 0, n: 0, w: G.peek ? G.peek.w : 0 }; G.zs = []; G.shots = []; G.corpses = []; G.parts = []; G.fin = null; applyLook(); }
 const PEEK_GUNS = ['shotgun', 'flame', 'tesla', 'rocket', 'freeze'];
 function peekStep() { // 種類ごとの見本をくり返す
   const o = G.peek, x = 416, y = 286, p = G.pl, first = !o.t; o.t += 1 / 60; const crowd = (n, dx, w, types = ['normal']) => { for (let i = 0; i < n; i++) spawn(types[i % types.length], x + dx + rnd(-w, w), y + rnd(-40, 40)); for (const z of G.zs) z.sp = 0; };
   p.muzzle -= 1 / 60;
-  if (o.c === 'wear') return;
+  if (o.c === 'wear' || o.c === 'trap') return;
+  if (o.c === 'boss') { if (o.t > 2.2) { o.t = 0; o.w++; } return; }
+  if (o.c === 'chain') { if (first) { const q = 1 + o.w++ % 3; bigWord(q, FINALE[o.k].word[q - 1]); } if (o.t > 2) o.t = 0; return; }
+  if (o.c === 'finish') { if (first) { bossDownLook(); o.e = { x, y }; } if (o.t < 1.9) { G.cam.vx = 0; finishFx(o.e, o.t); } if (o.t > 3.4) o.t = 0; return; }
   if (o.c === 'gun') { // 主人公が、武器を順番に撃つ
     if (first) { G.zs = []; crowd(18, 16, 30); for (const z of G.zs) z.hp = z.max = 90; for (const z of G.zs) z.d = { ...z.d, mass: 6 }; o.gun = PEEK_GUNS[o.w++ % PEEK_GUNS.length]; o.cd = .4; p.x = x - 62; p.y = y; p.face = 1; }
     const w = DATA.weapons[o.gun]; buildGrid(); let t = null, bd = w.range; for (const z of G.zs) { const d = hypot(z.x - p.x, z.y - p.y); if (!z.dead && d < bd) { bd = d; t = z; } } if (t) p.aim = atan2(t.y - p.y, t.x - p.x); if (t && (o.cd -= 1 / 60) <= 0) { o.cd = w.cd; fireGun(o.gun, p, t, bd, w); } if (o.t > 3) o.t = 0; return;
@@ -72,12 +87,14 @@ function peekStep() { // 種類ごとの見本をくり返す
   const at = o.c === 'zombie' ? [3.2, 3.4, 3.6] : [.7, .95, 1.2]; if (o.n < 3 && o.t > at[o.n]) { const [dx, dy] = [[-34, 8], [36, -14], [2, 16]][o.n++]; buildGrid(); explode(x + dx, y + dy, 'barrel', o.chain); } if (o.t > at[2] + 1.9) { G.zs = []; o.t = 0; }
 }
 function drawPeek() { // 服は小さくて見えにくいので、4人を大きく見せる
-  const o = G.peek; if (o.c !== 'wear') return; const X = VW * .75, s = 3; ctx.fillStyle = 'rgba(13,11,26,.55)'; ctx.fillRect(round(X - 76), 14, 152, VH - 28);
+  const o = G.peek; if (!['wear', 'trap', 'boss'].includes(o.c)) return; const X = VW * .75, s = 3; ctx.fillStyle = 'rgba(13,11,26,.55)'; ctx.fillRect(round(X - 76), 14, 152, VH - 28);
+  if (o.c === 'trap') { ['barrel', 'gas', 'ice', 'siren', 'rcar', 'beacon', 'abomb', 'mine', 'decoy'].forEach((n, i) => { const q = G.look.t[n], a = Array.isArray(q) ? q[floor(o.t * 2.5) & 1] : q, x = round(X + (i % 3 - 1) * 48), y = round(20 + (VH - 40) * ((i / 3 | 0) + 1) / 3 - 4), z = (VH - 40) / 3 > 58 ? 2 : 1.75; ctx.fillStyle = 'rgba(8,6,20,.6)'; ctx.fillRect(x - 16, y - 3, 32, 4); ctx.drawImage(a, round(x - a.width * z / 2), round(y - a.height * z), round(a.width * z), round(a.height * z)); }); return; }
+  if (o.c === 'boss') { const n = ['bossBrute', 'bossToxic', 'bossMaster', 'bossMother'][o.w % 4], a = G.look.z[n][0][floor(o.t * 5) & 3].r, z = n === 'bossMother' ? min(1.3, (VH - 34) / a.height) : min(2, (VH - 34) / a.height), y = VH - 22; ctx.fillStyle = 'rgba(8,6,20,.6)'; ctx.fillRect(round(X - 50), y - 5, 100, 6); ctx.drawImage(a, round(X - a.width * z / 2), round(y - a.height * z), round(a.width * z), round(a.height * z)); return; }
   Object.keys(DATA.chars).forEach((c, i) => { const a = G.look.p[c][floor(o.t * 6) & 3].r, x = round(X + (i % 2 ? 36 : -36)), y = round(VH * (i < 2 ? .47 : .87)); ctx.fillStyle = 'rgba(8,6,20,.6)'; ctx.fillRect(x - 18, y - 4, 36, 5); ctx.drawImage(a, x - a.width * s / 2, y - a.height * s + 6, a.width * s, a.height * s); });
 }
 function skinIcon(c, k) { // 一覧の小さな絵
-  const im = c === 'gun' ? THEMES.gun(k).gun.shotgun : c === 'wear' ? THEMES.wear(k)[sel.char][0].r : c === 'zombie' ? THEMES.zombie(k).z.normal[0][0].r : null, e = el('canvas'); e.width = im ? im.width : 20; e.height = im ? im.height : 20; const g = e.getContext('2d');
-  if (im) g.drawImage(im, 0, 0); else { const pal = (SKIN_PUFF[k] || [])[1] || ART.puff; for (const [n, r, x, y] of [[3, 8, 1, 1], [2, 6, 3, 3], [1, 4, 5, 5]]) g.drawImage(pal[n][r], x, y); if (k !== 'normal' && !(SKIN_PUFF[k] || [])[1]) { g.fillStyle = { hanabi: '#6ab8ff', dokan: '#e2362c', coin: '#fff6c8' }[k]; for (const [x, y] of [[1, 3], [16, 2], [2, 15], [16, 15], [9, 0]]) g.fillRect(x, y, 3, 3); } } return e;
+  const im = c === 'gun' ? THEMES.gun(k).gun.shotgun : c === 'wear' ? THEMES.wear(k)[sel.char][0].r : c === 'zombie' ? THEMES.zombie(k).z.normal[0][0].r : c === 'trap' ? THEMES.trap(k).siren[1] : c === 'boss' ? (THEMES.boss(k) || ART.zombie).bossBrute[0][0].r : c === 'chain' ? wordArt(FINALE[k].word[0].slice(0, 1), 1, FINALE[k].col) : null, e = el('canvas'); e.width = im ? im.width : 20; e.height = im ? im.height : 20; const g = e.getContext('2d');
+  if (im) g.drawImage(im, 0, 0); else if (c === 'finish') { const q = { normal: ['#fff6c8', '#ffd24a', '#ff9a3a'], kami: FIRE, hanabi: ['#6ab8ff', '#ff5a6a'], coin: ['#ffd24a', '#c98a1c'], sakura: PETAL, xmas: ['#ffffff', '#5ae07a', '#ff4a4a'] }[k]; for (let i = 0; i < 16; i++) { const a = i / 8 * TAU, r = i < 8 ? 8 : 4; g.fillStyle = q[i % q.length]; g.fillRect(round(9 + cos(a) * r), round(9 + sin(a) * r), 3, 3); } } else { const pal = (SKIN_PUFF[k] || [])[1] || ART.puff; for (const [n, r, x, y] of [[3, 8, 1, 1], [2, 6, 3, 3], [1, 4, 5, 5]]) g.drawImage(pal[n][r], x, y); if (k !== 'normal' && !(SKIN_PUFF[k] || [])[1]) { g.fillStyle = { hanabi: '#6ab8ff', dokan: '#e2362c', coin: '#fff6c8', note: '#d48aff' }[k]; for (const [x, y] of [[1, 3], [16, 2], [2, 15], [16, 15], [9, 0]]) g.fillRect(x, y, 3, 3); } } return e;
 }
 const skinHow = d => d.gold ? `金の勲章${d.gold}個で入手` : d.medal ? `勲章${d.medal}個で入手` : '';
 function paintSkin() {

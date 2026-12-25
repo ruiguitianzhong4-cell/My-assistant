@@ -46,6 +46,7 @@ const SND = (() => {
     crack() { if (ok('k', .06)) { nz(.16, .9, 9000, 3500, 'highpass'); tone('sine', .1, .35, 1500, 420); } },
     chime() { if (ok('m', .09)) { const f = [784, 988, 1175, 1319, 1568][random() * 5 | 0]; tone('triangle', .16, .7, f, f); } },
     coin() { if (ok('q', .07)) { tone('square', .07, .1, 988, 988); tone('triangle', .16, .5, 1319, 1319); } },
+    fan(n) { if (ok('d', .12)) { const t0 = ac.currentTime; [523, 659, 784, 1047, 1319].slice(0, 2 + n).forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), t = t0 + i * .07; o.type = 'square'; o.frequency.value = f; g.gain.setValueAtTime(.0001, t0); g.gain.setValueAtTime(.11, t); g.gain.exponentialRampToValueAtTime(.001, t + .4); o.connect(g).connect(out); o.start(t); o.stop(t + .42); }); nz(.2, .5, 7000, 1500, 'highpass'); } },
     pop() { if (ok('j', .06)) { tone('square', .13, .22, 180, 520); tone('triangle', .3, .35, 260, 60); } },
     siren(hi) { if (ok('w', .2)) tone('sawtooth', .07, .34, hi ? 620 : 430, hi ? 820 : 600); },
     flame() { if (ok('f', .09)) nz(.13, .2, 1500, 500, 'bandpass'); },
@@ -269,7 +270,7 @@ function step(dt) {
   G.zs = G.zs.filter(z => !z.dead); G.put = G.put.filter(o => !o.dead);
   for (const c of G.chains) c.t += dt; G.chains = G.chains.filter(c => c.t < 1);
   fx(dt);
-  if (!G.demo && !G.over) { checkMissions(); if (G.bossEnd > 0) stepBossEnd(dt); else if (G.t >= G.time) finish('time'); else if (G.xp >= G.need) levelUp(); }
+  if (!G.demo && !G.over) { checkMissions(); if (G.bossEnd > 0) stepBossEnd(dt); else if (G.t >= G.time) finish('time'); else if (G.xp >= G.need && !(G.fin && G.fin.t < .8)) levelUp(); /* 決め演出が見えるまで待つ */ }
 }
 function screamer(z, dt, L) { // 主人公を見つけると、ためてから叫ぶ（1体1回）。音に引かれている間・縛られている間は叫ばない
   const d = z.d.scream, p = G.pl; if (L || z.hold > 0 || z.stun > 0 || G.demo) { z.wind = 0; return; }
@@ -281,7 +282,7 @@ function fx(dt) {
   G.corpses = G.corpses.filter(c => !c.dead);
   for (const o of G.parts) { o.t += dt; const f = 1 - (o.k ? 2 : 4.5) * dt; o.vx *= f; o.vy *= f; o.vy += (o.g !== undefined ? o.g : o.k === 1 ? 160 : o.k ? 0 : -22) * dt; o.x += o.vx * dt; o.y += o.vy * dt; }
   for (const k of ['parts', 'rings', 'tracers', 'bolts', 'flashes']) { if (k !== 'parts') for (const o of G[k]) o.t += dt; G[k] = G[k].filter(o => o.t < o.life); }
-  G.shake = max(0, G.shake - 22 * dt);
+  G.shake = max(0, G.shake - 22 * dt); if (G.fin) G.fin.t += dt;
   if ((G.fade += dt) > 2) { G.fade = 0; fctx.globalAlpha = .07; fctx.drawImage(clean, 0, 0); fctx.globalAlpha = 1; } // 血と死体は少しずつ消える
 }
 function demoStep() { // タイトルの背景
@@ -354,7 +355,7 @@ function draw() {
   for (const o of G.flashes) lit(ART.light[o.c || 'warm'], o.x, o.y, o.r * .8, .75 * (1 - o.t / o.life));
   for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type]; if (L.light) L.light(o, lit, null, DATA.gimmicks[o.type]); }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  if (G.peek) drawPeek();
+  drawFinale(); if (G.peek) drawPeek();
 }
 function drawZombie(o, x, y) {
   const a = G.look.z[o.type][o.pal][o.hold > 0 || o.stun > 0 ? 0 : floor(o.ph) & 3], im = o.flash > 0 && !o.boss ? (o.face > 0 ? a.wr : a.wl) : o.face > 0 ? a.r : a.l, top = y - im.height + 3;
@@ -381,10 +382,10 @@ let banT, hintT, chT;
 function pop(el, text, cls, ms) { el.textContent = text; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); return setTimeout(() => el.classList.remove(cls), ms); }
 const banner = s => { clearTimeout(banT); banT = pop($('banner'), s, 'on', 2200); };
 const hint = s => { clearTimeout(hintT); hintT = pop($('hint'), s, 'on', 4500); };
-function showChain(c) { if (G.demo) return; clearTimeout(chT); $('chN').textContent = c.label || (c.n > 1 ? c.n + '連鎖' : ''); $('chK').textContent = c.kills ? c.kills + '体撃破' : ''; $('chain').style.setProperty('--s', min(1.7, 1 + c.kills / 60)); const e = $('chain'); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); chT = setTimeout(() => e.classList.remove('on'), 1700); }
+function showChain(c) { if (G.demo) return; clearTimeout(chT); finale(c); $('chN').textContent = c.label || (c.n > 1 ? c.n + '連鎖' : ''); $('chK').textContent = c.kills ? c.kills + '体撃破' : ''; $('chain').style.setProperty('--s', min(1.7, 1 + c.kills / 60)); const e = $('chain'); e.classList.toggle('big', !!G.fin); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); chT = setTimeout(() => e.classList.remove('on'), 1700); }
 const icon = (el, im) => { const c = el.querySelector('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); };
 const btns = {}, wrapText = (el, s) => s.split('|').forEach((t, i) => el.append(...(i ? [document.createElement('wbr'), t] : [t]))); // | は折り返してよい所
-const iconOf = k => { const a = ART[k === 'weapon' ? 'gun' : k]; return k === 'weapon' ? a[sel.weapon] : Array.isArray(a) ? a[1] : a; };
+const iconOf = k => { const a = k === 'weapon' ? ART.gun : (G.look ? G.look.t : ART)[k]; return k === 'weapon' ? a[sel.weapon] : Array.isArray(a) ? a[1] : a; };
 function buildButtons() {
   $('acts').textContent = ''; for (const k in btns) delete btns[k];
   for (const k of loadout) { const b = document.createElement('button'); b.className = 'act'; b.dataset.k = k; b.innerHTML = '<i></i><canvas></canvas><b></b><small></small>'; wrapText(b.querySelector('b'), DATA.places[k].wrap || DATA.places[k].name); $('acts').append(b); btns[k] = b; icon(b, iconOf(k)); press(b, () => place(k)); }

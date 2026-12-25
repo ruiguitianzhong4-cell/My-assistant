@@ -40,10 +40,13 @@ const THEMES = (() => {
     gold: { ramp: ['#6a4210', '#b87a1c', '#f0b83a', '#ffe680', '#ffffff'], tracer: '#ffe680', bolt: ['#ffb82a', '#fffbe0'], puff: [['#ffffff', '#fff6b8', '#ffd84a', '#e09a1c', '#7a5020', '#3a2c30'], ['#ffffff', '#ffffff', '#fff0a0', '#f8c040', '#a07030', '#54404a']], ice: ['#ffffff', '#fff0a0', '#ffd24a'], ring: '#ffd24a', light: 'warm', mark: ['bit', '#fff6b8', '#ffd24a'] },
     heart: { ramp: ['#8a2050', '#d0407c', '#ff80ac', '#ffc0d8', '#ffffff'], tracer: '#ffb0d0', bolt: ['#ff5a94', '#fff0f6'], puff: [['#fff5f8', '#ffd3e2', '#ff8fb6', '#e2507e', '#7a3458', '#3a2440'], ['#ffffff', '#fff0f5', '#ffb8d0', '#f47aa0', '#94507a', '#4a3450']], ice: ['#ffffff', '#ffc0d8', '#ff80ac'], ring: '#ff80ac', light: 'red', mark: ['heart', '#ff5a8a', '#ffb0cc'] },
   };
+  Object.assign(zombie, THEMES2.zombie); Object.assign(wear, THEMES2.wear); Object.assign(gun, THEMES2.gun);
   const cache = {}, once = (k, fn) => cache[k] = cache[k] || fn();
   function recolor(c, ramp) { const o = ART.mk(c.width, c.height), g = o.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0); const im = g.getImageData(0, 0, c.width, c.height), d = im.data; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3] || d[i] === 11 && d[i + 1] === 10 && d[i + 2] === 20) continue; const l = (d[i] * .35 + d[i + 1] * .5 + d[i + 2] * .15) / 255, v = parseInt(ramp[min(4, floor(l * 5.4))].slice(1), 16); d[i] = v >> 16; d[i + 1] = v >> 8 & 255; d[i + 2] = v & 255; } g.putImageData(im, 0, 0); return o; }
   return {
     zombie: k => zombie[k] ? once('z' + k, () => { const z = { ...ART.zombie, ...ART.zombies(zombie[k]) }; return { z, dead: ART.deadOf(z) }; }) : { z: ART.zombie, dead: ART.dead },
+    trap: k => THEMES2.trap[k] ? once('t' + k, () => { const [n, t] = [ART, THEMES2.trap[k]()]; return { ...n, ...t }; }) : ART,
+    boss: k => THEMES2.boss[k] ? once('b' + k, () => ART.bosses(THEMES2.boss[k])) : null,
     wear: k => wear[k] ? once('w' + k, () => ART.players(wear[k], ACC)) : ART.player,
     gun: k => gun[k] ? once('g' + k, () => { const o = { ...gun[k], gun: {}, missile: recolor(ART.missile, gun[k].ramp), pal: ART.puffOf(...gun[k].puff) }; for (const w in ART.gun) o.gun[w] = recolor(ART.gun[w], gun[k].ramp); return o; }) : { gun: ART.gun, missile: ART.missile },
   };

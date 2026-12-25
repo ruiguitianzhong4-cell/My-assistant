@@ -80,10 +80,10 @@ function drawBossTop(cx, cy) { // 気絶の星と、画面の外にいるとき�
   if (z.st === 'stun') for (let i = 0; i < 4; i++) { const a = G.t * 5 + i * PI / 2; ctx.fillStyle = i % 2 ? '#fff6d0' : '#ffd24a'; ctx.fillRect(round(x + cos(a) * 15) - 1, round(y - (z.d.tall || 58) + sin(a) * 5) - 1, 3, 3); }
   if (x < -10 || y < 0 || x > VW + 10 || y > VH + 40) { const a = atan2(y - VH / 2, x - VW / 2), r = min((VW / 2 - 16) / max(.01, abs(cos(a))), (VH / 2 - 16) / max(.01, abs(sin(a)))); ctx.save(); ctx.translate(round(VW / 2 + cos(a) * r), round(VH / 2 + sin(a) * r)); ctx.rotate(a); for (const [c, o] of [['#0b0a14', 2], ['#ff4a3d', 0]]) { ctx.fillStyle = c; for (let i = 0; i < 9; i++) ctx.fillRect(-4 + i - o, -8 + i - o, 1 + o * 2, 17 - i * 2 + o * 2); } ctx.restore(); }
 }
-function bossDown(z) { G.bossEnd = 1.9; G.slow = .7; G.shake = 12; G.pl.inv = 9; banner('撃破！'); SND.roar(); G.end = { x: z.x, y: z.y, n: 0 }; }
+function bossDown(z) { G.bossEnd = 1.9; G.slow = .7; G.shake = 12; G.pl.inv = 9; $('banner').classList.remove('on'); bossDownLook(); SND.roar(); G.end = { x: z.x, y: z.y, n: 0 }; }
 function stepBossEnd(dt) { // 倒すと大爆発が広がり、まわりのゾンビも吹き飛ぶ
   buildGrid(); // 直前に倒れた敵が消えて番号がずれているので、作り直してから爆発させる
-  G.bossEnd -= dt; const e = G.end; if (1.9 - G.bossEnd > e.n * .16 && e.n < 9) { const a = e.n * 2.4, r = e.n * 13; e.n++; explode(e.x + cos(a) * r, e.y + sin(a) * r * .8, 'boss', e.chain = e.chain || { n: 0, kills: 0, t: 0, label: 'ボス撃破' }); } if (G.bossEnd > 0) return;
+  G.bossEnd -= dt; const e = G.end; finishFx(e, 1.9 - G.bossEnd); if (1.9 - G.bossEnd > e.n * .16 && e.n < 9) { const a = e.n * 2.4, r = e.n * 13; e.n++; explode(e.x + cos(a) * r, e.y + sin(a) * r * .8, 'boss', e.chain = e.chain || { n: 0, kills: 0, t: 0, label: 'ボス撃破' }); } if (G.bossEnd > 0) return;
   if (!G.df.endless) return finish('boss');
   G.boss = null; G.bossN++; G.bossT = G.t + G.df.bossEvery; G.pl.inv = 1; G.pl.hp = min(G.s.hpMax, G.pl.hp + 25); $('app').classList.remove('boss'); banner('さらに強くなる…'); // エンドレスは続く
 }

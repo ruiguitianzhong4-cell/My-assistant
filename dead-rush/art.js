@@ -51,7 +51,8 @@ const ART = (() => {
     p(c.c, 3, 13 + b, 8, 6); p(c.s, 2, 18 + b - a, 7, 11); p(c.d, 2, 18 + b - a, 2, 11); p(c.s, 2, 28 + b - a, 8, 4); p(c.d, 2, 31 + b - a, 8, 1); if (deco) deco(p, b);
   })));
   // ボス（64x66）。体は共通で、色と持ち物が違う
-  const zboss = (c, kind) => [0, 1, 2, 3].map(f => set(sprite(64, 66, p => {
+  const zboss = (c, kind, pad = 0, deco) => [0, 1, 2, 3].map(f => set(sprite(64, 66 + pad, q => { // deco＝着せかえ。頭の左上と幅をわたす
+    const p = (col, x, y, w, h) => q(col, x, y + pad, w, h);
     const b = f & 1, a = f === 1 ? 2 : f === 3 ? -2 : 0, l = f === 1 ? 2 : 0, m = f === 3 ? 2 : 0;
     if (kind === 'toxic') { p('#1d5a56', 6, 16 + b, 11, 25); p('#2f8a78', 7, 16 + b, 9, 25); p('#57c4a2', 8, 17 + b, 2, 22); p('#7c8798', 9, 13 + b, 5, 3); p('#1d5a56', 6, 22 + b, 11, 2); p('#1d5a56', 6, 34 + b, 11, 2); }
     p(c.p, 18, 50, 11, 11 - l); p(c.p, 33, 50, 11, 11 - m); p(c.pd, 18, 50, 3, 11 - l); p(c.pd, 33, 50, 3, 11 - m); p('#191522', 17, 60 - l, 14, 4); p('#191522', 32, 60 - m, 14, 4);
@@ -66,10 +67,11 @@ const ART = (() => {
     if (kind === 'brute') { p(c.h, 24, 3 + b, 19, 4); p(c.h, 22, 5 + b, 5, 8); p('#c4302b', 24, 8 + b, 21, 2); }
     if (kind === 'toxic') { p('#4a5160', 28, 14 + b, 17, 7); p('#7c8798', 28, 14 + b, 17, 1); p('#2a2e3b', 38, 16 + b, 8, 5); p('#6fd46a', 41, 17 + b, 3, 3); p(c.h, 24, 4 + b, 18, 2); }
     if (kind === 'master') { p('#26305a', 22, 2 + b, 24, 6); p('#3a4888', 22, 2 + b, 24, 2); p('#ffc93c', 22, 7 + b, 24, 2); p('#15182c', 33, 9 + b, 15, 2); p('#ffc93c', 35, 3 + b, 5, 4); }
-    p(c.c, 6, 21 + b, 15, 12); p(c.cd, 6, 21 + b, 4, 12); p(c.s, 4, 31 + b - a, 13, 18); p(c.d, 4, 31 + b - a, 4, 18); p(c.s, 3, 47 + b - a, 15, 8); p(c.d, 3, 52 + b - a, 15, 3); p('#e8e0c8', 7, 54 + b - a, 2, 2); p('#e8e0c8', 11, 54 + b - a, 2, 2); p('#e8e0c8', 15, 54 + b - a, 2, 2);
+    p(c.c, 6, 21 + b, 15, 12); p(c.cd, 6, 21 + b, 4, 12); p(c.s, 4, 31 + b - a, 13, 18); p(c.d, 4, 31 + b - a, 4, 18); p(c.s, 3, 47 + b - a, 15, 8); p(c.d, 3, 52 + b - a, 15, 3); p('#e8e0c8', 7, 54 + b - a, 2, 2); p('#e8e0c8', 11, 54 + b - a, 2, 2); p('#e8e0c8', 15, 54 + b - a, 2, 2); if (deco) deco(p, b, kind, 24, 4 + b, 21);
   })));
   // 大ボス（112x96）。ふくれた体に、人の上半身と触手がついている
-  const zmother = [0, 1, 2, 3].map(f => set(sprite(112, 96, p => {
+  const zmother = (pad = 0, deco) => [0, 1, 2, 3].map(f => set(sprite(112, 96 + pad, q => {
+    const p = (col, x, y, w, h) => q(col, x, y + pad, w, h);
     const b = [0, 1, 2, 1][f], a = [0, 3, 0, -3][f], ball = (c, x, y, rx, ry) => { for (let j = -ry; j <= ry; j++) { const w = Math.round(rx * Math.sqrt(1 - j * j / (ry * ry + 1))); if (w) p(c, x - w, y + j, w * 2, 1); } };
     const limb = (x, y, dx, n, c, d, w = 7) => { for (let i = 0; i < n; i++) { const X = x + dx * i + Math.round(Math.sin(i * .8 + a * .5) * 3), Y = y - Math.round(Math.sin(i / n * 3.1) * 9) + i, W = w - (i * w / n / 1.4 | 0); p(d, X, Y, W, W); p(c, X, Y, W, W >> 1); } };
     limb(26, 74, -3, 8, '#8a3a62', '#54203f', 9); limb(78, 74, 3, 8, '#8a3a62', '#54203f', 9); limb(30, 58, -3, 9, '#a14a72', '#54203f'); limb(76, 58, 3, 9, '#a14a72', '#54203f');
@@ -81,6 +83,7 @@ const ART = (() => {
     p('#2a1526', 45, 13 + b, 23, 22); p('#2a1526', 42, 20 + b, 6, 24); p('#2a1526', 65, 20 + b, 6, 22); p('#c9c3cf', 49, 17 + b, 16, 17); p('#9a94a6', 49, 17 + b, 4, 17); p('#3f2138', 47, 13 + b, 18, 5);
     p('#1c1020', 52, 22 + b, 5, 5); p('#1c1020', 59, 22 + b, 5, 5); p('#ff3a5a', 53, 23 + b, 3, 3); p('#ff3a5a', 60, 23 + b, 3, 3); p('#fff', 54, 24 + b); p('#fff', 61, 24 + b); p('#3a1220', 54, 29 + b, 9, 4); for (let i = 0; i < 4; i++) p('#e8e0c8', 55 + i * 2, 29 + b, 1, 2);
     for (const [x, h] of [[46, 9], [52, 13], [58, 14], [64, 10]]) { p('#7c3258', x, 14 - h + b, 3, h); p('#b9648a', x, 14 - h + b, 1, h); } // 冠のような角
+    if (deco) deco(p, b, 'mother', 47, 13 + b, 18);
   })));
   const root = sprite(18, 28, p => { p('#54203f', 6, 8, 7, 20); p('#8a3a62', 7, 4, 4, 24); p('#e8e0c8', 8, 1, 2, 6); p('#54203f', 2, 15, 4, 13); p('#8a3a62', 3, 12, 2, 16); p('#e8e0c8', 3, 10, 1, 3); p('#54203f', 13, 17, 3, 11); p('#e8e0c8', 14, 14, 1, 4); });
   const zombies = (T = { col: {}, on: {} }) => { const P = T.pad || 0, C = (t, k, c) => ({ ...c, ...(T.col[t] ? T.col[t](k) : {}) }), zb1 = (t, c, k, lean, ex, kk = k) => zb(C(t, k, c), kk, lean, ex, P, T.on[t]); return { // ふつうの敵。T は themes.js の着せかえ
@@ -90,13 +93,12 @@ const ART = (() => {
     deaf: [zb1('deaf', { s: '#9a9ab0', d: '#6d6d88', h: '#2a2838', c: '#4a4560', cd: '#332f48', p: '#26243a' }, 0, 0, (p, b) => { p('#ffd24a', 5, 0 + b, 8, 2); p('#ffd24a', 4, 1 + b, 2, 3); p('#e23b32', 3, 3 + b, 5, 5); p('#ff8a72', 4, 4 + b, 2, 2); p('#8c1f28', 3, 7 + b, 5, 1); })], // 大きなヘッドホン
     puff: [zb1('puff', { s: '#b4c85a', d: '#7f9438', h: '#4a5a2a', c: '#a8d048', cd: '#6f9a30', p: '#3a4030' }, 0, 0, (p, b) => { p('#a8d048', 3, 9 + b, 14, 9); p('#6f9a30', 3, 9 + b, 3, 9); p('#6f9a30', 4, 17 + b, 12, 1); p('#e2f58a', 11, 10 + b, 4, 3); p('#ff9426', 8, 13 + b, 2, 2); p('#ff9426', 13, 15 + b, 2, 1); })], // ふくれた腹
     scream: [zb1('scream', { s: '#e8dcd8', d: '#b09aa0', h: '#1f1420', c: '#f2f0f4', cd: '#b8b0c4', p: '#d0c8d8' }, 4, 0, (p, b) => { p('#1f1420', 3, 2 + b, 3, 12); p('#7a1024', 8, 6 + b, 6, 4); p('#ff3a5a', 9, 7 + b, 4, 3); p('#fff', 9, 6 + b, 1, 1); p('#fff', 12, 6 + b, 1, 1); })], // 白い服と大きな口
-  }; }, zombie = {
-    bossMother: [zmother],
-    bossBrute: [zboss({ s: '#a3785f', d: '#744f46', h: '#2a1c22', c: '#c2622a', cd: '#87401f', cl: '#e88a48', p: '#33405a', pd: '#242d42', e: '#ffdc5e' }, 'brute')],
-    bossToxic: [zboss({ s: '#8fae78', d: '#5f7d55', h: '#33402f', c: '#d0b04a', cd: '#94782f', cl: '#f0d57a', p: '#4b4a3a', pd: '#35342a', e: '#b8ff6a' }, 'toxic')],
-    bossMaster: [zboss({ s: '#a7a3b8', d: '#736e8a', h: '#1f1d28', c: '#2f3a70', cd: '#1f274e', cl: '#4b5aa0', p: '#26283c', pd: '#191a28', e: '#ff4a4a' }, 'master')],
-    ...zombies(),
-  };
+  }; }, bosses = (T = {}) => { const P = T.pad || 0, D = T.on; return {
+    bossMother: [zmother(P, D)],
+    bossBrute: [zboss({ s: '#a3785f', d: '#744f46', h: '#2a1c22', c: '#c2622a', cd: '#87401f', cl: '#e88a48', p: '#33405a', pd: '#242d42', e: '#ffdc5e' }, 'brute', P, D)],
+    bossToxic: [zboss({ s: '#8fae78', d: '#5f7d55', h: '#33402f', c: '#d0b04a', cd: '#94782f', cl: '#f0d57a', p: '#4b4a3a', pd: '#35342a', e: '#b8ff6a' }, 'toxic', P, D)],
+    bossMaster: [zboss({ s: '#a7a3b8', d: '#736e8a', h: '#1f1d28', c: '#2f3a70', cd: '#1f274e', cl: '#4b5aa0', p: '#26283c', pd: '#191a28', e: '#ff4a4a' }, 'master', P, D)],
+  }; }, zombie = { ...bosses(), ...zombies() };
 
   const deadOf = zombie => { const dead = {}; // 地面に残る死体（暗くして生きている敵と区別）
   for (const t in zombie) dead[t] = zombie[t].map(z => { const o = z[0].r, c = mk(o.width, o.height), g = c.getContext('2d'); g.drawImage(o, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,18,40,.62)'; g.fillRect(0, 0, c.width, c.height); return c; }); return dead; }, dead = deadOf(zombie);
@@ -360,5 +362,5 @@ const ART = (() => {
     const u = 4, word = (p, dx, dy, tone) => GLYPH.forEach((h, i) => { for (let y = 0; y < 16; y++) { const v = parseInt(h.slice(y * 4, y * 4 + 4), 16); for (let x = 0; x < 16; x++) if (v >> 15 - x & 1) p(tone[i < 3 ? 0 : 1][y < 5 ? 0 : y < 11 ? 1 : 2], 3 + dx + (i * 17 + x) * u, 2 + dy + y * u, u, u); } });
     return sprite(344, 72, p => { word(p, 0, 2, [['#4a1420', '#4a1420', '#4a1420'], ['#6a3e10', '#6a3e10', '#6a3e10']]); word(p, 0, 0, [['#ff7a5a', '#f04a3a', '#cc2a2c'], ['#fff1b8', '#ffd24a', '#ff9a2a']]); });
   }
-  return { mk, rng, wreck, bell, town, crate, barricade, truck, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, ice, jet, magnet, snare, turret, tgun, spikes, post, car, fog, zombie, zombies, dead, deadOf, player, players, gun, barrel, siren, mine, lamp, boom, puff, puffOf, blood, light, ground, logo };
+  return { mk, rng, sprite, bosses, wreck, bell, town, crate, barricade, truck, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, ice, jet, magnet, snare, turret, tgun, spikes, post, car, fog, zombie, zombies, dead, deadOf, player, players, gun, barrel, siren, mine, lamp, boom, puff, puffOf, blood, light, ground, logo };
 })();
