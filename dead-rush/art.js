@@ -381,16 +381,26 @@ const ART = (() => {
   const barricade = sprite(34, 46, p => { p('#4a3a34', 1, 26, 32, 18); for (const [x, y, w, c] of [[1, 14, 32, '#8d5a36'], [1, 22, 32, '#7a4c2e'], [1, 30, 32, '#8d5a36'], [1, 38, 32, '#6b4028']]) { p(c, x, y, w, 6); p('#b57a4c', x, y, w, 1); p('#3b2418', x, y + 5, w, 1); } p('#5a6172', 5, 8, 4, 36); p('#8b93a5', 5, 8, 1, 36); p('#5a6172', 25, 8, 4, 36); p('#8b93a5', 25, 8, 1, 36); p('#c4302b', 12, 18, 10, 10); p('#ffe9b8', 14, 22, 6, 2); for (let i = 2; i < 32; i += 6) { p('#aeb6c4', i, 11, 3, 1); p('#aeb6c4', i + 1, 10, 1, 3); } });
   const truck = sprite(64, 36, p => { p('#4f6a4a', 2, 4, 40, 22); p('#7d9a6c', 2, 4, 40, 3); p('#35482f', 2, 21, 40, 5); p('#ffe9b8', 14, 11, 14, 7); p('#4f6a4a', 20, 13, 2, 3); p('#5e7a56', 43, 9, 18, 17); p('#8fb080', 43, 9, 18, 2); p('#9fd4ff', 50, 12, 10, 7); p('#e9f6ff', 51, 12, 3, 5); p('#fff2b8', 60, 21, 2, 3); p('#2a2e3b', 2, 26, 60, 3); for (const x of [6, 18, 46]) { p('#14121d', x, 24, 10, 10); p('#6d7588', x + 3, 27, 4, 4); } });
 
-  // ---- ロゴ「ゾンドカン」。文字は 20x20 マスの中の線 [太さ, x,y, x,y…]。点々がつぶれると「ソ」に見えるので、はなして置く
-  const LOGO = { ゾ: [[3, 2, 6, 4, 11], [3, 13, 6, 11, 13, 5, 18], [2, 14, 1, 15, 3], [2, 18, 0, 19, 2]], ン: [[3, 2, 5, 7, 8], [3, 17, 5, 13, 13, 4, 18]], ド: [[3, 4, 2, 4, 18], [3, 4, 8, 12, 12], [2, 11, 2, 12, 5], [2, 15, 1, 16, 4]], カ: [[3, 2, 7, 16, 7, 15, 16, 12, 17], [3, 9, 2, 8, 10, 3, 18]] };
+  // ---- ロゴ「ZONDOKAN」。文字は 0〜1 の線で持ち、太い線で描いてドットに直す。1つ目のOはゾンビの顔、2つ目のOは火のついたドラム缶
+  const LOGO = {Z:[[0,0,1,0,0,1,1,1]],O:[[.0,0,1,0,1,1,0,1,'z']],N:[[0,1,0,0,1,1,1,0]],D:[[0,0,.62,0,1,.3,1,.7,.62,1,0,1,'z']],K:[[0,0,0,1],[1,0,.08,.5,1,1]],A:[[0,1,.5,0,1,1],[.2,.7,.8,.7]]};
   function logo() {
-    const AT = [['ゾ', 8, 30, 4], ['ン', 90, 30, 4], ['ド', 172, 10, 5], ['カ', 260, 14, 5], ['ン', 352, 8, 5]], RED = ['#ff9a78', '#f04a3a', '#c4262c'], GOLD = ['#fff6c8', '#ffd24a', '#ff8a2a'];
-    const cells = AT.map(([ch, X, Y, u]) => { const on = new Set(); for (const [w, ...q] of LOGO[ch]) for (let k = 0; k < q.length - 2; k += 2) for (let t = 0; t <= 40; t++) { const x = Math.round(q[k] + (q[k + 2] - q[k]) * t / 40), y = Math.round(q[k + 1] + (q[k + 3] - q[k + 1]) * t / 40); for (let a = 0; a < w; a++) for (let b = 0; b < w; b++) on.add((y + b) * 32 + x + a); } return [...on].map(v => [X + v % 32 * u, Y + (v >> 5) * u, u, v >> 5]); });
-    const word = (p, dx, dy, tone) => cells.forEach((l, i) => l.forEach(([x, y, u, r]) => p(tone || (i < 2 ? RED : GOLD)[r < 7 ? 0 : r < 13 ? 1 : 2], x + dx, y + dy, u, u)));
-    return sprite(468, 126, p => {
-      for (const [k, c] of [[1, '#7a1a24'], [.82, '#b8341f']]) for (let y = 0; y < 126; y += 2) for (let x = 140; x < 468; x += 2) { const dx = (x - 312) / 154, dy = (y - 62) / 62, a = Math.atan2(dy, dx), r = Math.hypot(dx, dy); if (r < k * (.78 + .2 * Math.abs(((a * 2.6 + 20) % 1) * 2 - 1))) p(c, x, y, 2, 2); } // 爆発
-      for (const [x, y] of [[-2, -2], [2, -2], [-2, 2], [2, 2], [-2, 5], [2, 5]]) word(p, x, y, '#160f22'); word(p, 0, 3, '#5a1620'); word(p, 0, 0);
-    });
+    const row = (str, x, y, w, h, t, gap) => [...str].map((ch, i) => ({ ch, x: x + i * (w + gap), y, w, h, t })).filter(o => o.ch !== ' '), P = g => (c, x, y, w = 1, h = 1) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+    const ring = (p, m, c, r) => { for (const [x, y] of m) p(c, x - r, y - r, r * 2 + 1, r * 2 + 1); };
+    const mask=(W,H,list)=>{const c=mk(W,H),g=c.getContext('2d',{willReadFrequently:true}),out=[];list.forEach((o,i)=>{g.clearRect(0,0,W,H);g.save();g.translate(o.x+o.w/2,o.y+o.h/2);g.rotate(o.a||0);g.translate(-o.w/2,-o.h/2);g.lineWidth=o.t;g.lineJoin='miter';g.miterLimit=o.ch==='O'||o.ch==='D'?3:2.2;g.lineCap='butt';const q=o.t/2;
+ for(const s of LOGO[o.ch]){const z=s[s.length-1]==='z',n=z?s.length-1:s.length;g.beginPath();for(let k=0;k<n;k+=2){let x=q+s[k]*(o.w-o.t),y=q+s[k+1]*(o.h-o.t);const horiz=(o.ch==='Z'||(o.ch==='A'&&s.length===4));if(!z&&!horiz){if(s[k+1]===0&&!(o.ch==='A'&&k===2)&&!(o.ch==='N'&&k===2))y=0;if(s[k+1]===1&&!(o.ch==='N'&&k===4))y=o.h}if(o.ch==='Z'){if(k===0)x=0;if(k===6)x=o.w}k?g.lineTo(x,y):g.moveTo(x,y)}if(z)g.closePath();g.stroke()}
+ g.restore();const d=g.getImageData(0,0,W,H).data;for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>120)out.push([x,y,i,(y-o.y)/o.h,(x-o.x)/o.w])});return out};
+  const c=mk(231,72),p=P(c.getContext('2d')),L=[...row('Z N',4,18,25,34,8,3),...row('D KAN',89,12,25,42,9,3)],m=mask(231,72,L),R=rng(9),set=new Set(m.map(q=>q[0]+','+q[1]));
+  const drip=[];for(const[x,y,i]of m)if(i<2&&!set.has(x+','+(y+1))&&y>44&&R()<.24){const n=3+R()*9|0;for(let k=1;k<=n;k++)drip.push([x,y+k,i,.9,0]);drip.push([x+1,y+1,i,.9,0],[x-1,y+1,i,.9,0])}
+  ring(p,[...m,...drip],'#0d0a16',2);for(const[x,y]of m)p('#0d0a16',x-1,y+3,3,1);
+  for(const[x,y,i,v]of m){p(i<2?(v<.2?'#d8f58a':v<.6?'#8acb4a':'#4f8f3a'):(v<.22?'#fff3c0':v<.55?'#ffc23c':v<.8?'#ff8a2a':'#dd4a1e'),x,y)}for(const[x,y]of drip)p('#4f8f3a',x,y);
+  for(const[x,y,i,v]of m)if(i<2&&R()<.035)p('#2f6a34',x,y,2,1);else if(i>1&&!set.has((x-1)+','+y)&&v>.2)p('#fff3c0',x,y);
+  // ゾンビの顔（O）
+  {const X=31,Y=16;p('#0d0a16',X-1,Y+1,30,36);p('#0d0a16',X+1,Y-1,26,40);p('#7fae5a',X+1,Y+3,26,32);p('#9ac86c',X+3,Y+2,22,30);p('#5a8a48',X+1,Y+28,26,7);p('#3a2a34',X+1,Y+1,26,7);for(const[a,b]of[[3,8],[8,8],[14,8],[20,8],[24,8]])p('#3a2a34',X+a,Y+b,3,2+a%3);
+   p('#0d0a16',X+5,Y+14,8,8);p('#0d0a16',X+16,Y+14,8,8);p('#ffe45a',X+7,Y+16,4,4);p('#ffe45a',X+18,Y+16,4,4);p('#ff4a3d',X+9,Y+18,2,2);p('#ff4a3d',X+18,Y+18,2,2);p('#3a1220',X+6,Y+26,17,6);for(let k=0;k<4;k++)p('#f4ecd0',X+7+k*4,Y+(k%2?29:26),3,3);p('#4a6a34',X+17,Y+10,8,1);for(const q of [18,21,24])p('#3a2a34',X+q,Y+9,1,3)}
+  // ドラム缶（O）
+  {const X=117,Y=10;p('#0d0a16',X-2,Y-1,29,48);p('#e2383a',X,Y+1,25,44);p('#ff7a5a',X+3,Y+1,4,44);p('#98202c',X+19,Y+1,6,44);p('#ffb08a',X+1,Y+1,23,3);for(const k of[14,30]){p('#7a1622',X,Y+k,25,2);p('#ff8a6a',X,Y+k-1,25,1)}for(let j=0;j<12;j++)for(let k=0;k<25;k++)p((k+j)%10<5?'#ffd24a':'#1c1420',X+k,Y+17+j);
+   for(let k=0;k<9;k++)p('#e8dcc0',X+14+k*.8,Y-1-k*.6,2,1);const s=[X+23,Y-7];p('#ff8a2a',s[0]-4,s[1]-1,9,3);p('#ff8a2a',s[0]-1,s[1]-4,3,9);p('#fff6c8',s[0]-1,s[1]-1,3,3);for(const[a,b]of[[-4,-4],[4,-4],[4,4],[-4,3]])p('#ffd24a',s[0]+a,s[1]+b)}
+  return c
   }
   // 遊園地と雪山の仕掛け。merry＝[一覧用の絵, 台, 屋根]、horse＝[色×(手前・奥)]
   const horse = [['#f4f0f8', '#b8b0c8', '#ff5a8a'], ['#ffd8a0', '#c08a4a', '#5ab4f0'], ['#8a6ad0', '#54408c', '#ffd24a']].flatMap(([c, d, s]) => [[c, d, s], [d, '#3a3450', d]]).map(([c, d, s]) => sprite(17, 17, p => { p(c, 4, 6, 9, 5); p(d, 4, 9, 9, 2); p(c, 11, 2, 3, 6); p(c, 13, 3, 3, 3); p(d, 10, 2, 2, 5); p('#1c1420', 13, 3); p(c, 4, 11, 2, 4); p(c, 11, 11, 2, 3); p(d, 7, 11, 2, 3); p(d, 2, 6, 2, 5); p(s, 7, 5, 4, 3); }));

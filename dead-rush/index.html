@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>ゾンドカン</title>
-<meta name="claude:search" content="ゾンドカンは、ゾンビの大群をサイレンで誘導し、地雷・ガス・電気柵・列車などの罠の連鎖で一掃する、見下ろし型2Dドット絵アクションゲーム。横画面、1回2〜4分。左で移動、右のボタンで罠と起爆。交差点・化学工場・地下鉄と最終ステージ、物資を集めて脱出する探索ステージ3つ（廃墟の街・夜のモール・海上の橋）、難易度3つとエンドレス、武器6種、キャラ4人、レベルアップの3択強化、ステージごとのボス、施設を建てて強くなる拠点。Top-down zombie horde trap game prototype.">
+<title>ZONDOKAN（ゾンドカン）</title>
+<meta name="claude:search" content="ZONDOKAN（ゾンドカン）は、ゾンビの大群をサイレンで誘導し、地雷・ガス・電気柵・列車などの罠の連鎖で一掃する、見下ろし型2Dドット絵アクションゲーム。横画面、1回2〜4分。左で移動、右のボタンで罠と起爆。交差点・化学工場・地下鉄と最終ステージ、物資を集めて脱出する探索ステージ3つ（廃墟の街・夜のモール・海上の橋）、難易度3つとエンドレス、武器6種、キャラ4人、レベルアップの3択強化、ステージごとのボス、施設を建てて強くなる拠点。Top-down zombie horde trap game prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -56,7 +56,7 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
 /* タイトル・一時停止・結果 */
 .scr{flex-direction:column;align-items:center;justify-content:center;gap:calc(16px*var(--u));text-align:center;padding:12px var(--e)}
 #title{justify-content:space-between;padding-block:calc(26px*var(--u));background:linear-gradient(#0d0b1acc,#0d0b1a00 45%,#0d0b1a00 62%,#0d0b1acc)}
-#logo{height:calc(104px*var(--u));max-width:94%;object-fit:contain}#title p{margin:0;font-size:calc(19px*var(--u))}
+#logo{height:calc(144px*var(--u));margin-top:calc(-8px*var(--u));max-width:94%;object-fit:contain}#title p{margin:0;font-size:calc(19px*var(--u))}
 .go{min-width:calc(220px*var(--u));padding:calc(12px*var(--u)) 26px;min-height:48px;font-size:calc(25px*var(--u));background:#c4302b;border:3px solid var(--k);box-shadow:0 0 0 2px #fff3da,0 5px 0 2px var(--k)}
 .go.s{background:#2d3560;min-width:0;font-size:calc(18px*var(--u))}.row{display:flex;gap:18px;align-items:center;justify-content:center;flex-wrap:wrap}
 #xpw{position:absolute;left:0;right:0;top:0;height:6px;background:#0b0a14}#xp{height:100%;background:#6fd4ff;transform-origin:0 0;transform:scaleX(0)}
@@ -127,7 +127,7 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
     <button id="det"><canvas></canvas>起爆</button>
   </div>
   <div id="title" class="scr">
-    <canvas id="logo" role="img" aria-label="ゾンドカン"></canvas>
+    <canvas id="logo" role="img" aria-label="ZONDOKAN"></canvas>
     <div class="row" style="flex-direction:column"><p class="t">集めて、つないで、まとめて吹き飛ばせ</p><div class="row"><button id="go" class="go">はじめる</button><button id="how" class="go s">遊び方</button></div></div>
   </div>
   <div id="base" class="scr">
