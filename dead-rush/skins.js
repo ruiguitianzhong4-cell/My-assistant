@@ -2,11 +2,13 @@
 // 着せかえ。名前や手に入れ方は data.js の skins、服・ゾンビ・武器の絵は themes.js。変えるのは見た目と音だけで、当たり判定・範囲の輪は全部同じにする。
 // 爆発を増やすときは SKIN_LOGIC に「爆発したとき」を足す。part は G.parts に入れる粒で、k は下の SKIN_PART の名前。
 let trySkin = {}; // お試し中の見た目 { 種類: 名前 }。1回の出撃で終わる
-const SKIN_CATS = { wear: '服', gun: '武器', zombie: 'ゾンビ', boss: 'ボス', trap: '罠', blast: '爆発', chain: '大連鎖', finish: 'とどめ' };
+const SKIN_CATS = { set: 'そろい', wear: '服', gun: '武器', zombie: 'ゾンビ', boss: 'ボス', trap: '罠', blast: '爆発', chain: '大連鎖', finish: 'とどめ' };
 const goldCount = () => DATA.medals.filter(m => SV.medal[m.of] >= 3).length, medalCount = () => DATA.medals.reduce((a, m) => a + (SV.medal[m.of] || 0), 0);
 const skinOwned = (c, k) => { const d = Object.keys(DATA.skins[c]).includes(k) && DATA.skins[c][k]; return !!d && !d.sale && goldCount() >= (d.gold || 0) && medalCount() >= (d.medal || 0); };
 const skinOn = c => skinOwned(c, SV.skins[c]) ? SV.skins[c] : 'normal';
-const skinNow = c => G.peek ? G.peek.c === c ? G.peek.k : 'normal' : G.demo ? 'normal' : trySkin[c] || daily && daily.rule.look && daily.rule.look[c] || skinOn(c);
+const setOn = (k, c) => DATA.sets[k].on[c] || 'normal', setHas = k => Object.keys(DATA.skins).filter(c => setOn(k, c) !== 'normal' && skinOwned(c, setOn(k, c))).length, setAll = k => Object.keys(DATA.sets[k].on).filter(c => setOn(k, c) !== 'normal').length;
+const setNow = () => Object.keys(DATA.sets).find(k => Object.keys(DATA.skins).every(c => skinOn(c) === setOn(k, c))); // いま、そろいで着ている組み合わせ
+const skinNow = c => G.peek ? G.peek.c === 'set' ? setOn(G.peek.k, c) : G.peek.c === c ? G.peek.k : 'normal' : G.demo ? 'normal' : trySkin[c] || daily && daily.rule.look && daily.rule.look[c] || skinOn(c);
 const skinList = () => Object.keys(DATA.skins).flatMap(c => Object.keys(DATA.skins[c]).filter(k => k !== 'normal').map(k => [c, k]));
 function applyLook() { const z = THEMES.zombie(skinNow('zombie')), g = THEMES.gun(skinNow('gun')); G.look = { z: { ...z.z, ...THEMES.boss(skinNow('boss')) }, dead: z.dead, t: THEMES.trap(skinNow('trap')), p: THEMES.wear(skinNow('wear')), gun: g.gun, missile: g.missile, w: g.pal ? g : null }; }
 // 武器を撃つ。いつもの演出のあとに、いま出た粒や弾だけ色を変える（WEAPON_LOGIC はそのまま使える）
@@ -67,27 +69,34 @@ const SKIN_PART = {
 };
 
 // ---------- 着せかえの画面。右側で、選んだものを実際に見せる ----------
-let skinCat = 'wear';
-function openSkin(c = skinCat) { skinCat = c; trySkin = {}; if (!G.peek) { reset(true); G.gim = []; G.put = []; } peek(skinOn(c)); show('skin'); paintSkin(); }
+let skinCat = 'set';
+function openSkin(c = skinCat) { skinCat = c; trySkin = {}; if (!G.peek) { reset(true); G.gim = []; G.put = []; } peek(c === 'set' ? setNow() || 'normal' : skinOn(c)); show('skin'); paintSkin(); }
 function peek(k) { G.peek = { c: skinCat, k, t: 0, n: 0, w: G.peek ? G.peek.w : 0 }; G.zs = []; G.shots = []; G.corpses = []; G.parts = []; G.fin = null; applyLook(); }
 const PEEK_GUNS = ['shotgun', 'flame', 'tesla', 'rocket', 'freeze'];
-function peekStep() { // 種類ごとの見本をくり返す
+function peekStep() { // そろいは「ゾンビと爆発・武器・とどめ」を順番に見せる
+  const o = G.peek; if (o.c !== 'set') return peekOne(o.c); o.s = o.s || 0; peekOne(['zombie', 'gun', 'finish'][o.s % 3]); if (!o.t) { o.s++; o.gun = null; G.zs = []; G.shots = []; }
+}
+function peekOne(c) { // 種類ごとの見本をくり返す
   const o = G.peek, x = 416, y = 286, p = G.pl, first = !o.t; o.t += 1 / 60; const crowd = (n, dx, w, types = ['normal']) => { for (let i = 0; i < n; i++) spawn(types[i % types.length], x + dx + rnd(-w, w), y + rnd(-40, 40)); for (const z of G.zs) z.sp = 0; };
   p.muzzle -= 1 / 60;
-  if (o.c === 'wear' || o.c === 'trap') return;
-  if (o.c === 'boss') { if (o.t > 2.2) { o.t = 0; o.w++; } return; }
-  if (o.c === 'chain') { if (first) { const q = 1 + o.w++ % 3; bigWord(q, FINALE[o.k].word[q - 1]); } if (o.t > 2) o.t = 0; return; }
-  if (o.c === 'finish') { if (first) { bossDownLook(); o.e = { x, y }; } if (o.t < 1.9) { G.cam.vx = 0; finishFx(o.e, o.t); } if (o.t > 3.4) o.t = 0; return; }
-  if (o.c === 'gun') { // 主人公が、武器を順番に撃つ
+  if (c === 'wear' || c === 'trap') return;
+  if (c === 'boss') { if (o.t > 2.2) { o.t = 0; o.w++; } return; }
+  if (c === 'chain') { if (first) { const q = 1 + o.w++ % 3; bigWord(q, FINALE[o.k].word[q - 1]); } if (o.t > 2) o.t = 0; return; }
+  if (c === 'finish') { if (first) { bossDownLook(); o.e = { x, y }; } if (o.t < 1.9) { G.cam.vx = 0; finishFx(o.e, o.t); } if (o.t > 3.4) o.t = 0; return; }
+  if (c === 'gun') { // 主人公が、武器を順番に撃つ
     if (first) { G.zs = []; crowd(18, 16, 30); for (const z of G.zs) z.hp = z.max = 90; for (const z of G.zs) z.d = { ...z.d, mass: 6 }; o.gun = PEEK_GUNS[o.w++ % PEEK_GUNS.length]; o.cd = .4; p.x = x - 62; p.y = y; p.face = 1; }
     const w = DATA.weapons[o.gun]; buildGrid(); let t = null, bd = w.range; for (const z of G.zs) { const d = hypot(z.x - p.x, z.y - p.y); if (!z.dead && d < bd) { bd = d; t = z; } } if (t) p.aim = atan2(t.y - p.y, t.x - p.x); if (t && (o.cd -= 1 / 60) <= 0) { o.cd = w.cd; fireGun(o.gun, p, t, bd, w); } if (o.t > 3) o.t = 0; return;
   }
-  if (first) { o.n = 0; o.chain = { n: 0, kills: 0, t: 0 }; if (o.c === 'zombie') { G.zs = []; ['normal', 'fast', 'giant', 'deaf', 'puff', 'scream', 'normal', 'normal', 'fast', 'normal'].forEach((k, i) => spawn(k, x - 66 + i % 5 * 33, y - 20 + (i / 5 | 0) * 44)); let n = 0; for (const z of G.zs) { z.sp = 0; if (z.type === 'normal') z.pal = n++ % 5; } } else crowd(26, 0, 62); }
-  if (o.c === 'zombie') for (const z of G.zs) z.ph += .09;
-  const at = o.c === 'zombie' ? [3.2, 3.4, 3.6] : [.7, .95, 1.2]; if (o.n < 3 && o.t > at[o.n]) { const [dx, dy] = [[-34, 8], [36, -14], [2, 16]][o.n++]; buildGrid(); explode(x + dx, y + dy, 'barrel', o.chain); } if (o.t > at[2] + 1.9) { G.zs = []; o.t = 0; }
+  if (first) { o.n = 0; o.chain = { n: 0, kills: 0, t: 0 }; if (c === 'zombie') { G.zs = []; ['normal', 'fast', 'giant', 'deaf', 'puff', 'scream', 'normal', 'normal', 'fast', 'normal'].forEach((k, i) => spawn(k, x - 66 + i % 5 * 33, y - 20 + (i / 5 | 0) * 44)); let n = 0; for (const z of G.zs) { z.sp = 0; if (z.type === 'normal') z.pal = n++ % 5; } } else crowd(26, 0, 62); }
+  if (c === 'zombie') for (const z of G.zs) z.ph += .09;
+  const at = c === 'zombie' ? [3.2, 3.4, 3.6] : [.7, .95, 1.2]; if (o.n < 3 && o.t > at[o.n]) { const [dx, dy] = [[-34, 8], [36, -14], [2, 16]][o.n++]; buildGrid(); explode(x + dx, y + dy, 'barrel', o.chain); if (o.c === 'set' && o.n === 3) bigWord(2, FINALE[skinNow('chain')].word[1]); } if (o.t > at[2] + 1.9) { G.zs = []; o.t = 0; }
 }
 function drawPeek() { // 服は小さくて見えにくいので、4人を大きく見せる
-  const o = G.peek; if (!['wear', 'trap', 'boss'].includes(o.c)) return; const X = VW * .75, s = 3; ctx.fillStyle = 'rgba(13,11,26,.55)'; ctx.fillRect(round(X - 76), 14, 152, VH - 28);
+  const o = G.peek; if (o.c === 'set') { // 下に、4人とボスと罠をならべる
+    const put = (a, x, z) => { ctx.fillStyle = 'rgba(8,6,20,.6)'; ctx.fillRect(round(x - 12), VH - 13, 24, 4); ctx.drawImage(a, round(x - a.width * z / 2), round(VH - 10 - a.height * z), round(a.width * z), round(a.height * z)); }, f = floor(o.t * 6) & 3, w = VW * .5 / 7;
+    ctx.fillStyle = 'rgba(13,11,26,.6)'; ctx.fillRect(round(VW * .5), VH - 52, round(VW * .5), 52); Object.keys(DATA.chars).forEach((c, i) => put(G.look.p[c][f].r, VW * .5 + w * (i + .8), 1.5)); const B = G.look.z.bossBrute[0][f].r; put(B, VW * .5 + w * 5, 48 / B.height); const q = G.look.t.barrel, b = Array.isArray(q) ? q[0] : q; put(b, VW * .5 + w * 6.3, 1.5); return;
+  }
+  if (!['wear', 'trap', 'boss'].includes(o.c)) return; const X = VW * .75, s = 3; ctx.fillStyle = 'rgba(13,11,26,.55)'; ctx.fillRect(round(X - 76), 14, 152, VH - 28);
   if (o.c === 'trap') { ['barrel', 'gas', 'ice', 'siren', 'rcar', 'beacon', 'abomb', 'mine', 'decoy'].forEach((n, i) => { const q = G.look.t[n], a = Array.isArray(q) ? q[floor(o.t * 2.5) & 1] : q, x = round(X + (i % 3 - 1) * 48), y = round(20 + (VH - 40) * ((i / 3 | 0) + 1) / 3 - 4), z = (VH - 40) / 3 > 58 ? 2 : 1.75; ctx.fillStyle = 'rgba(8,6,20,.6)'; ctx.fillRect(x - 16, y - 3, 32, 4); ctx.drawImage(a, round(x - a.width * z / 2), round(y - a.height * z), round(a.width * z), round(a.height * z)); }); return; }
   if (o.c === 'boss') { const n = ['bossBrute', 'bossToxic', 'bossMaster', 'bossMother', 'bossClown', 'bossYeti'][o.w % 6], a = G.look.z[n][0][floor(o.t * 5) & 3].r, z = n === 'bossMother' ? min(1.3, (VH - 34) / a.height) : min(2, (VH - 34) / a.height), y = VH - 22; ctx.fillStyle = 'rgba(8,6,20,.6)'; ctx.fillRect(round(X - 50), y - 5, 100, 6); ctx.drawImage(a, round(X - a.width * z / 2), round(y - a.height * z), round(a.width * z), round(a.height * z)); return; }
   Object.keys(DATA.chars).forEach((c, i) => { const a = G.look.p[c][floor(o.t * 6) & 3].r, x = round(X + (i % 2 ? 36 : -36)), y = round(VH * (i < 2 ? .47 : .87)); ctx.fillStyle = 'rgba(8,6,20,.6)'; ctx.fillRect(x - 18, y - 4, 36, 5); ctx.drawImage(a, x - a.width * s / 2, y - a.height * s + 6, a.width * s, a.height * s); });
@@ -100,12 +109,24 @@ const skinHow = d => d.gold ? `金の勲章${d.gold}個で入手` : d.medal ? `�
 function paintSkin() {
   const L = $('skinL'), c = skinCat, T = $('skinT'); L.textContent = T.textContent = '';
   for (const q in SKIN_CATS) { const b = el('button', 'dif' + (q === c ? ' on' : ''), SKIN_CATS[q], () => { SND.init(); openSkin(q); SND.put(); }); b.dataset.c = q; b.setAttribute('aria-pressed', q === c); T.append(b); }
+  if (c === 'set') return paintSets(L);
   for (const k in DATA.skins[c]) {
     const d = DATA.skins[c][k], own = skinOwned(c, k), row = el('div', 'line skin' + (G.peek.k === k ? ' on' : '')), t = el('button', 'sk'), tx = el('span', 'tx'); tx.append(el('b', '', d.name), el('span', d.sale ? 'gold' : '', d.sale ? 'アプリ版で販売' : own ? d.desc : skinHow(d))); t.append(skinIcon(c, k), tx); t.setAttribute('aria-pressed', G.peek.k === k);
     t.onclick = () => { SND.init(); peek(k); SND.put(); mark(); }; row.append(t); row.dataset.k = k;
     if (own) row.append(skinOn(c) === k ? el('span', 'max', '使用中') : el('button', 'buy', 'つける', () => { SV.skins[c] = k; save(); peek(k); SND.level(); const y = L.scrollTop; paintSkin(); L.scrollTop = y; }));
     else row.append(el('button', 'buy', '1回試す', () => { SND.init(); trySkin = { [c]: k }; prep(); $('desc').textContent = `お試し：次の1回だけ、${SKIN_CATS[c]}が「${d.name}」になる`; })); L.append(row);
   }
-  const mark = () => { for (const r of L.children) { const on = r.dataset.k === G.peek.k; r.classList.toggle('on', on); r.firstChild.setAttribute('aria-pressed', on); } };
+}
+function mark() { for (const r of $('skinL').children) { const on = r.dataset.k === G.peek.k; r.classList.toggle('on', on); r.firstChild.setAttribute('aria-pressed', on); } }
+function paintSets(L) { // そろい。持っていない物があれば、お試しか「ある分だけ」を選べる
+  const now = setNow();
+  for (const k in DATA.sets) {
+    const d = DATA.sets[k], has = setHas(k), all = setAll(k), row = el('div', 'line skin' + (G.peek.k === k ? ' on' : '')), t = el('button', 'sk'), tx = el('span', 'tx'); tx.append(el('b', '', d.name), el('span', '', d.desc)); if (has < all) tx.append(el('span', 'gold', `持っている物 ${has}/${all}`)); t.append(skinIcon('wear', setOn(k, 'wear')), tx); t.setAttribute('aria-pressed', G.peek.k === k);
+    t.onclick = () => { SND.init(); peek(k); SND.put(); mark(); }; row.append(t); row.dataset.k = k; const B = el('div', 'sb');
+    const put = () => { for (const c in DATA.skins) SV.skins[c] = skinOwned(c, setOn(k, c)) ? setOn(k, c) : has < all ? skinOn(c) : 'normal'; save(); peek(k); SND.level(); const y = L.scrollTop; paintSkin(); L.scrollTop = y; };
+    if (now === k) B.append(el('span', 'max', '使用中')); else if (has === all) B.append(el('button', 'buy', 'つける', put));
+    else { B.append(el('button', 'buy', '1回試す', () => { SND.init(); trySkin = {}; for (const c in DATA.skins) trySkin[c] = setOn(k, c); prep(); $('desc').textContent = `お試し：次の1回だけ、全部が「${d.name}」のそろいになる`; })); if (has) B.append(el('button', 'buy', 'ある分だけ', put)); }
+    row.append(B); L.append(row);
+  }
 }
 $('toSkin').onclick = () => { SND.init(); G.peek = null; openSkin(); SND.put(); }; $('skinX').onclick = () => { SND.put(); openBase(); };

@@ -194,6 +194,17 @@ const DATA = {
   },
 
   // ---- 着せかえ（見た目と音だけ。強さは変わらない）。何も書かなければ最初から使える。medal＝勲章の合計（銅銀金を1つずつ数える）、gold＝金の勲章の数で手に入る。sale＝アプリ版で売る予定（今はお試しだけ）。動きは skins.js、絵は themes.js
+  // そろい。1回でまとめて着せかえる組み合わせ。書いていない種類は「ふつう」になる
+  sets: {
+    normal: { name: 'ふつう', desc: '全部もとにもどす', on: {} },
+    xmas: { name: 'クリスマス', desc: 'サンタとプレゼントの夜', on: { wear: 'santa', gun: 'snow', zombie: 'xmas', boss: 'xmas', trap: 'xmas', blast: 'xmas', chain: 'xmas', finish: 'xmas' } },
+    halloween: { name: 'ハロウィン', desc: 'かぼちゃとコウモリの夜', on: { wear: 'mage', gun: 'dark', zombie: 'halloween', boss: 'halloween', trap: 'halloween', blast: 'kabocha', chain: 'neon', finish: 'hanabi' } },
+    wafuu: { name: '和風', desc: '侍と武者と桜', on: { wear: 'samurai', gun: 'normal', zombie: 'kyonshi', boss: 'musha', trap: 'matsuri', blast: 'sakura', chain: 'fude', finish: 'sakura' } },
+    natsu: { name: '夏祭り', desc: '浴衣と水でっぽうと花火', on: { wear: 'yukata', gun: 'water', zombie: 'summer', boss: 'summer', trap: 'matsuri', blast: 'hanabi', chain: 'fude', finish: 'hanabi' } },
+    kawaii: { name: 'どうぶつランド', desc: '着ぐるみとお菓子とおもちゃ', on: { wear: 'panda', gun: 'candy', zombie: 'animal', boss: 'ou', trap: 'toy', blast: 'bubble', chain: 'pop', finish: 'kami' } },
+    game: { name: 'レトロゲーム', desc: 'ロボットと金貨の世界', on: { wear: 'space', gun: 'retro', zombie: 'robo', boss: 'ou', trap: 'toy', blast: 'coin', chain: 'neon', finish: 'coin' } },
+    umi: { name: '海の冒険', desc: '海賊と海の生き物とおすし', on: { wear: 'pirate', gun: 'water', zombie: 'sushi', boss: 'summer', trap: 'umi', blast: 'bubble', chain: 'pop', finish: 'coin' } },
+  },
   skins: {
     wear: {
       normal: { name: 'ふつう', desc: 'いつもの服' }, santa: { name: 'サンタ', desc: '赤い服と白い袋' }, chef: { name: 'コック', desc: '白い帽子とフライパン' }, knight: { name: '騎士', desc: '銀のよろいとマント', medal: 7 },
