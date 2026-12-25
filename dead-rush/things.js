@@ -78,7 +78,7 @@ function addCloud(type, x, y, chain) { G.clouds.push({ type, x, y, t: 0, fuse: -
 function updateClouds(dt) {
   for (const o of G.clouds) {
     const d = DATA.clouds[o.type]; o.t += dt; o.r = d.r * G.s.blast * min(1, .35 + o.t * 1.6);
-    const k0 = G.st.kills; near(o.x, o.y, o.r, z => { z.slow = min(z.slow, d.slow); if (z.burn > 0 && o.t > d.arm && o.fuse < 0) o.fuse = .05; dot(z, d.dps * G.s.trap * dt, 'trap'); }); G.st.gas += G.st.kills - k0;
+    const k0 = G.st.kills; near(o.x, o.y, o.r, z => { z.slow = min(z.slow, d.slow); if (d.blast && z.burn > 0 && o.t > d.arm && o.fuse < 0) o.fuse = .05; dot(z, d.dps * G.s.trap * dt, 'trap'); }); if (d.blast) G.st.gas += G.st.kills - k0;
     if (d.self && !G.demo && hypot(G.pl.x - o.x, G.pl.y - o.y) < o.r * .85) hurtP(d.self); // ボスの毒は主人公にも効く
     if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast, o.chain); } else if (o.t > d.life) o.dead = true;
   }
@@ -120,7 +120,7 @@ const PLACE_LOGIC = {
   },
   mine: {
     flat: true,
-    update(o, d, dt) { if (o.fuse < 0) stepOn(o, d, dt, () => { o.fuse = d.fuse; }); else { SND.beep(); if ((o.fuse -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast, o.chain); } } },
+    update(o, d, dt) { if (o.fuse < 0) stepOn(o, d, dt, () => { o.fuse = d.fuse; }); else { SND.beep(); if ((o.fuse -= dt) <= 0) { o.dead = true; const c = o.chain || { n: 0, kills: 0, t: 0 }; explode(o.x, o.y, d.blast, c); if (G.s.twin) G.pend.push({ x: o.x, y: o.y, t: .5, key: 'mine', chain: c }); } } },
     draw(o, x, y) { ctx.drawImage(ART.mine[o.fuse >= 0 ? floor(o.fuse * 20) % 2 : floor(o.age * (o.wake > 0 ? 9 : 2)) % 2], x - 7, y - 6); },
   },
   snare: {

@@ -6,13 +6,14 @@ const SAVE_KEY = 'deadrush_save_v1';
 const RES = { mat: '資材', part: '部品', data: '研究データ' };
 let SV = loadSave(), saveOk = true;
 function loadSave() {
-  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, runs: 0, sel: null, opt: { se: 1, bgm: 1 } };
+  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, tot: {}, seen: {}, medal: {}, runs: 0, sel: null, opt: { se: 1, bgm: 1 } };
   try {
     const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return s;
     for (const k in RES) if (o.res && Number.isFinite(o.res[k])) s.res[k] = max(0, floor(o.res[k])); s.runs = o.runs | 0;
     for (const k in DATA.facilities) { const b = o.b && o.b[k]; if (b && b.lv > 0) s.b[k] = { x: clamp(b.x | 0, 0, PLOT.c - BW), y: clamp(b.y | 0, 0, PLOT.r - BH), lv: clamp(b.lv | 0, 1, DATA.facMax) }; for (const l of DATA.facilities[k].lines) if (o.up && o.up[l.id] > 0) s.up[l.id] = min(l.max, o.up[l.id] | 0); }
     DATA.stages.forEach((st, i) => DATA.difficulties.forEach((D, d) => { const k = runKey(i, d); if (o.best && o.best[k]) s.best[k] = o.best[k]; if (D.endless) return; if (o.stars && o.stars[k] > 0) s.stars[k] = o.stars[k] & 7; if (s.best[k] && s.best[k].boss) s.stars[k] |= 1; })); // ★を入れる前の記録でも、倒したボスは数える
     for (const k in DATA.chars) if (o.chars && o.chars[k]) s.chars[k] = 1;
+    for (const m of DATA.medals) { if (o.tot && o.tot[m.of] > 0) s.tot[m.of] = floor(o.tot[m.of]); if (o.medal && o.medal[m.of] > 0) s.medal[m.of] = min(3, o.medal[m.of] | 0); } for (const k in DATA.book) if (o.seen && o.seen[k] > 0) s.seen[k] = floor(o.seen[k]);
     if (o.opt) s.opt = { se: o.opt.se === 0 ? 0 : 1, bgm: o.opt.bgm === 0 ? 0 : 1 };
     if (o.sel && DATA.stages[o.sel.stage] && DATA.weapons[o.sel.weapon] && Array.isArray(o.sel.traps) && o.sel.traps.length === DATA.trapSlots && o.sel.traps.every(t => DATA.places[t] && DATA.places[t].trap)) s.sel = o.sel;
   } catch (e) { } return s;
@@ -49,11 +50,31 @@ function reward(result) {
   if (T) for (const k in got) got[k] = (T.bag[k] * (result ? 1 : .5) + (k === 'mat' ? s.kills * DATA.town.matPerKill : 0)) / R.rank[rank]; // 探索は、持ち帰った荷物がそのまま報酬
   for (const k in R.boss) got[k] += R.boss[k] * (E ? G.bossN : result === 'boss' ? 1 : 0);
   for (const k in got) { got[k] = round(got[k] * m + DATA.starGift[k] * bits(fresh) * G.df.reward); SV.res[k] += got[k]; }
-  if (!E) SV.stars[key] = starsOf(sel.stage, sel.diff) | G.star; const b = SV.best[key] || { kills: 0, rank: 'C', boss: false }, O = 'CBAS'; SV.best[key] = { kills: max(b.kills, s.kills), rank: O.indexOf(rank) > O.indexOf(b.rank) ? rank : b.rank, boss: b.boss || result === 'boss', ...(T && { load: max(b.load || 0, result ? T.load : 0) }), ...(E && { time: max(b.time || 0, time) }) }; const ending = G.stage.final && !E && !!(fresh & 1); if (E) fresh = time > (b.time || 0) ? 1 : 0; // エンドレスでは新記録の印
-  SV.runs++; save(); 
+  const old = SV.best[key], pb = old ? { kills: s.kills > old.kills, best: s.best > (old.best || 1e9), load: !!T && !!result && T.load > (old.load || 0) } : {};
+  if (!E) SV.stars[key] = starsOf(sel.stage, sel.diff) | G.star; const b = SV.best[key] || { kills: 0, rank: 'C', boss: false }, O = 'CBAS'; SV.best[key] = { kills: max(b.kills, s.kills), rank: O.indexOf(rank) > O.indexOf(b.rank) ? rank : b.rank, boss: b.boss || result === 'boss', best: max(b.best || 0, s.best), ...(T && { load: max(b.load || 0, result ? T.load : 0) }), ...(E && { time: max(b.time || 0, time) }) }; const ending = G.stage.final && !E && !!(fresh & 1); if (E) fresh = time > (b.time || 0) ? 1 : 0; // エンドレスでは新記録の印
+  const t = SV.tot, add = (k, n) => { t[k] = (t[k] || 0) + n; }; add('kills', s.kills); add('boss', E ? G.bossN : result === 'boss' ? 1 : 0); add('esc', result === 'escape' ? 1 : 0); add('load', T && result ? T.load : 0); add('puff', s.puff); add('train', s.train); t.best = max(t.best || 0, s.best); t.chain = max(t.chain || 0, s.chain); for (const k in s.kt) SV.seen[k] = (SV.seen[k] || 0) + s.kt[k];
+  const md = giveMedals(), medals = md.text; for (const k in RES) got[k] += md.gift[k]; SV.runs++; save();
   const opened = cleared() && !wasClear ? '「エンドレス」が開いた！' : stageOpen(FINAL) && !wasOpen ? `最終ステージ「${DATA.stages[FINAL].name}」が開いた！` : maxDiff(sel.stage) > was ? `難易度「${DATA.difficulties[maxDiff(sel.stage)].name}」が開いた！` : '';
-  return { rank, got, fresh, ending, opened };
+  return { rank, got, fresh, ending, opened, pb, medals };
 }
+
+// ---------- 記録室（勲章と図鑑） ----------
+const MEDAL_VALUE = { deaf: () => SV.seen.deaf || 0, star: starTotal }, medalVal = m => MEDAL_VALUE[m.of] ? MEDAL_VALUE[m.of]() : SV.tot[m.of] || 0, MEDAL = ['', '銅', '銀', '金'];
+function giveMedals() { // 条件をみたした勲章を渡す。報酬もここで足す
+  const out = [], gift = { mat: 0, part: 0, data: 0 }; for (const m of DATA.medals) { const v = medalVal(m); let n = SV.medal[m.of] || 0; if (!(v >= m.to[n])) continue; while (v >= m.to[n]) { for (const k in RES) { SV.res[k] += DATA.medalGift[n][k]; gift[k] += DATA.medalGift[n][k]; } n++; } SV.medal[m.of] = n; out.push(`勲章「${m.name}」${MEDAL[n]}！`); }
+  return { gift, n: out.length, text: out.length > 2 ? [out[0].replace('！', ''), `ほか${out.length - 1}個！`] : out };
+}
+let recTab = 0; const giftText = g => Object.keys(RES).map(k => `${RES[k]}+${g[k]}`).join(' ');
+function openRec() { const got = giveMedals(); if (got.n) save(); reset(true); show('rec'); paintRec(); if (got.n) { SND.level(); $('recN').textContent = '勲章のごほうび ' + giftText(got.gift); } }
+function paintRec() {
+  const L = $('recL'), art = (c, k) => { const a = ART.zombie[k][0][0].r; c.width = a.width; c.height = a.height; const g = c.getContext('2d'); g.drawImage(a, 0, 0); if (!SV.seen[k]) { g.globalCompositeOperation = 'source-in'; g.fillStyle = '#5a5378'; g.fillRect(0, 0, c.width, c.height); } }; L.textContent = '';
+  [$('recA'), $('recB')].forEach((b, i) => { b.classList.toggle('on', i === recTab); b.setAttribute('aria-pressed', i === recTab); });
+  if (!recTab) L.append(el('p', 'gift', 'ごほうび　' + DATA.medalGift.map((g, i) => `${MEDAL[i + 1]}：資材${g.mat} 部品${g.part} データ${g.data}`).join('　')));
+  if (!recTab) for (const m of DATA.medals) { const n = SV.medal[m.of] || 0, v = medalVal(m), to = m.to[min(n, 2)], row = el('div', 'rec m' + n), t = el('div'), bar = el('i'); bar.append(el('u')); bar.firstChild.style.width = min(100, v / to * 100) + '%'; t.append(el('b', '', m.name + (n ? '　' + MEDAL[n] : '')), el('span', '', n > 2 ? `${m.desc}　${v}` : `${m.desc}　${v} / ${to}`), bar); row.append(el('em', '', '★'), t); L.append(row); }
+  else for (const k in DATA.book) { const n = SV.seen[k] || 0, row = el('div', 'rec'), t = el('div'), c = el('canvas'); art(c, k); t.append(el('b', '', n ? `${DATA.book[k][0]}　${n}体` : '？？？'), el('span', '', n ? DATA.book[k][1] : 'まだ倒していない')); row.append(c, t); L.append(row); }
+  $('recN').textContent = recTab ? `見つけた敵 ${Object.keys(DATA.book).filter(k => SV.seen[k]).length}/${Object.keys(DATA.book).length}` : `勲章 ${DATA.medals.reduce((a, m) => a + (SV.medal[m.of] || 0), 0)}/${DATA.medals.length * 3}`; L.scrollTop = 0;
+}
+$('toRec').onclick = () => { SND.init(); SND.put(); openRec(); }; $('recX').onclick = () => { SND.put(); openBase(); }; $('recA').onclick = () => { recTab = 0; SND.put(); paintRec(); }; $('recB').onclick = () => { recTab = 1; SND.put(); paintRec(); };
 
 // ---------- 拠点の画面 ----------
 let picked = null, placing = null, ghost = null, bcam = null, puffs = [];

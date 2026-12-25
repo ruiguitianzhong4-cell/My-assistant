@@ -99,7 +99,7 @@ const DATA = {
     wreck:  { name: '壊れた車', r: 9, solid: true, shoot: true, respawn: 1e9, blast: 'wreck' },
   },
   shootRange: 130,
-  clouds: { gas: { r: 58, life: 8, dps: 7, slow: 0.55, arm: 0.35, blast: 'gas' }, acid: { r: 34, life: 7, dps: 4, slow: 0.8, arm: 0.35, blast: 'acid', self: 5 } },
+  clouds: { gas: { r: 58, life: 8, dps: 7, slow: 0.55, arm: 0.35, blast: 'gas' }, ember: { r: 26, life: 3, dps: 15, slow: 1, arm: 9 }, acid: { r: 34, life: 7, dps: 4, slow: 0.8, arm: 0.35, blast: 'acid', self: 5 } },
 
   // ---- 爆発。src は撃破の数え方、chain:false は誘爆させない
   blasts: {
@@ -110,6 +110,8 @@ const DATA = {
     abomb:  { r: 58, dmg: 115, self: 6, push: 160, puffs: 24, shake: 7 },
     puff:   { r: 44, dmg: 90, self: 10, push: 140, puffs: 18, shake: 5 },
     pop:    { r: 28, dmg: 40, self: 6, push: 90, puffs: 9, shake: 2, src: 'gun', chain: false },
+    echo:   { r: 56, dmg: 115, self: 0, push: 160, puffs: 24, shake: 7 },
+    spark:  { r: 30, dmg: 60, self: 0, push: 90, puffs: 9, shake: 2 },
     wreck:  { r: 62, dmg: 130, self: 18, push: 180, puffs: 30, shake: 9 },
     gate:   { r: 60, dmg: 160, self: 0, push: 200, puffs: 26, shake: 9 },
     boss:   { r: 78, dmg: 400, self: 0,  push: 230, puffs: 26, shake: 9 },
@@ -119,7 +121,7 @@ const DATA = {
 
   // ---- 戦闘中の強化（経験値がたまると3つ出る）。add は足し算、mul は掛け算でステータス G.s に効く
   xp: { base: 10, step: 11 },
-  stats: { dmg: 1, rate: 1, range: 1, trap: 1, blast: 1, speed: 1, hpMax: 100, cdr: 1, siren: 1, scrap: 1, slots: 0, armor: 1, lvHeal: 0, iron: 0, refill: 1, xp: 1 },
+  stats: { dmg: 1, rate: 1, range: 1, trap: 1, blast: 1, speed: 1, hpMax: 100, cdr: 1, siren: 1, scrap: 1, slots: 0, armor: 1, lvHeal: 0, iron: 0, refill: 1, xp: 1, echo: 0, twin: 0, spark: 0, pull: 0, vamp: 0, ember: 0, haste: 0 },
   upgrades: [
     { id: 'dmg',   name: '火力',     desc: '武器の威力 +25%', icon: 'weapon', max: 5, add: { dmg: .25 } },
     { id: 'rate',  name: '早撃ち',   desc: '武器の連射 +18%', icon: 'weapon', max: 5, add: { rate: .18 } },
@@ -134,6 +136,34 @@ const DATA = {
     { id: 'scrap', name: '回収術',   desc: '拾う鉄 +40%', icon: 'scrap', max: 3, add: { scrap: .4 } },
     { id: 'heal',  name: '応急手当', desc: 'HPを45回復', icon: 'heart', max: 99, heal: 45, needHurt: true },
   ],
+
+  // ---- 特別カード。レベルが every の倍数のとき、ふつうの強化の代わりに出る。1回の出撃で各1枚。効果は game.js の explode・killZ・step。trap は、その罠を持っているときだけ出る
+  specialEvery: 3,
+  specials: [
+    { id: 'echo',  name: '置きみやげ', desc: 'おびき寄せる道具が消えるとき大爆発する。関門も開く', icon: 'siren', add: { echo: 1 } },
+    { id: 'twin',  name: '二段地雷', desc: '地雷が少しあとに、もう一度爆発する', icon: 'mine', add: { twin: 1 }, trap: 'mine' },
+    { id: 'spark', name: '火種', desc: '罠で倒した敵が、ときどき爆発する', icon: 'boom', add: { spark: .12 } },
+    { id: 'pull',  name: '引力', desc: '爆発が、敵を中心へ引き寄せる', icon: 'gas', add: { pull: 1 } },
+    { id: 'vamp',  name: '大物食い', desc: '一度に15体以上倒すと、HPが10回復する', icon: 'heart', add: { vamp: 1 } },
+    { id: 'ember', name: '残り火', desc: '爆発のあとが3秒間燃え続ける', icon: 'barrel', add: { ember: 1 } },
+    { id: 'haste', name: '早業', desc: '一度に10体以上倒すと、道具の待ち時間が3秒ちぢむ', icon: 'boot', add: { haste: 1 } },
+  ],
+
+  // ---- 勲章。of は base.js の MEDAL_VALUE の名前、to は [銅, 銀, 金]。gift は1つ取るごとの報酬
+  medalGift: [{ mat: 30, part: 10, data: 10 }, { mat: 80, part: 25, data: 25 }, { mat: 150, part: 50, data: 50 }],
+  medals: [
+    { of: 'kills', name: '掃除屋', desc: '倒した数の合計', to: [500, 3000, 15000] }, { of: 'best', name: '一網打尽', desc: '一度に倒した最多', to: [30, 60, 100] },
+    { of: 'chain', name: '連鎖名人', desc: '最大連鎖', to: [5, 10, 20] }, { of: 'boss', name: '大物狩り', desc: '倒したボスの合計', to: [1, 10, 30] },
+    { of: 'esc', name: '脱出名人', desc: '探索から脱出した回数', to: [3, 15, 50] }, { of: 'load', name: '運び屋', desc: '持ち帰った荷物の合計', to: [100, 500, 2000] },
+    { of: 'puff', name: '人間爆弾', desc: 'ふくれの爆発で倒した数', to: [30, 200, 1000] }, { of: 'deaf', name: '音より早く', desc: '耳なしを倒した数', to: [20, 100, 500] },
+    { of: 'train', name: '発車します', desc: '列車で倒した数', to: [100, 500, 2000] }, { of: 'star', name: '星あつめ', desc: '集めた★', to: [10, 30, 60] },
+  ],
+  // ---- 図鑑の説明。順番もこのとおりに並ぶ
+  book: {
+    normal: ['うろつき', '数が多い。音で集めて、まとめて倒そう'], fast: ['俊足', '足が速い。先に走ってくるので、罠を早めに'], giant: ['巨体', '体力が高い。爆発を重ねよう。部品を落とす'],
+    deaf: ['耳なし', '音の道具が効かない。遅いので、歩いて罠へ誘おう'], puff: ['ふくれ', '罠で倒すと大爆発する。群れの中や関門のそばで'], scream: ['叫び屋', 'ためてから叫んで仲間を呼ぶ。叫ぶ前に倒そう'],
+    bossBrute: ['暴走巨人', '突進をドラム缶にぶつけると気絶する'], bossToxic: ['毒ぶくれ', '吐いた毒ガスに引火させると大ダメージ'], bossMaster: ['終電の車掌', '線路におびき出して、列車にひかせよう'], bossMother: ['感染の母', '突進を缶にぶつけて気絶させ、爆発を集めよう'],
+  },
 
   // ---- 難易度。前の難易度でそのステージのボスを倒すと開く。hp・boss は敵とボスの体力、dmg は受けるダメージ、mix は俊足型と巨体型の割合、gap はボスの攻撃の間
   difficulties: [
@@ -205,7 +235,7 @@ const DATA = {
       lamps: [[180, 190], [652, 190], [350, 380], [482, 380], [120, 478], [712, 478], [90, 90], [742, 90]],
     },
     { // 探索ステージ。動きは town.js。map の単位はマス（32ドット）：walls・gates は [x, y, 幅, 高さ]、sleep は眠っている群れ [x, y, 数, 巨体の数]。関門の84ドット以内に缶を2個以上置く
-      id: 'town', explore: true, w: 1664, h: 1024, name: '廃墟の街', look: 'street', time: [180, 160, 140], thumb: [460, 600], hint: '物資を拾って、出口まで持ち帰ろう', desc: '探索。関門は、そばの缶を起爆すると開く', missions: [['haul', 10, '荷物10以上で脱出'], ['best', 30, '一度に30体倒す'], ['haul', 35, '荷物35以上で脱出']], level: 2, reward: 1, start: [112, 912], night: 'rgba(10,10,40,.60)', rate: .34,
+      id: 'town', explore: true, w: 1664, h: 1024, name: '廃墟の街', look: 'street', time: [180, 160, 140], thumb: [460, 600], hint: '物資を拾って、出口まで持ち帰ろう', desc: '探索。関門は、そばの缶を起爆すると開く', missions: [['haul', 10, '荷物10以上で脱出'], ['best', 50, '一度に50体倒す'], ['haul', 35, '荷物35以上で脱出']], level: 2, reward: 1, start: [112, 912], night: 'rgba(10,10,40,.60)', rate: .34,
       mix: [[0, 'fast', .1], [100, 'fast', .18], [70, 'giant', .02], [150, 'giant', .04], [30, 'deaf', .05], [60, 'puff', .04], [90, 'scream', .04]],
       map: {
         walls: [[6, 5, 4, 8], [12, 5, 3, 8], [20, 5, 3, 3], [35, 5, 11, 1], [35, 12, 4, 1], [43, 12, 3, 1], [35, 6, 1, 6], [45, 6, 1, 6], [6, 18, 9, 1], [6, 25, 9, 1], [6, 19, 1, 6], [14, 19, 1, 1], [14, 24, 1, 1], [20, 18, 4, 8], [26, 18, 4, 3], [26, 23, 4, 3], [35, 18, 5, 8], [43, 18, 3, 8], [40, 25, 3, 1], [35, 26, 1, 6]],
@@ -225,7 +255,7 @@ const DATA = {
       lamps: [[180, 850], [180, 560], [180, 150], [500, 420], [620, 560], [500, 850], [600, 130], [780, 420], [980, 560], [1100, 420], [1100, 850], [980, 170], [1270, 560], [1450, 420], [1480, 150], [1610, 480], [1480, 900], [1180, 940], [800, 850], [250, 740], [1290, 230]],
     },
     {
-      id: 'mall', explore: true, look: 'mall', w: 1408, h: 896, name: '夜のモール', time: [150, 135, 120], thumb: [610, 380], hint: '非常ベルを「起爆」で撃つと、群れが集まる', desc: '探索。狭くて暗い。非常ベルを撃って群れをどかそう', missions: [['haul', 10, '荷物10以上で脱出'], ['best', 25, '一度に25体倒す'], ['haul', 33, '荷物33以上で脱出']], level: 3, reward: 1.15, ranks: [[32, 'S'], [20, 'A'], [10, 'B']], start: [52, 838], night: 'rgba(6,6,30,.70)', rate: .3,
+      id: 'mall', explore: true, look: 'mall', w: 1408, h: 896, name: '夜のモール', time: [150, 135, 120], thumb: [610, 380], hint: '非常ベルを「起爆」で撃つと、群れが集まる', desc: '探索。狭くて暗い。非常ベルを撃って群れをどかそう', missions: [['haul', 10, '荷物10以上で脱出'], ['best', 40, '一度に40体倒す'], ['haul', 33, '荷物33以上で脱出']], level: 3, reward: 1.15, ranks: [[32, 'S'], [20, 'A'], [10, 'B']], start: [52, 838], night: 'rgba(6,6,30,.70)', rate: .3,
       mix: [[0, 'fast', .1], [80, 'fast', .18], [60, 'giant', .02], [20, 'deaf', .08], [40, 'scream', .06]],
       map: {
         walls: [[3, 3, 10, 1], [3, 10, 10, 1], [3, 4, 1, 6], [12, 4, 1, 1], [12, 9, 1, 1], [16, 3, 5, 3], [23, 3, 5, 3], [31, 3, 4, 8], [37, 3, 4, 8], [3, 14, 10, 4], [3, 21, 4, 4], [9, 21, 4, 4], [16, 22, 5, 3], [23, 22, 5, 3], [31, 17, 3, 1], [38, 17, 3, 1], [31, 24, 10, 1], [31, 18, 1, 6], [40, 18, 1, 6], [17, 10, 2, 2, 'plant'], [25, 10, 2, 2, 'plant'], [17, 16, 2, 2, 'plant'], [25, 16, 2, 2, 'plant']],
