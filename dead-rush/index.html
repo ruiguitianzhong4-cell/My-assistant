@@ -17,7 +17,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-
 button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
 #play,.scr{position:absolute;inset:0;display:none;pointer-events:none}
 #app:not([data-s=title],[data-s=prep],[data-s=base],[data-s=rec],[data-s=skin],[data-s=lay],[data-s=ending]) #play{display:block}#app:not([data-s=play]) #play{visibility:hidden}#app[data-s=pause] #play,#app[data-s=level] #play{visibility:visible}
-#app[data-s=title] #title,#app[data-s=pause] #pause,#app[data-s=result] #result,#app[data-s=prep] #prep,#app[data-s=level] #level,#app[data-s=base] #base,#app[data-s=rec] #rec,#app[data-s=skin] #skin,#app[data-s=lay] #lay,#app[data-s=ending] #ending{display:flex;pointer-events:auto}
+#app[data-s=title] #title,#app[data-s=pause] #pause,#app[data-s=result] #result,#app[data-s=prep] #prep,#app[data-s=level] #level,#app[data-s=base] #base,#app[data-s=rec] #rec,#app[data-s=skin] #skin,#app[data-s=lay] #lay,#app[data-s=ending] #ending,#app[data-s=less] #less{display:flex;pointer-events:auto}
 #play>*,#play button{pointer-events:none}#app[data-s=play] #pad,#app[data-s=play] #play button{pointer-events:auto}
 .t{text-shadow:2px 0 var(--k),-2px 0 var(--k),0 2px var(--k),0 -2px var(--k),2px 2px var(--k),-2px 2px var(--k)}
 
@@ -101,6 +101,11 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
 #pause,#result{background:#0d0b1ad9}h2{margin:0;font-weight:400;font-size:calc(38px*var(--u));line-height:1.1}#result p{margin:0;color:#c9bfd4;font-size:calc(17px*var(--u))}
 #nums{display:flex;gap:calc(44px*var(--u))}#nums div{font-size:calc(15px*var(--u));color:#c9bfd4}#nums b{display:block;font-weight:400;font-size:calc(50px*var(--u));line-height:1;color:#ffd24a}
 #mix{width:min(480px,86%);font-size:calc(15px*var(--u))}#mix>div{height:14px;background:#5b6f9c;border:3px solid var(--k);box-sizing:content-box}#rBar{height:100%;background:#ff7a2c}#mix p{display:flex;justify-content:space-between;margin-top:5px;color:#fff3da}
+#tut{display:none;position:absolute;left:0;right:0;top:calc(14px + 44px*var(--u));justify-content:center;align-items:center;gap:14px;padding:0 var(--e)}.tut #tut{display:flex}#tut p{margin:0;padding:8px 16px;background:#14112ae0;border:3px solid var(--k);box-shadow:0 0 0 2px #ffd24a;font-size:max(15px,calc(20px*var(--u)));line-height:1.3}#tutX{min-height:44px;padding:4px 14px;font-size:max(13px,calc(15px*var(--u)));pointer-events:auto}
+.tut #chain{margin-top:calc(56px*var(--u))}
+.glow{animation:gl .7s steps(2) infinite}@keyframes gl{50%{box-shadow:0 0 0 5px #ffe26b,0 0 0 8px var(--k)}}
+#less{background:#0d0b1ae0}#less ul{margin:0;padding:0;list-style:none;font-size:max(16px,calc(20px*var(--u)));line-height:1.9}
+#stages{overflow-x:auto;justify-content:flex-start;padding:4px 4px 6px;scrollbar-width:none;position:relative}#stages::-webkit-scrollbar{display:none}#stages .pick{flex:1 0 calc(118px*var(--u))}
 </style>
 </head>
 <body>
@@ -117,12 +122,13 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
     <div id="bossb"><span id="bossN" class="t"></span><div><div id="bossH"></div></div></div>
     <div id="hint" class="t"></div><div id="banner" class="t"></div>
     <div id="chain" class="t"><div id="chN"></div><div id="chK"></div></div>
+    <div id="tut"><p id="tutT" class="t"></p><button id="tutX" class="go s">とばす</button></div>
     <div id="acts"></div>
     <button id="det"><canvas></canvas>起爆</button>
   </div>
   <div id="title" class="scr">
     <canvas id="logo" role="img" aria-label="ゾンビ誘爆"></canvas>
-    <div class="row" style="flex-direction:column"><p class="t">集めて、つないで、まとめて吹き飛ばせ</p><button id="go" class="go">はじめる</button></div>
+    <div class="row" style="flex-direction:column"><p class="t">集めて、つないで、まとめて吹き飛ばせ</p><div class="row"><button id="go" class="go">はじめる</button><button id="how" class="go s">遊び方</button></div></div>
   </div>
   <div id="base" class="scr">
     <div id="bpad"></div>
@@ -140,6 +146,7 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
     <div id="foot"><button id="back" class="go s">もどる</button><button id="who" class="go s" aria-label="キャラを交代"><canvas></canvas><span id="whoN"></span></button><button id="toLay" class="go s">罠の配置</button><p id="desc"></p><button id="sortie" class="go">出撃</button></div>
   </div>
   <div id="lay" class="scr"><div id="layB"><canvas id="layM" role="img" aria-label="ステージの地図"></canvas></div><div id="layP"><div id="layT"><span id="layW"></span><button id="layR" class="go s">はじめの形</button><button id="layX" class="go s">もどる</button></div><div id="layG"><div id="layF"></div></div><p id="layD"></p><div id="layL"></div></div></div>
+  <div id="less" class="scr"><h2 class="gold">練習おわり！</h2><ul><li>本番では「地雷」などの罠を2つ持っていける</li><li>3分生き残ればクリア。ボスを倒すと報酬がふえる</li><li>もらった資材で、拠点を強くできる</li></ul><div class="row"><button id="lesG" class="go">出撃準備へ</button><button id="lesB" class="go s">拠点へ</button></div></div>
   <div id="ending" class="scr"><div id="endT" class="t"></div><button id="endB" class="go s">結果を見る</button></div>
   <div id="level" class="scr"><h2 id="lvN"></h2><p id="lvS">強化を1つ選ぼう</p><div id="cards"></div></div>
   <div id="pause" class="scr"><h2>一時停止</h2><div id="stats"></div><p id="statS" class="gold"></p><button id="res" class="go">つづける</button><div class="row"><button id="retry" class="go s">最初から</button><button id="mute" class="go s"></button><button id="bgm" class="go s"></button><button id="quit" class="go s">拠点へ</button></div></div>
@@ -152,6 +159,6 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
     <div class="row"><button id="again" class="go">もう一度</button><button id="change" class="go s">準備を変える</button><button id="home" class="go s">拠点へ</button></div>
   </div>
 </div>
-<script src="data.js"></script><script src="art.js"></script><script src="themes2.js"></script><script src="themes.js"></script><script src="things.js"></script><script src="boss.js"></script><script src="game.js"></script><script src="town.js"></script><script src="bgm.js"></script><script src="ending.js"></script><script src="skins.js"></script><script src="show.js"></script><script src="fixtrap.js"></script><script src="daily.js"></script><script src="base.js"></script>
+<script src="data.js"></script><script src="art.js"></script><script src="themes2.js"></script><script src="themes.js"></script><script src="things.js"></script><script src="boss.js"></script><script src="game.js"></script><script src="town.js"></script><script src="bgm.js"></script><script src="ending.js"></script><script src="skins.js"></script><script src="show.js"></script><script src="fixtrap.js"></script><script src="daily.js"></script><script src="lesson.js"></script><script src="base.js"></script>
 </body>
 </html>

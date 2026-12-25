@@ -7,7 +7,7 @@
 const MISSION_TEST = {
   boss: { win: true, ok: (n, r) => r === 'boss' }, hp: { win: true, ok: (n, r) => !!r && G.pl.hp / G.s.hpMax * 100 >= n },
   haul: { win: true, ok: (n, r) => r === 'escape' && G.town.load >= n }, early: { win: true, ok: (n, r) => r === 'escape' && !G.town.surge },
-  chain: { ok: n => G.st.chain >= n }, best: { ok: n => G.st.best >= n }, gas: { ok: n => G.st.gas >= n }, train: { ok: n => G.st.train >= n },
+  chain: { ok: n => G.st.chain >= n }, best: { ok: n => G.st.best >= n }, gas: { ok: n => G.st.gas >= n }, train: { ok: n => G.st.train >= n }, merry: { ok: n => G.st.merry >= n }, slide: { ok: n => G.st.slide >= n },
 };
 function checkMissions(result) { // 達成ぐあいを G.star（ビット）に入れる
   if (G.df.endless) return;
@@ -222,6 +222,52 @@ const GIMMICK_LOGIC = {
       near(o.x, o.y, 32, z => { if (inside(z)) { n++; if (!z.boss) z.hold = max(z.hold, d.hold); hurtZ(z, d.dmg * (1 + gup('spikes', 'dmg')) * G.s.trap, 'trap', rnd(-10, 10), -20); } }); if (n) SND.snap(); if (inside(G.pl)) hurtP(d.self);
     },
     draw(o, x, y, d) { ctx.drawImage(ART.spikes[o.t < d.up ? 2 : o.t > d.cycle - .55 ? 1 : 0], x - 22, y - 19); },
+  },
+  merry: { // メリーゴーランド。撃つ（または爆風を受ける）と音楽で群れを集めながら回り、近くの敵をはね飛ばす
+    init(o) { Object.assign(o, { alive: true, fuse: -1, chain: null, wait: 0, on: 0, z: 0, a: 0, v: 0 }); },
+    update(o, d, dt) {
+      if (o.alive) { if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.alive = false; o.on = d.run; o.chain = o.chain || { n: 1, kills: 0, t: 0, label: 'メリーゴーランドで' }; } }
+      else if (o.on > 0) {
+        o.on -= dt; wail(o, d, dt, '#ff9ad8', .3); let n = 0; const c = o.chain; if (!G.chains.includes(c)) G.chains.push(c); c.t = 0; const k0 = c.kills;
+        near(o.x, o.y, d.hit, (z, e, dx, dy) => { if (z.hitT > G.t) return; z.hitT = G.t + .45; n++; const q = 1 / (e || 1), s = rnd(130, 230); hurtZ(z, d.dmg * G.s.trap * (z.d.merry || 1), 'trap', (dx * q * .8 - dy * q) * s, (dy * q * .8 + dx * q) * s, c); });
+        if (n) { G.st.merry += c.kills - k0; G.st.best = max(G.st.best, c.kills); G.shake = max(G.shake, 3); SND.snap(); }
+        if (o.on <= 0) { showChain(c); o.wait = d.respawn / G.s.refill; o.chain = null; }
+      } else if ((o.wait -= dt) <= 0) Object.assign(o, { alive: true, fuse: -1, chain: null });
+      o.v += ((o.on > 0 ? 7 : 0) - o.v) * dt * 2.5; o.a += o.v * dt;
+      const R = d.body, safe = o.on > 0 ? d.hit : R; near(o.x, o.y, R, (z, e, dx, dy) => { const m = R / (e || 1); z.x = o.x + dx * m; z.y = o.y + dy * m; const s = dx * (G.pl.y - o.y) - dy * (G.pl.x - o.x) > 0 ? .5 : -.5; z.x -= dy / R * s; z.y += dx / R * s; });
+      const p = G.pl, dx = p.x - o.x, dy = p.y - o.y, e = hypot(dx, dy); if (!G.demo && e < safe && e > 0) { const m = max(R, min(safe, e + 90 * dt)) / e; p.x = o.x + dx * m; p.y = o.y + dy * m; } // 主人公はけがをせず、外へ押し出される
+    },
+    draw(o, x, y, d, tg) {
+      ctx.fillStyle = 'rgba(8,6,20,.45)'; ctx.beginPath(); ctx.ellipse(x, y + 2, 34, 17, 0, 0, TAU); ctx.fill(); if (o.on > 0) { ctx.strokeStyle = 'rgba(255,154,216,.6)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, d.hit, d.hit * .85, 0, 0, TAU); ctx.stroke(); }
+      ctx.globalAlpha = o.alive || o.on > 0 ? 1 : .6; ctx.drawImage(ART.merry[1], x - 32, y - 12); const h = [0, 1, 2, 3, 4, 5].map(i => { const a = o.a + i * PI / 3; return [sin(a), cos(a), i]; }).sort((a, b) => a[0] - b[0]);
+      for (const [s, c, i] of h) { const X = round(x + c * 23), Y = round(y - 6 + s * 8 + sin(o.a * 3 + i * 2) * 3); ctx.fillStyle = '#ffd24a'; ctx.fillRect(X, y - 38 + round(s * 5), 1, Y - y + 38 - round(s * 5)); ctx.drawImage(ART.horse[(i % 3) * 2 + (s > 0 ? 0 : 1)], X - 8, Y - 15); }
+      ctx.drawImage(ART.merry[2], x - 36, y - 62); if (o.on > 0) for (let i = 0; i < 9; i++) { ctx.fillStyle = (i + floor(G.t * 8)) % 2 ? '#fff6c8' : '#ff5a8a'; ctx.fillRect(x - 33 + i * 8, y - 35, 2, 2); } ctx.globalAlpha = 1; if (o.on > 0) lifeBar(x, y + 10, o.on / d.run, '#ff9ad8'); if (tg) reticle(x, y - 22);
+    },
+    light(o, lit, hole) { if (hole) hole(o.x, o.y - 20, o.on > 0 ? 130 : 56, o.on > 0 ? 1 : .7); else if (o.on > 0) lit(ART.light.warm, o.x, o.y - 24, 80, .4); },
+  },
+  slide: { // 雪庇（せり出した雪）。撃つか爆風で崩れ、下の通り道をなだれが流れる
+    init(o) { Object.assign(o, { alive: true, fuse: -1, chain: null, wait: 0, z: 0, run: -1 }); }, at: o => o.run >= 0 ? o.run + 8 : o.y,
+    update(o, d, dt) {
+      if (o.alive) { if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.alive = false; o.warn = d.warn; o.run = o.y; o.chain = o.chain || { n: 1, kills: 0, t: 0, label: 'なだれで' }; SND.rush(); if (!G.demo) banner('なだれが来る ↓'); } return; }
+      if (o.run < 0) { if ((o.wait -= dt) <= 0) Object.assign(o, { alive: true, fuse: -1, chain: null }); return; }
+      if (o.warn > 0) { o.warn -= dt; G.shake = max(G.shake, 1.5); return; }
+      o.run += d.speed * dt; const y1 = o.run + 14, y0 = y1 - d.len, c = o.chain, k0 = c.kills; if (!G.chains.includes(c)) G.chains.push(c); c.t = 0; let n = 0; G.shake = max(G.shake, 3); SND.train();
+      for (const z of G.zs) if (!z.dead && abs(z.x - o.x) < d.half + z.d.r && z.y > y0 && z.y < y1 && !(z.hitT > G.t)) { z.hitT = G.t + 1; n++; z.burn = 0; z.chill = 3; hurtZ(z, d.dmg * G.s.trap * (z.d.slide || 1), 'trap', rnd(-60, 60), rnd(160, 300), c); }
+      for (const q of G.gim) if (q !== o && DATA.gimmicks[q.type].solid && q.alive && q.fuse < 0 && q.z <= 0 && abs(q.x - o.x) < d.half + 4 && q.y > y0 && q.y < y1) { q.fuse = .05; q.chain = c; }
+      if (n) { G.st.slide += c.kills - k0; G.st.best = max(G.st.best, c.kills); showChain(c); }
+      const p = G.pl; if (!G.demo && abs(p.x - o.x) < d.half + 3 && p.y > y0 && p.y < y1) { hurtP(d.self); p.x = p.x < o.x ? o.x - d.half - 6 : o.x + d.half + 6; }
+      if (G.parts.length < 330) for (let i = 0; i < 2; i++) G.parts.push({ k: 0, pal: snowPuff, x: o.x + rnd(-d.half, d.half), y: min(o.run + rnd(-20, 10), H), vx: rnd(-40, 40), vy: rnd(-30, 60), r: rnd(5, 11), t: 0, life: rnd(.4, .8) });
+      if (y0 > H) { o.run = -1; o.wait = d.respawn / G.s.refill; o.chain = null; }
+    },
+    draw(o, x, y, d) { // 通り道の印。崩れる直前は赤く点滅する
+      const hot = o.fuse >= 0 || o.run >= 0 && o.warn > 0; if (hot && floor(G.t * 10) % 2) { ctx.fillStyle = 'rgba(255,60,50,.28)'; ctx.fillRect(x - d.half, y, d.half * 2, H); }
+      if (o.alive) { ctx.fillStyle = 'rgba(40,70,120,.35)'; for (let i = 1; i < 9; i++) { const Y = y + i * 52 + 6; for (let j = 0; j < 6; j++) { ctx.fillRect(x - 7 + j, Y + j, 2, 2); ctx.fillRect(x + 6 - j, Y + j, 2, 2); } } }
+    },
+    drawTall(o, cx, y, d, tg, cy) {
+      const x = round(o.x - cx); if (o.alive || o.warn > 0 && o.run >= 0) { ctx.drawImage(ART.cornice, x - 50 + (o.alive ? 0 : round(rnd(-1, 1))), round(o.y - cy) - 26); if (tg) reticle(x, round(o.y - cy) - 8); return; } if (o.run < 0) return;
+      const Y = round(o.run - cy); for (let i = 0; i < 26; i++) { const k = i % 13, r = 13 - (i > 12 ? 4 : 0) + round(sin(G.t * 20 + i * 2) * 2), X = x - d.half + 5 + k * (d.half * 2 - 10) / 12, q = Y - (i > 12 ? 12 : 34) + round(sin(k * 1.7) * 5); ctx.fillStyle = i > 12 ? '#ffffff' : '#a8c4e4'; ctx.beginPath(); ctx.arc(round(X), q, r, 0, TAU); ctx.fill(); }
+    },
+    light(o, lit, hole, d) { if (!hole) return; if (o.run >= 0) hole(o.x, o.run - 10, 110, .9); else hole(o.x, o.y, 60, o.alive ? .6 : .3); },
   },
   train: { // 線路にいるものをまとめてひく。来る前に警告が光る
     init(o) { o.wait = DATA.gimmicks.train.first + (o.offset || 0); o.run = -1; },

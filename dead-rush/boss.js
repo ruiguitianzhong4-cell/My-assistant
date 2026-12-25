@@ -2,7 +2,7 @@
 // ボスの動き。数値は data.js の bosses。攻撃を増やすときは BOSS_MOVES に足して、bosses の moves に名前を書く。
 // 攻撃は「予告（wind）→ 実行（act）→ すき（rest）」の順。予告は地面に赤く出る。
 function bossKey() { // エンドレスでは、ステージのボスから順番に出る
-  if (!G.df.endless) return G.stage.boss; const own = G.stage.boss, all = own === 'mother' ? ['brute', 'toxic', 'master', 'mother'] : own === 'master' ? ['master', 'brute', 'toxic'] : own === 'toxic' ? ['toxic', 'brute'] : ['brute', 'toxic'];
+  if (!G.df.endless) return G.stage.boss; const own = G.stage.boss, all = own === 'mother' ? ['brute', 'toxic', 'master', 'mother'] : own === 'master' ? ['master', 'brute', 'toxic'] : own === 'clown' || own === 'yeti' ? [own, 'brute', 'toxic', 'master'] : own === 'toxic' ? ['toxic', 'brute'] : ['brute', 'toxic'];
   return all[G.bossN % all.length];
 }
 function spawnBoss() {
@@ -50,6 +50,12 @@ BOSS_MOVES.roots = { // 地面から根が一列に突き出す。主人公の�
   act(z, m) { while (z.out < m.n && z.out <= (m.time - z.tm) / m.time * m.n) { const [x, y] = z.line[z.out++]; z.thorns.push({ x, y, t: 0 }); hitPl(x, y, m.r - 3, m.dmg); bossBump(x, y, m.r); dust(x, y); G.shake = max(G.shake, 3); SND.snap(); } if (z.tm <= 0) z.line = null; },
   draw(z, m, x, y, k, cx, cy) { if (z.line) for (const [a, b] of z.line) for (const [r, c] of [[m.r, .2], [m.r * k, .32]]) { ctx.fillStyle = `rgba(255,60,50,${c})`; ctx.beginPath(); ctx.ellipse(a - cx, b - cy, r, r * .85, 0, 0, TAU); ctx.fill(); } },
 };
+BOSS_MOVES.toss = { // 大玉や雪玉を投げる。落ちる場所は地面に出る。缶に当たると爆発する
+  ok: (z, d) => d > 40, wind: (z, m, tx, ty) => BOSS_MOVES.spit.wind(z, m, tx, ty),
+  act(z, m) { for (const [x, y] of z.spots) { hitPl(x, y, m.r - 4, m.dmg); bossBump(x, y, m.r); G.rings.push({ x, y, r: 6, to: m.r, t: 0, life: .3, c: m.c[0] }); for (let i = 0; i < 9; i++) { const a = rnd(0, TAU), s = rnd(40, 130); G.parts.push({ k: 2, cols: m.c, x, y: y - 4, vx: cos(a) * s, vy: sin(a) * s - 30, r: 2 + (i & 1), g: 160, t: 0, life: rnd(.3, .6) }); } } z.spots = null; G.shake = 7; SND.boom(1); return true; },
+  draw(z, m, x, y, k, cx, cy) { if (z.spots) for (const [a, b] of z.spots) { for (const [r, c] of [[m.r, .2], [m.r * k, .32]]) { ctx.fillStyle = `rgba(255,60,50,${c})`; ctx.beginPath(); ctx.ellipse(a - cx, b - cy, r, r * .85, 0, 0, TAU); ctx.fill(); } } },
+  air(z, m, k, cx, cy) { if (z.spots) for (const [a, b] of z.spots) { const q = min(1, k * 1.15), X = z.x + (a - z.x) * q - cx, Y = z.y - 40 + (b - z.y + 34) * q - sin(q * PI) * 70 - cy; m.c.forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(round(X) - i * 2, round(Y) - i * 2, 8 - i * 3, 0, TAU); ctx.fill(); }); } },
+};
 function nextPhase(z, ph) { // 形態が変わる：雄叫びで仲間を呼び、攻撃の種類が変わる
   bossRest(z, 1.5); G.pl.hp = min(G.s.hpMax, G.pl.hp + (z.d.heal || 0)); z.hold = 0; z.mv = null; z.line = z.spots = null; for (let i = 0; i < ph.n; i++) spawnFar(); banner('姿が変わった！'); hint(ph.hint); SND.roar(); G.shake = 10; z.flash = .3;
   for (let i = 0; i < 3; i++) G.rings.push({ x: z.x, y: z.y - 20, r: 8 + i * 8, to: 150, t: -i * .08, life: .7, c: '#ff5a9a', soft: true });
@@ -76,7 +82,7 @@ function stepBoss(z, dt, lures) {
 }
 function drawBossGround(cx, cy) { const z = G.boss; if (!z || z.dead) return; for (const o of z.thorns) { const h = round(26 * min(1, o.t * 12) * min(1, (.5 - o.t) * 6)); if (h > 0) ctx.drawImage(ART.root, 0, 0, 18, h, round(o.x - cx) - 9, round(o.y - cy) + 4 - h, 18, h); } if (z.st !== 'wind') return; const m = z.d.moves[z.mv]; BOSS_MOVES[z.mv].draw(z, m, round(z.x - cx), round(z.y - cy), clamp(1 - z.tm / m.wind, 0, 1), cx, cy); }
 function drawBossTop(cx, cy) { // 気絶の星と、画面の外にいるときの矢印
-  const z = G.boss; if (!z || z.dead) return; const x = z.x - cx, y = z.y - cy;
+  const z = G.boss; if (!z || z.dead) return; const x = z.x - cx, y = z.y - cy, mv = z.st === 'wind' && BOSS_MOVES[z.mv]; if (mv && mv.air) mv.air(z, z.d.moves[z.mv], clamp(1 - z.tm / z.d.moves[z.mv].wind, 0, 1), cx, cy);
   if (z.st === 'stun') for (let i = 0; i < 4; i++) { const a = G.t * 5 + i * PI / 2; ctx.fillStyle = i % 2 ? '#fff6d0' : '#ffd24a'; ctx.fillRect(round(x + cos(a) * 15) - 1, round(y - (z.d.tall || 58) + sin(a) * 5) - 1, 3, 3); }
   if (x < -10 || y < 0 || x > VW + 10 || y > VH + 40) { const a = atan2(y - VH / 2, x - VW / 2), r = min((VW / 2 - 16) / max(.01, abs(cos(a))), (VH / 2 - 16) / max(.01, abs(sin(a)))); ctx.save(); ctx.translate(round(VW / 2 + cos(a) * r), round(VH / 2 + sin(a) * r)); ctx.rotate(a); for (const [c, o] of [['#0b0a14', 2], ['#ff4a3d', 0]]) { ctx.fillStyle = c; for (let i = 0; i < 9; i++) ctx.fillRect(-4 + i - o, -8 + i - o, 1 + o * 2, 17 - i * 2 + o * 2); } ctx.restore(); }
 }

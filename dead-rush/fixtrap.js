@@ -31,7 +31,7 @@ function loadLay(o) { // 保存の読み込み。知らない名前は捨てる
 }
 
 // ---------- 配置の画面 ----------
-let layPick = null; const gimIcon = k => ({ fence: ART.pfence, spikes: ART.spikes[2], magnet: ART.magnet[0], jet: ART.jet[0] })[k] || (Array.isArray(ART[k]) ? ART[k][0] : ART[k]);
+let layPick = null; const gimIcon = k => ({ fence: ART.pfence, spikes: ART.spikes[2], magnet: ART.magnet[0], merry: ART.merry[0], slide: ART.cornice, jet: ART.jet[0] })[k] || (Array.isArray(ART[k]) ? ART[k][0] : ART[k]);
 function openLay() { const st = DATA.stages[sel.stage]; layPick = freeGroups(st)[0]; show('lay'); paintLay(); }
 function paintLay(msg) {
   const st = DATA.stages[sel.stage], lay = SV.lay[st.id] || {}, w = layOf(st), top = layMax(st), g = layPick, c = $('layM'), W0 = st.w || DATA.world.w, H0 = st.h || DATA.world.h;

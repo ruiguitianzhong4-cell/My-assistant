@@ -46,6 +46,10 @@ const DATA = {
       moves: { spit: { wind: .9, n: 3 }, slam: { wind: .85, r: 70, dmg: 20 }, charge: { wind: 1.15, time: .8, speed: 210, dmg: 22, stun: 3 } } },
     master: { name: '終電の車掌', art: 'bossMaster', hint: 'サイレンで線路におびき出し、列車にひかせよう', hp: 3100, speed: [30, 30], r: 13, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.6], train: 3,
       moves: { charge: { wind: .85, time: .8, speed: 270, dmg: 22, stun: 2.6, times: 2 }, slam: { wind: .8, r: 62, dmg: 20 }, roar: { wind: .9, n: 14 } } },
+    clown: { name: 'ピエロ団長', art: 'bossClown', hint: 'メリーゴーランドのそばに来たら、起爆で回そう', hp: 2700, speed: [34, 34], r: 14, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.5], merry: 2.2,
+      moves: { toss: { wind: 1.05, n: 4, r: 30, dmg: 18, c: ['#ff5a8a', '#ffd24a', '#ffffff'] }, charge: { wind: .95, time: .8, speed: 260, dmg: 22, stun: 2.8 }, roar: { wind: .9, n: 10 } } },
+    yeti: { name: '雪男', art: 'bossYeti', hint: '「なだれ」の通り道におびき出そう', hp: 3300, speed: [25, 25], r: 15, dmg: 16, atkCd: 1, mass: 48, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1.1, gap: [1.6, 2.6], slide: 2.6,
+      moves: { toss: { wind: 1.1, n: 3, r: 36, dmg: 20, c: ['#a8c8ec', '#dcecff', '#ffffff'] }, slam: { wind: .9, r: 74, dmg: 22 }, charge: { wind: 1.1, time: .8, speed: 230, dmg: 24, stun: 3 } } },
     // 大ボス。phases は残りHPの割合（at）で使う攻撃が変わる。変わるときに主人公は heal 回復する。moves の数値は共通
     mother: { name: '感染の母', art: 'bossMother', tall: 82, hint: '突進をドラム缶にぶつけて気絶させよう', hp: 4000, weakTo: 'acid', speed: [20, 20], r: 20, dmg: 16, atkCd: 1, mass: 80, scrap: 20, xp: 0, gunMul: .5, hold: .35, stunWeak: 1.7, crash: 260, rest: 1, gap: [1.4, 2.4], train: 3, heal: 25,
       phases: [{ at: 1, moves: ['charge', 'roots', 'slam'] }, { at: .66, moves: ['spit', 'roots', 'slam'], n: 10, hint: '毒ガスに引火させて焼き返そう' }, { at: .33, moves: ['charge', 'roots', 'spit', 'roar'], n: 14, hint: 'あと少し！ 線路におびき出して列車にひかせよう' }],
@@ -99,6 +103,8 @@ const DATA = {
     train:  { name: '列車', every: 22, first: 12, warn: 3.2, speed: 640, len: 400, half: 20, dmg: 240, self: 35, flat: true },
     bell:   { name: '非常ベル', shoot: true, respawn: 20, ring: 8, radius: 300, haste: 1.45 }, // 起爆ボタンで撃つと鳴り、群れを集める
     wreck:  { name: '壊れた車', r: 9, solid: true, shoot: true, respawn: 1e9, blast: 'wreck' },
+    merry:  { name: 'メリーゴーランド', shoot: true, respawn: 16, run: 6, body: 34, hit: 56, radius: 230, haste: 1.4, dmg: 62 },
+    slide:  { name: 'なだれ', r: 10, shoot: true, respawn: 18, warn: .7, speed: 330, len: 70, half: 50, dmg: 240, self: 28, flat: true },
     ice:    { name: '冷凍タンク', r: 7, solid: true, shoot: true, respawn: 18, blast: 'ice', hold: 3, weak: 1.5 },
     jet:    { name: '火炎噴射機', cycle: 4.6, on: 1.7, range: 88, arc: .42, dps: 48, burn: 2, burnDps: 12, spread: 9, self: 4 },
     magnet: { name: '大磁石', cycle: 9, on: 2.6, r: 8, radius: 105, pull: 62 },
@@ -224,7 +230,7 @@ const DATA = {
   book: {
     normal: ['うろつき', '数が多い。音で集めて、まとめて倒そう'], fast: ['俊足', '足が速い。先に走ってくるので、罠を早めに'], giant: ['巨体', '体力が高い。爆発を重ねよう。部品を落とす'],
     deaf: ['耳なし', '音の道具が効かない。遅いので、歩いて罠へ誘おう'], puff: ['ふくれ', '罠で倒すと大爆発する。群れの中や関門のそばで'], scream: ['叫び屋', 'ためてから叫んで仲間を呼ぶ。叫ぶ前に倒そう'],
-    bossBrute: ['暴走巨人', '突進をドラム缶にぶつけると気絶する'], bossToxic: ['毒ぶくれ', '吐いた毒ガスに引火させると大ダメージ'], bossMaster: ['終電の車掌', '線路におびき出して、列車にひかせよう'], bossMother: ['感染の母', '突進を缶にぶつけて気絶させ、爆発を集めよう'],
+    bossBrute: ['暴走巨人', '突進をドラム缶にぶつけると気絶する'], bossToxic: ['毒ぶくれ', '吐いた毒ガスに引火させると大ダメージ'], bossMaster: ['終電の車掌', '線路におびき出して、列車にひかせよう'], bossClown: ['ピエロ団長', 'メリーゴーランドのそばで回すと大ダメージ'], bossYeti: ['雪男', 'なだれの通り道におびき出すと大ダメージ'], bossMother: ['感染の母', '突進を缶にぶつけて気絶させ、爆発を集めよう'],
   },
 
   // ---- 難易度。前の難易度でそのステージのボスを倒すと開く。hp・boss は敵とボスの体力、dmg は受けるダメージ、mix は俊足型と巨体型の割合、gap はボスの攻撃の間
@@ -249,6 +255,7 @@ const DATA = {
   town: { slow: .011, slowMax: .42, exitR: 34, exitWait: 3, gateR: 84, surge: 2.4, ranks: [[34, 'S'], [22, 'A'], [10, 'B']], matPerKill: .05, alarm: [260, 8] },
 
   // ---- ステージ。gims は [種類, x, y, 追加の設定]、mix は [開始秒, 種類, 出る割合]
+  stageOrder: ['cross', 'factory', 'subway', 'park', 'snow', 'final', 'town', 'mall', 'bridge'], // 出撃準備に並べる順。stages の順番は保存に使うので、足すときは最後に足す
   stages: [
     {
       id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。連鎖の基本を覚えるステージ', missions: [['boss', 1, 'ボスを倒す'], ['chain', 5, '5連鎖する'], ['hp', 50, 'HP半分以上でクリア']], level: 1, reward: 1, boss: 'brute', start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
@@ -351,6 +358,26 @@ const DATA = {
         ['barrel', 440, 310], ['barrel', 1120, 290], ['barrel', 1530, 330], ['barrel', 2090, 280], ['barrel', 2270, 300], ['gas', 1320, 390], ['gas', 2540, 370], ['fence', 1220, 330, { len: 90 }], ['fence', 2330, 440, { len: 90 }], ['spikes', 790, 330], ['spikes', 1720, 300],
       ],
       lamps: [150, 390, 630, 860, 1110, 1350, 1590, 1830, 2070, 2310, 2550, 2740].flatMap((x, i) => [[x, i % 2 ? 566 : 90]]),
+    },
+    { // extra：最終ステージを開く条件には入れない
+      id: 'park', extra: true, name: '遊園地', thumb: [321, 236], hint: 'メリーゴーランドを起爆すると、群れを集めて回る', desc: 'メリーゴーランドを撃つと、群れを呼んではね飛ばす', missions: [['boss', 1, 'ボスを倒す'], ['merry', 80, 'メリーゴーランドで合計80体倒す'], ['best', 45, '一度に45体倒す']], level: 2, reward: 1.3, boss: 'clown', start: [416, 360], night: 'rgba(34,10,46,.56)', rate: .95,
+      mix: [[20, 'fast', .15], [80, 'fast', .24], [50, 'giant', .02], [120, 'giant', .035], [70, 'puff', .05]],
+      gims: [
+        ['merry', 416, 270], ['merry', 150, 176], ['merry', 682, 176],
+        ['barrel', 326, 230], ['barrel', 326, 310], ['barrel', 506, 230], ['barrel', 506, 310], ['barrel', 236, 196], ['barrel', 596, 196], ['barrel', 120, 400], ['barrel', 156, 412], ['barrel', 676, 412], ['barrel', 712, 400], ['barrel', 398, 100], ['barrel', 434, 112],
+        ['gas', 290, 270], ['gas', 542, 270], ['gas', 192, 400], ['gas', 640, 400], ['spikes', 416, 440],
+      ],
+      lamps: [[250, 110], [566, 110], [300, 370], [516, 370], [70, 290], [746, 290], [250, 480], [566, 480]],
+    },
+    {
+      id: 'snow', extra: true, name: '雪山', thumb: [150, 30], hint: '上の「雪のかたまり」を起爆すると、なだれが起きる', desc: '上の雪を起爆すると、下の道をなだれが流れる', missions: [['boss', 1, 'ボスを倒す'], ['slide', 80, 'なだれで合計80体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.5, boss: 'yeti', start: [416, 200], night: 'rgba(14,26,66,.54)', rate: 1.2,
+      mix: [[20, 'fast', .14], [80, 'fast', .22], [35, 'giant', .03], [110, 'giant', .045], [50, 'deaf', .06]],
+      gims: [
+        ['slide', 210, 62], ['slide', 416, 62], ['slide', 622, 62],
+        ['barrel', 196, 300], ['barrel', 228, 312], ['barrel', 402, 330], ['barrel', 434, 342], ['barrel', 608, 300], ['barrel', 640, 312], ['barrel', 90, 200], ['barrel', 742, 200], ['barrel', 90, 420], ['barrel', 742, 420],
+        ['ice', 313, 240], ['ice', 519, 240], ['ice', 313, 430], ['ice', 519, 430], ['spikes', 313, 330], ['spikes', 519, 330],
+      ],
+      lamps: [[120, 140], [300, 150], [506, 150], [700, 140], [120, 340], [300, 400], [506, 400], [700, 340]],
     },
   ],
 };

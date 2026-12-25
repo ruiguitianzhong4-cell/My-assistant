@@ -75,18 +75,18 @@ let clean, loadout = ['siren'];
 const floorCv = ART.mk(W, H), fctx = floorCv.getContext('2d');
 let G;
 function reset(demo) {
-  const P = DATA.player, s = { ...DATA.stats }; if (!demo) { applyBase(s); const a = DATA.chars[sel.char].add; for (const k in a) s[k] += a[k]; } const df = DATA.difficulties[demo ? 0 : sel.diff], stage = { ...DATA.stages[demo ? 0 : sel.stage] }; if (df.night) stage.night = df.night;
+  const P = DATA.player, s = { ...DATA.stats }; if (!demo) { applyBase(s); const a = DATA.chars[sel.char].add; for (const k in a) s[k] += a[k]; } const df = DATA.difficulties[demo || lesson ? 0 : sel.diff], stage = { ...(lesson && !demo ? LESSON_STAGE : DATA.stages[demo ? 0 : sel.stage]) }; if (df.night) stage.night = df.night;
   const zd = {}; for (const k in DATA.zombies) { const d = DATA.zombies[k]; zd[k] = { ...d, hp: d.hp * df.hp, speed: d.speed.map(v => v * df.speed) }; }
-  if (daily && !demo) applyDaily(s, zd, stage); if (df.endless) stage.missions = []; const bossAt = demo || stage.explore ? 1e9 : df.bossAt || stage.bossAt || DATA.bossAt;
-  setWorld(stage.w || DATA.world.w, stage.h || DATA.world.h); clean = groundOf(stage.id); loadout = [DATA.chars[sel.char].lure, ...sel.traps];
+  if (daily && !demo) applyDaily(s, zd, stage); if (df.endless) stage.missions = []; const bossAt = demo || lesson || stage.explore ? 1e9 : df.bossAt || stage.bossAt || DATA.bossAt;
+  setWorld(stage.w || DATA.world.w, stage.h || DATA.world.h); clean = groundOf(stage.id); loadout = lesson && !demo ? ['siren'] : [DATA.chars[sel.char].lure, ...sel.traps];
   fctx.globalAlpha = 1; fctx.drawImage(clean, 0, 0);
   G = {
-    demo, stage, s, df, zd, star: 0, town: null, time: df.endless || stage.explore ? Infinity : stage.time || DATA.runTime, bossT: bossAt, bossN: 0, warn: false, rushes: stage.explore ? [] : DATA.rushes.slice(), over: false, paused: false, t: 0, freeze: 0, slow: 0, shake: 0, fade: 0, spawnAcc: 0, rushI: 0, cam: { x: 0, y: 0 },
+    demo, stage, s, df, zd, star: 0, town: null, time: df.endless || stage.explore || lesson ? Infinity : stage.time || DATA.runTime, bossT: bossAt, bossN: 0, warn: false, rushes: stage.explore || lesson ? [] : DATA.rushes.slice(), over: false, paused: false, t: 0, freeze: 0, slow: 0, shake: 0, fade: 0, spawnAcc: 0, rushI: 0, cam: { x: 0, y: 0 },
     pl: { x: stage.start[0], y: stage.start[1], hp: s.hpMax, inv: 0, cd: .5, aim: 0, face: 1, walk: 0, flash: 0, scrap: P.scrap + s.iron, muzzle: 0 },
     zs: [], gim: [], put: [], clouds: [], shots: [], corpses: [], parts: [], rings: [], tracers: [], bolts: [], flashes: [], chains: [], pend: [], tips: {}, tipT: 1, cds: {},
-    st: { kills: 0, by: { gun: 0, trap: 0 }, chain: 0, best: 0, giants: 0, gas: 0, train: 0, puff: 0, kt: {} }, hint: 0, xp: 0, lv: 1, need: DATA.xp.base, got: {}, every: daily && !demo && daily.rule.every || DATA.specialEvery,
+    st: { kills: 0, by: { gun: 0, trap: 0 }, chain: 0, best: 0, giants: 0, gas: 0, train: 0, merry: 0, slide: 0, puff: 0, kt: {} }, hint: 0, xp: 0, lv: 1, need: lesson ? Infinity : DATA.xp.base, got: {}, every: daily && !demo && daily.rule.every || DATA.specialEvery,
   };
-  for (const [type, x, y, more] of demo ? stage.gims : layGims(DATA.stages[sel.stage])) { const o = { type, x, y, ...more }; GIMMICK_LOGIC[type].init(o); G.gim.push(o); }
+  for (const [type, x, y, more] of demo || lesson ? stage.gims : layGims(DATA.stages[sel.stage])) { const o = { type, x, y, ...more }; GIMMICK_LOGIC[type].init(o); G.gim.push(o); }
   if (stage.explore) initTown();
   applyLook();
   G.cam.x = G.pl.x - VW / 2; G.cam.y = G.pl.y - VH / 2;
@@ -183,23 +183,23 @@ const maxPut = type => DATA.places[type].max + (DATA.places[type].trap ? G.s.slo
 const canPut = type => { const d = DATA.places[type]; return !!d && !(G.cds[type] > 0) && G.pl.scrap >= d.cost && countPut(type) < maxPut(type); };
 function place(type) {
   if (G.demo || G.over || G.paused) return;
-  if (!canPut(type)) return SND.no();
+  if (!canPut(type) || lesson && !lessonCan(type)) return SND.no();
   const d = DATA.places[type]; G.pl.scrap -= d.cost; G.cds[type] = d.cd * G.s.cdr;
   G.put.push({ type, x: G.pl.x, y: G.pl.y + 2, life: (d.life || 0) * (d.trap ? 1 : G.s.siren), fuse: -1, chain: null, age: 0 }); if (PLACE_LOGIC[type].init) PLACE_LOGIC[type].init(G.put[G.put.length - 1]); SND.put();
-  if (d.lure && G.hint === 0) { G.hint = 1; hint(G.stage.id === 'subway' ? '列車が来るまで引きつけよう' : '離れて、集まったら「起爆」！'); }
+  if (d.lure && G.hint === 0 && !lesson) { G.hint = 1; hint(G.stage.id === 'subway' ? '列車が来るまで引きつけよう' : '離れて、集まったら「起爆」！'); }
 }
 const lureOf = o => DATA.places[o.type] || DATA.gimmicks[o.type]; // おびき寄せる物の数値（置く道具・非常ベル）
 function shotTarget() { // 起爆ボタンで撃つ缶＝射程内でいちばん近いもの（照準で見える）
   let b = null, bd = DATA.shootRange;
-  for (const o of G.gim) if (DATA.gimmicks[o.type].shoot && o.alive && o.fuse < 0 && o.z <= 0) { const real = hypot(o.x - G.pl.x, o.y - G.pl.y), d = real * (o.type === 'bell' ? .45 : 1); if (real < DATA.shootRange && d < bd && (!G.town || sees(G.pl.x, G.pl.y, o.x, o.y))) { bd = d; b = o; } }
+  for (const o of G.gim) if (DATA.gimmicks[o.type].shoot && o.alive && o.fuse < 0 && o.z <= 0) { const real = hypot(o.x - G.pl.x, o.y - G.pl.y), d = real * (o.type === 'bell' ? .45 : o.type === 'merry' ? .6 : 1); if (real < DATA.shootRange && d < bd && (!G.town || sees(G.pl.x, G.pl.y, o.x, o.y))) { bd = d; b = o; } }
   return b;
 }
 function detonate() {
   if (G.demo || G.over || G.paused) return;
-  const o = shotTarget(); if (!o) return SND.no();
+  const o = shotTarget(); if (!o || lesson && !lessonCan('det')) return SND.no();
   const p = G.pl; p.aim = atan2(o.y - 6 - p.y + 8, o.x - p.x); p.muzzle = .08; p.cd = max(p.cd, .25);
   G.tracers.push({ x: p.x + cos(p.aim) * 12, y: p.y - 8 + sin(p.aim) * 12, x2: o.x, y2: o.y - 7, t: 0, life: .12 }); SND.shot(); o.fuse = .06;
-  if (G.hint < 2) { G.hint = 2; hint(o.type === 'bell' ? 'ベルが鳴る間、群れが集まる' : o.type === 'gas' ? 'ガスは爆発や炎で大爆発する' : o.type === 'ice' ? '凍った敵は、受けるダメージがふえる' : '爆発は近くの缶や地雷に誘爆する'); }
+  if (G.hint < 2 && !lesson) { G.hint = 2; hint(o.type === 'bell' ? 'ベルが鳴る間、群れが集まる' : o.type === 'gas' ? 'ガスは爆発や炎で大爆発する' : o.type === 'ice' ? '凍った敵は、受けるダメージがふえる' : '爆発は近くの缶や地雷に誘爆する'); }
 }
 
 // ---------- 主人公 ----------
@@ -207,6 +207,7 @@ const inp = { x: 0, y: 0, keys: {} };
 function hurtP(d) {
   const p = G.pl; if (p.inv > 0 || G.over || G.demo) return;
   p.hp = max(0, p.hp - d * G.s.armor * G.df.dmg * (.5 + grow() / 2)); p.inv = DATA.player.iframe; p.flash = .12; G.shake = max(G.shake, 3); SND.hurt(); $('hurt').classList.remove('on'); void $('hurt').offsetWidth; $('hurt').classList.add('on');
+  if (lesson) p.hp = max(p.hp, G.s.hpMax * .3); // 練習では倒れない
   if (p.hp <= 0) finish(false);
 }
 function updatePlayer(dt) {
@@ -226,7 +227,7 @@ function updatePlayer(dt) {
 const rateAt = t => { const r = DATA.rate; for (let i = 1; i < r.length; i++) if (t < r[i][0]) return r[i - 1][1] + (r[i][1] - r[i - 1][1]) * (t - r[i - 1][0]) / (r[i][0] - r[i - 1][0]); return r[r.length - 1][1]; };
 function step(dt) {
   G.t += dt; const p = G.pl;
-  if (G.demo) demoStep(); else {
+  if (G.demo) demoStep(); else if (!lesson) {
     for (G.spawnAcc += rateAt(G.t) * G.stage.rate * G.df.rate * (G.t > 180 ? .5 + grow() / 2 : 1) * (G.town && G.town.surge ? DATA.town.surge : 1) * (G.boss ? DATA.bossRate : 1) * dt; G.spawnAcc >= 1; G.spawnAcc--) spawnFar();
     if (!G.boss && G.t >= G.bossT - DATA.bossWarn) { if (!G.warn) { G.warn = true; banner('警告！ ボスが来る'); } if (floor(G.t / .8) !== floor((G.t - dt) / .8)) SND.alarm(); if (G.t >= G.bossT) spawnBoss(); }
     if (G.df.endless && !G.rushes[G.rushI]) G.rushes.push({ t: G.t + 38, n: min(90, 40 + G.t / 12) });
@@ -270,6 +271,7 @@ function step(dt) {
   G.zs = G.zs.filter(z => !z.dead); G.put = G.put.filter(o => !o.dead);
   for (const c of G.chains) c.t += dt; G.chains = G.chains.filter(c => c.t < 1);
   fx(dt);
+  if (lesson && !G.demo && !G.over) return lessonStep(dt);
   if (!G.demo && !G.over) { checkMissions(); if (G.bossEnd > 0) stepBossEnd(dt); else if (G.t >= G.time) finish('time'); else if (G.xp >= G.need && !(G.fin && G.fin.t < .8)) levelUp(); /* 決め演出が見えるまで待つ */ }
 }
 function screamer(z, dt, L) { // 主人公を見つけると、ためてから叫ぶ（1体1回）。音に引かれている間・縛られている間は叫ばない
@@ -302,9 +304,10 @@ function draw() {
   const vis = (x, y, m = 24) => x > -m && y > -m && x < VW + m && y < VH + m + 20;
   ctx.drawImage(floorCv, cx, cy, VW, VH, 0, 0, VW, VH);
   for (const o of G.rings) { if (o.t < 0) continue; const k = o.t / o.life, r = o.r + (o.to - o.r) * (1 - (1 - k) ** 2); ctx.globalAlpha = (1 - k) * (o.soft ? .5 : .9); ctx.strokeStyle = o.c; ctx.lineWidth = o.soft ? 1.5 : 1 + 4 * (1 - k); ctx.beginPath(); ctx.ellipse(o.x - cx, o.y - cy, r, r * .85, 0, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1;
+  if (lesson && !G.demo) lessonMark(cx, cy);
   drawBossGround(cx, cy); if (G.town) townFlat(cx, cy);
   const list = [], tg = G.demo || G.over ? null : shotTarget();
-  for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type], d = DATA.gimmicks[o.type]; if (d.flat) { if (o.type === 'train' || vis(o.x - cx, o.y - cy, 30)) L.draw(o, round(o.x - cx), round(o.y - cy), d); if (L.drawTall) list.push([o.y + 12, 5, o]); } else list.push([o.v ? o.y2 : o.y, 2, o]); }
+  for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type], d = DATA.gimmicks[o.type]; if (d.flat) { if (o.type === 'train' || o.type === 'slide' || vis(o.x - cx, o.y - cy, 30)) L.draw(o, round(o.x - cx), round(o.y - cy), d); if (L.drawTall) list.push([L.at ? L.at(o) : o.y + 12, 5, o]); } else list.push([o.v ? o.y2 : o.y, 2, o]); }
   for (const o of G.put) if (PLACE_LOGIC[o.type].flat) PLACE_LOGIC[o.type].draw(o, round(o.x - cx), round(o.y - cy), DATA.places[o.type]); else list.push([o.y, 1, o]);
   for (const z of G.zs) if (vis(z.x - cx, z.y - cy)) list.push([z.y, 0, z]);
   if (!G.demo || G.peek && G.peek.gun) list.push([p.y, 3, p]);
@@ -317,7 +320,7 @@ function draw() {
     else if (k === 1) PLACE_LOGIC[o.type].draw(o, x, y, DATA.places[o.type]);
     else if (k === 2) GIMMICK_LOGIC[o.type].draw(o, x, y, DATA.gimmicks[o.type], o === tg);
     else if (k === 3) drawPlayer(o, x, y);
-    else if (k === 5) GIMMICK_LOGIC[o.type].drawTall(o, cx, y, DATA.gimmicks[o.type]);
+    else if (k === 5) GIMMICK_LOGIC[o.type].drawTall(o, cx, y, DATA.gimmicks[o.type], o === tg, cy);
     else if (k === 6) o.f(x, y);
     else ctx.drawImage(ART.lamp, x - 5, y - 49);
   }
@@ -397,7 +400,7 @@ const txt = (el, s) => { if (el._s !== s) { el._s = s; el.textContent = s; } };
 function hud() {
   if (G.demo) return; const p = G.pl, left = G.df.endless ? floor(G.t) : max(0, Math.ceil((G.town ? G.town.time : G.time) - G.t)); $('app').classList.toggle('warn', G.warn);
   $('hp').style.transform = `scaleX(${p.hp / G.s.hpMax})`; $('hpw').classList.toggle('low', p.hp <= 30);
-  const surge = !!(G.town && G.town.surge); $('time').classList.toggle('surge', surge); txt($('time'), surge ? '大群！' : floor(left / 60) + ':' + String(left % 60).padStart(2, '0')); txt($('kills'), G.st.kills + '体'); txt($('scrap'), '鉄 ' + floor(p.scrap) + (G.town ? '　荷物 ' + G.town.load : '')); txt($('lv'), 'Lv ' + G.lv); $('xp').style.transform = `scaleX(${min(1, G.xp / G.need)})`;
+  const surge = !!(G.town && G.town.surge); $('time').classList.toggle('surge', surge); txt($('time'), lesson ? '練習' : surge ? '大群！' : floor(left / 60) + ':' + String(left % 60).padStart(2, '0')); txt($('kills'), G.st.kills + '体'); txt($('scrap'), '鉄 ' + floor(p.scrap) + (G.town ? '　荷物 ' + G.town.load : '')); txt($('lv'), 'Lv ' + G.lv); $('xp').style.transform = `scaleX(${min(1, G.xp / G.need)})`;
   for (const k in btns) { const d = DATA.places[k], b = btns[k], c = max(0, G.cds[k] || 0); b.firstChild.style.transform = `scaleY(${min(1, c / (d.cd * G.s.cdr))})`; b.classList.toggle('off', !canPut(k)); txt(b.lastChild, c > 1 ? Math.ceil(c) + '秒' : d.cost ? (countPut(k) >= maxPut(k) ? '上限' : '鉄 ' + d.cost) : 'OK'); }
   $('det').classList.toggle('off', !shotTarget()); if (G.boss) $('bossH').style.transform = `scaleX(${max(0, G.boss.hp / G.boss.d.hp)})`;
 }
@@ -428,22 +431,23 @@ function showStats() { const s = G.s, w = DATA.weapons[sel.weapon]; $('stats').i
 
 // 出撃準備
 function prep() {
-  reset(true); show('prep'); const thumb = (c, st) => { c.width = 190; c.height = 78; const g = c.getContext('2d'), [ox, oy] = { cross: [174, 208], factory: [150, 118], subway: [200, 158], final: [321, 108] }[st.id] || st.thumb; g.drawImage(groundOf(st.id), -ox, -oy); if (st.id === 'subway') { g.drawImage(ART.car, 20, -12); g.drawImage(ART.car, 153, -12); g.drawImage(ART.car, -113, -12); } for (const [t, x, y] of layGims(st)) { const im = t === 'barrel' ? ART.barrel : t === 'gas' ? ART.gas : t === 'ice' ? ART.ice : t === 'jet' ? ART.jet[0] : t === 'magnet' ? ART.magnet[0] : t === 'wreck' ? ART.wreck : t === 'bell' ? ART.bell[0] : t === 'spikes' ? ART.spikes[2] : null; if (im) g.drawImage(im, x - ox - (im.width >> 1), y - oy - im.height + 4); } };
+  lessonOff(); reset(true); show('prep'); const thumb = (c, st) => { c.width = 190; c.height = 78; const g = c.getContext('2d'), [ox, oy] = { cross: [174, 208], factory: [150, 118], subway: [200, 158], final: [321, 108] }[st.id] || st.thumb; g.drawImage(groundOf(st.id), -ox, -oy); if (st.id === 'subway') { g.drawImage(ART.car, 20, -12); g.drawImage(ART.car, 153, -12); g.drawImage(ART.car, -113, -12); } for (const [t, x, y] of layGims(st)) { const im = t === 'barrel' ? ART.barrel : t === 'gas' ? ART.gas : t === 'ice' ? ART.ice : t === 'jet' ? ART.jet[0] : t === 'magnet' ? ART.magnet[0] : t === 'wreck' ? ART.wreck : t === 'bell' ? ART.bell[0] : t === 'merry' ? ART.merry[0] : t === 'slide' ? ART.cornice : t === 'spikes' ? ART.spikes[2] : null; if (im) g.drawImage(im, x - ox - (im.width >> 1), y - oy - im.height + 4); } };
   const list = (el, items, on, pick) => { el.textContent = ''; for (const [k, name, draw, desc] of items) { const b = document.createElement('button'); b.className = 'pick' + (on(k) ? ' on' : ''); b.setAttribute('aria-pressed', on(k)); b.dataset.id = k; b.innerHTML = '<canvas></canvas><b></b>'; wrapText(b.lastChild, name); draw(b); b.onclick = () => { pick(k); $('desc').textContent = desc; SND.init(); SND.put(); paint(); }; el.append(b); } };
   const best = s => { const i = DATA.stages.indexOf(s), b = SV.best[runKey(i, sel.diff)]; if (!stageOpen(i)) return 'ほかの3つのステージでボスを倒すと開く'; if (DATA.difficulties[sel.diff].endless) return '倒れるまで続く。時間がたつほど敵が強くなり、ボスも何度も来る'; return `危険度${s.level}。${s.desc}` + (b && s.explore ? `（最高 荷物${b.load}・評価${b.rank}）` : b ? `（最高 ${b.kills}体・評価${b.rank}${b.boss ? '・ボス撃破' : ''}）` : ''); };
   const dailyWhat = () => DATA.stages[sel.stage].desc; $('prep').classList.toggle('day', !!daily);
-  const paint = () => {
+  const paint = () => { const left = $('stages').scrollLeft;
     if (daily) { list($('stages'), [[sel.stage, DATA.stages[sel.stage].short || DATA.stages[sel.stage].name, b => thumb(b.firstChild, DATA.stages[sel.stage]), dailyWhat()]], () => true, () => 0); $('stages').append(dailyInfo(dailyDone(daily.day))); }
-    else list($('stages'), DATA.stages.map((s, i) => [i, `${s.short || s.name}| ${starText(i, sel.diff)}`, b => { thumb(b.firstChild, s); if (!stageOpen(i)) b.classList.add('lock'); }, best(s)]), k => k === sel.stage, k => { if (!stageOpen(k)) return; sel.stage = k; if (!diffOpen(k, sel.diff)) sel.diff = maxDiff(k); });
+    else list($('stages'), DATA.stageOrder.map(id => DATA.stages.findIndex(s => s.id === id)).map(i => [DATA.stages[i], i]).map(([s, i]) => [i, `${s.short || s.name}| ${starText(i, sel.diff)}`, b => { thumb(b.firstChild, s); if (!stageOpen(i)) b.classList.add('lock'); }, best(s)]), k => k === sel.stage, k => { if (!stageOpen(k)) return; sel.stage = k; if (!diffOpen(k, sel.diff)) sel.diff = maxDiff(k); });
+    $('stages').scrollLeft = left;
     $('diffs').textContent = ''; DATA.difficulties.forEach((d, i) => { if (daily && d.endless) return; const open = diffOpen(sel.stage, i), b = document.createElement('button'); b.className = 'dif' + (i === sel.diff ? ' on' : '') + (open ? '' : ' lock'); b.dataset.id = i; b.setAttribute('aria-pressed', i === sel.diff); b.textContent = d.name; b.onclick = () => { SND.init(); if (!open) { SND.no(); $('desc').textContent = d.endless && DATA.stages[sel.stage].explore ? '探索にエンドレスはない' : d.endless ? '最終ステージをクリアすると、全ステージで開く' : `「${DATA.difficulties[i - 1].name}」で${DATA.stages[sel.stage].explore ? '荷物10以上を持って脱出する' : 'このステージのボスを倒す'}と開く`; return; } sel.diff = i; SND.put(); $('desc').textContent = i && !d.endless ? `敵が強くなり、報酬は${d.reward}倍` : daily ? dailyWhat() : best(DATA.stages[sel.stage]); paint(); }; $('diffs').append(b); }); if (daily) $('mis').textContent = '達成の条件：' + dailyGoal(sel.stage); else missionList($('mis'), sel.stage, sel.diff);
     list($('weps'), Object.entries(DATA.weapons).map(([k, w]) => [k, w.wrap || w.name, b => { icon(b, ART.gun[k]); if (!wepOpen(k)) b.classList.add('lock'); }, wepOpen(k) ? w.desc : `武器工房 Lv ${w.need} で使えるようになる`]), k => k === sel.weapon, k => { if (wepOpen(k)) sel.weapon = k; });
     list($('traps'), Object.entries(DATA.places).filter(([, d]) => d.trap).map(([k, d]) => [k, d.wrap || d.name, b => { icon(b, iconOf(k)); if (!unlocked(k)) b.classList.add('lock'); }, unlocked(k) ? d.desc : `防衛施設 Lv ${d.need} で使えるようになる`]), k => sel.traps.includes(k), k => { if (unlocked(k) && !sel.traps.includes(k)) sel.traps = [...sel.traps, k].slice(-DATA.trapSlots); }); // 選ぶと古い方と入れかわる
   };
   const who = () => { const c = DATA.chars[sel.char]; icon($('who'), THEMES.wear(trySkin.wear || skinOn('wear'))[sel.char][0].r); $('whoN').textContent = c.name; }, team = Object.keys(DATA.chars).filter(charOpen); who();
   $('who').onclick = () => { SND.init(); if (team.length < 2) { SND.no(); $('desc').textContent = '拠点の「宿舎」で仲間をふやせる'; return; } sel.char = team[(team.indexOf(sel.char) + 1) % team.length]; SND.put(); who(); const c = DATA.chars[sel.char], l = DATA.places[c.lure]; $('desc').textContent = `${c.desc}。${l.name}：${l.desc}`; };
-  paint(); $('desc').textContent = daily ? dailyWhat() : best(DATA.stages[sel.stage]);
+  paint(); { const S = $('stages'), b = S.querySelector('.on'); if (b) S.scrollLeft = b.offsetLeft - S.clientWidth / 2 + b.offsetWidth / 2; } $('desc').textContent = daily ? dailyWhat() : best(DATA.stages[sel.stage]);
 }
-function start() { SND.init(); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('app').classList.toggle('town', !!G.town); $('chain').classList.remove('on'); hint(daily ? `今日の任務「${daily.rule.name}」` : { cross: 'ドラム缶のそばで「サイレン」を置こう', factory: 'ガスタンクを起爆 → 広がったガスに爆発で引火', subway: '列車が来る線路に「サイレン」を置こう', final: 'ここがすべての始まり。罠を使いこなそう'}[G.stage.id] || G.stage.hint); }
+function start() { SND.init(); if (lesson) Object.assign(lesson, { i: 0, t: 0, sp: 0 }); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('app').classList.toggle('town', !!G.town); $('chain').classList.remove('on'); $('hint').classList.remove('on'); if (lesson) return lessonShow(); hint(daily ? `今日の任務「${daily.rule.name}」` : { cross: 'ドラム缶のそばで「サイレン」を置こう', factory: 'ガスタンクを起爆 → 広がったガスに爆発で引火', subway: '列車が来る線路に「サイレン」を置こう', final: 'ここがすべての始まり。罠を使いこなそう'}[G.stage.id] || G.stage.hint); }
 function pause(v) { if (G.demo || G.over || $('app').dataset.s === 'level') return; if (v) showStats(); G.paused = v; stickEnd(); inp.keys = {}; show(v ? 'pause' : 'play'); }
 function finish(win) {
   if (G.over) return; G.over = true; stickEnd(); const s = G.st, run = G, rw = (checkMissions(win), reward(win)); trySkin = {}; BGM.jingle(!!win); // 報酬は先に保存する（結果画面の前に閉じても失わない）
@@ -456,7 +460,7 @@ function finish(win) {
     $('rBar').style.width = tr + '%'; $('rP').textContent = `罠で ${s.by.trap}体（${s.kills ? tr : 0}%）`; $('rG').textContent = `銃で ${s.by.gun}体`; if (rw.ending) openEnding(); else show('result');
   }, 1100);
 }
-$('change').onclick = $('toPrep').onclick = () => { SND.init(); prep(); }; $('go').onclick = $('back').onclick = $('home').onclick = () => { SND.init(); openBase(); }; $('bback').onclick = () => { reset(true); show('title'); };
+$('change').onclick = $('toPrep').onclick = () => { SND.init(); prep(); }; $('go').onclick = () => { SND.init(); if (SV.tut) openBase(); else lessonStart(); }; $('back').onclick = $('home').onclick = () => { SND.init(); openBase(); }; $('bback').onclick = () => { reset(true); show('title'); };
 $('sortie').onclick = () => { save(); start(); }; $('again').onclick = $('retry').onclick = start; $('pz').onclick = () => pause(true); $('res').onclick = () => { SND.init(); pause(false); };
 $('quit').onclick = () => openBase();
 const paintSound = () => { $('mute').textContent = '効果音：' + (SND.off ? 'なし' : 'あり'); $('bgm').textContent = '曲：' + (BGM.off ? 'なし' : 'あり'); };

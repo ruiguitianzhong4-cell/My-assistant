@@ -22,6 +22,30 @@ const SONGS = {
     lead: ['a4 c5 e5 - - c5 d5 -', 'e5 - c5 - a4 - - -', 'f4 a4 c5 - - a4 g4 -', 'a4 - c5 - f5 - - -', 'd5 f5 a5 - - f5 e5 -', 'f5 - d5 - a4 - - -', 'b4 - e5 - g#5 - - -', 'e5 - d5 - b4 - g#4 -'],
     lead2: ['e5 - - - a5 - g5 -', 'e5 - - d5 c5 - - -', 'c5 - f5 - a5 - - -', 'f5 - - e5 c5 - - -', 'a5 - - - f5 - d5 -', 'a4 - d5 - f5 - - -', 'g#5 - - - e5 - b4 -', 'b4 - - d5 e5 - - -'],
   },
+  park: { // 遊園地：こわれたオルゴールのような、はずむ曲
+    bpm: 132, chords: ['d2 m', 'a1 M', 'd2 m', 'g1 m', 'd2 m', 'bb1 M', 'a1 M', 'd2 m'], bass: 'x...o...x...o...', bassType: 'triangle', cut: 900,
+    kick: 'x.......x.......', snare: '....x.......x...', hat: '..x...x...x...x.', hat2: 'x.x.x.x.x.x.x.xx', arp: '..1.2.1...1.3.1.', leadType: 'square', leadVol: .07,
+    lead: ['d5 c#5 d5 - f5 - d5 -', 'c#5 b4 c#5 - e5 - a4 -', 'd5 c#5 d5 e5 f5 - a5 -', 'g5 - f5 e5 d5 - - -', 'a5 g#5 a5 - f5 - d5 -', 'bb5 a5 bb5 - f5 - d5 -', 'a5 - g5 f5 e5 - c#5 -', 'd5 - a4 - d5 - - -'],
+    lead2: ['a5 - f5 - d5 - f5 -', 'g5 - e5 - c#5 - e5 -', 'f5 e5 f5 g5 a5 - d6 -', 'bb5 - a5 - g5 - - -', 'd6 - a5 - f5 - a5 -', 'd6 c6 bb5 - f5 - bb5 -', 'c#6 - a5 - g5 - e5 -', 'f5 e5 d5 - a5 - d5 -'],
+  },
+  snow: { // 雪山：吹雪の中を進むような、冷たく広い曲
+    bpm: 122, chords: ['b1 m', 'g1 M', 'd2 M', 'a1 M', 'b1 m', 'g1 M', 'e2 m', 'f#1 M'], bass: 'x..x..x.x..x..x.', bassType: 'sawtooth', cut: 460,
+    kick: 'x.....x.x.......', snare: '....x.......x...', hat: 'x.x.x.x.x.x.x.x.', hat2: 'x.xxx.xxx.xxx.xx', arp: '0123012301230123', leadType: 'triangle', leadVol: .13,
+    lead: ['f#5 - - - d5 - b4 -', 'd5 - - - g5 - f#5 -', 'a5 - - f#5 d5 - - -', 'e5 - - - c#5 - a4 -', 'b4 - d5 - f#5 - b5 -', 'b5 - - a5 g5 - d5 -', 'g5 - f#5 - e5 - - -', 'c#5 - - - f#5 - - -'],
+    lead2: ['b5 - - a5 f#5 - d5 -', 'g5 - - - b5 - d6 -', 'd6 - a5 - f#5 - a5 -', 'c#6 - - b5 a5 - e5 -', 'f#5 - b5 - d6 - - -', 'd6 - b5 - g5 - b5 -', 'e5 - g5 - b5 - - -', 'a#5 - - - c#6 - f#5 -'],
+  },
+  bossClown: { // ピエロ団長：くるったサーカスの行進曲
+    bpm: 160, chords: ['c2 m', 'g1 M', 'c2 m', 'g1 M', 'ab1 M', 'eb2 M', 'd2 M', 'g1 M'], bass: 'x.o.x.o.x.o.x.o.', bassType: 'square', cut: 620,
+    kick: 'x...x...x...x...', snare: '..x...x...x...xx', hat: 'x.x.x.x.x.x.x.x.', hat2: 'xxxxxxxxxxxxxxxx', arp: '0121012103210321', leadType: 'square', leadVol: .08,
+    lead: ['c5 b4 c5 c#5 d5 - eb5 -', 'd5 c#5 d5 eb5 f5 - g5 -', 'g5 f#5 g5 - eb5 - c5 -', 'b4 c5 d5 - g4 - - -', 'ab5 g5 ab5 - eb5 - c5 -', 'bb5 a5 bb5 - g5 - eb5 -', 'a5 - f#5 - d5 - f#5 -', 'g5 f5 d5 b4 g4 - - -'],
+    lead2: ['g5 f#5 g5 - c6 - g5 -', 'f5 e5 f5 - b5 - d5 -', 'eb5 d5 eb5 g5 c6 - - -', 'd5 - b4 - g5 - d5 -', 'c6 b5 c6 - ab5 - eb5 -', 'g5 f#5 g5 - bb5 - g5 -', 'f#5 - a5 - c6 - a5 -', 'b5 - g5 - d5 - b4 -'],
+  },
+  bossYeti: { // 雪男：重く踏みしめる曲
+    bpm: 138, chords: ['e2 m', 'e2 m', 'f2 M', 'e2 m', 'c2 M', 'd2 m', 'b1 M', 'b1 M'], bass: 'x...x.x.x...xxx.', bassType: 'sawtooth', cut: 560,
+    kick: 'x...x.x.x...x.x.', snare: '....x.......x...', hat: 'x...x...x...x...', hat2: 'x.xxx.xxx.xxx.xx', clang: 'x.......x.......', arp: '0.3.2.3.0.3.2.3.', leadType: 'sawtooth', leadVol: .075,
+    lead: ['e5 - - e5 g5 - b5 -', 'b5 - a5 - g5 - e5 -', 'f5 - - f5 a5 - c6 -', 'b5 - g5 - e5 - - -', 'g5 - e5 - c5 - e5 -', 'a5 - f5 - d5 - f5 -', 'f#5 - - g5 f#5 - d#5 -', 'b4 - d#5 - f#5 - - -'],
+    lead2: ['b4 - e5 - b5 - - -', 'g5 - - f#5 e5 - b4 -', 'c5 - f5 - c6 - a5 -', 'g5 - - - b5 - e5 -', 'c6 - g5 - e5 - g5 -', 'd6 - a5 - f5 - a5 -', 'b5 - f#5 - d#5 - f#5 -', 'a5 - f#5 - b5 - - -'],
+  },
   base: { // 拠点：落ち着いた曲
     bpm: 84, soft: true, chords: ['g2 M', 'e2 m', 'c2 M', 'd2 M', 'g2 M', 'e2 m', 'a1 m', 'd2 M'], bass: 'x.......x.....x.', bassType: 'triangle', cut: 900,
     kick: 'x.........x.....', snare: '', hat: '....x.......x...', hat2: '....x.......x...', arp: '0.1.2.3.2.1.2.1.', leadType: 'triangle', leadVol: .15,
