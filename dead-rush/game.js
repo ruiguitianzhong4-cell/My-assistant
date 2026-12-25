@@ -1,5 +1,5 @@
 'use strict';
-// ゾンビ誘爆 本体。数値は data.js、絵は art.js、武器・罠・ギミックの動きは things.js。
+// ゾンドカン 本体。数値は data.js、絵は art.js、武器・罠・ギミックの動きは things.js。
 const $ = id => document.getElementById(id);
 const { sqrt, min, max, abs, floor, round, random, atan2, cos, sin, PI, hypot } = Math;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, rnd = (a, b) => a + random() * (b - a), TAU = PI * 2;
