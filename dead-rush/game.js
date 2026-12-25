@@ -85,7 +85,7 @@ function reset(demo) {
     zs: [], gim: [], put: [], clouds: [], shots: [], corpses: [], parts: [], rings: [], tracers: [], bolts: [], flashes: [], chains: [], pend: [], tips: {}, tipT: 1, cds: {},
     st: { kills: 0, by: { gun: 0, trap: 0 }, chain: 0, best: 0, giants: 0, gas: 0, train: 0, puff: 0, kt: {} }, hint: 0, xp: 0, lv: 1, need: DATA.xp.base, got: {}, every: daily && !demo && daily.rule.every || DATA.specialEvery,
   };
-  for (const [type, x, y, more] of stage.gims) { const o = { type, x, y, ...more }; GIMMICK_LOGIC[type].init(o); G.gim.push(o); }
+  for (const [type, x, y, more] of demo ? stage.gims : layGims(DATA.stages[sel.stage])) { const o = { type, x, y, ...more }; GIMMICK_LOGIC[type].init(o); G.gim.push(o); }
   if (stage.explore) initTown();
   applyLook();
   G.cam.x = G.pl.x - VW / 2; G.cam.y = G.pl.y - VH / 2;
@@ -142,8 +142,8 @@ function killZ(z, src, vx, vy, chain) {
 function stampBlood(x, y) { fctx.globalAlpha = .75; const s = rnd(.9, 2); fctx.drawImage(ART.blood, x - 4 * s, y - 3 * s, 8 * s, 6 * s); fctx.globalAlpha = 1; }
 
 // ---------- 爆発と連鎖 ----------
-function explode(x, y, key, chain) {
-  const b0 = DATA.blasts[key], b = { ...b0, r: b0.r * G.s.blast }, src = b.src || 'trap', dmg = b.dmg * (src === 'gun' ? G.s.dmg : G.s.trap), link = b.chain !== false;
+function explode(x, y, key, chain, mod) { // mod＝固定の罠の強化 { dmg, r }
+  const b0 = DATA.blasts[key], b = { ...b0, r: b0.r * G.s.blast * (mod ? mod.r : 1) }, src = b.src || 'trap', dmg = b.dmg * (mod ? mod.dmg : 1) * (src === 'gun' ? G.s.dmg : G.s.trap), link = b.chain !== false;
   chain = chain || { n: 0, kills: 0, t: 0 }; if (link && !G.chains.includes(chain)) G.chains.push(chain);
   chain.n++; chain.t = 0; chain.key = key; const k0 = G.st.kills;
   near(x, y, b.r, (z, d, dx, dy) => { const f = 1 - d / b.r, k = b.push * (.5 + f) / (d || 1) * (G.s.pull && src === 'trap' ? -.55 : 1); hurtZ(z, dmg * (.45 + .55 * f) * (key === z.d.weakTo ? 2.6 : 1), src, dx * k, dy * k, chain); });
@@ -163,9 +163,9 @@ function explode(x, y, key, chain) {
   if (!G.demo && b.self && hypot(G.pl.x - x, G.pl.y - y) < b.r * .7) hurtP(b.self);
   // 見た目
   const q = G.parts.length > 260 || slowFrame ? .5 : 1;
-  const skin = key === 'spark' ? 'normal' : skinNow('blast'), [few, pal] = SKIN_PUFF[skin] || [1];
+  const skin = key === 'spark' ? 'normal' : skinNow('blast'), [few, pal] = key === 'ice' ? [1, snowPuff] : SKIN_PUFF[skin] || [1];
   for (let i = 0; i < b.puffs * q * few; i++) { const a = rnd(0, TAU), s = rnd(10, b.r * 2.6); G.parts.push({ k: 0, x: x + cos(a) * 4, y: y + sin(a) * 3 - 4, vx: cos(a) * s, vy: sin(a) * s * .8 - 12, r: rnd(b.r * .16, b.r * .3), t: 0, life: rnd(.35, .8), pal }); }
-  if (skin !== 'normal' && G.parts.length < 420) SKIN_LOGIC[skin](x, y, b.r, q, chain.n);
+  if (skin !== 'normal' && key !== 'ice' && G.parts.length < 420) SKIN_LOGIC[skin](x, y, b.r, q, chain.n);
   else for (let i = 0; i < 14 * q; i++) { const a = rnd(0, TAU), s = rnd(90, 230); G.parts.push({ k: 1, x, y: y - 4, vx: cos(a) * s, vy: sin(a) * s - 40, r: 1 + (random() * 2 | 0), t: 0, life: rnd(.3, .8) }); }
   G.rings.push({ x, y, r: 6, to: b.r * 1.25, t: 0, life: .28, c: '#ffe9b0' }); G.flashes.push({ x, y, r: b.r * 2.6, t: 0, life: .45 });
   fctx.globalAlpha = .35; for (let i = 5; i > 0; i--) fctx.drawImage(ART.puff[5][16], x - b.r * i / 8, y - b.r * i / 11, b.r * i / 4, b.r * i / 5.5); fctx.globalAlpha = 1;
@@ -198,7 +198,7 @@ function detonate() {
   const o = shotTarget(); if (!o) return SND.no();
   const p = G.pl; p.aim = atan2(o.y - 6 - p.y + 8, o.x - p.x); p.muzzle = .08; p.cd = max(p.cd, .25);
   G.tracers.push({ x: p.x + cos(p.aim) * 12, y: p.y - 8 + sin(p.aim) * 12, x2: o.x, y2: o.y - 7, t: 0, life: .12 }); SND.shot(); o.fuse = .06;
-  if (G.hint < 2) { G.hint = 2; hint(o.type === 'bell' ? 'ベルが鳴る間、群れが集まる' : o.type === 'gas' ? 'ガスは爆発や炎で大爆発する' : '爆発は近くの缶や地雷に誘爆する'); }
+  if (G.hint < 2) { G.hint = 2; hint(o.type === 'bell' ? 'ベルが鳴る間、群れが集まる' : o.type === 'gas' ? 'ガスは爆発や炎で大爆発する' : o.type === 'ice' ? '凍った敵は、受けるダメージがふえる' : '爆発は近くの缶や地雷に誘爆する'); }
 }
 
 // ---------- 主人公 ----------
@@ -239,7 +239,7 @@ function step(dt) {
   buildGrid(); for (const z of G.zs) z.slow = z.chill > 0 ? (z.chill -= dt, z.boss ? .7 : .5) : 1;
   for (const o of G.gim) GIMMICK_LOGIC[o.type].update(o, DATA.gimmicks[o.type], dt);
   for (const o of G.put) if (!o.dead) { o.age += dt; PLACE_LOGIC[o.type].update(o, DATA.places[o.type], dt); }
-  for (const q of G.pend) if ((q.t -= dt) <= 0) explode(q.x, q.y, q.key, q.chain); G.pend = G.pend.filter(q => q.t > 0); // ふくれの爆発は少し遅らせる
+  for (const q of G.pend) if ((q.t -= dt) <= 0) explode(q.x, q.y, q.key, q.chain, q.mod); G.pend = G.pend.filter(q => q.t > 0); // ふくれの爆発は少し遅らせる
   updateClouds(dt); updateShots(dt);
   if (!G.demo) updatePlayer(dt);
   // 誘導：いちばん近いサイレンに引かれる。なければ主人公を追う
@@ -248,7 +248,7 @@ function step(dt) {
   if (G.town && !G.over) townStep(dt, lures);
   for (const z of G.zs) {
     if (z.dead) continue;
-    if (z.burn > 0) { z.burn -= dt; dot(z, z.burnDps * dt, 'gun'); if (random() < 1.1 * dt) near(z.x, z.y, z.spread, o => { if (!(o.burn > 0)) ignite(o, z.burn * .7, z.burnDps, z.spread); }); if (z.dead) continue; }
+    if (z.burn > 0) { z.burn -= dt; dot(z, z.burnDps * dt, z.burnSrc || 'gun'); if (random() < 1.1 * dt) near(z.x, z.y, z.spread, o => { if (!(o.burn > 0)) ignite(o, z.burn * .7, z.burnDps, z.spread, z.burnSrc); }); if (z.dead) continue; }
     if (z.boss) { stepBoss(z, dt, lures); continue; }
     let tx = p.x, ty = p.y, L = null, bd = 1e9;
     if (!z.d.deaf) for (const o of lures) { const d = hypot(o.x - z.x, o.y - z.y); if (d < lureOf(o).radius * G.s.siren && d < bd) { bd = d; L = o; tx = o.x; ty = o.y; } }
@@ -427,7 +427,7 @@ function showStats() { const s = G.s, w = DATA.weapons[sel.weapon]; $('stats').i
 
 // 出撃準備
 function prep() {
-  reset(true); show('prep'); const thumb = (c, st) => { c.width = 190; c.height = 78; const g = c.getContext('2d'), [ox, oy] = { cross: [174, 208], factory: [150, 118], subway: [200, 158], final: [321, 108] }[st.id] || st.thumb; g.drawImage(groundOf(st.id), -ox, -oy); if (st.id === 'subway') { g.drawImage(ART.car, 20, -12); g.drawImage(ART.car, 153, -12); g.drawImage(ART.car, -113, -12); } for (const [t, x, y] of st.gims) { const im = t === 'barrel' ? ART.barrel : t === 'gas' ? ART.gas : t === 'wreck' ? ART.wreck : t === 'bell' ? ART.bell[0] : t === 'spikes' ? ART.spikes[2] : null; if (im) g.drawImage(im, x - ox - (im.width >> 1), y - oy - im.height + 4); } };
+  reset(true); show('prep'); const thumb = (c, st) => { c.width = 190; c.height = 78; const g = c.getContext('2d'), [ox, oy] = { cross: [174, 208], factory: [150, 118], subway: [200, 158], final: [321, 108] }[st.id] || st.thumb; g.drawImage(groundOf(st.id), -ox, -oy); if (st.id === 'subway') { g.drawImage(ART.car, 20, -12); g.drawImage(ART.car, 153, -12); g.drawImage(ART.car, -113, -12); } for (const [t, x, y] of layGims(st)) { const im = t === 'barrel' ? ART.barrel : t === 'gas' ? ART.gas : t === 'ice' ? ART.ice : t === 'jet' ? ART.jet[0] : t === 'magnet' ? ART.magnet[0] : t === 'wreck' ? ART.wreck : t === 'bell' ? ART.bell[0] : t === 'spikes' ? ART.spikes[2] : null; if (im) g.drawImage(im, x - ox - (im.width >> 1), y - oy - im.height + 4); } };
   const list = (el, items, on, pick) => { el.textContent = ''; for (const [k, name, draw, desc] of items) { const b = document.createElement('button'); b.className = 'pick' + (on(k) ? ' on' : ''); b.setAttribute('aria-pressed', on(k)); b.dataset.id = k; b.innerHTML = '<canvas></canvas><b></b>'; wrapText(b.lastChild, name); draw(b); b.onclick = () => { pick(k); $('desc').textContent = desc; SND.init(); SND.put(); paint(); }; el.append(b); } };
   const best = s => { const i = DATA.stages.indexOf(s), b = SV.best[runKey(i, sel.diff)]; if (!stageOpen(i)) return 'ほかの3つのステージでボスを倒すと開く'; if (DATA.difficulties[sel.diff].endless) return '倒れるまで続く。時間がたつほど敵が強くなり、ボスも何度も来る'; return `危険度${s.level}。${s.desc}` + (b && s.explore ? `（最高 荷物${b.load}・評価${b.rank}）` : b ? `（最高 ${b.kills}体・評価${b.rank}${b.boss ? '・ボス撃破' : ''}）` : ''); };
   const dailyWhat = () => DATA.stages[sel.stage].desc; $('prep').classList.toggle('day', !!daily);
@@ -470,7 +470,7 @@ $('pad').addEventListener('pointermove', e => { if (e.pointerId !== sid) return;
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('pad').addEventListener(n, e => { if (e.pointerId === sid) stickEnd(); });
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.repeat) return; inp.keys[k] = true; if (k === 'escape') return pause(!G.paused); if ($('app').dataset.s !== 'play') return; if (k.startsWith('arrow') || k === ' ') e.preventDefault(); if (k === ' ') detonate(); if (loadout[k - 1]) place(loadout[k - 1]); });
 addEventListener('keyup', e => { inp.keys[e.key.toLowerCase()] = false; }); addEventListener('blur', () => { inp.keys = {}; });
-for (const n of ['contextmenu', 'touchmove', 'gesturestart', 'dblclick']) document.addEventListener(n, e => { if (n !== 'touchmove' || !e.target.closest || !e.target.closest('#bpanel,#recL,#skinL')) e.preventDefault(); }, { passive: false }); // 拠点のパネルと一覧だけは指でスクロールできる
+for (const n of ['contextmenu', 'touchmove', 'gesturestart', 'dblclick']) document.addEventListener(n, e => { if (n !== 'touchmove' || !e.target.closest || !e.target.closest('#bpanel,#recL,#skinL,#layL')) e.preventDefault(); }, { passive: false }); // 拠点のパネルと一覧だけは指でスクロールできる
 
 // ---------- 動かす ----------
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, DT = 1 / 60;

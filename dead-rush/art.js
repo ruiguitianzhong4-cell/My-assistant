@@ -149,6 +149,16 @@ const ART = (() => {
     p('#2f8a78', 2, 6, 14, 14); p('#57c4a2', 4, 6, 3, 14); p('#a4f0cc', 5, 7, 1, 11); p('#1d5a56', 13, 6, 3, 14); p('#3ba48c', 4, 4, 10, 2); p('#1d5a56', 2, 9, 14, 1); p('#1d5a56', 2, 17, 14, 1);
     p('#7c8798', 7, 1, 4, 3); p('#c4302b', 5, 1, 8, 1); p('#e9f7d0', 6, 10, 6, 6); p('#1c2a2a', 7, 11, 4, 3); p('#e9f7d0', 7, 12); p('#e9f7d0', 10, 12); p('#1c2a2a', 8, 14, 2, 1);
   });
+  const ice = sprite(18, 22, p => { // 冷凍タンク
+    p('#3a78b0', 2, 6, 14, 14); p('#6ab8ea', 4, 6, 3, 14); p('#e2f8ff', 5, 7, 1, 11); p('#24507c', 13, 6, 3, 14); p('#8fdcff', 4, 4, 10, 2); p('#24507c', 2, 17, 14, 1); p('#7c8798', 7, 1, 4, 3); p('#e8f0f8', 5, 1, 8, 1);
+    p('#ffffff', 6, 12, 7, 1); p('#ffffff', 9, 9, 1, 7); p('#ffffff', 7, 10, 1, 1); p('#ffffff', 11, 10, 1, 1); p('#ffffff', 7, 14, 1, 1); p('#ffffff', 11, 14, 1, 1); p('#dff2fc', 3, 19, 3, 2); p('#dff2fc', 11, 19, 4, 2);
+  });
+  const jet = [0, 1].map(on => sprite(22, 20, p => { // 火炎噴射機
+    p('#3c4252', 3, 13, 16, 5); p('#6d7588', 3, 13, 16, 1); p('#c4302b', 5, 6, 5, 8); p('#ff8a72', 6, 6, 1, 7); p('#8b93a5', 11, 8, 7, 5); p('#c4ccda', 11, 8, 7, 1); p('#2a1a1e', 13, 4, 4, 4); p('#8b93a5', 12, 3, 6, 2); p('#ffc93c', 4, 15, 14, 1); p('#2a1a1e', 7, 15, 2, 1); p('#2a1a1e', 12, 15, 2, 1); p(on ? '#ff9426' : '#5a3b2a', 14, 1, 2, 2); if (on) p('#fff3b0', 14, 2, 1, 1);
+  }));
+  const magnet = [0, 1].map(on => sprite(24, 26, p => { // 大磁石
+    p('#3c4252', 5, 20, 14, 4); p('#6d7588', 5, 20, 14, 1); p('#474d5c', 10, 15, 4, 6); p('#e23b32', 3, 2, 6, 12); p('#e23b32', 15, 2, 6, 12); p('#e23b32', 3, 10, 18, 6); p('#ff8a72', 4, 5, 1, 9); p('#a3202c', 19, 5, 2, 9); p('#a3202c', 6, 14, 12, 2); p(on ? '#ffffff' : '#c4ccda', 3, 1, 6, 4); p(on ? '#ffffff' : '#c4ccda', 15, 1, 6, 4); if (on) { p('#c79bff', 10, 3, 1, 2); p('#e8d4ff', 11, 5, 2, 1); p('#c79bff', 13, 2, 1, 3); }
+  }));
   const snare = sprite(18, 12, p => { p('#565f74', 2, 4, 14, 5); p('#8e9ab0', 3, 3, 12, 1); for (let i = 0; i < 5; i++) { p('#dfe6f0', 3 + i * 3, 1, 1, 3); p('#a9b4c6', 3 + i * 3, 8, 1, 3); } p('#2a2e3b', 4, 5, 10, 3); p('#ffc93c', 8, 5, 2, 2); });
   const turret = sprite(20, 18, p => { p('#474d5c', 4, 12, 3, 5); p('#474d5c', 13, 12, 3, 5); p('#6d7588', 8, 10, 4, 6); p('#3f6a8c', 4, 3, 12, 8); p('#6fa4c8', 4, 3, 12, 2); p('#29475f', 4, 9, 12, 2); p('#ffc93c', 6, 6, 3, 2); });
   const tgun = sprite(14, 6, p => { p('#8b93a5', 1, 1, 12, 1); p('#4a5160', 1, 2, 12, 3); p('#2a1a1e', 11, 1, 2, 4); });
@@ -350,5 +360,5 @@ const ART = (() => {
     const u = 4, word = (p, dx, dy, tone) => GLYPH.forEach((h, i) => { for (let y = 0; y < 16; y++) { const v = parseInt(h.slice(y * 4, y * 4 + 4), 16); for (let x = 0; x < 16; x++) if (v >> 15 - x & 1) p(tone[i < 3 ? 0 : 1][y < 5 ? 0 : y < 11 ? 1 : 2], 3 + dx + (i * 17 + x) * u, 2 + dy + y * u, u, u); } });
     return sprite(344, 72, p => { word(p, 0, 2, [['#4a1420', '#4a1420', '#4a1420'], ['#6a3e10', '#6a3e10', '#6a3e10']]); word(p, 0, 0, [['#ff7a5a', '#f04a3a', '#cc2a2c'], ['#fff1b8', '#ffd24a', '#ff9a2a']]); });
   }
-  return { mk, rng, wreck, bell, town, crate, barricade, truck, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, zombies, dead, deadOf, player, players, gun, barrel, siren, mine, lamp, boom, puff, puffOf, blood, light, ground, logo };
+  return { mk, rng, wreck, bell, town, crate, barricade, truck, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, ice, jet, magnet, snare, turret, tgun, spikes, post, car, fog, zombie, zombies, dead, deadOf, player, players, gun, barrel, siren, mine, lamp, boom, puff, puffOf, blood, light, ground, logo };
 })();

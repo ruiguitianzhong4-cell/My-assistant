@@ -6,7 +6,7 @@ const SAVE_KEY = 'deadrush_save_v1';
 const RES = { mat: '資材', part: '部品', data: '研究データ' };
 let SV = loadSave(), saveOk = true;
 function loadSave() {
-  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, tot: {}, seen: {}, medal: {}, daily: { d: '', n: 0 }, skins: { blast: 'normal', gun: 'normal', wear: 'normal', zombie: 'normal' }, runs: 0, sel: null, opt: { se: 1, bgm: 1 } };
+  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, lay: {}, tot: {}, seen: {}, medal: {}, daily: { d: '', n: 0 }, skins: { blast: 'normal', gun: 'normal', wear: 'normal', zombie: 'normal' }, runs: 0, sel: null, opt: { se: 1, bgm: 1 } };
   try {
     const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return s;
     for (const k in RES) if (o.res && Number.isFinite(o.res[k])) s.res[k] = max(0, floor(o.res[k])); s.runs = o.runs | 0;
@@ -16,6 +16,7 @@ function loadSave() {
     for (const m of DATA.medals) { if (o.tot && o.tot[m.of] > 0) s.tot[m.of] = floor(o.tot[m.of]); if (o.medal && o.medal[m.of] > 0) s.medal[m.of] = min(3, o.medal[m.of] | 0); } for (const k in DATA.book) if (o.seen && o.seen[k] > 0) s.seen[k] = floor(o.seen[k]);
     for (const c in DATA.skins) { const k = o.skins ? o.skins[c] : c === 'blast' ? o.skin : ''; if (typeof k === 'string' && Object.keys(DATA.skins[c]).includes(k)) s.skins[c] = k; } // skin は爆発だけだったころの形
     if (o.daily && typeof o.daily.d === 'string' && o.daily.n > 0) s.daily = { d: o.daily.d, n: floor(o.daily.n) };
+    s.lay = loadLay(o.lay);
     if (o.opt) s.opt = { se: o.opt.se === 0 ? 0 : 1, bgm: o.opt.bgm === 0 ? 0 : 1 };
     if (o.sel && DATA.stages[o.sel.stage] && DATA.weapons[o.sel.weapon] && Array.isArray(o.sel.traps) && o.sel.traps.length === DATA.trapSlots && o.sel.traps.every(t => DATA.places[t] && DATA.places[t].trap)) s.sel = o.sel;
   } catch (e) { } return s;
@@ -105,9 +106,9 @@ function paintBase() {
     else if (lv < c.need) row.append(el('span', 'max', `施設Lv ${c.need}で解放`)); else { const b = el('button', 'buy', '仲間にする', () => { if (!pay(...c.cost)) return; SV.chars[q] = 1; sel.char = q; save(); SND.level(); paintBase(); }); price(b, ...c.cost); row.append(b); } row.lastChild.dataset.char = q; pn.append(row);
   }
   for (const l of f.lines) {
-    const n = SV.up[l.id] || 0, m = l.weapon && !wepOpen(l.weapon) ? 0 : lineMax(k, l), row = el('div', 'line'), t = el('div'); t.append(el('b', '', l.name), el('span', '', `${l.fmt.replace('#', +(l.per * n * (l.pct ? 100 : 1)).toFixed(0))}　${n}/${l.max}`)); row.append(t);
-    if (n >= l.max) row.append(el('span', 'max', '最大')); else if (n >= m) row.append(el('span', 'max', `施設Lv ${l.weapon && !wepOpen(l.weapon) ? DATA.weapons[l.weapon].need : lv + 1}で解放`));
-    else { const c = lineCost(l), b = el('button', 'buy', '強化', () => { if (!pay(f.res, c)) return; SV.up[l.id] = n + 1; save(); SND.level(); paintBase(); }); b.dataset.id = l.id; price(b, f.res, c); row.append(b); } pn.append(row);
+    const n = SV.up[l.id] || 0, shut = l.weapon && !wepOpen(l.weapon) ? DATA.weapons[l.weapon].need : l.gim && !fixOpen(l.gim) ? DATA.fixTraps[l.gim].need : 0, m = shut ? 0 : lineMax(k, l), row = el('div', 'line'), t = el('div'); t.append(el('b', '', l.name), el('span', '', `${l.fmt.replace('#', +((l.view || l.per) * n * (l.pct ? 100 : 1)).toFixed(0))}　${n}/${l.max}${l.tip ? '　' + l.tip : ''}`)); row.append(t);
+    if (n >= l.max) row.append(el('span', 'max', '最大')); else if (n >= m) row.append(el('span', 'max', `施設Lv ${shut || lv + 1}で解放`));
+    else { const c = lineCost(l), b = el('button', 'buy', '強化', () => { if (!pay(l.res || f.res, c)) return; SV.up[l.id] = n + 1; save(); SND.level(); paintBase(); }); b.dataset.id = l.id; price(b, l.res || f.res, c); row.append(b); } pn.append(row);
   }
   if (f.unlocks) for (const q of f.unlocks) { const row = el('div', 'line'), t = el('div'), d = DATA.places[q]; t.append(el('b', '', d.name), el('span', '', d.desc)); row.append(t, el('span', 'max', unlocked(q) ? '解放ずみ' : `施設Lv ${d.need}で解放`)); pn.append(row); }
   const foot = el('div', 'row foot'); if (lv < DATA.facMax) { const b = el('button', 'go s up', '施設を強化', () => { if (!pay('mat', cost(k))) return; SV.b[k].lv++; save(); SND.level(); poof(k); paintBase(); }); price(b, 'mat', cost(k)); foot.append(b); } foot.append(el('button', 'go s mv', '移動', () => beginPlace(k))); pn.append(foot);

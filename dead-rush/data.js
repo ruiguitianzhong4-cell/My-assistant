@@ -82,8 +82,10 @@ const DATA = {
       { id: 'hp', name: '最大HP', stat: 'hpMax', per: 6, fmt: '+#', max: 10, cost: [20, 16] }, { id: 'heal', name: 'レベルアップ時の回復', stat: 'lvHeal', per: 1.5, fmt: '+#', max: 10, cost: [20, 16] }] },
     lab: { name: '研究所', desc: '罠とサイレンを強くする', res: 'data', lines: [
       { id: 'trap', name: '罠とギミックの威力', stat: 'trap', per: .05, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'siren', name: 'サイレンの範囲と時間', stat: 'siren', per: .04, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'iron', name: '出撃時の鉄', stat: 'iron', per: 4, fmt: '+#', max: 10, cost: [6, 5] }] },
-    defense: { name: '防衛施設', desc: '新しい装置を使えるようにする', res: 'data', unlocks: ['decoy', 'pfence'], lines: [
-      { id: 'refill', name: '缶の補充の速さ', stat: 'refill', per: .06, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }] },
+    defense: { name: '防衛施設', desc: '新しい装置の解放と、固定の罠の強化', res: 'data', unlocks: ['decoy', 'pfence'], lines: [
+      { id: 'refill', name: '缶の補充の速さ', stat: 'refill', per: .06, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] },
+      // 固定の罠の強化。gim＝罠の名前、view＝画面に出す伸び（fixTraps の up に合わせる）、tip＝Lv5の特別な効果。1段ごとの伸びは fixTraps の up
+      ...[['barrel', 'ドラム缶', 'mat', '威力', 10, 'Lv5で2回爆発する'], ['gas', 'ガスタンク', 'part', '威力', 10, 'Lv5でガスが猛毒になる'], ['fence', '電気柵', 'part', '威力', 15, 'Lv5で敵がしびれて止まる'], ['spikes', 'トゲ床', 'mat', '威力', 20, 'Lv5で飛び出す回数が2倍'], ['ice', '冷凍タンク', 'mat', '範囲', 5, 'Lv5で凍った敵がさらにもろくなる'], ['jet', '火炎噴射機', 'part', '威力', 12, 'Lv5で休む時間が半分'], ['magnet', '大磁石', 'part', '範囲', 6, 'Lv5で最後に爆発する']].map(([gim, name, res, what, view, tip]) => ({ id: 'g_' + gim, gim, name, res, tip, stat: 'g_' + gim, per: 1, view, fmt: what + ' +#%', max: 5, cost: res === 'mat' ? [30, 35] : [12, 14] }))] },
   },
   // 戦闘の報酬。評価（rank）とステージの倍率（stages の reward）がかかる
   rewards: { matPerKill: .15, partPerGiant: 1, partPerLv: 1, dataPerTrapKill: .03, dataPerBest: .2, boss: { mat: 40, part: 15, data: 15 }, rank: { S: 1.5, A: 1.25, B: 1, C: .8 } },
@@ -97,6 +99,20 @@ const DATA = {
     train:  { name: '列車', every: 22, first: 12, warn: 3.2, speed: 640, len: 400, half: 20, dmg: 240, self: 35, flat: true },
     bell:   { name: '非常ベル', shoot: true, respawn: 20, ring: 8, radius: 300, haste: 1.45 }, // 起爆ボタンで撃つと鳴り、群れを集める
     wreck:  { name: '壊れた車', r: 9, solid: true, shoot: true, respawn: 1e9, blast: 'wreck' },
+    ice:    { name: '冷凍タンク', r: 7, solid: true, shoot: true, respawn: 18, blast: 'ice', hold: 3, weak: 1.5 },
+    jet:    { name: '火炎噴射機', cycle: 4.6, on: 1.7, range: 88, arc: .42, dps: 48, burn: 2, burnDps: 12, spread: 9, self: 4 },
+    magnet: { name: '大磁石', cycle: 9, on: 2.6, r: 8, radius: 105, pull: 62 },
+  },
+  // ---- 固定の罠の入れ替え（fixtrap.js）。w＝1つの重さ、gap＝となりとの間、need＝防衛施設のLv、up＝強化1段ごとの伸び
+  fixRoom: [2, 2], // 重さの上限＝はじめの配置の重さ＋[0]＋[1]×防衛施設のLv
+  fixTraps: {
+    barrel: { w: 2, gap: 0, up: { dmg: .1, r: .04, wait: .05 }, desc: '起爆で爆発し、近くの缶へ連鎖する' },
+    gas:    { w: 3, gap: 0, up: { dmg: .1, r: .04, wait: .05 }, desc: 'ガスを広げ、爆発や炎で大爆発する' },
+    ice:    { w: 3, gap: 0, need: 1, up: { r: .05, hold: .3, wait: .05 }, desc: '起爆でまわりを凍らせ、もろくする' },
+    spikes: { w: 3, gap: 48, up: { dmg: .2 }, desc: '決まった間隔でトゲが出て、足を止める' },
+    fence:  { w: 4, gap: 70, up: { dps: .15 }, desc: '触れている敵を、しびれさせて削る' },
+    jet:    { w: 5, gap: 70, need: 2, up: { dps: .12, r: .05 }, desc: '近くの敵へ、決まった間隔で炎を吹く' },
+    magnet: { w: 6, gap: 90, need: 3, up: { r: .06, pull: .08 }, desc: 'まわりの敵を引き寄せて固める' },
   },
   shootRange: 130,
   clouds: { gas: { r: 58, life: 8, dps: 7, slow: 0.55, arm: 0.35, blast: 'gas' }, ember: { r: 26, life: 3, dps: 15, slow: 1, arm: 9 }, acid: { r: 34, life: 7, dps: 4, slow: 0.8, arm: 0.35, blast: 'acid', self: 5 } },
@@ -112,6 +128,8 @@ const DATA = {
     pop:    { r: 28, dmg: 40, self: 6, push: 90, puffs: 9, shake: 2, src: 'gun', chain: false },
     echo:   { r: 56, dmg: 115, self: 0, push: 160, puffs: 24, shake: 7 },
     spark:  { r: 30, dmg: 60, self: 0, push: 90, puffs: 9, shake: 2 },
+    ice:    { r: 58, dmg: 24, self: 0, push: 20, puffs: 20, shake: 4 },
+    magnet: { r: 46, dmg: 95, self: 0, push: 150, puffs: 18, shake: 6 },
     wreck:  { r: 62, dmg: 130, self: 18, push: 180, puffs: 30, shake: 9 },
     gate:   { r: 60, dmg: 160, self: 0, push: 200, puffs: 26, shake: 9 },
     boss:   { r: 78, dmg: 400, self: 0,  push: 230, puffs: 26, shake: 9 },
@@ -121,7 +139,7 @@ const DATA = {
 
   // ---- 戦闘中の強化（経験値がたまると3つ出る）。add は足し算、mul は掛け算でステータス G.s に効く
   xp: { base: 10, step: 11 },
-  stats: { dmg: 1, rate: 1, range: 1, trap: 1, blast: 1, speed: 1, hpMax: 100, cdr: 1, siren: 1, scrap: 1, slots: 0, armor: 1, lvHeal: 0, iron: 0, refill: 1, xp: 1, echo: 0, twin: 0, spark: 0, pull: 0, vamp: 0, ember: 0, haste: 0 },
+  stats: { dmg: 1, rate: 1, range: 1, trap: 1, blast: 1, speed: 1, hpMax: 100, cdr: 1, siren: 1, scrap: 1, slots: 0, armor: 1, lvHeal: 0, iron: 0, refill: 1, xp: 1, echo: 0, twin: 0, spark: 0, pull: 0, vamp: 0, ember: 0, haste: 0, g_barrel: 0, g_gas: 0, g_fence: 0, g_spikes: 0, g_ice: 0, g_jet: 0, g_magnet: 0 },
   upgrades: [
     { id: 'dmg',   name: '火力',     desc: '武器の威力 +25%', icon: 'weapon', max: 5, add: { dmg: .25 } },
     { id: 'rate',  name: '早撃ち',   desc: '武器の連射 +18%', icon: 'weapon', max: 5, add: { rate: .18 } },
