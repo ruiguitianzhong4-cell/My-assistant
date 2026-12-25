@@ -6,7 +6,7 @@ const SAVE_KEY = 'deadrush_save_v1';
 const RES = { mat: '資材', part: '部品', data: '研究データ' };
 let SV = loadSave(), saveOk = true;
 function loadSave() {
-  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, tot: {}, seen: {}, medal: {}, skins: { blast: 'normal', gun: 'normal', wear: 'normal', zombie: 'normal' }, runs: 0, sel: null, opt: { se: 1, bgm: 1 } };
+  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, tot: {}, seen: {}, medal: {}, daily: { d: '', n: 0 }, skins: { blast: 'normal', gun: 'normal', wear: 'normal', zombie: 'normal' }, runs: 0, sel: null, opt: { se: 1, bgm: 1 } };
   try {
     const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return s;
     for (const k in RES) if (o.res && Number.isFinite(o.res[k])) s.res[k] = max(0, floor(o.res[k])); s.runs = o.runs | 0;
@@ -15,6 +15,7 @@ function loadSave() {
     for (const k in DATA.chars) if (o.chars && o.chars[k]) s.chars[k] = 1;
     for (const m of DATA.medals) { if (o.tot && o.tot[m.of] > 0) s.tot[m.of] = floor(o.tot[m.of]); if (o.medal && o.medal[m.of] > 0) s.medal[m.of] = min(3, o.medal[m.of] | 0); } for (const k in DATA.book) if (o.seen && o.seen[k] > 0) s.seen[k] = floor(o.seen[k]);
     for (const c in DATA.skins) { const k = o.skins ? o.skins[c] : c === 'blast' ? o.skin : ''; if (typeof k === 'string' && Object.keys(DATA.skins[c]).includes(k)) s.skins[c] = k; } // skin は爆発だけだったころの形
+    if (o.daily && typeof o.daily.d === 'string' && o.daily.n > 0) s.daily = { d: o.daily.d, n: floor(o.daily.n) };
     if (o.opt) s.opt = { se: o.opt.se === 0 ? 0 : 1, bgm: o.opt.bgm === 0 ? 0 : 1 };
     if (o.sel && DATA.stages[o.sel.stage] && DATA.weapons[o.sel.weapon] && Array.isArray(o.sel.traps) && o.sel.traps.length === DATA.trapSlots && o.sel.traps.every(t => DATA.places[t] && DATA.places[t].trap)) s.sel = o.sel;
   } catch (e) { } return s;
@@ -46,21 +47,21 @@ function applyBase(s) { for (const k in DATA.facilities) for (const l of DATA.fa
 function reward(result) {
   const R = DATA.rewards, s = G.st, tr = s.by.trap / max(1, s.kills); let p = 0;
   if (result) p += 2; if (result === 'boss') p += 2; if (s.kills >= 350) p++; if (s.kills >= 650) p++; if (tr >= .6) p++; if (s.best >= 40) p++;
-  const E = G.df.endless, T = G.town, time = floor(G.t), rank = T ? result ? ((G.stage.ranks || DATA.town.ranks).find(r => T.load >= r[0]) || [0, 'C'])[1] : 'C' : E ? (G.df.ranks.find(r => time >= r[0]) || [0, 'C'])[1] : p >= 6 ? 'S' : p >= 4 ? 'A' : p >= 2 ? 'B' : 'C', m = R.rank[rank] * G.stage.reward * G.df.reward, key = runKey(sel.stage, sel.diff), was = maxDiff(sel.stage), wasOpen = stageOpen(FINAL), wasClear = cleared(); let fresh = E ? 0 : G.star & ~starsOf(sel.stage, sel.diff);
+  const E = G.df.endless, T = G.town, time = floor(G.t), rank = T ? result ? ((G.stage.ranks || DATA.town.ranks).find(r => T.load >= r[0]) || [0, 'C'])[1] : 'C' : E ? (G.df.ranks.find(r => time >= r[0]) || [0, 'C'])[1] : p >= 6 ? 'S' : p >= 4 ? 'A' : p >= 2 ? 'B' : 'C', m = R.rank[rank] * G.stage.reward * G.df.reward, key = runKey(sel.stage, sel.diff), was = maxDiff(sel.stage), wasOpen = stageOpen(FINAL), wasClear = cleared(); let fresh = E || daily ? 0 : G.star & ~starsOf(sel.stage, sel.diff);
   const got = { mat: s.kills * R.matPerKill, part: s.giants * R.partPerGiant + G.lv * R.partPerLv, data: s.by.trap * R.dataPerTrapKill + s.best * R.dataPerBest };
   if (T) for (const k in got) got[k] = (T.bag[k] * (result ? 1 : .5) + (k === 'mat' ? s.kills * DATA.town.matPerKill : 0)) / R.rank[rank]; // 探索は、持ち帰った荷物がそのまま報酬
   for (const k in R.boss) got[k] += R.boss[k] * (E ? G.bossN : result === 'boss' ? 1 : 0);
-  for (const k in got) { got[k] = round(got[k] * m + DATA.starGift[k] * bits(fresh) * G.df.reward); SV.res[k] += got[k]; }
-  const old = SV.best[key], pb = old ? { kills: s.kills > old.kills, best: s.best > (old.best || 1e9), load: !!T && !!result && T.load > (old.load || 0) } : {};
-  if (!E) SV.stars[key] = starsOf(sel.stage, sel.diff) | G.star; const b = SV.best[key] || { kills: 0, rank: 'C', boss: false }, O = 'CBAS'; SV.best[key] = { kills: max(b.kills, s.kills), rank: O.indexOf(rank) > O.indexOf(b.rank) ? rank : b.rank, boss: b.boss || result === 'boss', best: max(b.best || 0, s.best), ...(T && { load: max(b.load || 0, result ? T.load : 0) }), ...(E && { time: max(b.time || 0, time) }) }; const ending = G.stage.final && !E && !!(fresh & 1); if (E) fresh = time > (b.time || 0) ? 1 : 0; // エンドレスでは新記録の印
+  for (const k in got) got[k] = round(got[k] * m + DATA.starGift[k] * bits(fresh) * G.df.reward); const day = daily ? dailyReward(got, result) : ''; for (const k in got) SV.res[k] += got[k];
+  const old = SV.best[key], pb = old && !daily ? { kills: s.kills > old.kills, best: s.best > (old.best || 1e9), load: !!T && !!result && T.load > (old.load || 0) } : {};
+  if (!E && !daily) SV.stars[key] = starsOf(sel.stage, sel.diff) | G.star; const b = SV.best[key] || { kills: 0, rank: 'C', boss: false }, O = 'CBAS'; if (!daily) SV.best[key] = { kills: max(b.kills, s.kills), rank: O.indexOf(rank) > O.indexOf(b.rank) ? rank : b.rank, boss: b.boss || result === 'boss', best: max(b.best || 0, s.best), ...(T && { load: max(b.load || 0, result ? T.load : 0) }), ...(E && { time: max(b.time || 0, time) }) }; const ending = G.stage.final && !E && !!(fresh & 1); if (E) fresh = time > (b.time || 0) ? 1 : 0; // エンドレスでは新記録の印
   const t = SV.tot, add = (k, n) => { t[k] = (t[k] || 0) + n; }; add('kills', s.kills); add('boss', E ? G.bossN : result === 'boss' ? 1 : 0); add('esc', result === 'escape' ? 1 : 0); add('load', T && result ? T.load : 0); add('puff', s.puff); add('train', s.train); t.best = max(t.best || 0, s.best); t.chain = max(t.chain || 0, s.chain); for (const k in s.kt) SV.seen[k] = (SV.seen[k] || 0) + s.kt[k];
   const md = giveMedals(), medals = md.text; for (const k in RES) got[k] += md.gift[k]; SV.runs++; save();
   const opened = cleared() && !wasClear ? '「エンドレス」が開いた！' : stageOpen(FINAL) && !wasOpen ? `最終ステージ「${DATA.stages[FINAL].name}」が開いた！` : maxDiff(sel.stage) > was ? `難易度「${DATA.difficulties[maxDiff(sel.stage)].name}」が開いた！` : '';
-  return { rank, got, fresh, ending, opened, pb, medals };
+  return { rank, got, fresh, ending, opened, pb, medals, daily: day };
 }
 
 // ---------- 記録室（勲章と図鑑） ----------
-const MEDAL_VALUE = { deaf: () => SV.seen.deaf || 0, star: starTotal }, medalVal = m => MEDAL_VALUE[m.of] ? MEDAL_VALUE[m.of]() : SV.tot[m.of] || 0, MEDAL = ['', '銅', '銀', '金'];
+const MEDAL_VALUE = { deaf: () => SV.seen.deaf || 0, star: starTotal, daily: () => SV.daily.n }, medalVal = m => MEDAL_VALUE[m.of] ? MEDAL_VALUE[m.of]() : SV.tot[m.of] || 0, MEDAL = ['', '銅', '銀', '金'];
 function giveMedals() { // 条件をみたした勲章を渡す。報酬もここで足す
   const had = skinList().filter(q => skinOwned(...q)).join('|'), out = [], gift = { mat: 0, part: 0, data: 0 }; for (const m of DATA.medals) { const v = medalVal(m); let n = SV.medal[m.of] || 0; if (!(v >= m.to[n])) continue; while (v >= m.to[n]) { for (const k in RES) { SV.res[k] += DATA.medalGift[n][k]; gift[k] += DATA.medalGift[n][k]; } n++; } SV.medal[m.of] = n; out.push(`勲章「${m.name}」${MEDAL[n]}！`); }
   const text = out.length > 2 ? [out[0].replace('！', ''), `ほか${out.length - 1}個！`] : out.slice(); for (const [c, k] of skinList()) if (skinOwned(c, k) && !had.split('|').includes(c + ',' + k)) text.push(`${SKIN_CATS[c]}の着せかえ「${DATA.skins[c][k].name}」！`);
@@ -82,7 +83,7 @@ $('toRec').onclick = () => { SND.init(); SND.put(); openRec(); }; $('recX').oncl
 let picked = null, placing = null, ghost = null, bcam = null, puffs = [];
 const cost = (k, lv = facLv(k)) => DATA.facCost[lv], lineCost = l => l.cost[0] + l.cost[1] * (SV.up[l.id] || 0), lineMax = (k, l) => min(l.max, facLv(k) * DATA.linesPerLv);
 const free = (k, x, y) => x >= 0 && y >= 0 && x <= PLOT.c - BW && y <= PLOT.r - BH && !Object.entries(SV.b).some(([q, b]) => q !== k && abs(b.x - x) < BW && abs(b.y - y) < BH);
-function openBase() { trySkin = {}; reset(true); picked = placing = ghost = null; bcam = null; show('base'); paintBase(); if (!saveOk) note('この端末では記録を保存できません'); }
+function openBase() { trySkin = {}; dailyOff(); reset(true); picked = placing = ghost = null; bcam = null; show('base'); paintBase(); if (!saveOk) note('この端末では記録を保存できません'); }
 function goal() { // 次の目標。拠点の上にいつも出す
   if (!facLv('shop') && !SV.runs) return 'まず「武器工房」を建ててみよう'; const s = DATA.stages.find((s, i) => !s.final && !s.explore && !(starsOf(i, 0) & 1)); if (s) return `目標：「${s.name}」のボスを倒す`;
   if (!cleared()) return `目標：最終ステージ「${DATA.stages[FINAL].name}」をクリアする`; return starTotal() < starMax ? '目標：★をぜんぶ集める' : 'すべて達成！ エンドレスの記録にいどもう';
@@ -93,7 +94,7 @@ function el(tag, cls, text, on) { const e = document.createElement(tag); if (cls
 function price(b, res, n) { b.classList.toggle('off', SV.res[res] < n); const s = el('small', res, `${RES[res]} ${n}`); b.append(s); }
 function pay(res, n) { if (SV.res[res] < n) { SND.no(); note(`${RES[res]}が足りない（あと${n - SV.res[res]}）`); return false; } SV.res[res] -= n; return true; }
 function paintBase() {
-  $('bres').textContent = ''; for (const k in RES) { const d = el('span', k + ' t'); const c = el('canvas'); c.width = 16; c.height = 16; c.getContext('2d').drawImage(ART.res[k], 0, 0); d.append(c, `${RES[k]} ${SV.res[k]}`); $('bres').append(d); } $('bres').append(el('span', 't gold', `★ ${starTotal()}/${starMax}`)); clearTimeout(noteT); $('bnote').textContent = idleNote();
+  paintDaily();  $('bres').textContent = ''; for (const k in RES) { const d = el('span', k + ' t'); const c = el('canvas'); c.width = 16; c.height = 16; c.getContext('2d').drawImage(ART.res[k], 0, 0); d.append(c, `${RES[k]} ${SV.res[k]}`); $('bres').append(d); } $('bres').append(el('span', 't gold', `★ ${starTotal()}/${starMax}`)); clearTimeout(noteT); $('bnote').textContent = idleNote();
   const bar = $('bbar'), pn = $('bpanel'); bar.textContent = ''; pn.textContent = ''; pn.hidden = !picked; $('app').classList.toggle('panel', !!picked);
   if (placing) { bar.append(el('button', 'go s', 'やめる', () => { placing = ghost = null; $('bnote').textContent = ''; paintBase(); })); return; }
   if (!picked) { for (const k in DATA.facilities) if (!SV.b[k]) { const b = el('button', 'go s bld', DATA.facilities[k].name + 'を建てる', () => { if (SV.res.mat < cost(k)) return pay('mat', cost(k)); beginPlace(k); }); price(b, 'mat', cost(k)); b.dataset.k = k; bar.append(b); } return; }

@@ -6,7 +6,7 @@ const SKIN_CATS = { blast: '爆発', gun: '武器', wear: '服', zombie: 'ゾン
 const goldCount = () => DATA.medals.filter(m => SV.medal[m.of] >= 3).length, medalCount = () => DATA.medals.reduce((a, m) => a + (SV.medal[m.of] || 0), 0);
 const skinOwned = (c, k) => { const d = Object.keys(DATA.skins[c]).includes(k) && DATA.skins[c][k]; return !!d && !d.sale && goldCount() >= (d.gold || 0) && medalCount() >= (d.medal || 0); };
 const skinOn = c => skinOwned(c, SV.skins[c]) ? SV.skins[c] : 'normal';
-const skinNow = c => G.peek ? G.peek.c === c ? G.peek.k : 'normal' : G.demo ? 'normal' : trySkin[c] || skinOn(c);
+const skinNow = c => G.peek ? G.peek.c === c ? G.peek.k : 'normal' : G.demo ? 'normal' : trySkin[c] || daily && daily.rule.look && daily.rule.look[c] || skinOn(c);
 const skinList = () => Object.keys(DATA.skins).flatMap(c => Object.keys(DATA.skins[c]).filter(k => k !== 'normal').map(k => [c, k]));
 function applyLook() { const z = THEMES.zombie(skinNow('zombie')), g = THEMES.gun(skinNow('gun')); G.look = { z: z.z, dead: z.dead, p: THEMES.wear(skinNow('wear')), gun: g.gun, missile: g.missile, w: g.pal ? g : null }; }
 // 武器を撃つ。いつもの演出のあとに、いま出た粒や弾だけ色を変える（WEAPON_LOGIC はそのまま使える）

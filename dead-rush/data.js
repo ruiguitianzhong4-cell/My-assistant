@@ -149,6 +149,26 @@ const DATA = {
     { id: 'haste', name: '早業', desc: '一度に10体以上倒すと、道具の待ち時間が3秒ちぢむ', icon: 'boot', add: { haste: 1 } },
   ],
 
+  // ---- 今日の任務（動きは daily.js）。mul・add＝主人公のステータス、mix＝敵の出方（ステージの mix に足す）、cap＝同時に出る数、rate＝敵の量、every＝特別カードが出る間隔、night・sight＝夜の色と自分の明かりの広さ、look＝その日だけの見た目
+  daily: {
+    times: 2, gift: { mat: 60, part: 20, data: 20 }, cycle: 10, // cycle＝ふだんのルールの数
+    holidays: { '10-31': 'pumpkin', '12-24': 'present', '12-25': 'present' },
+    rules: {
+      puff:    { name: 'ふくれ大発生', desc: '罠で倒すと爆発する「ふくれ」がたくさん来る', mix: [[0, 'puff', .28]], cap: { puff: 14 } },
+      fast:    { name: '全力疾走', desc: '足の速い敵ばかり。自分の足も2割速い', mix: [[0, 'fast', .42]], mul: { speed: 1.2 } },
+      boom:    { name: '火薬の日', desc: '爆発が大きく強い。そのかわり敵も多い', mul: { blast: 1.35, trap: 1.35 }, rate: 1.1 },
+      giant:   { name: '巨体の行進', desc: '巨体が次々に来る。部品をかせぐチャンス', mix: [[0, 'giant', .05], [60, 'giant', .08]], rate: .8 },
+      cards:   { name: 'カード祭り', desc: 'レベルが上がるたびに特別カードが出る', every: 1, rate: 1.15 },
+      nogun:   { name: '弾切れ', desc: '銃がほとんど効かない。罠と道具は半分の時間で使える', mul: { dmg: .35, cdr: .5, scrap: 1.5 }, add: { iron: 30 } },
+      deaf:    { name: '静かな群れ', desc: '音にだまされない「耳なし」が多い。銃の威力は1.5倍', mix: [[0, 'deaf', .25]], mul: { dmg: 1.5 } },
+      dark:    { name: '停電', desc: 'まっ暗な夜。おびき寄せる音は3割遠くまで届く', night: 'rgba(3,2,12,.88)', sight: .85, mul: { siren: 1.3 } },
+      glass:   { name: '一発勝負', desc: '受けるダメージも、与えるダメージも1.6倍', mul: { armor: 1.6, dmg: 1.6, trap: 1.6 } },
+      scream:  { name: '叫びの夜', desc: '仲間を呼ぶ「叫び屋」が多い。叫ぶ前に倒そう', mix: [[0, 'scream', .1]], cap: { scream: 7 } },
+      present: { name: 'メリークリスマス', desc: 'プレゼント姿の「ふくれ」が大行進。爆発も大きい', holiday: true, mix: [[0, 'puff', .28]], cap: { puff: 14 }, mul: { blast: 1.15 }, look: { zombie: 'xmas', wear: 'santa', blast: 'xmas' } },
+      pumpkin: { name: 'ハロウィンの夜', desc: 'かぼちゃの「ふくれ」と、魔女の「叫び屋」が来る', holiday: true, mix: [[0, 'puff', .2], [30, 'scream', .06]], cap: { puff: 12 }, look: { zombie: 'halloween' } },
+    },
+  },
+
   // ---- 着せかえ（見た目と音だけ。強さは変わらない）。何も書かなければ最初から使える。medal＝勲章の合計（銅銀金を1つずつ数える）、gold＝金の勲章の数で手に入る。sale＝アプリ版で売る予定（今はお試しだけ）。動きは skins.js、絵は themes.js
   skins: {
     blast: {
@@ -168,7 +188,7 @@ const DATA = {
     { of: 'chain', name: '連鎖名人', desc: '最大連鎖', to: [5, 10, 20] }, { of: 'boss', name: '大物狩り', desc: '倒したボスの合計', to: [1, 10, 30] },
     { of: 'esc', name: '脱出名人', desc: '探索から脱出した回数', to: [3, 15, 50] }, { of: 'load', name: '運び屋', desc: '持ち帰った荷物の合計', to: [100, 500, 2000] },
     { of: 'puff', name: '人間爆弾', desc: 'ふくれの爆発で倒した数', to: [30, 200, 1000] }, { of: 'deaf', name: '音より早く', desc: '耳なしを倒した数', to: [20, 100, 500] },
-    { of: 'train', name: '発車します', desc: '列車で倒した数', to: [100, 500, 2000] }, { of: 'star', name: '星あつめ', desc: '集めた★', to: [10, 30, 60] },
+    { of: 'train', name: '発車します', desc: '列車で倒した数', to: [100, 500, 2000] }, { of: 'star', name: '星あつめ', desc: '集めた★', to: [10, 30, 60] }, { of: 'daily', name: '日々の備え', desc: '今日の任務を達成した日数', to: [3, 15, 50] },
   ],
   // ---- 図鑑の説明。順番もこのとおりに並ぶ
   book: {
