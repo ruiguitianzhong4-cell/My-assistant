@@ -194,11 +194,11 @@ const ART = (() => {
   const PUFF = ['#fff8dc', '#ffdc5e', '#ff9426', '#dd4a1e', '#6b2f35', '#33293a'];
   const PUFH = ['#ffffff', '#fff3b0', '#ffc24a', '#ff7a2c', '#8a4242', '#463a4c'];
   const disc = (g, col, cx, cy, r) => { g.fillStyle = col; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r + r * .6 - y * y)); g.fillRect(cx - w, cy + y, w * 2 + 1, 1); } };
-  const puff = PUFF.map((col, s) => Array.from({ length: 17 }, (_, r) => {
+  const puffOf = (pal, hi) => pal.map((col, s) => Array.from({ length: 17 }, (_, r) => {
     const c = mk(r * 2 + 3, r * 2 + 3), g = c.getContext('2d'); disc(g, col, r + 1, r + 1, r);
-    if (r > 2) { g.globalCompositeOperation = 'source-atop'; disc(g, PUFH[s], r + 1 - (r >> 2), r + 1 - (r >> 2), Math.round(r * .62)); }
+    if (r > 2) { g.globalCompositeOperation = 'source-atop'; disc(g, hi[s], r + 1 - (r >> 2), r + 1 - (r >> 2), Math.round(r * .62)); }
     return c;
-  }));
+  })), puff = puffOf(PUFF, PUFH);
   const fog = [12, 14, 16].map(r => { const c = mk(r * 2 + 3, r * 2 + 3), g = c.getContext('2d'); disc(g, '#6fd46a', r + 1, r + 1, r); g.globalCompositeOperation = 'source-atop'; disc(g, '#a5ef7c', r - 3, r - 3, r >> 1); return c; });
   const blood = sprite(8, 6, p => { p('#7c1a28', 1, 1, 6, 4); p('#a3242f', 2, 1, 4, 2); p('#7c1a28', 0, 2, 8, 2); }, null);
 
@@ -347,5 +347,5 @@ const ART = (() => {
     const u = 4, word = (p, dx, dy, tone) => GLYPH.forEach((h, i) => { for (let y = 0; y < 16; y++) { const v = parseInt(h.slice(y * 4, y * 4 + 4), 16); for (let x = 0; x < 16; x++) if (v >> 15 - x & 1) p(tone[i < 3 ? 0 : 1][y < 5 ? 0 : y < 11 ? 1 : 2], 3 + dx + (i * 17 + x) * u, 2 + dy + y * u, u, u); } });
     return sprite(344, 72, p => { word(p, 0, 2, [['#4a1420', '#4a1420', '#4a1420'], ['#6a3e10', '#6a3e10', '#6a3e10']]); word(p, 0, 0, [['#ff7a5a', '#f04a3a', '#cc2a2c'], ['#fff1b8', '#ffd24a', '#ff9a2a']]); });
   }
-  return { mk, rng, wreck, bell, town, crate, barricade, truck, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, dead, player, gun, barrel, siren, mine, lamp, boom, puff, blood, light, ground, logo };
+  return { mk, rng, wreck, bell, town, crate, barricade, truck, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, dead, player, gun, barrel, siren, mine, lamp, boom, puff, puffOf, blood, light, ground, logo };
 })();

@@ -101,7 +101,7 @@ const BGM = (() => {
   }
   // 今の画面に合う曲と厚みを選ぶ
   function want() {
-    const s = $('app').dataset.s; if (s === 'title' || s === 'base' || s === 'rec' || s === 'prep') return ['base', 2, 0, .8]; if (s === 'ending') return performance.now() - jingleAt > 1500 ? ['ending', 2, 0, 1] : null; if (s === 'result') return performance.now() - jingleAt > 3200 ? ['base', 2, 0, .6] : null;
+    const s = $('app').dataset.s; if (s === 'title' || s === 'base' || s === 'rec' || s === 'skin' || s === 'prep') return ['base', 2, 0, .8]; if (s === 'ending') return performance.now() - jingleAt > 1500 ? ['ending', 2, 0, 1] : null; if (s === 'result') return performance.now() - jingleAt > 3200 ? ['base', 2, 0, .6] : null;
     if (G.over || G.demo) return null; const v = s === 'play' ? 1 : .35; if (G.boss) return G.boss.dead ? null : [G.boss.d.art, 3, (G.boss.phase || 0) * 2, v * 1.15]; if (G.warn) return null; // ボスの前は曲を止めて警報だけにする
     if (G.town) return ['town', G.town.surge ? 3 : 2, 0, v]; return [G.stage.id, G.t < 18 ? 1 : G.t < 75 ? 2 : 3, 0, v];
   }

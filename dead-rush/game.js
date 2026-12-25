@@ -26,7 +26,7 @@ const local = e => rotated ? [e.clientY, innerWidth - e.clientX] : [e.clientX - 
 // ---------- 音（合成。ファイルなし） ----------
 const SND = (() => {
   let ac, out, bus, noise, mute = false; const last = {};
-  const ok = (k, gap) => { if (!ac || mute || G.demo) return false; const t = ac.currentTime; if (t - (last[k] || -9) < gap) return false; last[k] = t; return true; };
+  const ok = (k, gap) => { if (!ac || mute || G.demo && !G.peek && !'une'.includes(k)) return false; const t = ac.currentTime; if (t - (last[k] || -9) < gap) return false; last[k] = t; return true; };
   const env = (v, d, t = ac.currentTime) => { const g = ac.createGain(); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); g.connect(out); return g; };
   const nz = (v, d, f0, f1, type = 'lowpass') => { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), t = ac.currentTime; s.buffer = noise; f.type = type; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); s.connect(f).connect(env(v, d)); s.start(t, random()); s.stop(t + d); };
   const tone = (type, v, d, f0, f1) => { const o = ac.createOscillator(), t = ac.currentTime; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); o.connect(env(v, d)); o.start(t); o.stop(t + d); };
@@ -43,6 +43,9 @@ const SND = (() => {
     ac: () => ac, bus: () => bus, get off() { return mute; }, set off(v) { mute = v; },
     shot() { if (ok('s', .05)) { nz(.35, .16, 3800, 300); tone('square', .12, .08, 220, 60); } },
     boom(s) { if (ok('b', .04)) { nz(.5 + s * .05, .7, 1400, 50); tone('sine', .8, .5, 120, 28); } },
+    crack() { if (ok('k', .06)) { nz(.16, .9, 9000, 3500, 'highpass'); tone('sine', .1, .35, 1500, 420); } },
+    chime() { if (ok('m', .09)) { const f = [784, 988, 1175, 1319, 1568][random() * 5 | 0]; tone('triangle', .16, .7, f, f); } },
+    pop() { if (ok('j', .06)) { tone('square', .13, .22, 180, 520); tone('triangle', .3, .35, 260, 60); } },
     siren(hi) { if (ok('w', .2)) tone('sawtooth', .07, .34, hi ? 620 : 430, hi ? 820 : 600); },
     flame() { if (ok('f', .09)) nz(.13, .2, 1500, 500, 'bandpass'); },
     zap(v = 1) { if (ok('z', .07)) { tone('sawtooth', .13 * v, .13, 1900, 240); nz(.16 * v, .1, 6000, 2500, 'highpass'); } },
@@ -158,11 +161,13 @@ function explode(x, y, key, chain) {
   if (!G.demo && b.self && hypot(G.pl.x - x, G.pl.y - y) < b.r * .7) hurtP(b.self);
   // 見た目
   const q = G.parts.length > 260 || slowFrame ? .5 : 1;
-  for (let i = 0; i < b.puffs * q; i++) { const a = rnd(0, TAU), s = rnd(10, b.r * 2.6); G.parts.push({ k: 0, x: x + cos(a) * 4, y: y + sin(a) * 3 - 4, vx: cos(a) * s, vy: sin(a) * s * .8 - 12, r: rnd(b.r * .16, b.r * .3), t: 0, life: rnd(.35, .8) }); }
-  for (let i = 0; i < 14 * q; i++) { const a = rnd(0, TAU), s = rnd(90, 230); G.parts.push({ k: 1, x, y: y - 4, vx: cos(a) * s, vy: sin(a) * s - 40, r: 1 + (random() * 2 | 0), t: 0, life: rnd(.3, .8) }); }
+  const skin = key === 'spark' ? 'normal' : skinNow(), few = skin === 'normal' ? 1 : skin === 'hanabi' ? .25 : .45, pal = skin === 'sakura' ? pinkPuff : null;
+  for (let i = 0; i < b.puffs * q * few; i++) { const a = rnd(0, TAU), s = rnd(10, b.r * 2.6); G.parts.push({ k: 0, x: x + cos(a) * 4, y: y + sin(a) * 3 - 4, vx: cos(a) * s, vy: sin(a) * s * .8 - 12, r: rnd(b.r * .16, b.r * .3), t: 0, life: rnd(.35, .8), pal }); }
+  if (skin !== 'normal' && G.parts.length < 420) SKIN_LOGIC[skin](x, y, b.r, q, chain.n);
+  else for (let i = 0; i < 14 * q; i++) { const a = rnd(0, TAU), s = rnd(90, 230); G.parts.push({ k: 1, x, y: y - 4, vx: cos(a) * s, vy: sin(a) * s - 40, r: 1 + (random() * 2 | 0), t: 0, life: rnd(.3, .8) }); }
   G.rings.push({ x, y, r: 6, to: b.r * 1.25, t: 0, life: .28, c: '#ffe9b0' }); G.flashes.push({ x, y, r: b.r * 2.6, t: 0, life: .45 });
   fctx.globalAlpha = .35; for (let i = 5; i > 0; i--) fctx.drawImage(ART.puff[5][16], x - b.r * i / 8, y - b.r * i / 11, b.r * i / 4, b.r * i / 5.5); fctx.globalAlpha = 1;
-  if (!G.demo) { G.shake = max(G.shake, b.shake + min(6, chain.n)); G.freeze = max(G.freeze, .045); if (chain.kills >= 25 && !chain.slow) { chain.slow = true; G.slow = .4; } }
+  if (!G.demo || G.peek) { G.shake = max(G.shake, b.shake + min(6, chain.n)); G.freeze = max(G.freeze, .045); if (chain.kills >= 25 && !chain.slow) { chain.slow = true; G.slow = .4; } }
   SND.boom(chain.n);
   if (!link) return;
   if (chain.n > 1 || chain.kills > 4) showChain(chain);
@@ -272,12 +277,13 @@ function screamer(z, dt, L) { // 主人公を見つけると、ためてから�
 function fx(dt) {
   for (const c of G.corpses) { c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.vz -= 420 * dt; c.rot += c.spin * dt; if (c.z <= 0) { c.dead = true; stampBlood(c.x, c.y); fctx.save(); fctx.translate(c.x, c.y); fctx.rotate(c.face * PI / 2); fctx.globalAlpha = .8; const im = ART.dead[c.type][c.pal]; fctx.drawImage(im, -im.width / 2, -im.height / 2); fctx.restore(); } }
   G.corpses = G.corpses.filter(c => !c.dead);
-  for (const o of G.parts) { o.t += dt; const f = 1 - (o.k ? 2 : 4.5) * dt; o.vx *= f; o.vy *= f; o.vy += (o.k === 1 ? 160 : o.k ? 0 : -22) * dt; o.x += o.vx * dt; o.y += o.vy * dt; }
+  for (const o of G.parts) { o.t += dt; const f = 1 - (o.k ? 2 : 4.5) * dt; o.vx *= f; o.vy *= f; o.vy += (o.g !== undefined ? o.g : o.k === 1 ? 160 : o.k ? 0 : -22) * dt; o.x += o.vx * dt; o.y += o.vy * dt; }
   for (const k of ['parts', 'rings', 'tracers', 'bolts', 'flashes']) { if (k !== 'parts') for (const o of G[k]) o.t += dt; G[k] = G[k].filter(o => o.t < o.life); }
   G.shake = max(0, G.shake - 22 * dt);
   if ((G.fade += dt) > 2) { G.fade = 0; fctx.globalAlpha = .07; fctx.drawImage(clean, 0, 0); fctx.globalAlpha = 1; } // 血と死体は少しずつ消える
 }
 function demoStep() { // タイトルの背景
+  if (G.peek) return peekStep();
   if (!G.put.length) G.put.push({ type: 'siren', x: 416, y: 276, life: 1e9, fuse: -1, age: 0 });
   if (G.zs.length < 120 && random() < .5) { const a = rnd(0, TAU); spawn('normal', 416 + cos(a) * 290, 276 + sin(a) * 200); }
   if ((G.dT = (G.dT || 0) + 1 / 60) > 5) { G.dT = 0; explode(416 + rnd(-70, 70), 276 + rnd(-36, 50), 'barrel'); explode(416 + rnd(-90, 90), 276 + rnd(-30, 50), 'barrel'); }
@@ -287,7 +293,7 @@ function demoStep() { // タイトルの背景
 const shadow = (x, y, r) => { ctx.fillStyle = 'rgba(8,6,20,.45)'; ctx.fillRect(x - r, y - 1, r * 2, 3); ctx.fillRect(x - r + 2, y - 2, r * 2 - 4, 5); };
 function reticle(x, y) { const s = 11 + round(sin(G.t * 9) * 1.4); ctx.fillStyle = '#ffe66b'; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillRect(x + a * s - (a > 0 ? 4 : 0), y + b * s, 5, 1); ctx.fillRect(x + a * s, y + b * s - (b > 0 ? 4 : 0), 1, 5); } }
 function draw() {
-  const p = G.pl, B = G.boss && !G.boss.dead ? G.boss : null, fx0 = G.demo ? 416 : p.x + (B ? clamp((B.x - p.x) * .3, -44, 44) : 0), fy0 = G.demo ? 296 : p.y - 6 + (B ? clamp((B.y - 30 - p.y) * .35, -38, 30) : 0); // ボス戦では少しボスの方を映す
+  const p = G.pl, B = G.boss && !G.boss.dead ? G.boss : null, fx0 = G.demo ? G.peek ? 416 - VW * .25 : 416 : p.x + (B ? clamp((B.x - p.x) * .3, -44, 44) : 0), fy0 = G.demo ? 296 : p.y - 6 + (B ? clamp((B.y - 30 - p.y) * .35, -38, 30) : 0); // ボス戦では少しボスの方を映す
   G.cam.x += (clamp(fx0 - VW / 2, 0, W - VW) - G.cam.x) * .14; G.cam.y += (clamp(fy0 - VH / 2, 0, H - VH) - G.cam.y) * .14;
   const s = calm ? 0 : G.shake, cx = clamp(round(G.cam.x + rnd(-s, s) * .6), 0, W - VW), cy = clamp(round(G.cam.y + rnd(-s, s) * .6), 0, H - VH);
   const vis = (x, y, m = 24) => x > -m && y > -m && x < VW + m && y < VH + m + 20;
@@ -332,11 +338,11 @@ function draw() {
   if (!G.demo) { const x = round(p.x - cx), y = round(p.y - cy) - 29 + (floor(G.t * 3) & 1); for (const [c, o] of [['#0b0a14', 1], ['#ffb03a', 0]]) for (let i = 0; i < 4; i++) { ctx.fillStyle = c; ctx.fillRect(x - 3 + i - o, y + i - o, 7 - i * 2 + o * 2, 1 + o * 2); } } // 自分の目印
   if (!G.demo) drawBossTop(cx, cy);
   // 爆炎・火花・弾
-  for (const o of G.parts) { const k = o.t / o.life, x = o.x - cx, y = o.y - cy; if (!vis(x, y)) continue;
+  for (const o of G.parts) { const k = o.t / o.life, x = o.x - cx, y = o.y - cy; if (!vis(x, y)) continue; if (SKIN_PART[o.k]) { SKIN_PART[o.k](o, k, x, y); continue; }
     if (o.k === 2) { ctx.fillStyle = k < .4 ? '#ffffff' : k < .75 ? '#a8ecff' : '#5aa8e0'; ctx.fillRect(round(x), round(y), o.r, o.r); }
     else if (o.k === 3) { ctx.fillStyle = '#7cf0b0'; ctx.fillRect(round(x) - 2, round(y), 5, 1); ctx.fillRect(round(x), round(y) - 2, 1, 5); }
     else if (o.k) { ctx.fillStyle = k < .4 ? '#fff3b0' : k < .7 ? '#ff9426' : '#a8321c'; ctx.fillRect(round(x), round(y), o.r, o.r); }
-    else { const r = clamp(round(o.r * (k < .25 ? .5 + k * 2 : 1.15 - k * .75)), 1, 16); ctx.drawImage(ART.puff[min(5, floor(k * 6.2))][r], round(x) - r - 1, round(y) - r - 1); } }
+    else { const r = clamp(round(o.r * (k < .25 ? .5 + k * 2 : 1.15 - k * .75)), 1, 16); ctx.drawImage((o.pal || ART.puff)[min(5, floor(k * 6.2))][r], round(x) - r - 1, round(y) - r - 1); } }
   ctx.strokeStyle = '#fff0a8'; ctx.lineWidth = 1; for (const o of G.tracers) { const k = o.t / o.life * .6; ctx.beginPath(); ctx.moveTo(o.x + (o.x2 - o.x) * k - cx, o.y + (o.y2 - o.y) * k - cy); ctx.lineTo(o.x2 - cx, o.y2 - cy); ctx.stroke(); }
   for (const o of G.bolts) for (const [c, w] of [['#4ab4ff', 3], ['#f2fbff', 1]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = 1 - o.t / o.life; ctx.beginPath(); o.pts.forEach(([x, y], i) => i ? ctx.lineTo(x - cx, y - cy) : ctx.moveTo(x - cx, y - cy)); ctx.stroke(); } ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'lighter';
@@ -434,7 +440,7 @@ function prep() {
 function start() { SND.init(); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('app').classList.toggle('town', !!G.town); $('chain').classList.remove('on'); hint({ cross: 'ドラム缶のそばで「サイレン」を置こう', factory: 'ガスタンクを起爆 → 広がったガスに爆発で引火', subway: '列車が来る線路に「サイレン」を置こう', final: 'ここがすべての始まり。罠を使いこなそう'}[G.stage.id] || G.stage.hint); }
 function pause(v) { if (G.demo || G.over || $('app').dataset.s === 'level') return; if (v) showStats(); G.paused = v; stickEnd(); inp.keys = {}; show(v ? 'pause' : 'play'); }
 function finish(win) {
-  if (G.over) return; G.over = true; stickEnd(); const s = G.st, run = G, rw = (checkMissions(win), reward(win)); BGM.jingle(!!win); // 報酬は先に保存する（結果画面の前に閉じても失わない）
+  if (G.over) return; G.over = true; stickEnd(); const s = G.st, run = G, rw = (checkMissions(win), reward(win)); trySkin = ''; BGM.jingle(!!win); // 報酬は先に保存する（結果画面の前に閉じても失わない）
   setTimeout(() => {
     if (G !== run) return; const tot = max(1, s.kills), tr = round(s.by.trap / tot * 100), t = floor(min(G.t, G.time)), clock = `${floor(t / 60)}分${t % 60}秒`;
     $('rT').textContent = win === 'escape' ? '脱出成功！' : G.df.endless ? clock : win === 'boss' ? 'ボス撃破！' : win ? '生き残った！' : '力尽きた…'; $('rT').className = win === 'boss' || win === 'escape' ? 'gold' : ''; $('rS').textContent = `${G.stage.name}・${G.df.name}・` + (G.town ? (win ? `荷物${G.town.load}を持ち帰った` + (rw.pb.load ? '（自己ベスト！）' : '') : '荷物を半分落とした') : win === 'boss' ? 'ボスを倒して制圧した' : win ? 'ボスには逃げられた' : G.df.endless ? `ボスを${G.bossN}体倒した` : clock + ' 生存');
@@ -459,7 +465,7 @@ $('pad').addEventListener('pointermove', e => { if (e.pointerId !== sid) return;
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) $('pad').addEventListener(n, e => { if (e.pointerId === sid) stickEnd(); });
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); if (e.repeat) return; inp.keys[k] = true; if (k === 'escape') return pause(!G.paused); if ($('app').dataset.s !== 'play') return; if (k.startsWith('arrow') || k === ' ') e.preventDefault(); if (k === ' ') detonate(); if (loadout[k - 1]) place(loadout[k - 1]); });
 addEventListener('keyup', e => { inp.keys[e.key.toLowerCase()] = false; }); addEventListener('blur', () => { inp.keys = {}; });
-for (const n of ['contextmenu', 'touchmove', 'gesturestart', 'dblclick']) document.addEventListener(n, e => { if (n !== 'touchmove' || !e.target.closest || !e.target.closest('#bpanel')) e.preventDefault(); }, { passive: false }); // 拠点のパネルだけは指でスクロールできる
+for (const n of ['contextmenu', 'touchmove', 'gesturestart', 'dblclick']) document.addEventListener(n, e => { if (n !== 'touchmove' || !e.target.closest || !e.target.closest('#bpanel,#recL,#skinL')) e.preventDefault(); }, { passive: false }); // 拠点のパネルと一覧だけは指でスクロールできる
 
 // ---------- 動かす ----------
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, DT = 1 / 60;

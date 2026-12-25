@@ -149,6 +149,14 @@ const DATA = {
     { id: 'haste', name: '早業', desc: '一度に10体以上倒すと、道具の待ち時間が3秒ちぢむ', icon: 'boot', add: { haste: 1 } },
   ],
 
+  // ---- 着せかえ（爆発の見た目だけ。強さは変わらない）。gold＝金の勲章がその数で手に入る、sale＝アプリ版で売る予定（今はお試しだけ）。動きは skins.js
+  skins: {
+    normal: { name: 'ふつうの爆発', desc: 'いつもの爆発' },
+    hanabi: { name: '花火', desc: '色とりどりの花火が開く', gold: 1 },
+    sakura: { name: '桜吹雪', desc: '花びらが舞い散る', sale: true },
+    dokan: { name: 'ドカーン！', desc: 'まんがの文字が飛び出す', sale: true },
+  },
+
   // ---- 勲章。of は base.js の MEDAL_VALUE の名前、to は [銅, 銀, 金]。gift は1つ取るごとの報酬
   medalGift: [{ mat: 30, part: 10, data: 10 }, { mat: 80, part: 25, data: 25 }, { mat: 150, part: 50, data: 50 }],
   medals: [
