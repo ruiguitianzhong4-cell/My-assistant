@@ -16,6 +16,7 @@ const ART = (() => {
     }
     return c;
   }
+  const mark = (p, x, y, c = '#e2506a') => { p(c, x, y, 2, 1); p(c, x + 3, y, 2, 1); p(c, x, y + 1, 5, 1); p(c, x + 1, y + 2, 3, 1); p(c, x + 2, y + 3, 1, 1); }; // 回復の印（ハート）。白地に赤い十字は、赤十字のマークと似るので使わない
   const flip = c => { const o = mk(c.width, c.height), g = o.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); return o; };
   const tint = (c, col) => { const o = mk(c.width, c.height), g = o.getContext('2d'); g.drawImage(c, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return o; };
   const set = c => { const l = flip(c); return { r: c, l, wr: tint(c, '#fff'), wl: tint(l, '#fff'), ir: tint(c, '#8fdcff'), il: tint(l, '#8fdcff') }; };
@@ -114,7 +115,7 @@ const ART = (() => {
     p('#e9b48a', 6, 5 + b, 8, 4); p('#c48a68', 6, 7 + b, 2, 2);
     p(cap, 5, 1 + b, 9, 4); p(cl, 8, 1 + b, 4, 1); p(cd, 4, 3 + b, 3, 4); p(cd, 5, 4 + b, 10, 1);
     if (T) T.deco(p, b, a, f); else {
-    if (who === 'medic') { p('#e2506a', 9, 1 + b, 1, 3); p('#e2506a', 8, 2 + b, 3, 1); p('#e2506a', 9, 10 + b, 1, 4); } if (who === 'bomber') { p('#ff5a4a', 4, 4 + b, 11, 1); p('#ff5a4a', 2, 5 + b, 2, 1); p('#ffc93c', 7, 13 + b, 1, 3); p('#ffc93c', 10, 13 + b, 1, 3); } if (who === 'engineer') { p('#8be9ff', 9, 4 + b, 2, 1); p('#8be9ff', 12, 4 + b, 2, 1); } }
+    if (who === 'medic') { mark(p, 7, 1 + b); p('#f2f5f6', 5, 12 + b, 9, 1); mark(p, 8, 10 + b); } if (who === 'bomber') { p('#ff5a4a', 4, 4 + b, 11, 1); p('#ff5a4a', 2, 5 + b, 2, 1); p('#ffc93c', 7, 13 + b, 1, 3); p('#ffc93c', 10, 13 + b, 1, 3); } if (who === 'engineer') { p('#8be9ff', 9, 4 + b, 2, 1); p('#8be9ff', 12, 4 + b, 2, 1); } }
     p('#1c1420', 9, 6 + b, 1, 2); p('#1c1420', 12, 6 + b, 1, 2);
   })); }); return player; }, player = players();
   const gun = {
@@ -196,7 +197,7 @@ const ART = (() => {
   build.barracks = house({ w: '#7a5a78', wd: '#543c56', wl: '#a07a9a', r: '#b04a5a', rd: '#7c2f42', rl: '#e07a82', d: '#6b4028' }, p => { p('#241f30', 22, 10, 28, 20); p('#ffe9b8', 23, 11, 26, 18); for (const [x, c] of [[26, '#ff8b2b'], [33, '#3f8fd0'], [40, '#d8364a']]) { p('#c48a68', x + 1, 15, 4, 4); p(c, x, 19, 6, 7); } p('#8a7a5c', 58, 0, 2, 18); p('#ff5a4a', 60, 1, 9, 6); });
   // おびき寄せる道具
   const rcar = [0, 1].map(on => sprite(24, 18, p => { p('#d8364a', 2, 8, 19, 5); p('#ff7a80', 2, 8, 19, 1); p('#97202f', 2, 12, 19, 1); p('#74bdf0', 11, 5, 6, 3); p('#d8364a', 5, 5, 6, 3); p('#1d1a24', 3, 12, 5, 4); p('#1d1a24', 15, 12, 5, 4); p('#7c8798', 5, 13, 1, 2); p('#7c8798', 17, 13, 1, 2); p('#fff2b8', 20, 9, 2, 2); p(on ? '#ffb03a' : '#8c5a1c', 6, 1, 5, 4); p(on ? '#fff6d0' : '#c98a1c', 7, 2, 2, 2); p('#4a5160', 2, 1, 1, 7); }));
-  const beacon = [0, 1].map(on => sprite(18, 28, p => { p('#474d5c', 8, 14, 2, 10); p('#474d5c', 4, 24, 10, 2); p('#f2f5f6', 3, 9, 12, 8); p('#aeb6c4', 3, 15, 12, 2); p('#e2506a', 8, 10, 2, 6); p('#e2506a', 6, 12, 6, 2); p(on ? '#7cf0b0' : '#2f7a58', 5, 3, 8, 6); p(on ? '#ffffff' : '#4fae80', 7, 4, 3, 2); }));
+  const beacon = [0, 1].map(on => sprite(18, 28, p => { p('#474d5c', 8, 14, 2, 10); p('#474d5c', 4, 24, 10, 2); p('#f2f5f6', 3, 9, 12, 8); p('#aeb6c4', 3, 15, 12, 2); mark(p, 7, 10); p('#e2506a', 7, 12, 5, 1); p('#e2506a', 8, 13, 3, 1); p('#e2506a', 9, 14, 1, 1); p(on ? '#7cf0b0' : '#2f7a58', 5, 3, 8, 6); p(on ? '#ffffff' : '#4fae80', 7, 4, 3, 2); }));
   const abomb = [0, 1].map(on => sprite(16, 18, p => { p('#4a3a58', 3, 4, 10, 10); p('#4a3a58', 2, 6, 12, 6); p('#7a6290', 4, 5, 4, 3); p('#8b93a5', 5, 8, 6, 5); p('#2a1a1e', 6, 9, 4, 3); p('#c98a1c', 7, 2, 2, 2); p(on ? '#ff7ad0' : '#7a2c5e', 6, 0, 4, 3); }));
   const lamp = sprite(20, 52, p => {
     p('#3b4152', 4, 6, 2, 43); p('#596178', 4, 6, 1, 43); p('#2a2e3b', 2, 47, 6, 3); p('#3b4152', 4, 4, 11, 2); p('#596178', 4, 4, 11, 1); p('#fff2b8', 11, 6, 6, 2);
@@ -362,5 +363,5 @@ const ART = (() => {
     const u = 4, word = (p, dx, dy, tone) => GLYPH.forEach((h, i) => { for (let y = 0; y < 16; y++) { const v = parseInt(h.slice(y * 4, y * 4 + 4), 16); for (let x = 0; x < 16; x++) if (v >> 15 - x & 1) p(tone[i < 3 ? 0 : 1][y < 5 ? 0 : y < 11 ? 1 : 2], 3 + dx + (i * 17 + x) * u, 2 + dy + y * u, u, u); } });
     return sprite(344, 72, p => { word(p, 0, 2, [['#4a1420', '#4a1420', '#4a1420'], ['#6a3e10', '#6a3e10', '#6a3e10']]); word(p, 0, 0, [['#ff7a5a', '#f04a3a', '#cc2a2c'], ['#fff1b8', '#ffd24a', '#ff9a2a']]); });
   }
-  return { mk, rng, sprite, bosses, wreck, bell, town, crate, barricade, truck, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, ice, jet, magnet, snare, turret, tgun, spikes, post, car, fog, zombie, zombies, dead, deadOf, player, players, gun, barrel, siren, mine, lamp, boom, puff, puffOf, blood, light, ground, logo };
+  return { mk, rng, sprite, mark, bosses, wreck, bell, town, crate, barricade, truck, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, ice, jet, magnet, snare, turret, tgun, spikes, post, car, fog, zombie, zombies, dead, deadOf, player, players, gun, barrel, siren, mine, lamp, boom, puff, puffOf, blood, light, ground, logo };
 })();
