@@ -270,21 +270,21 @@ const GIMMICK_LOGIC = {
     light(o, lit, hole, d) { if (!hole) return; if (o.run >= 0) hole(o.x, o.run - 10, 110, .9); else hole(o.x, o.y, 60, o.alive ? .6 : .3); },
   },
   train: { // 線路にいるものをまとめてひく。来る前に警告が光る
-    init(o) { o.wait = DATA.gimmicks.train.first + (o.offset || 0); o.run = -1; },
+    init(o) { o.wait = 999; o.run = -1; }, // いつ来るかは event.js の railStep が決める
     update(o, d, dt) {
-      if (o.run < 0) { const was = o.wait; o.wait -= dt; if (was > d.warn && o.wait <= d.warn) { SND.rush(); if (!G.demo) banner(o.back ? '列車が来る ←' : '列車が来る →'); } if (o.wait <= d.warn && (o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .4; o.hi = !o.hi; SND.bell(o.hi); } if (o.wait <= 0) { o.run = 0; o.cnt = 0; o.chain = { n: 1, kills: 0, t: 0, label: '列車で' }; G.chains.push(o.chain); } return; }
-      o.run += d.speed * dt; const nose = o.run, tail = o.run - d.len, a = o.back ? W - nose : tail, b = o.back ? W - tail : nose; o.a = a; o.b = b; let n = 0;
+      if (o.run < 0) { const was = o.wait; o.wait -= dt; if (was > d.warn && o.wait <= d.warn) { SND.rush(); } if (o.wait <= d.warn && (o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .4; o.hi = !o.hi; SND.bell(o.hi); } if (o.wait <= 0) { o.run = 0; o.cnt = 0; o.chain = { n: 1, kills: 0, t: 0, label: '列車で' }; G.chains.push(o.chain); } return; }
+      o.run += (o.speed || d.speed) * dt; const nose = o.run, tail = o.run - (o.len || d.len), a = o.back ? W - nose : tail, b = o.back ? W - tail : nose; o.a = a; o.b = b; let n = 0;
       for (const z of G.zs) if (!z.dead && abs(z.y - o.y + 2) < d.half + z.d.r && z.x > a && z.x < b && !(z.hitT > G.t)) { z.hitT = G.t + 1; n++; hurtZ(z, d.dmg * G.s.trap * (z.d.train || 1), 'trap', (o.back ? -1 : 1) * rnd(160, 330), rnd(-90, 90), o.chain); }
       G.st.train += o.chain.kills - (o.cnt || 0); o.cnt = o.chain.kills;
       if (n) { o.chain.t = 0; G.shake = max(G.shake, 6); G.st.best = max(G.st.best, o.chain.kills); showChain(o.chain); SND.boom(1); } if (tail < W && nose > 0) { G.shake = max(G.shake, 2.5); SND.train(); }
       const p = G.pl; if (!G.demo && abs(p.y - o.y + 2) < d.half + 3 && p.x > a && p.x < b) { hurtP(d.self); p.y = p.y < o.y ? o.y - d.half - 6 : o.y + d.half + 4; }
-      if (tail > W) { o.run = -1; o.wait = d.every - d.warn; }
+      if (tail > W) { o.run = -1; o.wait = 999; }
     },
     draw(o, x, y, d) { // 警告：線路が赤く点滅
-      if (o.run >= 0 || o.wait > d.warn) return; if (floor(o.wait * 5) % 2) { ctx.fillStyle = 'rgba(255,60,50,.28)'; ctx.fillRect(0, y - 26, VW, 48); }
+      if (o.run >= 0 || o.wait > 900) return; const near = o.wait <= d.warn; if (near ? floor(o.wait * 5) % 2 : floor(o.wait * 2) % 2) { ctx.fillStyle = near ? 'rgba(255,60,50,.28)' : 'rgba(255,190,60,.16)'; ctx.fillRect(0, y - 26, VW, 48); }
       ctx.fillStyle = '#ffe66b'; for (let i = -1; i < VW / 60 + 1; i++) { const X = round(i * 60 + (o.back ? -1 : 1) * (G.t * 90 % 60)); for (let j = 0; j < 7; j++) ctx.fillRect(X + (o.back ? j : -j), y - 2 - j, 3, 1), ctx.fillRect(X + (o.back ? j : -j), y - 2 + j, 3, 1); }
     },
-    drawTall(o, cx, y, d) { if (o.run < 0) return; for (let i = 0; i < 3; i++) ctx.drawImage(ART.car, round(o.a + i * 133 - cx), y - 30); },
-    light(o, lit, hole, d) { if (o.run < 0) return; const x = o.back ? o.a : o.b; if (hole) { hole(x, o.y, 120, 1); hole((o.a + o.b) / 2, o.y - 6, 230, .8); } else lit(ART.light.lamp, x + (o.back ? -20 : 20), o.y - 8, 70, .7); },
+    drawTall(o, cx, y, d) { if (o.run < 0) return; for (let i = 0, n = round((o.len || d.len) / 133); i < n; i++) ctx.drawImage(ART.car, round(o.a + i * 133 - cx), y - 30); },
+    light(o, lit, hole, d) { if (o.run < 0) return; const x = o.back ? o.a : o.b; if (hole) { hole(x, o.y, 120, 1); for (let q = o.a + 100; q < o.b; q += 200) hole(q, o.y - 6, 150, .8); } else lit(ART.light.lamp, x + (o.back ? -20 : 20), o.y - 8, 70, .7); },
   },
 };

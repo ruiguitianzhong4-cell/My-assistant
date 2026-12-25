@@ -100,7 +100,9 @@ const DATA = {
     gas:    { name: 'ガスタンク', r: 7, solid: true, shoot: true, respawn: 20, cloud: 'gas' },
     fence:  { name: '電気柵', dps: 24, slow: 0.4, self: 3 },
     spikes: { name: 'トゲ床', w: 44, h: 30, cycle: 2.6, up: 0.7, dmg: 24, hold: 0.7, self: 9, flat: true },
-    train:  { name: '列車', every: 22, first: 12, warn: 3.2, speed: 640, len: 400, half: 20, dmg: 240, self: 35, flat: true },
+    train:  { name: '列車', first: 12, warn: 3.2, speed: 640, len: 400, half: 20, dmg: 240, self: 35, flat: true },
+    tanker: { name: 'タンクローリー', r: 14, shoot: true, blast: 'tanker', speed: 210, stay: 9, radius: 200, haste: 1.4, dmg: 120, self: 14 },
+    goldcan: { name: '金のドラム缶', r: 6, solid: true, shoot: true, respawn: 1e9, blast: 'gold' },
     bell:   { name: '非常ベル', shoot: true, respawn: 20, ring: 8, radius: 300, haste: 1.45 }, // 起爆ボタンで撃つと鳴り、群れを集める
     wreck:  { name: '壊れた車', r: 9, solid: true, shoot: true, respawn: 1e9, blast: 'wreck' },
     merry:  { name: 'メリーゴーランド', shoot: true, respawn: 16, run: 6, body: 34, hit: 56, radius: 230, haste: 1.4, dmg: 62 },
@@ -134,6 +136,9 @@ const DATA = {
     pop:    { r: 28, dmg: 40, self: 6, push: 90, puffs: 9, shake: 2, src: 'gun', chain: false },
     echo:   { r: 56, dmg: 115, self: 0, push: 160, puffs: 24, shake: 7 },
     spark:  { r: 30, dmg: 60, self: 0, push: 90, puffs: 9, shake: 2 },
+    tanker: { r: 92, dmg: 230, self: 20, push: 240, puffs: 36, shake: 11 },
+    gold:   { r: 84, dmg: 220, self: 15, push: 220, puffs: 32, shake: 10 },
+    fire:   { r: 36, dmg: 100, self: 8, push: 120, puffs: 8, shake: 3 },
     ice:    { r: 58, dmg: 24, self: 0, push: 20, puffs: 20, shake: 4 },
     magnet: { r: 46, dmg: 95, self: 0, push: 150, puffs: 18, shake: 6 },
     wreck:  { r: 62, dmg: 130, self: 18, push: 180, puffs: 30, shake: 9 },
@@ -260,6 +265,18 @@ const DATA = {
   rate: [[0, 1.4], [30, 2.0], [60, 3.0], [120, 4.8], [165, 6.5], [180, 6.5]],
   rushes: [{ t: 35, n: 30 }, { t: 75, n: 45 }, { t: 115, n: 60 }, { t: 155, n: 45 }],
 
+  // ---- 戦場の出来事（event.js）。notice は何秒前に電光板へ出すか
+  events: {
+    notice: 6, first: 22, every: 40, // ステージだけの仕掛け：最初の時刻と間隔
+    again: 25, // おかわり補充の間隔
+    train: { notice: 7.5, gap: [10.5, 13.5], gapOne: [19, 25], from: 45, both: .15, fast: .2, fastSpeed: 820, fastLen: 800 }, // from 秒から、両方同時と特急がまざる
+    tanker: { stops: [214, 416, 618] },
+    leak: { at: [[87, 108], [745, 108], [87, 408], [745, 408]], spread: [[0, 0], [48, 14], [14, 48], [62, 60]], wait: 4.5 },
+    fire: { at: [[180, 330], [416, 380], [652, 330], [270, 150], [560, 150]], r: 78, n: 8, gap: .16 },
+    wind: { time: 8, push: 46, slow: .6, me: 12 },
+    twist: { at: [[42, 50], [84, 92], [160, 170]], more: 75, // ひと騒ぎの時刻。ボスがいる間は起きない
+      parade: { n: 28, speed: 36, goal: 15, iron: 25 }, can: { iron: 20, show: 12 }, gold: { hp: 90, gunMul: .3, speed: 64, time: 15, rest: 1.1, iron: 25 } },
+  },
   hardMix: [[30, 'deaf', .04]], // 「むずかしい」以上の戦場にだけ混ざる敵
   // ---- 探索ステージの共通の数値。slow は荷物1つごとに遅くなる割合、gateR は関門に爆発が効く距離、alarm は関門が開いたときに起こす範囲と増える数
   // 時間（過ぎると大群が来る）は、ステージごとの time に [ふつう, むずかしい, 地獄] で書く
@@ -269,7 +286,7 @@ const DATA = {
   stageOrder: ['cross', 'factory', 'subway', 'park', 'snow', 'final', 'town', 'mall', 'bridge'], // 出撃準備に並べる順。stages の順番は保存に使うので、足すときは最後に足す
   stages: [
     {
-      id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。連鎖の基本を覚えるステージ', missions: [['boss', 1, 'ボスを倒す'], ['chain', 5, '5連鎖する'], ['hp', 50, 'HP半分以上でクリア']], level: 1, reward: 1, boss: 'brute', start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
+      id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。ときどきタンクローリーが来る', missions: [['boss', 1, 'ボスを倒す'], ['chain', 5, '5連鎖する'], ['hp', 50, 'HP半分以上でクリア']], level: 1, reward: 1, boss: 'brute', start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
       mix: [[45, 'fast', .12], [100, 'fast', .2], [70, 'giant', .015], [130, 'giant', .025]],
       gims: [
         ['barrel', 196, 250], ['barrel', 232, 262], ['barrel', 268, 250], ['barrel', 560, 250], ['barrel', 596, 262], ['barrel', 632, 250], ['barrel', 668, 262],
@@ -280,7 +297,7 @@ const DATA = {
       lamps: [[330, 186], [502, 186], [330, 338], [502, 338], [120, 186], [712, 186], [120, 338], [712, 338]],
     },
     {
-      id: 'factory', name: '化学工場', desc: 'ガスを広げて引火。電気柵の裏も安全地帯', missions: [['boss', 1, 'ボスを倒す'], ['gas', 40, 'ガスで合計40体倒す'], ['hp', 50, 'HP半分以上でクリア']], level: 2, reward: 1.25, boss: 'toxic', start: [416, 270], night: 'rgba(4,20,34,.60)', rate: 0.80,
+      id: 'factory', name: '化学工場', desc: 'ガスを広げて引火。配管が破裂することもある', missions: [['boss', 1, 'ボスを倒す'], ['gas', 40, 'ガスで合計40体倒す'], ['hp', 50, 'HP半分以上でクリア']], level: 2, reward: 1.25, boss: 'toxic', start: [416, 270], night: 'rgba(4,20,34,.60)', rate: 0.80,
       mix: [[25, 'fast', .15], [90, 'fast', .22], [50, 'giant', .02], [120, 'giant', .035]],
       gims: [
         ['gas', 200, 150], ['gas', 632, 150], ['gas', 200, 380], ['gas', 632, 380], ['gas', 416, 92], ['gas', 416, 440],
@@ -291,10 +308,10 @@ const DATA = {
       lamps: [[150, 120], [664, 120], [150, 430], [664, 430], [330, 280], [488, 280]],
     },
     {
-      id: 'subway', name: '地下鉄ホーム', short: '地下鉄', desc: '線路に集めて、列車でまとめてひく', missions: [['boss', 1, 'ボスを倒す'], ['train', 100, '列車で合計100体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.5, boss: 'master', start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.40,
+      id: 'subway', name: '地下鉄ホーム', short: '地下鉄', hint: '左上の電光板に、次の列車が出る', desc: '電光板を見て、次に列車が来る線路へ集める', missions: [['boss', 1, 'ボスを倒す'], ['train', 100, '列車で合計100体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.5, boss: 'master', start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.40,
       mix: [[20, 'fast', .18], [80, 'fast', .28], [45, 'giant', .025], [110, 'giant', .04]],
       gims: [
-        ['train', 0, 176], ['train', 0, 384, { offset: 11, back: true }],
+        ['train', 0, 176], ['train', 0, 384],
         ['barrel', 236, 262], ['barrel', 272, 274], ['barrel', 308, 262], ['barrel', 524, 262], ['barrel', 560, 274], ['barrel', 596, 262], ['barrel', 160, 84], ['barrel', 196, 96], ['barrel', 640, 468], ['barrel', 676, 456],
         ['gas', 416, 250], ['gas', 100, 290], ['gas', 732, 290], ['gas', 560, 90],
         ['fence', 130, 236, { len: 80 }], ['fence', 622, 236, { len: 80 }], ['fence', 130, 326, { len: 80 }], ['fence', 622, 326, { len: 80 }],
