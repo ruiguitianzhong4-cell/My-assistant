@@ -6,7 +6,8 @@ const FINALE = { // col=[外のふち, 内のふち, 文字の上, 文字の下]
   normal: { col: BANG, line: ['#ffd24a', '#ff8a3a'], mark: ['star', '#ffd24a', '#ff9a3a', '#fff6c8'], word: ['大連鎖！', '一網打尽！', '神業！！'] },
   fude: { col: ['#f6efe2', '#f6efe2', '#2a1a28', '#141018'], line: ['#1c1420', '#c4302b'], mark: ['ink', '#141018', '#c4302b', '#2a1a28'], word: ['見事！', '一網打尽！', '天下無双！'], band: 'rgba(246,239,226,.82)' },
   neon: { col: ['#1c0838', '#ff3ac0', '#c8ffff', '#3af0ff'], line: ['#ff3ac0', '#3af0ff'], mark: ['bit', '#3af0ff', '#ff5ad0', '#c8ffff'], word: ['コンボ！', 'フィーバー！', 'マックス！！'] },
-  xmas: { col: ['#0b2a18', '#2f8a4a', '#ffffff', '#ff6a5a'], line: ['#5ae07a', '#ffffff'], mark: ['flake', '#ffffff', '#cfe6f4', '#ffffff'], word: ['メリー！', '大プレゼント！', '聖夜の奇跡！'] },
+  xmas: { col: ['#0b2a18', '#2f8a4a', '#ffffff', '#ff6a5a'], line: ['#5ae07a', '#ffffff'], mark: ['flake', '#ffffff', '#cfe6f4', '#ffffff'], word: ['聖夜の連鎖！', '大プレゼント！', '聖夜の奇跡！'] },
+  sakura: { col: ['#ffffff', '#ffc4d8', '#ff7aa8', '#c42a62'], line: ['#ff9fc0', '#ffffff'], mark: ['petal', '#ffd3e2', '#ff9fc0', '#ffffff'], word: ['満開！', '満開！', '満開！'] }, // とどめ「桜の嵐」の文字
   pop: { col: ['#ffffff', '#ff5a94', '#ffe066', '#ff9a3a'], line: ['#ff8ac0', '#6adcff'], mark: ['paper', '#ff5a94', '#6adcff', '#ffe066'], word: ['やったー！', 'すごーい！', 'てんさい！！'] },
 };
 const chainTier = c => c.label === 'ボス撃破' ? 0 : FINALE_TIER.reduce((a, [n, k], i) => c.n >= n || c.kills >= k ? i + 1 : a, 0);
@@ -26,15 +27,15 @@ function drawFinale() {
 
 // ---------- ボスを倒したとき。t＝倒してからの秒、e＝{ x, y }。1秒に60回呼ばれる
 const every = (o, t, gap) => { if (t < (o.nx || 0)) return false; o.nx = t + gap; return true; };
-const FINISH_WORD = { normal: '撃破！', kami: '大勝利！', hanabi: 'たまや！', coin: '大当たり！', sakura: '見事！', xmas: 'メリー！' };
+const FINISH_WORD = { normal: '撃破！', kami: '大勝利！', hanabi: 'たまや！', coin: '大当たり！', sakura: '花と散れ！', xmas: 'メリークリスマス！' };
 const over = (y = 0) => ({ x: G.cam.x + rnd(-20, VW + 20), y: G.cam.y + y, t: 0, ph: rnd(0, TAU) }); // 画面の上のどこか
 const FINISH_LOGIC = {
   normal(e, t) { if (every(e, t, .3)) { G.rings.push({ x: e.x, y: e.y - 16, r: 10, to: 150, t: 0, life: .7, c: '#ffe9b0' }); burst(14, e.x, e.y - 16, i => ({ k: 'star', s: rnd(90, 260), g: 50, c: i & 1 ? '#ffd24a' : '#ff9a3a', life: rnd(.7, 1.2) })); } },
   kami(e, t) { for (let i = 0; i < 3; i++) G.parts.push({ k: 'paper', ...over(-8), vx: rnd(-20, 20), vy: rnd(60, 120), g: 40, c: FIRE[random() * 6 | 0], life: rnd(1.6, 2.6) }); if (every(e, t, .5)) for (const s of [-1, 1]) for (let i = 0; i < 14; i++) G.parts.push({ k: 'paper', x: G.cam.x + (s < 0 ? 0 : VW), y: G.cam.y + VH * .8, vx: -s * rnd(120, 380), vy: rnd(-330, -160), g: 150, ph: rnd(0, TAU), c: FIRE[i % 6], t: 0, life: rnd(1.3, 2) }); if (every(e.s = e.s || {}, t, .6)) SND.pop(); },
   hanabi(e, t) { if (every(e, t, .2)) SKIN_LOGIC.hanabi(G.cam.x + rnd(.1, .9) * VW, G.cam.y + rnd(.12, .6) * VH, rnd(34, 58), .55, random() * 6 | 0); },
   coin(e, t) { if (every(e, t, .1)) { burst(6, e.x, e.y - 20, () => ({ k: 'coin', s: rnd(40, 180), up: 190, g: 330, life: rnd(1, 1.6) })); G.parts.push({ k: 'coin', ...over(-8), vx: 0, vy: 90, g: 220, life: 1.6 }, { k: 'coin', ...over(-8), vx: 0, vy: 60, g: 220, life: 1.6 }); SND.coin(); } },
-  sakura(e, t) { for (let i = 0; i < 2; i++) G.parts.push({ k: 'petal', x: G.cam.x + VW + 8, y: G.cam.y + rnd(-60, VH), vx: rnd(-420, -200), vy: rnd(0, 60), g: 26, ph: rnd(0, TAU), c: PETAL[random() * 4 | 0], t: 0, life: rnd(1.4, 2.2) }); if (every(e, t, .3)) SND.chime(); },
+  sakura(e, t) { for (let i = 0; i < 2; i++) G.parts.push({ k: 'petal', x: G.cam.x + VW + 8, y: G.cam.y + rnd(-60, VH), vx: rnd(-420, -200), vy: rnd(0, 60), g: 26, ph: rnd(0, TAU), c: PETAL[random() * 4 | 0], t: 0, life: rnd(1.4, 2.2) }); if (every(e, t, .3)) { SND.chime(); G.rings.push({ x: e.x, y: e.y - 16, r: 10, to: 130, t: 0, life: .7, c: '#ff9fc0' }); for (let i = 0; i < 18; i++) { const a = i / 18 * TAU + t * 3, v = 190; G.parts.push({ k: 'petal', x: e.x + cos(a) * 14, y: e.y - 16 + sin(a) * 12, vx: cos(a + .9) * v, vy: sin(a + .9) * v, g: 10, ph: a, c: PETAL[i & 3], t: 0, life: rnd(1, 1.5) }); } } },
   xmas(e, t) { for (let i = 0; i < 2; i++) G.parts.push({ k: 'flake', ...over(-8), vx: rnd(-20, 20), vy: rnd(50, 120), g: 30, c: '#ffffff', life: rnd(1.6, 2.6) }); if (every(e, t, .35)) { burst(16, e.x, e.y - 16, i => ({ k: 'star', s: rnd(80, 240), g: 50, c: XMAS[i & 3], life: rnd(.8, 1.3) })); SND.chime(); } },
 };
-const bossDownLook = () => { const k = skinNow('finish'); bigWord(3, FINISH_WORD[k], { kami: 'pop', sakura: 'fude', xmas: 'xmas' }[k] || 'normal'); };
+const bossDownLook = () => { const k = skinNow('finish'); bigWord(3, FINISH_WORD[k], { kami: 'pop', sakura: 'sakura', xmas: 'xmas' }[k] || 'normal'); };
 function finishFx(e, t) { if (G.parts.length < 480 && !(slowFrame && random() < .5)) FINISH_LOGIC[skinNow('finish')](e.fx = e.fx || { x: e.x, y: e.y }, t); }
