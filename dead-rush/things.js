@@ -66,7 +66,7 @@ Object.assign(WEAPON_LOGIC, {
 function updateShots(dt) { // ロケット弾
   for (const o of G.shots) {
     o.x += o.vx * dt; o.y += o.vy * dt; const m = hypot(o.vx, o.vy) * dt; o.left -= m; o.min -= m;
-    if (random() < .6) G.parts.push({ k: 0, x: o.x - o.vx * .03, y: o.y - o.vy * .03, vx: 0, vy: 0, r: 2.6, t: .1, life: .4 });
+    if (random() < .6) G.parts.push({ k: 0, x: o.x - o.vx * .03, y: o.y - o.vy * .03, vx: 0, vy: 0, r: 2.6, t: .1, life: .4, pal: G.look.w && G.look.w.pal });
     let hit = o.left <= 0; if (o.min <= 0) near(o.x, o.y + 6, 9, () => { hit = true; });
     if (hit) { o.dead = true; explode(o.x, o.y + 5, o.blast); }
   }

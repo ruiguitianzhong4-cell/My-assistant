@@ -19,6 +19,6 @@ function drawEnding(now) { // 夜明けの街と、拠点の仲間の建物
   ctx.fillStyle = mix([20, 22, 34], [74, 82, 66]); ctx.fillRect(0, hz, VW, VH - hz); ctx.fillStyle = mix([26, 28, 42], [96, 102, 78]); for (let i = 0; i < 60; i++) ctx.fillRect((i * 97) % VW, hz + 4 + (i * 37) % max(1, VH - hz - 6), 5, 1);
   ['shop', 'medic', 'lab', 'defense'].forEach((n, i) => { const x = i < 2 ? sx - 178 + i * 74 : sx + 32 + (i - 2) * 74; ctx.drawImage(ART.build[n], x, hz - 50); });
   ctx.globalAlpha = (1 - k) * .55; ctx.fillStyle = '#0d0b1a'; ctx.fillRect(0, hz - 60, VW, VH); ctx.globalAlpha = 1;
-  const a = ART.player[sel.char][0], px = sx, py = hz + 18; ctx.fillStyle = 'rgba(8,6,20,.35)'; ctx.fillRect(px - 7, py - 1, 14, 3); ctx.drawImage(a.r, px - 10, py - 21);
+  const a = (G.look ? G.look.p : ART.player)[sel.char][0], px = sx, py = hz + 18; ctx.fillStyle = 'rgba(8,6,20,.35)'; ctx.fillRect(px - 7, py - 1, 14, 3); ctx.drawImage(a.r, px - 10, py - a.r.height + 3);
   ctx.fillStyle = mix([60, 50, 80], [60, 44, 70]); for (let i = 0; i < 5; i++) { const x = (t * 9 + i * 57) % (VW + 40) - 20, y = 26 + i * 9 + sin(t + i) * 3, f = floor(t * 4 + i) % 2; ctx.fillRect(round(x), round(y), 2, 1); ctx.fillRect(round(x) - 2, round(y) - f, 2, 1); ctx.fillRect(round(x) + 2, round(y) - f, 2, 1); } // 鳥
 }

@@ -149,12 +149,16 @@ const DATA = {
     { id: 'haste', name: '早業', desc: '一度に10体以上倒すと、道具の待ち時間が3秒ちぢむ', icon: 'boot', add: { haste: 1 } },
   ],
 
-  // ---- 着せかえ（爆発の見た目だけ。強さは変わらない）。gold＝金の勲章がその数で手に入る、sale＝アプリ版で売る予定（今はお試しだけ）。動きは skins.js
+  // ---- 着せかえ（見た目と音だけ。強さは変わらない）。何も書かなければ最初から使える。medal＝勲章の合計（銅銀金を1つずつ数える）、gold＝金の勲章の数で手に入る。sale＝アプリ版で売る予定（今はお試しだけ）。動きは skins.js、絵は themes.js
   skins: {
-    normal: { name: 'ふつうの爆発', desc: 'いつもの爆発' },
-    hanabi: { name: '花火', desc: '色とりどりの花火が開く', gold: 1 },
-    sakura: { name: '桜吹雪', desc: '花びらが舞い散る', sale: true },
-    dokan: { name: 'ドカーン！', desc: 'まんがの文字が飛び出す', sale: true },
+    blast: {
+      normal: { name: 'ふつう', desc: 'いつもの爆発' }, xmas: { name: 'クリスマス', desc: '雪とかざりが舞う' },
+      aoi: { name: '青い炎', desc: '青く燃え上がる', medal: 5 }, hanabi: { name: '花火', desc: '色とりどりに開く', gold: 1 },
+      sakura: { name: '桜吹雪', sale: true }, dokan: { name: 'ドカーン！', sale: true }, coin: { name: '金貨ざくざく', sale: true },
+    },
+    gun: { normal: { name: 'ふつう', desc: 'いつもの武器' }, snow: { name: '雪あそび', desc: '白い弾と雪の結晶' }, neon: { name: 'ネオン', desc: 'ピンクと水色に光る', medal: 8 }, gold: { name: '黄金', desc: '金色にかがやく', gold: 3 }, heart: { name: 'ハート', sale: true } },
+    wear: { normal: { name: 'ふつう', desc: 'いつもの服' }, santa: { name: 'サンタ', desc: '赤い服と白い袋' }, space: { name: '宇宙服', desc: '丸いヘルメット', medal: 12 }, neko: { name: 'ねこ着ぐるみ', sale: true }, ninja: { name: '忍者', sale: true } },
+    zombie: { normal: { name: 'ふつう', desc: 'いつものゾンビ' }, xmas: { name: 'クリスマス', desc: 'サンタとトナカイ' }, halloween: { name: 'ハロウィン', desc: 'かぼちゃと魔女', medal: 15 }, summer: { name: '夏休み', sale: true } },
   },
 
   // ---- 勲章。of は base.js の MEDAL_VALUE の名前、to は [銅, 銀, 金]。gift は1つ取るごとの報酬

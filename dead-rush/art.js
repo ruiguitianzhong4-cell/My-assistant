@@ -29,8 +29,8 @@ const ART = (() => {
     { s: '#a0ad7c', d: '#737f58', h: '#8c5a2e', c: '#7b5a8c', cd: '#573f68', p: '#26303f' },
   ];
   const LEG = [[5, 4, 10, 4], [4, 4, 11, 3], [5, 4, 10, 4], [6, 3, 9, 4]];
-  const zb = (c, k, lean = 0, extra) => [0, 1, 2, 3].map(f => set(sprite(20, 24, q => {
-    const p = (col, x, y, w, h) => q(col, x + (y < 9 ? lean : 0), y, w, h), b = f & 1, [lx, lh, rx, rh] = LEG[f], a = f === 1 ? 1 : f === 3 ? -1 : 0;
+  const zb = (c, k, lean = 0, extra, pad = 0, deco) => [0, 1, 2, 3].map(f => set(sprite(20, 24 + pad, q => { // pad＝帽子のために上へ足す高さ、deco＝着せかえ
+    const p = (col, x, y, w, h) => q(col, x + (y < 9 ? lean : 0), y + pad, w, h), b = f & 1, [lx, lh, rx, rh] = LEG[f], a = f === 1 ? 1 : f === 3 ? -1 : 0;
     p(c.p, lx, 16, 3, lh); p(c.p, rx, 16, 3, rh); p('#191522', lx, 16 + lh, 4, 2); p('#191522', rx, 16 + rh, 4, 2);
     p(c.s, 13, 10 + b + a, 5, 2); p(c.d, 13, 11 + b + a, 4, 1);
     p(c.c, 5, 9 + b, 9, 8); p(c.cd, 5, 9 + b, 2, 8); p(c.cd, 5, 15 + b, 9, 1);
@@ -39,16 +39,16 @@ const ART = (() => {
     p(c.s, 5, 2 + b, 9, 7); p(c.d, 5, 3 + b, 2, 6); p(c.d, 6, 8 + b, 7, 1);
     p(c.h, 5, 1 + b, 8, 2); p(c.h, 4, 2 + b, 3, k === 4 ? 6 : 3); if (k !== 3) p(c.h, 12, 2 + b, 2, 1); if (lean) { p(c.c, 4, 1 + b, 6, 2); p(c.c, 3, 2 + b, 3, 7); p(c.cd, 3, 3 + b, 1, 6); }
     p('#1c1420', 8, 4 + b, 2, 2); p('#1c1420', 11, 4 + b, 3, 2); p('#ffe66b', 9, 4 + b); p('#ffe66b', 12, 4 + b);
-    p('#3a1220', 9, 7 + b, 4, 1); p('#e8e0c8', 10, 7 + b); p('#b02a35', 12, 8 + b, 1, 2); if (extra) extra(p, b);
+    p('#3a1220', 9, 7 + b, 4, 1); p('#e8e0c8', 10, 7 + b); p('#b02a35', 12, 8 + b, 1, 2); if (extra) extra(p, b); if (deco) deco(p, b, k);
   })));
-  const zgiant = c => [0, 1, 2, 3].map(f => set(sprite(36, 40, p => { // 巨体型：太い体と大きな腕
-    const b = f & 1, a = f === 1 ? 1 : f === 3 ? -1 : 0, l = f === 1 ? 1 : 0, m = f === 3 ? 1 : 0;
+  const zgiant = (c, pad = 0, deco) => [0, 1, 2, 3].map(f => set(sprite(36, 40 + pad, q => { // 巨体型：太い体と大きな腕
+    const p = (col, x, y, w, h) => q(col, x, y + pad, w, h), b = f & 1, a = f === 1 ? 1 : f === 3 ? -1 : 0, l = f === 1 ? 1 : 0, m = f === 3 ? 1 : 0;
     p(c.p, 9, 29, 7, 7 - l); p(c.p, 19, 29, 7, 7 - m); p('#191522', 9, 36 - l, 8, 2); p('#191522', 19, 36 - m, 8, 2);
     p(c.d, 23, 17 + b + a, 9, 5); p(c.d, 28, 19 + b + a, 6, 9);
     p(c.c, 6, 12 + b, 22, 18); p(c.cd, 6, 12 + b, 5, 18); p(c.cd, 6, 27 + b, 22, 3); p(c.s, 14, 20 + b, 11, 7); p(c.d, 14, 25 + b, 11, 2); p('#8e1f2b', 17, 21 + b, 5, 4); p('#c0303a', 18, 21 + b, 2, 2); p('#e8e0c8', 17, 23 + b, 5, 1);
     p(c.s, 13, 3 + b, 12, 10); p(c.d, 13, 5 + b, 3, 8); p(c.d, 15, 12 + b, 9, 1); p(c.h, 13, 2 + b, 10, 2);
     p('#1c1420', 17, 6 + b, 3, 3); p('#1c1420', 21, 6 + b, 4, 3); p('#ff5a3d', 18, 7 + b, 2, 1); p('#ff5a3d', 22, 7 + b, 2, 1); p('#3a1220', 18, 10 + b, 6, 2); p('#e8e0c8', 19, 10 + b); p('#e8e0c8', 22, 10 + b);
-    p(c.c, 3, 13 + b, 8, 6); p(c.s, 2, 18 + b - a, 7, 11); p(c.d, 2, 18 + b - a, 2, 11); p(c.s, 2, 28 + b - a, 8, 4); p(c.d, 2, 31 + b - a, 8, 1);
+    p(c.c, 3, 13 + b, 8, 6); p(c.s, 2, 18 + b - a, 7, 11); p(c.d, 2, 18 + b - a, 2, 11); p(c.s, 2, 28 + b - a, 8, 4); p(c.d, 2, 31 + b - a, 8, 1); if (deco) deco(p, b);
   })));
   // ボス（64x66）。体は共通で、色と持ち物が違う
   const zboss = (c, kind) => [0, 1, 2, 3].map(f => set(sprite(64, 66, p => {
@@ -83,35 +83,38 @@ const ART = (() => {
     for (const [x, h] of [[46, 9], [52, 13], [58, 14], [64, 10]]) { p('#7c3258', x, 14 - h + b, 3, h); p('#b9648a', x, 14 - h + b, 1, h); } // 冠のような角
   })));
   const root = sprite(18, 28, p => { p('#54203f', 6, 8, 7, 20); p('#8a3a62', 7, 4, 4, 24); p('#e8e0c8', 8, 1, 2, 6); p('#54203f', 2, 15, 4, 13); p('#8a3a62', 3, 12, 2, 16); p('#e8e0c8', 3, 10, 1, 3); p('#54203f', 13, 17, 3, 11); p('#e8e0c8', 14, 14, 1, 4); });
-  const zombie = {
+  const zombies = (T = { col: {}, on: {} }) => { const P = T.pad || 0, C = (t, k, c) => ({ ...c, ...(T.col[t] ? T.col[t](k) : {}) }), zb1 = (t, c, k, lean, ex, kk = k) => zb(C(t, k, c), kk, lean, ex, P, T.on[t]); return { // ふつうの敵。T は themes.js の着せかえ
+    normal: ZP.map((c, k) => zb1('normal', c, k)),
+    fast: [{ s: '#c9b7a0', d: '#94806f', h: '#7c1f2c', c: '#d94a34', cd: '#9a2b2b', p: '#2b2f44' }, { s: '#bcb39c', d: '#877d6c', h: '#a34a14', c: '#f08a2c', cd: '#b3561c', p: '#26303f' }].map((c, k) => zb1('fast', c, k, 2)),
+    giant: [{ s: '#8a9a6a', d: '#5d6d49', h: '#3a2f38', c: '#6a5a86', cd: '#493d63', p: '#2f2a3c' }, { s: '#9a8a78', d: '#6d5d55', h: '#2a2430', c: '#4f6f78', cd: '#36505b', p: '#2c2838' }].map((c, k) => zgiant(C('giant', k, c), P, T.on.giant)),
+    deaf: [zb1('deaf', { s: '#9a9ab0', d: '#6d6d88', h: '#2a2838', c: '#4a4560', cd: '#332f48', p: '#26243a' }, 0, 0, (p, b) => { p('#ffd24a', 5, 0 + b, 8, 2); p('#ffd24a', 4, 1 + b, 2, 3); p('#e23b32', 3, 3 + b, 5, 5); p('#ff8a72', 4, 4 + b, 2, 2); p('#8c1f28', 3, 7 + b, 5, 1); })], // 大きなヘッドホン
+    puff: [zb1('puff', { s: '#b4c85a', d: '#7f9438', h: '#4a5a2a', c: '#a8d048', cd: '#6f9a30', p: '#3a4030' }, 0, 0, (p, b) => { p('#a8d048', 3, 9 + b, 14, 9); p('#6f9a30', 3, 9 + b, 3, 9); p('#6f9a30', 4, 17 + b, 12, 1); p('#e2f58a', 11, 10 + b, 4, 3); p('#ff9426', 8, 13 + b, 2, 2); p('#ff9426', 13, 15 + b, 2, 1); })], // ふくれた腹
+    scream: [zb1('scream', { s: '#e8dcd8', d: '#b09aa0', h: '#1f1420', c: '#f2f0f4', cd: '#b8b0c4', p: '#d0c8d8' }, 4, 0, (p, b) => { p('#1f1420', 3, 2 + b, 3, 12); p('#7a1024', 8, 6 + b, 6, 4); p('#ff3a5a', 9, 7 + b, 4, 3); p('#fff', 9, 6 + b, 1, 1); p('#fff', 12, 6 + b, 1, 1); })], // 白い服と大きな口
+  }; }, zombie = {
     bossMother: [zmother],
     bossBrute: [zboss({ s: '#a3785f', d: '#744f46', h: '#2a1c22', c: '#c2622a', cd: '#87401f', cl: '#e88a48', p: '#33405a', pd: '#242d42', e: '#ffdc5e' }, 'brute')],
     bossToxic: [zboss({ s: '#8fae78', d: '#5f7d55', h: '#33402f', c: '#d0b04a', cd: '#94782f', cl: '#f0d57a', p: '#4b4a3a', pd: '#35342a', e: '#b8ff6a' }, 'toxic')],
     bossMaster: [zboss({ s: '#a7a3b8', d: '#736e8a', h: '#1f1d28', c: '#2f3a70', cd: '#1f274e', cl: '#4b5aa0', p: '#26283c', pd: '#191a28', e: '#ff4a4a' }, 'master')],
-    normal: ZP.map((c, k) => zb(c, k)),
-    fast: [{ s: '#c9b7a0', d: '#94806f', h: '#7c1f2c', c: '#d94a34', cd: '#9a2b2b', p: '#2b2f44' }, { s: '#bcb39c', d: '#877d6c', h: '#a34a14', c: '#f08a2c', cd: '#b3561c', p: '#26303f' }].map((c, k) => zb(c, k, 2)),
-    giant: [{ s: '#8a9a6a', d: '#5d6d49', h: '#3a2f38', c: '#6a5a86', cd: '#493d63', p: '#2f2a3c' }, { s: '#9a8a78', d: '#6d5d55', h: '#2a2430', c: '#4f6f78', cd: '#36505b', p: '#2c2838' }].map(zgiant),
-    deaf: [zb({ s: '#9a9ab0', d: '#6d6d88', h: '#2a2838', c: '#4a4560', cd: '#332f48', p: '#26243a' }, 0, 0, (p, b) => { p('#ffd24a', 5, 0 + b, 8, 2); p('#ffd24a', 4, 1 + b, 2, 3); p('#e23b32', 3, 3 + b, 5, 5); p('#ff8a72', 4, 4 + b, 2, 2); p('#8c1f28', 3, 7 + b, 5, 1); })], // 大きなヘッドホン
-    puff: [zb({ s: '#b4c85a', d: '#7f9438', h: '#4a5a2a', c: '#a8d048', cd: '#6f9a30', p: '#3a4030' }, 0, 0, (p, b) => { p('#a8d048', 3, 9 + b, 14, 9); p('#6f9a30', 3, 9 + b, 3, 9); p('#6f9a30', 4, 17 + b, 12, 1); p('#e2f58a', 11, 10 + b, 4, 3); p('#ff9426', 8, 13 + b, 2, 2); p('#ff9426', 13, 15 + b, 2, 1); })], // ふくれた腹
-    scream: [zb({ s: '#e8dcd8', d: '#b09aa0', h: '#1f1420', c: '#f2f0f4', cd: '#b8b0c4', p: '#d0c8d8' }, 4, 0, (p, b) => { p('#1f1420', 3, 2 + b, 3, 12); p('#7a1024', 8, 6 + b, 6, 4); p('#ff3a5a', 9, 7 + b, 4, 3); p('#fff', 9, 6 + b, 1, 1); p('#fff', 12, 6 + b, 1, 1); })], // 白い服と大きな口
+    ...zombies(),
   };
 
-  const dead = {}; // 地面に残る死体（暗くして生きている敵と区別）
-  for (const t in zombie) dead[t] = zombie[t].map(z => { const o = z[0].r, c = mk(o.width, o.height), g = c.getContext('2d'); g.drawImage(o, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,18,40,.62)'; g.fillRect(0, 0, c.width, c.height); return c; });
+  const deadOf = zombie => { const dead = {}; // 地面に残る死体（暗くして生きている敵と区別）
+  for (const t in zombie) dead[t] = zombie[t].map(z => { const o = z[0].r, c = mk(o.width, o.height), g = c.getContext('2d'); g.drawImage(o, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(40,18,40,.62)'; g.fillRect(0, 0, c.width, c.height); return c; }); return dead; }, dead = deadOf(zombie);
 
   // ---- 主人公：兵士（夜でも見失わないようにオレンジのベスト）
   // キャラごとに [服, 服の影, 服の明かり, 帯, 帽子, 帽子の明かり, 帽子の影] の色だけ変える
   const PC = { soldier: ['#ff8b2b', '#c95a1c', '#ffb45c', '#ffe9b8', '#55697f', '#7790a8', '#3c4c60'], engineer: ['#3f8fd0', '#2a639c', '#74bdf0', '#ffe58a', '#ffc93c', '#fff0a8', '#c98a1c'], medic: ['#f2f5f6', '#aeb6c4', '#ffffff', '#e2506a', '#f2f5f6', '#ffffff', '#aeb6c4'], bomber: ['#d8364a', '#97202f', '#ff7a80', '#ffc93c', '#3a2c2a', '#5a4640', '#241a1a'] };
-  const player = {}; for (const who in PC) player[who] = [0, 1, 2, 3].map(f => { const [v, vd, vl, band, cap, cl, cd] = PC[who]; return set(sprite(20, 24, p => {
+  const players = (T, acc) => { const player = {}, P = T ? 6 : 0; for (const who in PC) player[who] = [0, 1, 2, 3].map(f => { const a = acc && acc[who], [v, vd, vl, band, cap, cl, cd] = T ? [...(typeof T.col === 'function' ? T.col(a) : T.col), ...PC[who].slice(4)] : PC[who]; return set(sprite(20, 24 + P, q => { const p = (col, x, y, w, h) => q(col, x, y + P, w, h);
     const b = f & 1, [lx, lh, rx, rh] = LEG[f];
     p('#4a5364', lx, 16, 3, lh); p('#39414f', rx, 16, 3, rh); p('#1d1a24', lx, 16 + lh, 4, 2); p('#1d1a24', rx, 16 + rh, 4, 2);
     p('#39414f', 2, 9 + b, 3, 7); p('#2c3340', 2, 9 + b, 1, 7);
     p(v, 5, 9 + b, 9, 7); p(vd, 5, 9 + b, 2, 7); p(band, 5, 12 + b, 9, 1); p(vl, 11, 9 + b, 2, 3); p('#3b2c2c', 5, 15 + b, 9, 1);
     p('#e9b48a', 6, 5 + b, 8, 4); p('#c48a68', 6, 7 + b, 2, 2);
     p(cap, 5, 1 + b, 9, 4); p(cl, 8, 1 + b, 4, 1); p(cd, 4, 3 + b, 3, 4); p(cd, 5, 4 + b, 10, 1);
-    if (who === 'medic') { p('#e2506a', 9, 1 + b, 1, 3); p('#e2506a', 8, 2 + b, 3, 1); p('#e2506a', 9, 10 + b, 1, 4); } if (who === 'bomber') { p('#ff5a4a', 4, 4 + b, 11, 1); p('#ff5a4a', 2, 5 + b, 2, 1); p('#ffc93c', 7, 13 + b, 1, 3); p('#ffc93c', 10, 13 + b, 1, 3); } if (who === 'engineer') { p('#8be9ff', 9, 4 + b, 2, 1); p('#8be9ff', 12, 4 + b, 2, 1); }
+    if (T) T.deco(p, b, a, f); else {
+    if (who === 'medic') { p('#e2506a', 9, 1 + b, 1, 3); p('#e2506a', 8, 2 + b, 3, 1); p('#e2506a', 9, 10 + b, 1, 4); } if (who === 'bomber') { p('#ff5a4a', 4, 4 + b, 11, 1); p('#ff5a4a', 2, 5 + b, 2, 1); p('#ffc93c', 7, 13 + b, 1, 3); p('#ffc93c', 10, 13 + b, 1, 3); } if (who === 'engineer') { p('#8be9ff', 9, 4 + b, 2, 1); p('#8be9ff', 12, 4 + b, 2, 1); } }
     p('#1c1420', 9, 6 + b, 1, 2); p('#1c1420', 12, 6 + b, 1, 2);
-  })); });
+  })); }); return player; }, player = players();
   const gun = {
     shotgun: sprite(18, 7, p => { p('#6b4028', 1, 2, 4, 3); p('#8d5a36', 1, 2, 4, 1); p('#4a5160', 5, 1, 11, 2); p('#7c8798', 5, 1, 11, 1); p('#6b4028', 8, 3, 4, 2); }),
     flame: sprite(18, 9, p => { p('#5a6172', 1, 2, 5, 3); p('#c4302b', 5, 4, 6, 4); p('#ff7a4d', 5, 4, 6, 1); p('#7c8798', 6, 1, 9, 2); p('#ffc93c', 14, 1, 3, 3); }),
@@ -347,5 +350,5 @@ const ART = (() => {
     const u = 4, word = (p, dx, dy, tone) => GLYPH.forEach((h, i) => { for (let y = 0; y < 16; y++) { const v = parseInt(h.slice(y * 4, y * 4 + 4), 16); for (let x = 0; x < 16; x++) if (v >> 15 - x & 1) p(tone[i < 3 ? 0 : 1][y < 5 ? 0 : y < 11 ? 1 : 2], 3 + dx + (i * 17 + x) * u, 2 + dy + y * u, u, u); } });
     return sprite(344, 72, p => { word(p, 0, 2, [['#4a1420', '#4a1420', '#4a1420'], ['#6a3e10', '#6a3e10', '#6a3e10']]); word(p, 0, 0, [['#ff7a5a', '#f04a3a', '#cc2a2c'], ['#fff1b8', '#ffd24a', '#ff9a2a']]); });
   }
-  return { mk, rng, wreck, bell, town, crate, barricade, truck, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, dead, player, gun, barrel, siren, mine, lamp, boom, puff, puffOf, blood, light, ground, logo };
+  return { mk, rng, wreck, bell, town, crate, barricade, truck, root, rcar, beacon, abomb, decoy, pfence, res, build, missile, heart, boot, scrap, gas, snare, turret, tgun, spikes, post, car, fog, zombie, zombies, dead, deadOf, player, players, gun, barrel, siren, mine, lamp, boom, puff, puffOf, blood, light, ground, logo };
 })();

@@ -45,6 +45,7 @@ const SND = (() => {
     boom(s) { if (ok('b', .04)) { nz(.5 + s * .05, .7, 1400, 50); tone('sine', .8, .5, 120, 28); } },
     crack() { if (ok('k', .06)) { nz(.16, .9, 9000, 3500, 'highpass'); tone('sine', .1, .35, 1500, 420); } },
     chime() { if (ok('m', .09)) { const f = [784, 988, 1175, 1319, 1568][random() * 5 | 0]; tone('triangle', .16, .7, f, f); } },
+    coin() { if (ok('q', .07)) { tone('square', .07, .1, 988, 988); tone('triangle', .16, .5, 1319, 1319); } },
     pop() { if (ok('j', .06)) { tone('square', .13, .22, 180, 520); tone('triangle', .3, .35, 260, 60); } },
     siren(hi) { if (ok('w', .2)) tone('sawtooth', .07, .34, hi ? 620 : 430, hi ? 820 : 600); },
     flame() { if (ok('f', .09)) nz(.13, .2, 1500, 500, 'bandpass'); },
@@ -86,6 +87,7 @@ function reset(demo) {
   };
   for (const [type, x, y, more] of stage.gims) { const o = { type, x, y, ...more }; GIMMICK_LOGIC[type].init(o); G.gim.push(o); }
   if (stage.explore) initTown();
+  applyLook();
   G.cam.x = G.pl.x - VW / 2; G.cam.y = G.pl.y - VH / 2;
 }
 
@@ -161,7 +163,7 @@ function explode(x, y, key, chain) {
   if (!G.demo && b.self && hypot(G.pl.x - x, G.pl.y - y) < b.r * .7) hurtP(b.self);
   // 見た目
   const q = G.parts.length > 260 || slowFrame ? .5 : 1;
-  const skin = key === 'spark' ? 'normal' : skinNow(), few = skin === 'normal' ? 1 : skin === 'hanabi' ? .25 : .45, pal = skin === 'sakura' ? pinkPuff : null;
+  const skin = key === 'spark' ? 'normal' : skinNow('blast'), [few, pal] = SKIN_PUFF[skin] || [1];
   for (let i = 0; i < b.puffs * q * few; i++) { const a = rnd(0, TAU), s = rnd(10, b.r * 2.6); G.parts.push({ k: 0, x: x + cos(a) * 4, y: y + sin(a) * 3 - 4, vx: cos(a) * s, vy: sin(a) * s * .8 - 12, r: rnd(b.r * .16, b.r * .3), t: 0, life: rnd(.35, .8), pal }); }
   if (skin !== 'normal' && G.parts.length < 420) SKIN_LOGIC[skin](x, y, b.r, q, chain.n);
   else for (let i = 0; i < 14 * q; i++) { const a = rnd(0, TAU), s = rnd(90, 230); G.parts.push({ k: 1, x, y: y - 4, vx: cos(a) * s, vy: sin(a) * s - 40, r: 1 + (random() * 2 | 0), t: 0, life: rnd(.3, .8) }); }
@@ -216,7 +218,7 @@ function updatePlayer(dt) {
   let t = null, bd = w.range; near(p.x, p.y, w.range, (z, d) => { if (d < bd && !z.idle && (!G.town || sees(p.x, p.y, z.x, z.y))) { bd = d; t = z; } }); // 眠っている敵は撃たない
   if (t && p.muzzle <= 0) p.aim = atan2(t.y - p.y, t.x - p.x); else if (!t && p.moving) p.aim = atan2(y, x);
   p.face = cos(p.aim) >= 0 ? 1 : -1;
-  if (t && p.cd <= 0) { if (G.town) noise(p.x, p.y, 84); p.cd = w.cd / G.s.rate; WEAPON_LOGIC[sel.weapon](p, t, bd, w); }
+  if (t && p.cd <= 0) { if (G.town) noise(p.x, p.y, 84); p.cd = w.cd / G.s.rate; fireGun(sel.weapon, p, t, bd, w); }
 }
 
 // ---------- 1コマ進める ----------
@@ -275,7 +277,7 @@ function screamer(z, dt, L) { // 主人公を見つけると、ためてから�
   if ((z.wind -= dt) > 0) return; z.wind = 0; z.yelled = true; SND.alarm(); if (G.town) noise(z.x, z.y, d.wake); for (let i = 0; i < d.call; i++) spawnFar('normal'); G.rings.push({ x: z.x, y: z.y - 8, r: 6, to: d.wake * .6, t: 0, life: .8, c: '#ff4a6a' });
 }
 function fx(dt) {
-  for (const c of G.corpses) { c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.vz -= 420 * dt; c.rot += c.spin * dt; if (c.z <= 0) { c.dead = true; stampBlood(c.x, c.y); fctx.save(); fctx.translate(c.x, c.y); fctx.rotate(c.face * PI / 2); fctx.globalAlpha = .8; const im = ART.dead[c.type][c.pal]; fctx.drawImage(im, -im.width / 2, -im.height / 2); fctx.restore(); } }
+  for (const c of G.corpses) { c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.vz -= 420 * dt; c.rot += c.spin * dt; if (c.z <= 0) { c.dead = true; stampBlood(c.x, c.y); fctx.save(); fctx.translate(c.x, c.y); fctx.rotate(c.face * PI / 2); fctx.globalAlpha = .8; const im = G.look.dead[c.type][c.pal]; fctx.drawImage(im, -im.width / 2, -im.height / 2); fctx.restore(); } }
   G.corpses = G.corpses.filter(c => !c.dead);
   for (const o of G.parts) { o.t += dt; const f = 1 - (o.k ? 2 : 4.5) * dt; o.vx *= f; o.vy *= f; o.vy += (o.g !== undefined ? o.g : o.k === 1 ? 160 : o.k ? 0 : -22) * dt; o.x += o.vx * dt; o.y += o.vy * dt; }
   for (const k of ['parts', 'rings', 'tracers', 'bolts', 'flashes']) { if (k !== 'parts') for (const o of G[k]) o.t += dt; G[k] = G[k].filter(o => o.t < o.life); }
@@ -304,7 +306,7 @@ function draw() {
   for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type], d = DATA.gimmicks[o.type]; if (d.flat) { if (o.type === 'train' || vis(o.x - cx, o.y - cy, 30)) L.draw(o, round(o.x - cx), round(o.y - cy), d); if (L.drawTall) list.push([o.y + 12, 5, o]); } else list.push([o.v ? o.y2 : o.y, 2, o]); }
   for (const o of G.put) if (PLACE_LOGIC[o.type].flat) PLACE_LOGIC[o.type].draw(o, round(o.x - cx), round(o.y - cy), DATA.places[o.type]); else list.push([o.y, 1, o]);
   for (const z of G.zs) if (vis(z.x - cx, z.y - cy)) list.push([z.y, 0, z]);
-  if (!G.demo) list.push([p.y, 3, p]);
+  if (!G.demo || G.peek && G.peek.gun) list.push([p.y, 3, p]);
   for (const [x, y] of G.stage.lamps) list.push([y, 4, { x, y }]);
   if (G.town) townList(list, vis, cx, cy);
   list.sort((a, b) => a[0] - b[0]);
@@ -318,8 +320,8 @@ function draw() {
     else if (k === 6) o.f(x, y);
     else ctx.drawImage(ART.lamp, x - 5, y - 49);
   }
-  for (const c of G.corpses) { const x = c.x - cx, y = c.y - cy; if (!vis(x, y)) continue; shadow(round(x), round(y), 4); ctx.save(); ctx.translate(round(x), round(y - c.z - 8)); ctx.rotate(c.rot); const im = ART.zombie[c.type][c.pal][1][c.face > 0 ? 'r' : 'l']; ctx.drawImage(im, -im.width >> 1, -im.height >> 1); ctx.restore(); }
-  for (const o of G.shots) { ctx.save(); ctx.translate(round(o.x - cx), round(o.y - cy)); ctx.rotate(o.a); ctx.drawImage(ART.missile, -6, -3); ctx.restore(); }
+  for (const c of G.corpses) { const x = c.x - cx, y = c.y - cy; if (!vis(x, y)) continue; shadow(round(x), round(y), 4); ctx.save(); ctx.translate(round(x), round(y - c.z - 8)); ctx.rotate(c.rot); const im = G.look.z[c.type][c.pal][1][c.face > 0 ? 'r' : 'l']; ctx.drawImage(im, -im.width >> 1, -im.height >> 1); ctx.restore(); }
+  for (const o of G.shots) { ctx.save(); ctx.translate(round(o.x - cx), round(o.y - cy)); ctx.rotate(o.a); ctx.drawImage(G.look.missile, -6, -3); ctx.restore(); }
   for (const o of G.clouds) { // ガス
     if (o.type === 'ember') { for (let i = 0; i < 9; i++) { const a = i * 2.4, q = o.r * sqrt(i / 9) * .85, h = (G.t * 24 + i * 5) % 12 | 0; ctx.globalAlpha = min(1, 3 - o.t); ctx.fillStyle = h < 4 ? '#ffdc5e' : h < 8 ? '#ff9426' : '#dd4a1e'; ctx.fillRect(round(o.x - cx + cos(a) * q) - 1, round(o.y - cy + sin(a) * q * .85) - h, 3, 4); } ctx.globalAlpha = 1; continue; }
     const left = DATA.clouds[o.type].life - o.t; ctx.globalAlpha = min(.34, left * .3); for (let i = 0; i < 13; i++) { const a = i * 2.4 + G.t * (i % 2 ? .25 : -.2), q = o.r * sqrt(i / 13) * .86, im = ART.fog[i % 3]; ctx.drawImage(im, round(o.x - cx + cos(a) * q - im.width / 2), round(o.y - cy + sin(a) * q * .85 - im.height / 2)); } ctx.globalAlpha = 1;
@@ -339,12 +341,12 @@ function draw() {
   if (!G.demo) drawBossTop(cx, cy);
   // 爆炎・火花・弾
   for (const o of G.parts) { const k = o.t / o.life, x = o.x - cx, y = o.y - cy; if (!vis(x, y)) continue; if (SKIN_PART[o.k]) { SKIN_PART[o.k](o, k, x, y); continue; }
-    if (o.k === 2) { ctx.fillStyle = k < .4 ? '#ffffff' : k < .75 ? '#a8ecff' : '#5aa8e0'; ctx.fillRect(round(x), round(y), o.r, o.r); }
+    if (o.k === 2) { const c = o.cols || ['#ffffff', '#a8ecff', '#5aa8e0']; ctx.fillStyle = c[k < .4 ? 0 : k < .75 ? 1 : 2]; ctx.fillRect(round(x), round(y), o.r, o.r); }
     else if (o.k === 3) { ctx.fillStyle = '#7cf0b0'; ctx.fillRect(round(x) - 2, round(y), 5, 1); ctx.fillRect(round(x), round(y) - 2, 1, 5); }
     else if (o.k) { ctx.fillStyle = k < .4 ? '#fff3b0' : k < .7 ? '#ff9426' : '#a8321c'; ctx.fillRect(round(x), round(y), o.r, o.r); }
     else { const r = clamp(round(o.r * (k < .25 ? .5 + k * 2 : 1.15 - k * .75)), 1, 16); ctx.drawImage((o.pal || ART.puff)[min(5, floor(k * 6.2))][r], round(x) - r - 1, round(y) - r - 1); } }
-  ctx.strokeStyle = '#fff0a8'; ctx.lineWidth = 1; for (const o of G.tracers) { const k = o.t / o.life * .6; ctx.beginPath(); ctx.moveTo(o.x + (o.x2 - o.x) * k - cx, o.y + (o.y2 - o.y) * k - cy); ctx.lineTo(o.x2 - cx, o.y2 - cy); ctx.stroke(); }
-  for (const o of G.bolts) for (const [c, w] of [['#4ab4ff', 3], ['#f2fbff', 1]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = 1 - o.t / o.life; ctx.beginPath(); o.pts.forEach(([x, y], i) => i ? ctx.lineTo(x - cx, y - cy) : ctx.moveTo(x - cx, y - cy)); ctx.stroke(); } ctx.globalAlpha = 1;
+  ctx.lineWidth = 1; for (const o of G.tracers) { ctx.strokeStyle = o.c || '#fff0a8'; const k = o.t / o.life * .6; ctx.beginPath(); ctx.moveTo(o.x + (o.x2 - o.x) * k - cx, o.y + (o.y2 - o.y) * k - cy); ctx.lineTo(o.x2 - cx, o.y2 - cy); ctx.stroke(); }
+  for (const o of G.bolts) for (const [c, w] of [[o.c ? o.c[0] : '#4ab4ff', 3], [o.c ? o.c[1] : '#f2fbff', 1]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.globalAlpha = 1 - o.t / o.life; ctx.beginPath(); o.pts.forEach(([x, y], i) => i ? ctx.lineTo(x - cx, y - cy) : ctx.moveTo(x - cx, y - cy)); ctx.stroke(); } ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'lighter';
   const lit = (im, x, y, r, a) => { x -= cx; y -= cy; if (x < -r || y < -r || x > VW + r || y > VH + r) return; ctx.globalAlpha = a; ctx.drawImage(im, x - r, y - r, r * 2, r * 2); };
   for (const [x, y] of G.stage.lamps) lit(ART.light.lamp, x + 9, y - 42, 34, .42);
@@ -352,9 +354,10 @@ function draw() {
   for (const o of G.flashes) lit(ART.light[o.c || 'warm'], o.x, o.y, o.r * .8, .75 * (1 - o.t / o.life));
   for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type]; if (L.light) L.light(o, lit, null, DATA.gimmicks[o.type]); }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (G.peek) drawPeek();
 }
 function drawZombie(o, x, y) {
-  const a = ART.zombie[o.type][o.pal][o.hold > 0 || o.stun > 0 ? 0 : floor(o.ph) & 3], im = o.flash > 0 && !o.boss ? (o.face > 0 ? a.wr : a.wl) : o.face > 0 ? a.r : a.l, top = y - im.height + 3;
+  const a = G.look.z[o.type][o.pal][o.hold > 0 || o.stun > 0 ? 0 : floor(o.ph) & 3], im = o.flash > 0 && !o.boss ? (o.face > 0 ? a.wr : a.wl) : o.face > 0 ? a.r : a.l, top = y - im.height + 3;
   shadow(x, y, round(o.d.r) + 1); ctx.drawImage(im, x - (im.width >> 1) + (o.stun > 0 || o.st === 'wind' ? (floor(G.t * 30) & 1) : 0), top);
   if (o.boss && (o.flash > 0 || o.st === 'wind' && floor(G.t * 9) % 2)) { ctx.globalAlpha = .3; ctx.drawImage(o.face > 0 ? a.wr : a.wl, x - (im.width >> 1), top); ctx.globalAlpha = 1; } // ボスは大きいので、まぶしくない程度に光らせる
   if (o.burn > 0) for (let i = 0; i < 3; i++) { const h = (G.t * 26 + i * 5 + o.ph) % 12 | 0; ctx.fillStyle = h < 4 ? '#ffdc5e' : h < 8 ? '#ff9426' : '#dd4a1e'; ctx.fillRect(x - 5 + i * 4, y - 6 - h, 3, 3); }
@@ -368,9 +371,9 @@ function drawZombie(o, x, y) {
   if (o.lure && !G.demo) { ctx.fillStyle = '#ff4a3d'; ctx.fillRect(x, top - 9, 2, 3); ctx.fillRect(x, top - 5, 2, 1); }
 }
 function drawPlayer(p, x, y) {
-  shadow(x, y, 6); const a = ART.player[sel.char][p.moving ? floor(p.walk) & 3 : 0], back = sin(p.aim) < -.3;
-  const gun = () => { ctx.save(); ctx.translate(x, y - 8); ctx.rotate(p.aim); if (p.face < 0) ctx.scale(1, -1); ctx.drawImage(ART.gun[sel.weapon], p.muzzle > 0 ? -3 : -1, -3); if (p.muzzle > 0 && !['tesla', 'magnet', 'freeze'].includes(sel.weapon)) ctx.drawImage(ART.puff[1][4], 13, -6); ctx.restore(); };
-  if (back) gun(); ctx.drawImage(p.flash > 0 ? (p.face > 0 ? a.wr : a.wl) : p.face > 0 ? a.r : a.l, x - 10, y - 21); if (!back) gun();
+  shadow(x, y, 6); const a = G.look.p[sel.char][p.moving ? floor(p.walk) & 3 : 0], back = sin(p.aim) < -.3, wp = G.peek ? G.peek.gun : sel.weapon;
+  const gun = () => { ctx.save(); ctx.translate(x, y - 8); ctx.rotate(p.aim); if (p.face < 0) ctx.scale(1, -1); ctx.drawImage(G.look.gun[wp], p.muzzle > 0 ? -3 : -1, -3); if (p.muzzle > 0 && !['tesla', 'magnet', 'freeze'].includes(wp)) ctx.drawImage((G.look.w ? G.look.w.pal : ART.puff)[1][4], 13, -6); ctx.restore(); };
+  if (back) gun(); ctx.drawImage(p.flash > 0 ? (p.face > 0 ? a.wr : a.wl) : p.face > 0 ? a.r : a.l, x - 10, y - a.r.height + 3); if (!back) gun();
 }
 
 // ---------- 画面の文字とボタン ----------
@@ -433,14 +436,14 @@ function prep() {
     list($('weps'), Object.entries(DATA.weapons).map(([k, w]) => [k, w.wrap || w.name, b => { icon(b, ART.gun[k]); if (!wepOpen(k)) b.classList.add('lock'); }, wepOpen(k) ? w.desc : `武器工房 Lv ${w.need} で使えるようになる`]), k => k === sel.weapon, k => { if (wepOpen(k)) sel.weapon = k; });
     list($('traps'), Object.entries(DATA.places).filter(([, d]) => d.trap).map(([k, d]) => [k, d.wrap || d.name, b => { icon(b, iconOf(k)); if (!unlocked(k)) b.classList.add('lock'); }, unlocked(k) ? d.desc : `防衛施設 Lv ${d.need} で使えるようになる`]), k => sel.traps.includes(k), k => { if (unlocked(k) && !sel.traps.includes(k)) sel.traps = [...sel.traps, k].slice(-DATA.trapSlots); }); // 選ぶと古い方と入れかわる
   };
-  const who = () => { const c = DATA.chars[sel.char]; icon($('who'), ART.player[sel.char][0].r); $('whoN').textContent = c.name; }, team = Object.keys(DATA.chars).filter(charOpen); who();
+  const who = () => { const c = DATA.chars[sel.char]; icon($('who'), THEMES.wear(trySkin.wear || skinOn('wear'))[sel.char][0].r); $('whoN').textContent = c.name; }, team = Object.keys(DATA.chars).filter(charOpen); who();
   $('who').onclick = () => { SND.init(); if (team.length < 2) { SND.no(); $('desc').textContent = '拠点の「宿舎」で仲間をふやせる'; return; } sel.char = team[(team.indexOf(sel.char) + 1) % team.length]; SND.put(); who(); const c = DATA.chars[sel.char], l = DATA.places[c.lure]; $('desc').textContent = `${c.desc}。${l.name}：${l.desc}`; };
   paint(); $('desc').textContent = best(DATA.stages[sel.stage]);
 }
 function start() { SND.init(); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('app').classList.toggle('town', !!G.town); $('chain').classList.remove('on'); hint({ cross: 'ドラム缶のそばで「サイレン」を置こう', factory: 'ガスタンクを起爆 → 広がったガスに爆発で引火', subway: '列車が来る線路に「サイレン」を置こう', final: 'ここがすべての始まり。罠を使いこなそう'}[G.stage.id] || G.stage.hint); }
 function pause(v) { if (G.demo || G.over || $('app').dataset.s === 'level') return; if (v) showStats(); G.paused = v; stickEnd(); inp.keys = {}; show(v ? 'pause' : 'play'); }
 function finish(win) {
-  if (G.over) return; G.over = true; stickEnd(); const s = G.st, run = G, rw = (checkMissions(win), reward(win)); trySkin = ''; BGM.jingle(!!win); // 報酬は先に保存する（結果画面の前に閉じても失わない）
+  if (G.over) return; G.over = true; stickEnd(); const s = G.st, run = G, rw = (checkMissions(win), reward(win)); trySkin = {}; BGM.jingle(!!win); // 報酬は先に保存する（結果画面の前に閉じても失わない）
   setTimeout(() => {
     if (G !== run) return; const tot = max(1, s.kills), tr = round(s.by.trap / tot * 100), t = floor(min(G.t, G.time)), clock = `${floor(t / 60)}分${t % 60}秒`;
     $('rT').textContent = win === 'escape' ? '脱出成功！' : G.df.endless ? clock : win === 'boss' ? 'ボス撃破！' : win ? '生き残った！' : '力尽きた…'; $('rT').className = win === 'boss' || win === 'escape' ? 'gold' : ''; $('rS').textContent = `${G.stage.name}・${G.df.name}・` + (G.town ? (win ? `荷物${G.town.load}を持ち帰った` + (rw.pb.load ? '（自己ベスト！）' : '') : '荷物を半分落とした') : win === 'boss' ? 'ボスを倒して制圧した' : win ? 'ボスには逃げられた' : G.df.endless ? `ボスを${G.bossN}体倒した` : clock + ' 生存');
