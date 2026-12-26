@@ -53,18 +53,14 @@ EV = [
     (8.88, whoosh(.36), .16),                                    # 画面が戻る
     (13.20, dodon(), .5),                                        # ゲーム開始
     (29.50, ayashi(), .26),                                      # 忍が出てくる前
-    (33.47, moku(), .26),                                        # 1回目の「あれ？」の後：木魚1回
-    (34.45, chu(), .2),                                          # 投げキッスの後
-    (38.35, moku(), .28), (38.90, moku(), .28),                  # 2回目の後：木魚2回
-    (43.60, rin(), .28), (44.70, moku(), .32), (45.35, moku(), .32), (46.00, moku(), .32), (46.95, moku(300), .36),   # 負け：チーン＋木魚4回
-    (47.60, rise(1.25), .22), (49.60, doku(), .45), (50.45, doku(), .55), (51.25, doku(), .7), (52.41, boom(), .8),
+    (44.70, moku(), .32), (45.35, moku(), .32), (46.00, moku(), .32), (46.95, moku(300), .36),   # 負けた後の沈黙：木魚だけ
 ]
 CUT = 53.2                                   # 最後のコマは切り替えの途中なので、ここで宣伝画像へ
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 v = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(float)
 n = int((CUT + END) * SR); mix = np.zeros((n, 2)); k = int(CUT * SR); mix[:k] = v[:k]
 f = int(.03 * SR); mix[k - f:k] *= np.linspace(1, 0, f)[:, None]
-for t, s, g in EV + [(CUT + .02, harp(), .38), (CUT + .9, rin(1568, 2.2), .16)]:
+for t, s, g in EV:
     i = int(t * SR); m = min(len(s), n - i); mix[i:i + m] += (s[:m] * g)[:, None]
 e = int(.25 * SR); mix[-e:] *= np.linspace(1, 0, e)[:, None]
 a = np.abs(mix); mix = np.where(a > .8, np.sign(mix) * (.8 + .18 * np.tanh((a - .8) / .18)), mix)
