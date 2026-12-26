@@ -1,4 +1,4 @@
-# キレる動画1本目（kireru_01_v4_hq.mp4）
+# キレる動画1本目（kireru_01_v5_hq.mp4）
 
 サムネ：thumb_kire01_1080x1920.png
 

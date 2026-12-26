@@ -52,10 +52,9 @@ EV = [
     (0, fushigi(), .15),
     (8.88, whoosh(.36), .16),                                    # 画面が戻る
     (13.20, dodon(), .5),                                        # ゲーム開始
-    (29.50, ayashi(), .26),                                      # 忍が出てくる前
-    (44.70, moku(), .32), (45.35, moku(), .32), (46.00, moku(), .32), (46.95, moku(300), .36),   # 負けた後の沈黙：木魚だけ
+    (44.43, moku(), .32), (45.08, moku(), .32), (45.73, moku(), .32), (46.68, moku(300), .36),   # 負けた後の沈黙：木魚だけ
 ]
-CUT = 53.2                                   # 最後のコマは切り替えの途中なので、ここで宣伝画像へ
+CUT = 52.9                                   # 最後のコマは切り替えの途中なので、ここで宣伝画像へ
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 v = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(float)
 n = int((CUT + END) * SR); mix = np.zeros((n, 2)); k = int(CUT * SR); mix[:k] = v[:k]
