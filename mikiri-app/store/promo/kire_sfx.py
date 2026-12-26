@@ -47,19 +47,35 @@ def fushigi():   # 冒頭の不思議な BGM（全音音階のチェレスタ＋
     put(0, np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t / .3) * np.minimum(1, (3.4 - t) / .1), .28)
     for k, m in enumerate([19, 13, 7]): put(3.45 + k * .07, cel(note(m), .5), .7)
     return norm(fade(y, .2))
+def cm():   # 宣伝画像のところの穏やかなCM風の曲（琴の旋律＋つまびき＋やわらかい和音）。3.2秒で終わる
+    n = int(SR * 3.2); y = np.zeros(n); B = .2
+    def put(t0, x, g): j = int(t0 * SR); m = min(len(x), n - j); y[j:j + m] += x[:m] * g
+    hz = lambda m: 440 * 2 ** ((m - 69) / 12)
+    def koto(f, d=1.2):   # 弦をはじく音（Karplus-Strong）
+        N = int(SR / f); b = rng.uniform(-1, 1, N); b = (b + np.roll(b, 1)) / 2; o = np.zeros(int(SR * d) // N * N)
+        for k in range(len(o) // N): o[k * N:(k + 1) * N] = b; b = .996 * .5 * (b + np.roll(b, 1))
+        return norm(fade(o, .05))
+    def soft(f, d): t = T(d); return (np.sin(2 * np.pi * f * t) + .2 * np.sin(4 * np.pi * f * t)) * np.minimum(1, t / .08) * np.minimum(1, (d - t) / .25)
+    def bass(f): t = T(.6); return (np.sin(2 * np.pi * f * t) + .4 * np.sin(4 * np.pi * f * t)) * env(t, .004, .2)
+    for k, m in [(0, 74), (1, 76), (2, 79), (4, 81), (5, 79), (6, 76), (7, 79), (8, 83), (10, 86)]: put(k * B, koto(hz(m)), .5)     # ト長調の五音
+    for k, m in [(0, 43), (2, 50), (4, 48), (6, 55), (8, 50), (10, 43)]: put(k * B, bass(hz(m)), .5)
+    for t0, d, ms in [(0, .85, (59, 62, 67)), (.8, .85, (60, 64, 67)), (1.6, .45, (57, 62, 66)), (2.0, 1.2, (59, 62, 67))]:
+        for m in ms: put(t0, soft(hz(m), d), .1)
+    put(10 * B, koto(hz(79)), .4); put(10 * B, rin(hz(91), 1.2), .12)
+    return norm(y)
 # 効果音：言葉のないすき間だけに入れる（冒頭の BGM だけは言葉の下に小さく流す）。映像と長さは元のまま
 EV = [
     (0, fushigi(), .15),
     (8.88, whoosh(.36), .16),                                    # 画面が戻る
     (13.20, dodon(), .5),                                        # ゲーム開始
-    (44.43, moku(), .32), (45.08, moku(), .32), (45.73, moku(), .32), (46.68, moku(300), .36),   # 負けた後の沈黙：木魚だけ
+    (44.43, moku(), .32), (45.08, moku(), .32), (45.73, moku(), .32),   # 負けた後の沈黙：木魚3回だけ
 ]
 CUT = 52.9                                   # 最後のコマは切り替えの途中なので、ここで宣伝画像へ
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', src, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 v = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(float)
 n = int((CUT + END) * SR); mix = np.zeros((n, 2)); k = int(CUT * SR); mix[:k] = v[:k]
 f = int(.03 * SR); mix[k - f:k] *= np.linspace(1, 0, f)[:, None]
-for t, s, g in EV:
+for t, s, g in EV + [(CUT, cm(), .42)]:
     i = int(t * SR); m = min(len(s), n - i); mix[i:i + m] += (s[:m] * g)[:, None]
 e = int(.25 * SR); mix[-e:] *= np.linspace(1, 0, e)[:, None]
 a = np.abs(mix); mix = np.where(a > .8, np.sign(mix) * (.8 + .18 * np.tanh((a - .8) / .18)), mix)
