@@ -7,7 +7,7 @@ const rep=(a,b)=>{if(html.split(a).length<2)throw Error('見つからない: '+a
 rep('devicePixelRatio||1,2)','devicePixelRatio||1,3)');
 rep("if(/[?&]test\\b/.test(location.search))","");
 // 投稿画面の説明文に隠れない高さへ、下の文字を上げる
-rep("0,H*.88,50,(q-.25)*2.2)","0,H*.765,50,(q-.25)*3.4)");rep("0,H*.945,18,","0,H*.815,21,");rep("g.translate(0,H*.46);g.scale(z,z)","g.translate(0,H*.45);g.scale(z,z)");
+rep("0,H*.88,50,(q-.25)*2.2)","0,H*.765,50,(q-.25)*3.4)");rep("if(q>.5)txt('（まだ寝ている）',0,H*.945","if(q>.4)txt('（まだ寝ている）',0,H*.945");rep("0,H*.945,18,","0,H*.815,21,");rep("g.translate(0,H*.46);g.scale(z,z)","g.translate(0,H*.45);g.scale(z,z)");
 rep("function talk(){const y=VH*.8;","function talk(){const y=VH*.68;");rep("fude('全面承認',0,VH*.86","fude('全面承認',0,VH*.79");
 rep("'……まだ、生きとるよ'","'……ばあさんか？'");
 rep("if(Math.random()<(twice?1:","if(V.nod){V.nod=0;setB('sleep');mut='…ばあさん…飯は…';mutT=T}else if(Math.random()<(twice?1:");
@@ -20,7 +20,7 @@ function init(){
   window.AudioContext=function(){const c=new OfflineAudioContext(2,44100*50,44100);Object.defineProperty(c,'currentTime',{get:()=>V.t});Object.defineProperty(c,'state',{get:()=>'running'});c.resume=async()=>{};c.suspend=async()=>{};V.ac=c;return c};
   V.step=()=>{V.t+=1/30;const q=raf;raf=[];q.forEach(f=>f(V.t*1000))};
   V.wav=async()=>{const b=await OfflineAudioContext.prototype.startRendering.call(V.ac),l=b.getChannelData(0),r=b.getChannelData(1),o=new Int16Array(l.length*2);for(let i=0;i<l.length;i++){o[i*2]=Math.max(-1,Math.min(1,l[i]))*32767;o[i*2+1]=Math.max(-1,Math.min(1,r[i]))*32767}let s='';const u=new Uint8Array(o.buffer);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
-  const cap=(s='',y=0)=>{const c=document.getElementById('cap');c.textContent=s;c.style.top=y+'px';c.style.fontSize=s.length>13?'24px':''};V.cap=cap;
+  const cap=(s='',y=0)=>{const c=document.getElementById('cap');c.textContent=s;c.style.top=y+'px';c.style.fontSize=s.length>11?'23px':''};V.cap=cap;
   let ph='go',k=0,last=0;
   V.tick=()=>{const g=window.__t;k++;
     if(ph==='go'){Object.assign(g.S,{free:true,top:4,stage:3,loop:0});g.S.c='space';g.home();g.start();ph='skip'}
