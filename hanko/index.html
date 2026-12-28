@@ -48,8 +48,8 @@ input[type=text]{width:100%;font:800 28px/1.2 var(--min);padding:10px 14px;margi
 #res .n{font:800 54px/1 var(--min);color:var(--shu);margin:6px 0}#res .n small{font-size:20px}
 #res ul{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #res li{font-size:13px;line-height:1.4}#res li canvas{display:block;width:66px;height:66px;margin:auto}#res li b{font:800 16px/1.3 var(--min);display:block}
-#res p{margin:4px 0;font-size:14px}#res #say{font:800 19px/1.35 var(--min);margin:8px 0;text-wrap:balance}
-.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.btns button{padding:8px 4px}.btns .main{background:var(--gold)}
+#res p{margin:4px 0;font-size:14px}#res #apo{font-weight:900;color:var(--shu)}#apo:empty{display:none}#res #say{font:800 19px/1.35 var(--min);margin:8px 0;text-wrap:balance}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.btns button{padding:8px 2px;font-size:clamp(13px,4vw,16px);white-space:nowrap}.btns .main{background:var(--gold)}
 #pic{background:#210709f5;max-width:none;align-items:center;gap:10px;z-index:9;pointer-events:auto}
 #pic img{max-width:100%;flex:1;min-height:0;object-fit:contain;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;pointer-events:auto}
 #pic p{margin:0;text-align:center;text-wrap:balance}
@@ -85,7 +85,7 @@ input[type=text]{width:100%;font:800 28px/1.2 var(--min);padding:10px 14px;margi
   <div class="panel">
     <p id="rk"></p><h2 id="ti"></h2>
     <div class="n"><span id="sc"></span><small>点</small></div>
-    <ul id="three"></ul><p id="say"></p><p id="gain"></p>
+    <ul id="three"></ul><p id="say"></p><p id="gain"></p><p id="apo"></p>
   </div>
   <div class="btns"><button class="main" id="again">もう一回押す</button><button id="share">結果を画像に</button><button id="toHome">着替える</button></div>
 </section>
@@ -125,11 +125,16 @@ const DOCS=[
  [['持込許可願','バナナ 1本（熟れぎみ）','おやつに含まれるかは不問とする。'],['会議室予約票','目的　昼寝','参加者 1名。枕は持参する。'],['故障報告書','コピー機に紙がつまる','たたいたら、もっとつまった。']],
  [['所有権確認書','冷蔵庫のプリンについて','ふたに名前を書いた者を持ち主とする。'],['ハンコ購入申請書','この書類に押すためのハンコ','届きしだい、この書類に押す。'],['出社許可願','猫 1匹','役職は部長代理を希望する。']]];
 const SAY=[[90,['完璧だね。で、急ぎじゃなかったんだけど','あ、そこ置いといて']],[75,['いいね。じゃあこれ、あと200枚','早いね。もう1枚、出てきたんだけど']],[60,['うん、まあ、私は見なかったことにする','で、これ何の書類？']],[45,['これ押したの、君ってことでいい？','老眼かな。斜めに見えるんだけど']],[0,['地球の件は、始末書でお願い','ごめん、これ電子申請になったんだ']]];
+const BSAY=['……君、誰？','その席、私のなんだけど','私は今日、休みのはずだが'];   // 部長のスーツを着ているとき
+// 始末書：地球を割った次の回の1枚目。n は段階
+const APO=[['始末書','地球を割った件について','二度と曲げません。'],['始末書の始末書','始末書を曲げて押した件について','今度こそ曲げません。'],['始末書の始末書の始末書','始末書の始末書も曲げた件について','もう何も言えません。']];
+const apoDoc=n=>APO[n-1]||[`始末書 第${n}号`,`通算${n}枚目の始末書について`,'紙がなくなりそうです。'];
 const NO=['第一の書','第二の書','最終決裁'];
 
 /* ===== 保存 ===== */
-const S={pt:0,best:0,own:['suit','plain','fire'],c:'suit',s:'plain',f:'fire',name:'猫田',subj:'',seen:false,mute:false,free:false};
+const S={pt:0,best:0,own:['suit','plain','fire'],c:'suit',s:'plain',f:'fire',name:'猫田',subj:'',seen:false,mute:false,free:false,apo:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('hanko_v1')||'{}'))}catch(e){}
+S.apo=Math.max(0,S.apo|0);
 const save=()=>{try{localStorage.setItem('hanko_v1',JSON.stringify(S))}catch(e){}};
 const cos=()=>COS.find(x=>x.id===S.c)||COS[0],stp=()=>STP.find(x=>x.id===S.s)||STP[0],fx=()=>FX.find(x=>x.id===S.f)||FX[0],nm=()=>S.name||'承認';
 
@@ -159,6 +164,7 @@ const snd={shing(p=0){for(let i=0;i<5;i++)tone(hz(84+p+i*3),.5,{t:i*.03,v:.06});
  boom(v=.7){tone(130,.9,{to:28,ty:'sine',v});noise(.7,{v:v*.6,f:1800,to:80})},
  brass(ns=[50,57,62,66],d=1.2){for(const n of ns)for(const k of[-.07,.07])tone(hz(n+k),d,{ty:'sawtooth',v:.07,a:.04,lp:2400})},
  whoosh(d=.5){noise(d,{v:.25,f:300,to:5000,ty:'bandpass'})},
+ chin(){for(const [n,v] of[[84,.16],[96.1,.07],[103.2,.04]])tone(hz(n),1.9,{ty:'sine',v})},
  pon(){tone(330,.09,{to:180,ty:'sine',v:.5});noise(.04,{v:.15,f:2500})},
  charge(){tone(110,1.6,{to:440,ty:'sawtooth',v:.05,a:.4,lp:1200})},
  zap(){noise(.35,{v:.4,f:5000,to:400,ty:'bandpass'})},fail(){[57,56,55,54].forEach((n,i)=>tone(hz(n),i>2?.9:.28,{t:i*.27,ty:'sawtooth',v:.1,lp:1100}))}};
@@ -267,6 +273,9 @@ function hero(id,t,{L,R:Rh,noR,mouth=0,only}={}){
 function heroPose(id,t,sid=S.s){  // ハンコを掲げる決めポーズ
   hero(id,t,{L:[-46,-108],R:[88,-250]});g.save();g.translate(88,-250);g.rotate(.32);g.scale(.62,.62);g.translate(0,84);stamp(sid,t);g.restore();arm(1,88,-250,id,t);
 }
+function heroStand(id,t,sid=S.s){  // 棒立ち。ハンコはふつうに持つ
+  hero(id,t,{L:[-46,-78],noR:true});g.save();g.translate(46,-78);g.scale(.62,.62);g.translate(0,84);stamp(sid,t);g.restore();arm(1,46,-78,id,t);
+}
 
 /* ===== 粒 ===== */
 let ps=[];const COL={fire:['#ffdf70','#ff8a2a','#ff4a22'],sakura:['#ffd3e2','#ff9dc0','#fff'],thunder:['#fff','#ffe95a','#a7ecff'],hanabi:['#ff5a5a','#ffe15a','#6fe0ff','#8dff8a','#ff9af0'],fish:['#f08a6a','#d9694f']};
@@ -282,10 +291,10 @@ function bolt(x,y0,y1,w,c){g.strokeStyle=c;g.lineWidth=w;g.lineJoin='miter';g.be
 function rays(x,y,n,a,c,r=1400){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=c;for(let i=0;i<n;i++){g.rotate(TAU/n);g.beginPath();g.moveTo(0,0);g.lineTo(-r*Math.PI/n/2,-r);g.lineTo(r*Math.PI/n/2,-r);g.fill()}g.restore()}
 
 /* ===== 進行 ===== */
-let st='home',T=0,ph=0,doc=0,docs=[],hits=[],holdT=0,down=false,ang=0,ox=0,phase=[0,0],shake=0,flash=0,once={},tilt=0,last=0;
+let st='home',T=0,ph=0,doc=0,docs=[],hits=[],holdT=0,down=false,ang=0,ox=0,phase=[0,0],shake=0,flash=0,once={},tilt=0,last=0,apo=0;   // apo=今回出している始末書の段階
 const go=(s)=>{st=s;ph=0;once={}},at=(k,t,fn)=>{if(ph>=t&&!once[k]){once[k]=1;fn()}};
 const show=id=>{for(const i of['home','ward','res'])$(i).hidden=i!==id};
-function start(again){audio();doc=0;docs=DOCS.map(pick);if(S.subj)docs[2]=['特別決裁書',S.subj,'上記の件、押印をもって決裁とする。'];hits=[];ps=[];show('');mode='none';again?nextDoc():go('hen')}
+function start(again){audio();doc=0;docs=DOCS.map(pick);if(S.subj)docs[2]=['特別決裁書',S.subj,'上記の件、押印をもって決裁とする。'];apo=S.apo;if(apo)docs[0]=apoDoc(apo);hits=[];ps=[];show('');mode='none';again?nextDoc():go('hen')}
 function nextDoc(){phase=[R(TAU),R(TAU)];holdT=0;down=false;tilt=0;ps=[];mode='b'+doc;step=0;go('intro')}
 function sway(dt){
   const lv=doc;if(down)holdT+=dt;const foc=eo(holdT/1.1),tr=Math.max(0,holdT-2.6);
@@ -300,15 +309,19 @@ function judge(){
   else if(s>=88)k=['見事','ほぼ水平。ほぼ伝説'];else if(s>=70)k=['承認','ふつうに受理された'];else if(s>=45)k=['やや曲がる','経理が二度見した'];else k=['差し戻し','傾いているのは世界のほうだ'];
   return{a,m,s,k:k[0],d:k[1],x:ox}
 }
+const cracked=h=>Math.abs(h.a)>14&&h.k!=='お辞儀印'&&S.f!=='mu';   // 3枚目で地球が割れるか
 function release(){if(!down)return;down=false;if(st!=='aim')return;if(holdT<.12){holdT=0;return}hits.push(judge());mode='none';go(doc<2?'hit':'final')}
 function finish(){
   const sum=hits.reduce((a,h)=>a+h.s,0),av=Math.round(sum/3),c=cos(),old=S.best,bow=hits.every(h=>h.k==='お辞儀印');
-  S.pt+=av;S.best=Math.max(old,av);save();
+  S.pt+=av;S.best=Math.max(old,av);
+  const pass=apo&&hits[0].s>=70;S.apo=Math.max(apo&&!pass?apo+1:0,cracked(hits[2])?1:0);save();
   const pre=bow?'平身低頭の':av>=97?'神に選ばれし':av>=88?'歪みなき':av>=70?'一人前の':av>=45?'少しななめの':'世界を傾けし';
-  S.seen=true;save();last={av,ti:pre+c.t,hits:[...hits],say:bow?'きみ、わかってるねえ':pick(SAY.find(x=>av>=x[0])[1])};ps=[];mode='none';go('boss');snd.pon();
+  S.seen=true;save();last={av,ti:pre+c.t,hits:[...hits],say:bow?'きみ、わかってるねえ':pick(SAY.find(x=>av>=x[0])[1])};if(last.say===SAY[4][1][0]&&!cracked(hits[2]))last.say=SAY[4][1][1];   // 割れていないのに地球の話をしない
+  if(S.c==='boss'&&!bow)last.say=pick(BSAY);ps=[];mode='none';go('boss');snd.pon();
   $('rk').textContent=av>old&&old?'自己最高を更新':'総合決裁';$('ti').textContent=last.ti;$('sc').textContent=av;
   $('three').replaceChildren(...hits.map((h,i)=>{const li=document.createElement('li'),q=document.createElement('canvas');q.width=q.height=132;on(q.getContext('2d'),()=>{g.translate(66,66);g.rotate(h.a*Math.PI/180);seal(54)});const b=document.createElement('b');b.textContent=h.k;li.append(q,b,`ズレ ${Math.abs(h.a).toFixed(1)}度`);return li}));
-  $('say').textContent=`部長「${last.say}」`;
+  $('say').textContent=`部長「${last.say}」`;$('say').style.wordBreak=S.c==='boss'?'keep-all':'';
+  $('apo').textContent=S.apo>1?'始末書が増えました':S.apo?'次回、始末書の提出が必要です':pass?'始末書は受理されました':'';
   $('gain').textContent=`朱肉 ＋${av}（合計 ${S.pt}）`;
 }
 function result(){mode='home';step=0;show('res');go('res');snd.brass([50,57,62,66,74],1.6)}
@@ -371,20 +384,21 @@ function play(dt){
 
 /* 変身 */
 function hen(dt){
-  const c=cos(),q=ph;g.fillStyle=INK;g.fillRect(-VW,0,VW*2,VH);const D=2.05;
-  at('a',.02,()=>{snd.charge();snd.shing()});at('b',.7,()=>snd.shing(3));at('c',1.35,()=>snd.shing(6));at('d',D,()=>{snd.boom(.5);snd.brass([50,57,62,66,69],1.5);flash=.7;shake=10;burst(0,VH*.5,90,1.3,S.f==='mu'?'fire':S.f)});
+  const c=cos(),q=ph;g.fillStyle=INK;g.fillRect(-VW,0,VW*2,VH);const bo=S.c==='boss',D=bo?2.55:2.05;   // 部長だけ前半が豪華で、決めが地味
+  at('a',.02,()=>{snd.charge();snd.shing()});at('b',.7,()=>snd.shing(3));at('c',1.35,()=>snd.shing(6));if(bo)at('e',2,()=>{snd.whoosh(.5);snd.shing(9)});at('d',D,()=>{if(bo){snd.chin();return}snd.boom(.5);snd.brass([50,57,62,66,69],1.5);flash=.7;shake=10;burst(0,VH*.5,90,1.3,S.f==='mu'?'fire':S.f)});
   if(q<D){
-    rays(0,VH/2,20,T*1.4,'#8f1d1888');f2(grad(-90,0,90,0,'#ff9a3c00','#fff0b0','#ff9a3c00'),()=>g.rect(-90,0,180,VH));
-    const sh=q<.7?[70,2.7,.5]:q<1.35?[195,2.9,.5]:[235,4.0,.5],u=(q<.7?q:q<1.35?q-.7:q-1.35)/.68;
-    g.save();g.translate(0,VH*sh[2]);const z=sh[1]*(1+u*.12);g.scale(z,z);g.translate(lerp(-10,8,u),sh[0]);const sp=Math.cos(q*(q<1.35?11:0));g.scale(Math.abs(sp)<.12?.12:sp,1);hero(S.c,T,{L:[-30,-150],R:[30,-150]});
+    rays(0,VH/2,20,T*1.4,'#8f1d1888');if(bo){rays(0,VH/2,28,-T*.9,'#f3c65977');rays(0,VH/2,12,T*.6,'#fff1b855');f2(grad(-170,0,170,0,'#f3c65900','#f3c659cc','#f3c65900'),()=>g.rect(-170,0,340,VH))}f2(grad(-90,0,90,0,'#ff9a3c00','#fff0b0','#ff9a3c00'),()=>g.rect(-90,0,180,VH));
+    const sh=q<.7?[70,2.7,.5]:q<1.35?[195,2.9,.5]:q<2||!bo?[235,4.0,.5]:[145,1.9,.5],u=(q<.7?q:q<1.35?q-.7:q<2||!bo?q-1.35:q-2)/.68;
+    g.save();g.translate(0,VH*sh[2]);const z=sh[1]*(1+u*.12);g.scale(z,z);g.translate(lerp(-10,8,u),sh[0]);const sp=Math.cos(q<1.35?q*11:bo&&q>2?(q-2)*TAU/.55:0);g.scale(Math.abs(sp)<.12?.12:sp,1);hero(S.c,T,{L:[-30,-150],R:[30,-150]});
     g.restore();
     g.lineCap='round';for(let i=0;i<3;i++){g.strokeStyle=[GOLD,'#ff7a5a','#fff'][i];g.lineWidth=9-i*2;g.beginPath();for(let j=0;j<=26;j++){const y=j/26*VH,x=Math.sin(j*.42+T*7+i*2)*(115+i*18);j?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
     for(let i=0;i<14;i++)star(Math.sin(i*7.3)*170,((i*97+T*300)%(VH+60))-30,6+i%4*4,'#fff');
+    if(bo)for(let i=0;i<(calm?10:36);i++)star(Math.sin(i*4.1+T*.8)*(VW/2),VH+30-(i*61+T*420)%(VH+60),8+i%5*5,i%3?GOLD:'#fff1b8',4,.25,T*2+i);
   }else{
-    const u=q-D;bgRed(0,VH*.44);g.save();g.translate(0,VH*.76);const z=1.5*lerp(1.3,1,eo(u/.35));g.scale(z,z);heroPose(S.c,T);g.restore();parts(dt);
+    const u=q-D;if(bo){office();g.save();g.translate(0,VH*.8);g.scale(1.5,1.5);heroStand(S.c,T);g.restore()}else{bgRed(0,VH*.44);g.save();g.translate(0,VH*.76);const z=1.5*lerp(1.3,1,eo(u/.35));g.scale(z,z);heroPose(S.c,T);g.restore();parts(dt)}
     g.fillStyle='#210709ee';g.fillRect(-VW,VH*.79,VW*2,104);txt(c.n,lerp(-200,0,eo(u/.3)),VH*.79+36,36,GOLD,{max:350});txt(c.v,lerp(200,0,eo(u/.3)),VH*.79+78,24,PAPER)
   }
-  txt('タップでとばす',0,VH-20,13,'#ffffffbb',{fn:GO,w:500});
+  txt('タップでとばす',0,VH-20,13,bo?'#33302c':'#ffffffbb',{fn:GO,w:500});
   if(q>D+1.5)nextDoc();
 }
 
@@ -413,7 +427,7 @@ function final(dt){
   at('E',F.hitE,()=>{if(mu){snd.pon();return}snd.boom(1);snd.boom(.6);snd.brass([38,50,57,62,66,69,74],2);shake=34;flash=.9;burst(0,ey-er*.4,190,2);if(S.f==='thunder')snd.zap()});
   if(imp>0&&!mu)rays(0,ey,22,T*.5,'#ffcf6a33');
   // 地球
-  const crack=Math.abs(h.a)>14&&imp>0&&!mu,half=s=>{g.save();g.translate(0,ey);if(crack){g.translate(s*eo(imp/.6)*26,0);g.rotate(s*eo(imp/.6)*.13)}g.beginPath();if(crack){g.moveTo(0,-er-20);for(const [x,y] of[[14,-70],[-12,-30],[16,10],[-10,50],[8,90]])g.lineTo(x,y);g.lineTo(0,er+20);g.lineTo(s*300,er+20);g.lineTo(s*300,-er-20)}else g.rect(-300,-300,600,600);g.clip();
+  const crack=cracked(h)&&imp>0,half=s=>{g.save();g.translate(0,ey);if(crack){g.translate(s*eo(imp/.6)*26,0);g.rotate(s*eo(imp/.6)*.13)}g.beginPath();if(crack){g.moveTo(0,-er-20);for(const [x,y] of[[14,-70],[-12,-30],[16,10],[-10,50],[8,90]])g.lineTo(x,y);g.lineTo(0,er+20);g.lineTo(s*300,er+20);g.lineTo(s*300,-er-20)}else g.rect(-300,-300,600,600);g.clip();
     circ(0,0,er+9,'#7fd6ff44');circ(0,0,er,grad(-er,-er,er,er,'#5fc8f5','#1f74c4','#0d2a66'));g.beginPath();g.arc(0,0,er,0,TAU);g.clip();g.save();g.scale(er/118,er/118);f('#57b35a','M-112 -40 Q-80 -104 -30 -96 Q-14 -70 -44 -56 Q-30 -20 -62 -8 Q-96 4 -112 -40Z M-54 20 Q-14 10 -12 44 Q-26 96 -44 92 Q-66 56 -54 20Z M26 -92 Q92 -84 112 -20 Q92 8 70 -10 Q60 24 34 6 Q8 -30 26 -92Z M52 44 Q88 34 92 58 Q74 84 54 70Z');f('#ffffffb0','M-100 -10 Q-50 -26 -10 -8 Q-50 2 -100 -10Z M10 30 Q60 18 104 34 Q60 48 10 30Z');g.restore();
     f2('#05103a66',()=>g.arc(er*.36,er*.3,er*1.12,0,TAU));if(imp>0){g.save();g.rotate(a);if(mu)seal(7);else{circ(0,0,82,'#fff8eae6');seal(76)}g.restore()}g.restore()};
   if(crack){circ(0,ey,er*.8,'#ffb03a');half(-1);half(1)}else half(1);
@@ -429,11 +443,14 @@ function final(dt){
 }
 
 /* 部長：ここだけ急に地味になる */
-function boss(){
-  for(let i=0;i<5;i++)at('tick'+i,.12+i*.5,()=>noise(.05,{v:.16,f:i%2?2600:3400,ty:'bandpass'}));
-  at('chin',.35,()=>{for(const [n,v] of[[84,.16],[96.1,.07],[103.2,.04]])tone(hz(n),1.9,{ty:'sine',v})});
+function office(){
   g.fillStyle='#d9d3c4';g.fillRect(-VW,-20,VW*2,VH+40);g.fillStyle='#c4bdac';for(let x=-6;x<7;x++)g.fillRect(x*70,0,2,VH);
   g.fillStyle='#8d877b';g.fillRect(-160,VH*.1,84,58);g.fillStyle='#eef2f2';g.fillRect(-155,VH*.1+5,74,48);circ(112,VH*.15,27,'#8d877b');circ(112,VH*.15,23,'#fff');g.strokeStyle='#33302c';g.lineWidth=3;g.beginPath();g.moveTo(112,VH*.15-15);g.lineTo(112,VH*.15);g.lineTo(123,VH*.15+5);g.stroke();
+}
+function boss(){
+  for(let i=0;i<5;i++)at('tick'+i,.12+i*.5,()=>noise(.05,{v:.16,f:i%2?2600:3400,ty:'bandpass'}));
+  at('chin',.35,snd.chin);
+  office();
   g.save();g.translate(0,VH*.42);g.scale(2.35,2.35);g.translate(0,240);hero('boss',T,{L:[-52,-100],R:[52,-100],mouth:ph>.35&&ph<1.3&&Math.sin(ph*26)>0});g.restore();
   g.fillStyle='#21070af2';g.fillRect(-VW,VH*.62,VW*2,132);txt('部長',0,VH*.62+27,18,GOLD);
   const a=[...`「${last.say}」`],n=a.length>13?(()=>{const i=a.findIndex(x=>x==='。'||x==='、');const m=last.say.indexOf('。')>0?a.indexOf('。')+1:i>0?i+1:Math.ceil(a.length/2);return[a.slice(0,m).join(''),a.slice(m).join('')]})():[a.join('')],sz=n.length>1?27:32;
@@ -468,7 +485,7 @@ function ward(){
   if(!items){const l=document.createElement('label');l.htmlFor='nameI';l.textContent='ハンコに彫る名前（4文字まで）';const i=document.createElement('input');i.type='text';i.id='nameI';i.value=S.name;i.autocomplete='off';const set=()=>{S.name=[...i.value.trim()].slice(0,4).join('');save();draw()};let comp=false;i.oncompositionstart=()=>comp=true;i.oncompositionend=()=>{comp=false;set()};i.oninput=()=>comp||set();i.onblur=()=>{i.value=S.name};const q=document.createElement('canvas');q.width=q.height=280;q.style.cssText='width:140px;height:140px;margin:auto';const draw=()=>{const x=q.getContext('2d');x.clearRect(0,0,280,280);on(x,()=>{g.translate(140,140);circ(0,0,138,PAPER);seal(118)})};draw();const l2=document.createElement('label');l2.htmlFor='subjI';l2.textContent='3枚目の件名（18文字まで。空ならおまかせ）';const i2=document.createElement('input');i2.type='text';i2.id='subjI';i2.value=S.subj;i2.placeholder='例　焼肉をおごる件';i2.autocomplete='off';i2.style.fontSize='20px';let c2=false;const set2=()=>{S.subj=[...i2.value.trim()].slice(0,18).join('');save()};i2.oncompositionstart=()=>c2=true;i2.oncompositionend=()=>{c2=false;set2()};i2.oninput=()=>c2||set2();i2.onblur=()=>{i2.value=S.subj};$('list').replaceChildren(l,i,l2,i2,q);return}
   $('list').replaceChildren(...items.map(x=>{const b=document.createElement('button');b.className='it';b.id=tab+'-'+x.id;const eq=S[tab]===x.id;b.setAttribute('aria-pressed',eq);const d=document.createElement('span'),n=document.createElement('b'),s=document.createElement('small'),e=document.createElement('em');n.textContent=x.n;s.textContent=x.d;d.append(n,s);e.textContent=eq?'使用中':has(x)?'使う':`朱肉 ${x.p}`;b.append(thumb(tab,x),d,e);
     b.onclick=()=>{audio();if(!has(x)){if(S.pt<x.p){$('msg').textContent=`朱肉があと${x.p-S.pt}足りません。押してください。`;tone(140,.2,{ty:'square',v:.05});return}S.pt-=x.p;S.own.push(x.id);$('msg').textContent=`「${x.n}」を購入。経費では落ちません。`;snd.brass();burst(0,VH*.2,70,.9,S.f==='mu'?'fire':S.f)}else $('msg').textContent='';S[tab]=x.id;save();snd.shing();ward()};return b}),free);$('list').scrollTop=top}
-function home(){show('home');$('pt').textContent=S.pt;$('best').textContent=S.best?`自己最高 ${S.best}点`:'長押しで狙って、離すと押印';mode='home';ps=[];go('home')}
+function home(){show('home');$('pt').textContent=S.pt;$('best').textContent=S.apo?'始末書の提出が残っています':S.best?`自己最高 ${S.best}点`:'長押しで狙って、離すと押印';mode='home';ps=[];go('home')}
 const openW=()=>{audio();show('ward');$('msg').textContent='';ward();mode='home';go('ward')};
 $('go').onclick=()=>start();$('again').onclick=()=>start(true);   // 2回目からは変身なし
 $('wardB').onclick=$('ptB').onclick=$('toHome').onclick=openW;$('wardX').onclick=()=>{snd.pon();home()};
