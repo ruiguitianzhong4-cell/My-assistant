@@ -10,9 +10,9 @@ rep("if(/[?&]test\\b/.test(location.search))","");
 rep("0,H*.88,50,(q-.25)*2.2)","0,H*.765,50,(q-.25)*3.4)");rep("if(q>.5)txt('（まだ寝ている）',0,H*.945","if(q>.4)txt('（まだ寝ている）',0,H*.945");rep("0,H*.945,18,","0,H*.815,21,");rep("g.translate(0,H*.46);g.scale(z,z)","g.translate(0,H*.45);g.scale(z,z)");
 rep("function talk(){const y=VH*.8;","function talk(){const y=VH*.68;");rep("fude('全面承認',0,VH*.86","fude('全面承認',0,VH*.79");
 rep("'……まだ、生きとるよ'","'……ばあさんか？'");
-rep("if(Math.random()<(twice?1:","if(V.nod){V.nod=0;setB('sleep');mut='…ばあさん…飯は…';mutT=T}else if(Math.random()<(twice?1:");
+rep("if(Math.random()<(twice?1:","if(V.nod){V.nod=0;setB('open');bd=1.35}else if(Math.random()<(twice?1:");
 rep('</style>','#snd{display:none!important}#cap{position:fixed;left:14px;right:14px;z-index:20;text-align:center;font:900 29px/1.3 var(--go);color:#fff;-webkit-text-stroke:8px #210709;paint-order:stroke fill;white-space:pre-line;pointer-events:none}</style>');
-rep('</body>','<div id="cap"></div></body>');
+rep("hy-262,24+masa*16","hy-262,30+masa*22");rep('</body>','<div id="cap"></div></body>');
 rep('fill(k){seals=[];','setWarn(){setB("warn")},calm(){bd=99;bt=.2},fill(k){seals=[];');
 function init(){
   let seed=11;Math.random=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -30,13 +30,13 @@ function init(){
     if(ph==='one'){g.calm();if(g.n===1&&++last>16){g.fill(4);ph='mid'}}
     if(ph==='mid'){g.calm();if(g.n===6){g.fill(9);ph='big'}}
     if(ph==='big'){g.calm();if(g.n===11&&g.p>.45){V.nod=1;g.setWarn();ph='warn';k=0}}
-    if(ph==='warn'){if(k===7)g.release();if(g.bs==='sleep'){ph='wait';k=0}}
-    if(ph==='wait'){g.calm();if(k===28){g.fill(13);g.press();ph='last'}}
+    if(ph==='warn'){if(k===7)g.release();if(g.bs==='sleep'&&k>3){ph='wait';k=0}}
+    if(ph==='wait'){g.calm();if(k===22){g.fill(13);g.press();ph='last'}}
     if(ph==='last'){if(g.st==='play')g.calm();else{g.release();ph='fin'}}
     V.step();const s=g.st,p=g.ph;
     if(ph==='quiet'||ph==='one'&&g.n===0)cap('30秒前の会長',452);
     else if(ph==='one'||ph==='mid'&&g.n<5)cap('頭にハンコを押すと…',452);
-    else if(ph==='warn'||ph==='wait'&&k<18)cap(ph==='warn'?'起きたら終わり':'……セーフ',452);
+    else if(ph==='warn'||ph==='wait'&&k<18)cap(ph==='wait'?'……セーフ':g.bs==='warn'?'起きる！':'',452);
     else if(s==='wake'&&p>.55)cap('「上司が寝ている」開発中',56);
     else cap();
     V.tease=()=>cap('なぜ、こうなった？',58);
