@@ -32,7 +32,8 @@ function loadLay(o) { // 保存の読み込み。知らない名前は捨てる
 
 // ---------- 配置の画面 ----------
 let layPick = null; const gimIcon = k => ({ fence: ART.pfence, spikes: ART.spikes[2], magnet: ART.magnet[0], merry: ART.merry[0], slide: ART.cornice, maw: EX.maw[2], ladle: EX.ladle[0], jet: ART.jet[0] })[k] || (Array.isArray(ART[k]) ? ART[k][0] : ART[k]);
-function openLay() { const st = DATA.stages[sel.stage]; layPick = freeGroups(st)[0]; show('lay'); paintLay(); }
+let layNew = false; // 開いた直後だけ、使い方を出す
+function openLay() { const st = DATA.stages[sel.stage]; layPick = freeGroups(st)[0]; show('lay'); layNew = true; paintLay(); layNew = false; }
 function paintLay(msg) {
   const st = DATA.stages[sel.stage], lay = SV.lay[st.id] || {}, w = layOf(st), top = layMax(st), g = layPick, c = $('layM'), W0 = st.w || DATA.world.w, H0 = st.h || DATA.world.h;
   const box = $('layB'), k = min(box.clientWidth / W0, box.clientHeight / H0), z = 1.4; c.width = round(W0 * k / z); c.height = round(H0 * k / z); c.style.width = round(W0 * k) + 'px'; c.style.height = round(H0 * k) + 'px'; const x = c.getContext('2d'), s = k / z;
@@ -56,7 +57,7 @@ function paintLay(msg) {
       put(list === g.gims ? '' : t, `${f.desc}（強化Lv${SV.up['g_' + t] || 0}）`);
     }; L.append(b);
   }
-  $('layD').textContent = msg || (now ? `今は「${DATA.gimmicks[now].name}」。${DATA.fixTraps[now].desc}` : '今は「' + g.types.map(t => DATA.gimmicks[t].name).join('と') + '」'); $('layR').classList.toggle('off', !SV.lay[st.id]);
+  $('layD').textContent = msg || (layNew ? '左の地図のわくを押してから、下の罠を選ぶと入れかわる。変えなくても遊べる' : now ? `今は「${DATA.gimmicks[now].name}」。${DATA.fixTraps[now].desc}` : '今は「' + g.types.map(t => DATA.gimmicks[t].name).join('と') + '」'); $('layR').classList.toggle('off', !SV.lay[st.id]);
 }
 $('layM').addEventListener('pointerdown', e => { // いちばん近い組を選ぶ（小さい場所でも押しやすい）
   e.preventDefault(); const st = DATA.stages[sel.stage], c = $('layM'), k = (st.w || DATA.world.w) / c.clientWidth, x = e.offsetX * k, y = e.offsetY * k, d = g => min(...g.at.map(a => hypot(a[0] - x, a[1] - y))); layPick = freeGroups(st).sort((a, b) => d(a) - d(b))[0]; SND.init(); SND.put(); paintLay();

@@ -11,7 +11,7 @@ const MISSION_TEST = {
 };
 function checkMissions(result) { // 達成ぐあいを G.star（ビット）に入れる
   if (G.df.endless) return;
-  G.stage.missions.forEach(([k, n, text], i) => { const t = MISSION_TEST[k]; if (G.star & 1 << i || t.win && result === undefined || !t.ok(n, result)) return; G.star |= 1 << i; if (result === undefined) { hint('★ 達成！ ' + text); SND.level(); } });
+  G.stage.missions.forEach(([k, n, text], i) => { const t = MISSION_TEST[k]; if (G.star & 1 << i || t.win && result === undefined || !t.ok(n, result)) return; G.star |= 1 << i; if (result === undefined && !(starsOf(sel.stage, sel.diff) & 1 << i)) { hint('★ 達成！ ' + text); SND.level(); } });
 }
 
 // ---------- 武器 ----------
@@ -80,7 +80,7 @@ function updateClouds(dt) {
   for (const o of G.clouds) {
     const d = DATA.clouds[o.type]; o.t += dt; o.r = d.r * (o.mod ? o.mod.r : 1) * G.s.blast * min(1, .35 + o.t * 1.6);
     const k0 = G.st.kills; near(o.x, o.y, o.r, z => { z.slow = min(z.slow, d.slow); if (d.blast && z.burn > 0 && o.t > d.arm && o.fuse < 0) o.fuse = .05; dot(z, d.dps * (o.dps || 1) * (d.src ? G.s.dmg : G.s.trap) * dt, d.src || 'trap'); }); if (d.blast) G.st.gas += G.st.kills - k0; if (o.type === 'molten') { G.st.molten += G.st.kills - k0; for (const q of G.gim) if (q.alive && q.fuse < 0 && q.z <= 0 && DATA.gimmicks[q.type].solid && hypot(q.x - o.x, q.y - o.y) < o.r) q.fuse = .1; }
-    if (d.self && !G.demo && hypot(G.pl.x - o.x, G.pl.y - o.y) < o.r * .85) hurtP(d.self); // ボスの毒は主人公にも効く
+    if (!G.demo && (d.self || o.type === 'gas') && hypot(G.pl.x - o.x, G.pl.y - o.y) < o.r * .85) { if (d.self) hurtP(d.self, o.type); else selfTip('gas'); } // ボスの毒は主人公にも効く
     if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast, o.chain, o.mod); } else if (o.t > d.life) o.dead = true;
   }
   G.clouds = G.clouds.filter(o => !o.dead);
@@ -175,7 +175,7 @@ const GIMMICK_LOGIC = {
     update(o, d, dt) {
       const R = d.range * (1 + gup('jet', 'r')), y = o.y - 6; if (o.fire <= 0) { if ((o.t += dt * (glv('jet') >= 5 ? 1.85 : 1)) < d.cycle - d.on) return; let b = null, bd = R * .95; near(o.x, y, R, (z, e) => { if (e < bd) { bd = e; b = z; } }); if (!b) return; o.a = atan2(b.y - y, b.x - o.x); o.fire = d.on; o.t = 0; }
       o.fire -= dt; const inside = (dx, dy, e) => { let a = abs(atan2(dy, dx) - o.a); if (a > PI) a = TAU - a; return a < d.arc || e < 10; }; near(o.x, y, R, (z, e, dx, dy) => { if (!inside(dx, dy, e)) return; ignite(z, d.burn, d.burnDps * G.s.trap, d.spread, 'trap'); dot(z, d.dps * (1 + gup('jet', 'dps')) * G.s.trap * dt, 'trap'); });
-      const px = G.pl.x - o.x, py = G.pl.y - y, e = hypot(px, py); if (!G.demo && e < R * .85 && inside(px, py, e)) hurtP(d.self); if (random() < 26 * dt && G.parts.length < 380) { const a = o.a + rnd(-d.arc, d.arc) * .7, s = R * rnd(2.3, 3); G.parts.push({ k: 0, x: o.x + cos(o.a) * 9, y: y + sin(o.a) * 9, vx: cos(a) * s, vy: sin(a) * s, r: rnd(3, 6), t: .05, life: rnd(.3, .48) }); } SND.flame();
+      const px = G.pl.x - o.x, py = G.pl.y - y, e = hypot(px, py); if (!G.demo && e < R * .85 && inside(px, py, e)) hurtP(d.self, 'jet'); if (random() < 26 * dt && G.parts.length < 380) { const a = o.a + rnd(-d.arc, d.arc) * .7, s = R * rnd(2.3, 3); G.parts.push({ k: 0, x: o.x + cos(o.a) * 9, y: y + sin(o.a) * 9, vx: cos(a) * s, vy: sin(a) * s, r: rnd(3, 6), t: .05, life: rnd(.3, .48) }); } SND.flame();
     },
     draw(o, x, y) { shadow(x, y, 8); ctx.drawImage(ART.jet[o.fire > 0 || o.t > 2 && floor(G.t * 8) % 2 ? 1 : 0], x - 11, y - 17); },
     light(o, lit, hole) { if (o.fire > 0) { if (hole) hole(o.x + cos(o.a) * 36, o.y + sin(o.a) * 36, 70, .9); else lit(ART.light.warm, o.x + cos(o.a) * 34, o.y + sin(o.a) * 34, 52, .6); } else if (hole) hole(o.x, o.y - 8, 20, .7); },
@@ -213,7 +213,7 @@ const GIMMICK_LOGIC = {
         o.arc = d.arcEvery; const mx = (o.x + o.x2) / 2, my = (o.y + o.y2) / 2, k = d.arcDmg * (1 + (o.own ? 0 : gup('fence', 'dps'))) * G.s.trap; let m = 0;
         for (const z of G.zs) { if (m >= d.arcN) break; const X = clamp(z.x, o.x, o.x2), Y = clamp(z.y, o.y, o.y2), e = hypot(z.x - X, z.y - Y); if (z.dead || e < 6 || e > d.arcR) continue; m++; zap(X, Y - 11, z.x, z.y - 8); if (!z.boss) z.stun = max(z.stun, d.stun); hurtZ(z, k, 'trap', 0, 0); }
         if (m) { G.flashes.push({ x: mx, y: my - 8, r: 60, t: 0, life: .18, c: 'blue' }); SND.zap(.8); }
-      } if (!G.demo && d.self && on(G.pl, 5)) hurtP(d.self);
+      } if (!G.demo && d.self && on(G.pl, 5)) hurtP(d.self, 'fence');
     },
     draw(o, x, y) {
       const q = (a, b) => { shadow(a, b, 3); ctx.drawImage(ART.post, a - 4, b - 16); }, X = round(x + o.x2 - o.x), Y = round(y + o.y2 - o.y), f = floor(G.t * 14 + o.x) % 5;
@@ -225,7 +225,7 @@ const GIMMICK_LOGIC = {
     init(o) { o.t = random() * DATA.gimmicks.spikes.cycle; },
     update(o, d, dt) {
       o.t += dt * (glv('spikes') >= 5 && o.t > d.up ? 2 : 1); if (o.t < d.cycle) return; o.t -= d.cycle; let n = 0; const inside = z => abs(z.x - o.x) < d.w / 2 + 2 && abs(z.y - o.y) < d.h / 2 + 2;
-      near(o.x, o.y, 32, z => { if (inside(z)) { n++; if (!z.boss) z.hold = max(z.hold, d.hold); hurtZ(z, d.dmg * (1 + gup('spikes', 'dmg')) * G.s.trap, 'trap', rnd(-10, 10), -20); } }); if (n) SND.snap(); if (inside(G.pl)) hurtP(d.self);
+      near(o.x, o.y, 32, z => { if (inside(z)) { n++; if (!z.boss) z.hold = max(z.hold, d.hold); hurtZ(z, d.dmg * (1 + gup('spikes', 'dmg')) * G.s.trap, 'trap', rnd(-10, 10), -20); } }); if (n) SND.snap(); if (inside(G.pl)) hurtP(d.self, 'spikes');
     },
     draw(o, x, y, d) { ctx.drawImage(ART.spikes[o.t < d.up ? 2 : o.t > d.cycle - .55 ? 1 : 0], x - 22, y - 19); },
   },

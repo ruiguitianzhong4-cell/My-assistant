@@ -10,7 +10,7 @@ const FINALE = { // col=[外のふち, 内のふち, 文字の上, 文字の下]
   sakura: { col: ['#ffffff', '#ffc4d8', '#ff7aa8', '#c42a62'], line: ['#ff9fc0', '#ffffff'], mark: ['petal', '#ffd3e2', '#ff9fc0', '#ffffff'], word: ['満開！', '満開！', '満開！'] }, // とどめ「桜の嵐」の文字
   pop: { col: ['#ffffff', '#ff5a94', '#ffe066', '#ff9a3a'], line: ['#ff8ac0', '#6adcff'], mark: ['paper', '#ff5a94', '#6adcff', '#ffe066'], word: ['やったー！', 'すごーい！', 'てんさい！！'] },
 };
-const chainTier = c => c.label === 'ボス撃破' ? 0 : FINALE_TIER.reduce((a, [n, k], i) => c.n >= n || c.kills >= k ? i + 1 : a, 0);
+const chainTier = c => c.label === 'ボス撃破' || c.kills < 10 ? 0 : FINALE_TIER.reduce((a, [n, k], i) => c.n >= n || c.kills >= k ? i + 1 : a, 0);
 function finale(c) { const q = chainTier(c); if (q <= (c.tier || 0)) return; c.tier = q; bigWord(q, FINALE[skinNow('chain')].word[q - 1]); }
 let finT = 0;
 function bigWord(tier, word, style = skinNow('chain')) { G.fin = { tier, word, style, t: 0, life: 1 + tier * .15, seed: random() * 9 }; SND.fan(tier); clearTimeout(finT); $('app').classList.toggle('fin', !G.peek); finT = setTimeout(() => $('app').classList.remove('fin'), G.fin.life * 1000); G.shake = max(G.shake, 3 + tier * 2); }

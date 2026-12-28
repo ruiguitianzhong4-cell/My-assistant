@@ -3,24 +3,25 @@
 // text＝出す文、at＝光る目印の場所、btn＝光らせるボタン、can＝押せるボタン、done＝次へ進む条件（t はその段に入ってからの秒）
 let lesson = null; // 練習中だけ { i, t }
 const LESSON_STAGE = { id: 'cross', name: '練習', missions: [], mix: [], rate: 0, reward: 0, boss: 'brute', start: [330, 264], night: 'rgba(10,8,38,.5)', lamps: [[330, 186], [502, 186], [330, 338], [502, 338]],
-  gims: [['barrel', 520, 252], ['barrel', 556, 264], ['barrel', 592, 252], ['barrel', 628, 264], ['barrel', 264, 380], ['barrel', 300, 392], ['gas', 336, 380]] };
+  gims: [['barrel', 520, 252], ['barrel', 556, 264], ['barrel', 592, 252], ['barrel', 628, 264]] };
 const crowd = (n, fn) => { for (let i = 0; i < n; i++) { const [x, y] = fn(); spawn('normal', clamp(x, 8, W - 8), clamp(y, 8, H - 8)); } };
+const LESSON_GOAL = 10; // 1人でためすときの合格
 const STEPS = [
   { text: '画面の左側を指でなぞって、光る場所まで歩こう', at: [410, 264], done: () => reached() },
   { text: 'ドラム缶のそばまで行こう', at: [506, 276], done: () => reached() },
   { text: '「サイレン」を押して、ここに置こう', at: [506, 276], btn: 'siren', can: 'siren', done: () => G.put.length > 0 },
-  { text: '音でゾンビが集まる。光る場所まではなれよう', at: [410, 264], start() { for (const o of G.put) o.life = 1e9; crowd(20, () => [rnd(730, 800), rnd(180, 340)]); crowd(18, () => [rnd(480, 640), rnd(0, 1) < .5 ? rnd(20, 60) : rnd(470, 510)]); }, done: () => reached() && gathered() >= 14 },
+  { text: '音でゾンビが集まる。爆発は自分にも当たるので、光る所まではなれよう', at: [410, 264], start() { for (const o of G.put) o.life = 1e9; crowd(20, () => [rnd(730, 800), rnd(180, 340)]); crowd(18, () => [rnd(480, 640), rnd(0, 1) < .5 ? rnd(20, 60) : rnd(470, 510)]); }, done: () => reached() && gathered() >= 14 },
   { text: '集まった！ 「起爆」でドラム缶を撃とう', at: [410, 264], btn: 'det', can: 'det', done: () => G.st.chain > 0 },
   { text: () => `爆発がとなりの缶にうつった。これが「連鎖」！ ${G.st.best}体をまとめて倒した`, start() { for (const o of G.put) o.dead = true; }, done: t => t > 5 },
-  { text: '今度は自分で。サイレンで集めて、はなれて、起爆しよう', can: 'all', start() { G.st.best = 0; G.pl.hp = G.s.hpMax; for (const o of G.gim) Object.assign(o, { alive: true, fuse: -1, chain: null, wait: 0 }); for (const k in G.cds) G.cds[k] = 0; }, tick(dt) { if (G.zs.length < 45 && (lesson.sp = (lesson.sp || 0) - dt) <= 0) { lesson.sp = .22; spawnFar('normal'); } }, done: t => G.st.best >= 12 || t > 60 },
-  { text: () => G.st.best >= 12 ? `みごと！ ${G.st.best}体をまとめて倒した` : 'その調子。たくさん集めてから起爆すると、もっと倒せる', done: t => t > 3 },
+  { text: () => lesson.t > 25 ? `①缶のそばでサイレン ②はなれて5秒待つ ③起爆（最高 ${G.st.best}体）` : `今度は自分で。缶のそばにサイレンを置いて、一度に${LESSON_GOAL}体（最高 ${G.st.best}体）`, can: 'all', start() { G.st.best = 0; G.pl.hp = G.s.hpMax; for (const o of G.gim) Object.assign(o, { alive: true, fuse: -1, chain: null, wait: 0 }); for (const k in G.cds) G.cds[k] = 0; }, tick(dt) { for (const o of G.gim) if (!o.alive && o.wait > 4) o.wait = 4; if (G.zs.length < 38 && (lesson.sp = (lesson.sp || 0) - dt) <= 0) { lesson.sp = .28; spawnFar('normal'); } }, done: t => G.st.best >= LESSON_GOAL || t > 100 },
+  { text: () => G.st.best >= LESSON_GOAL ? `みごと！ ${G.st.best}体をまとめて倒した` : 'ここまででも大丈夫。たくさん集めてから起爆するほど、多く倒せる', done: t => t > 3 },
 ];
 const reached = () => { const [x, y] = STEPS[lesson.i].at; return hypot(G.pl.x - x, G.pl.y - y) < 24; };
 const gathered = () => G.zs.reduce((n, z) => n + (abs(z.x - 540) < 80 && abs(z.y - 264) < 52), 0);
 const lessonCan = k => { const c = STEPS[lesson.i].can; return c === 'all' || c === k; };
 function lessonShow() { const s = STEPS[lesson.i]; txt($('tutT'), typeof s.text === 'function' ? s.text() : s.text); $('det').classList.toggle('glow', s.btn === 'det'); for (const k in btns) btns[k].classList.toggle('glow', s.btn === k); $('det').style.visibility = lesson.i < 4 ? 'hidden' : ''; $('acts').style.visibility = lesson.i < 2 ? 'hidden' : ''; }
 function lessonStep(dt) { // game.js の step から、毎コマ呼ぶ
-  const s = STEPS[lesson.i]; lesson.t += dt; if (s.tick) s.tick(dt); if (lesson.i === 5) txt($('tutT'), s.text()); if (!s.done(lesson.t)) return;
+  const s = STEPS[lesson.i]; lesson.t += dt; if (s.tick) s.tick(dt); if (typeof s.text === 'function') txt($('tutT'), s.text()); if (!s.done(lesson.t)) return;
   if (++lesson.i >= STEPS.length) return lessonEnd(); lesson.t = 0; SND.level(); if (STEPS[lesson.i].start) STEPS[lesson.i].start(); lessonShow();
 }
 function lessonMark(cx, cy) { // 光る目印と、画面の外にあるときの矢印

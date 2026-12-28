@@ -8,22 +8,23 @@ const DATA = {
   player: { hp: 100, speed: 66, r: 5, iframe: 0.35, scrap: 24, scrapMax: 99 },
 
   // ---- 武器（自動攻撃）
+  // tag＝カードに出す一言、good＝使いどころ、power＝[1体への強さ, 群れへの強さ, 射程]（5段。画面の目安）
   weapons: {
-    shotgun: { name: 'ショットガン', wrap: 'ショット|ガン', desc: '近くの敵をまとめて撃ち、押し返す', range: 74, arc: 0.40, dmg: 15, maxHit: 4, cd: 0.85, knock: 90 },
-    flame:   { name: '火炎放射器', wrap: '火炎|放射器', desc: '焼き続ける。火は敵から敵へ燃え移り、地面も燃える', range: 76, arc: 0.36, dmg: 2.2, maxHit: 8, cd: 0.1, burn: 2.5, burnDps: 9, spread: 12, trail: .45 },
-    rocket:  { name: 'ロケットランチャー', short: 'ロケット砲', wrap: 'ロケット|砲', desc: '遅いが強力な範囲爆発。ドラム缶は誘爆しない', range: 150, cd: 1.95, speed: 210, minRange: 34, blast: 'rocket' },
-    tesla:   { name: '電撃銃', desc: '敵から敵へ電撃が飛び移り、しびれさせる', range: 92, dmg: 17, cd: 1.0, jumps: 5, jump: 38, stun: 0.45 },
+    shotgun: { name: 'ショットガン', wrap: 'ショット|ガン', tag: '押し返す', good: '最初の1本に。囲まれにくい', power: [2, 2, 2], desc: '近くの敵をまとめて撃ち、押し返す', range: 74, arc: 0.40, dmg: 15, maxHit: 4, cd: 0.85, knock: 90 },
+    flame:   { name: '火炎放射器', wrap: '火炎|放射器', tag: '燃やす', good: '群れをまとめて削る', power: [3, 5, 2], desc: '焼き続ける。火は敵から敵へ燃え移り、地面も燃える', range: 76, arc: 0.36, dmg: 2.2, maxHit: 8, cd: 0.1, burn: 2.5, burnDps: 9, spread: 12, trail: .45 },
+    rocket:  { name: 'ロケット砲', wrap: 'ロケット|砲', tag: '爆発', good: '遠くから撃つ。かたい敵やボスにも', power: [4, 4, 5], desc: '遅いが強力な範囲爆発。ドラム缶は誘爆しない', range: 150, cd: 1.95, speed: 210, minRange: 34, blast: 'rocket' },
+    tesla:   { name: '電撃銃', tag: 'しびれ', good: '足を止めて逃げやすい', power: [2, 3, 3], desc: '敵から敵へ電撃が飛び移り、しびれさせる', range: 92, dmg: 17, cd: 1.0, jumps: 5, jump: 38, stun: 0.45 },
     // need は使うのに必要な武器工房のLv
-    magnet:  { name: '磁力銃', need: 2, desc: '当たった場所に、まわりの敵を引き寄せてかためる', range: 105, dmg: 11, cd: 1.15, pull: 62 },
-    freeze:  { name: '冷凍銃', need: 3, desc: '当て続けると凍って止まる。凍った敵は受けるダメージ1.5倍', range: 76, arc: 0.36, dmg: 2.1, maxHit: 8, cd: 0.12, cold: .17, hold: 1.8, weak: 1.5 },
+    magnet:  { name: '磁力銃', need: 2, tag: '集める', good: '固めてから、罠や爆発で倒す', power: [1, 2, 4], desc: '当たった場所に、まわりの敵を引き寄せてかためる', range: 105, dmg: 11, cd: 1.15, pull: 62 },
+    freeze:  { name: '冷凍銃', need: 3, tag: '凍らせる', good: '止めてから、爆発で大ダメージ', power: [2, 3, 2], desc: '当て続けると凍って止まる。凍った敵は受けるダメージ1.5倍', range: 76, arc: 0.36, dmg: 2.1, maxHit: 8, cd: 0.12, cold: .17, hold: 1.8, weak: 1.5 },
   },
 
   // ---- キャラ。add は基本ステータスに足す。lure は「おびき寄せる道具」（places の lure:true のもの）。need は宿舎のLv、cost は仲間にする資源
   chars: {
-    soldier:  { name: '兵士', lure: 'siren', desc: '武器の威力 +10%', add: { dmg: .1 } },
-    engineer: { name: 'エンジニア', lure: 'rcar', desc: '罠の威力 +15%、置ける数 +1', add: { trap: .15, slots: 1 }, need: 1, cost: ['data', 60] },
-    medic:    { name: '医療兵', lure: 'beacon', desc: '最大HP +20、レベルアップで4回復', add: { hpMax: 20, lvHeal: 4 }, need: 2, cost: ['mat', 200] },
-    bomber:   { name: '爆破専門家', lure: 'abomb', desc: '爆発の範囲 +15%、武器の威力 −10%', add: { blast: .15, dmg: -.1 }, need: 3, cost: ['part', 120] },
+    soldier:  { name: '兵士', tag: '武器が強い', lure: 'siren', desc: '武器の威力 +10%', add: { dmg: .1 } },
+    engineer: { name: 'エンジニア', tag: '罠が強い', lure: 'rcar', desc: '罠の威力 +15%、置ける数 +1', add: { trap: .15, slots: 1 }, need: 1, cost: ['data', 60] },
+    medic:    { name: '医療兵', tag: 'HPが多い', lure: 'beacon', desc: '最大HP +20、レベルアップで4回復', add: { hpMax: 20, lvHeal: 4 }, need: 2, cost: ['mat', 200] },
+    bomber:   { name: '爆破専門家', tag: '爆発が広い', lure: 'abomb', desc: '爆発の範囲 +15%、武器の威力 −10%', add: { blast: .15, dmg: -.1 }, need: 3, cost: ['part', 120] },
   },
 
   // ---- ゾンビ。xp は経験値、mass は吹き飛びにくさ
@@ -66,32 +67,32 @@ const DATA = {
   trapSlots: 2,
   places: {
     siren:  { name: 'サイレン', lure: true, use: 'に置こう', desc: '広い範囲の敵を集める', cost: 0, cd: 10, max: 1, life: 6, radius: 240, haste: 1.45 },
-    rcar:   { name: 'ラジコン', lure: true, use: 'へ走らせよう', desc: '進んでいる方向へ走って敵を引き連れ、缶の前か3秒で止まる', cost: 0, cd: 10, max: 1, life: 7, radius: 230, haste: 1.6, speed: 38, run: 3 },
+    rcar:   { name: 'ラジコン', lure: true, use: 'へ走らせよう', desc: '進む方向へ走って敵を引き連れ、ドラム缶の前か3秒で止まる', cost: 0, cd: 10, max: 1, life: 7, radius: 230, haste: 1.6, speed: 38, run: 3 },
     beacon: { name: '救護灯', lure: true, use: 'に置こう', desc: '敵を集める。そばにいるとHPが回復する', cost: 0, cd: 11, max: 1, life: 6, radius: 225, haste: 1.45, heal: 3, healR: 46 },
     abomb:  { name: '音響爆弾', wrap: '音響|爆弾', lure: true, use: 'へ投げよう', desc: '前に投げる。敵を集めたあと爆発する', cost: 0, cd: 9, max: 1, life: 5.4, radius: 225, haste: 1.6, toss: 62, blast: 'abomb' },
-    mine:   { name: '地雷', desc: '踏んだ敵を爆破。ドラム缶とも誘爆する', trap: true, cost: 8, cd: 0.8, max: 5, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.3, blast: 'mine' },
-    snare:  { name: '捕獲罠', desc: 'まわりの敵をまとめて縛る。縛った敵は受けるダメージ1.6倍', trap: true, cost: 9, cd: 1.2, max: 4, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.2, r: 68, hold: 4.5, weak: 1.6 },
-    turret: { name: '自動砲台', wrap: '自動|砲台', desc: 'しばらくの間、近くの敵を撃ち続ける', trap: true, cost: 21, cd: 4, max: 2, life: 15, range: 100, dmg: 15, rate: 0.24 },
+    mine:   { name: '地雷', tag: '爆発', desc: '踏んだ敵を爆破。ドラム缶とも誘爆する。自分にも当たる', trap: true, cost: 8, cd: 0.8, max: 5, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.3, blast: 'mine' },
+    snare:  { name: '捕獲罠', tag: '縛る', desc: 'まわりの敵を4.5秒まとめて縛る。縛った敵は受けるダメージ1.6倍なので、そこを爆破しよう', trap: true, cost: 9, cd: 1.2, max: 4, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.2, r: 68, hold: 4.5, weak: 1.6 },
+    turret: { name: '自動砲台', tag: '撃つ', wrap: '自動|砲台', desc: '15秒間、近くの敵を撃ち続ける', trap: true, cost: 21, cd: 4, max: 2, life: 15, range: 100, dmg: 15, rate: 0.24 },
     // need は使うのに必要な防衛施設のLv
-    decoy:  { name: 'おとり装置', wrap: 'おとり|装置', desc: '長く敵を引きつけ、壊れるときに大爆発する', trap: true, need: 1, cost: 12, cd: 7, max: 1, life: 13, radius: 150, haste: 1.3, bite: .05, blast: 'decoy' },
-    pfence: { name: '携帯電気柵', wrap: '携帯|電気柵', desc: '電気柵を張る。ときどき放電して、近くの敵もしびれさせる', trap: true, need: 2, cost: 16, cd: 4, max: 2, life: 18, len: 84, dps: 34, slow: .25, self: 0, arcEvery: 1.6, arcR: 46, arcN: 5, arcDmg: 30, stun: .5 },
+    decoy:  { name: 'おとり装置', tag: 'おとり', wrap: 'おとり|装置', desc: '13秒間、敵を引きつけ、壊れるときに大爆発する', trap: true, need: 1, cost: 12, cd: 7, max: 1, life: 13, radius: 150, haste: 1.3, bite: .05, blast: 'decoy' },
+    pfence: { name: '携帯電気柵', tag: 'しびれ', wrap: '携帯|電気柵', desc: '電気の柵を18秒張る。さわった敵は遅くなり、放電でしびれる', trap: true, need: 2, cost: 16, cd: 4, max: 2, life: 18, len: 84, dps: 34, slow: .25, self: 0, arcEvery: 1.6, arcR: 46, arcN: 5, arcDmg: 30, stun: .5 },
   },
 
   // ---- 拠点。施設の建設・強化は資材、中の強化は res で払う。強化は施設Lv×linesPerLv 段階まで
   plot: { x: 284, y: 214, c: 11, r: 5, s: 24 }, baseLamps: [[262, 222], [572, 222], [262, 356], [572, 356]],
-  startRes: { mat: 40, part: 0, data: 0 }, facMax: 5, linesPerLv: 2, facCost: [30, 80, 170, 300, 480],
+  firstMat: 30, firstRuns: 3, startRes: { mat: 40, part: 6, data: 0 }, facMax: 5, linesPerLv: 2, facCost: [30, 80, 170, 300, 480],
   facilities: { // cost は [最初の値段, 1段階ごとに増える値段]、fmt の # に合計の効果が入る
-    shop: { name: '武器工房', desc: '武器の威力を上げる', res: 'part', lines: [
+    shop: { name: '武器工房', use: '武器を強く', desc: '武器の威力を上げる', res: 'part', lines: [
       { id: 'w_shotgun', name: 'ショットガン', weapon: 'shotgun', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_flame', name: '火炎放射器', weapon: 'flame', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] },
-      { id: 'w_rocket', name: 'ロケットランチャー', weapon: 'rocket', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_tesla', name: '電撃銃', weapon: 'tesla', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] },
+      { id: 'w_rocket', name: 'ロケット砲', weapon: 'rocket', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_tesla', name: '電撃銃', weapon: 'tesla', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] },
       { id: 'w_magnet', name: '磁力銃', weapon: 'magnet', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_freeze', name: '冷凍銃', weapon: 'freeze', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }] },
-    barracks: { name: '宿舎', desc: '仲間をふやす。戦えるのは1人', res: 'mat', chars: true, lines: [
+    barracks: { name: '宿舎', use: '仲間をふやす', desc: '仲間をふやす。戦えるのは1人', res: 'mat', chars: true, lines: [
       { id: 'foot', name: '移動の速さ', stat: 'speed', per: .01, pct: 1, fmt: '+#%', max: 10, cost: [20, 14] }, { id: 'study', name: 'もらえる経験値', stat: 'xp', per: .02, pct: 1, fmt: '+#%', max: 10, cost: [20, 14] }] },
-    medic: { name: '医療施設', desc: 'HPと回復を強くする', res: 'mat', lines: [
+    medic: { name: '医療施設', use: 'HPをふやす', desc: 'HPと回復を強くする', res: 'mat', lines: [
       { id: 'hp', name: '最大HP', stat: 'hpMax', per: 6, fmt: '+#', max: 10, cost: [20, 16] }, { id: 'heal', name: 'レベルアップ時の回復', stat: 'lvHeal', per: 1.5, fmt: '+#', max: 10, cost: [20, 16] }] },
-    lab: { name: '研究所', desc: '罠と、おびき寄せる道具を強くする', res: 'data', lines: [
-      { id: 'trap', name: '罠とギミックの威力', stat: 'trap', per: .05, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'siren', name: 'おびき寄せる範囲と時間', stat: 'siren', per: .04, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'iron', name: '出撃時の鉄', stat: 'iron', per: 4, fmt: '+#', max: 10, cost: [6, 5] }] },
-    defense: { name: '防衛施設', desc: '新しい装置の解放と、固定の罠の強化', res: 'data', unlocks: ['decoy', 'pfence'], lines: [
+    lab: { name: '研究所', use: '罠を強く', desc: '罠と、おびき寄せる道具を強くする', res: 'data', lines: [
+      { id: 'trap', name: '罠と仕掛けの威力', stat: 'trap', per: .05, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'siren', name: 'おびき寄せる範囲と時間', stat: 'siren', per: .04, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'iron', name: '出撃時の鉄', stat: 'iron', per: 4, fmt: '+#', max: 10, cost: [6, 5] }] },
+    defense: { name: '防衛施設', use: '新しい罠', desc: '新しい装置の解放と、固定の罠の強化', res: 'data', unlocks: ['decoy', 'pfence'], lines: [
       { id: 'refill', name: '缶の補充の速さ', stat: 'refill', per: .06, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] },
       // 固定の罠の強化。gim＝罠の名前、view＝画面に出す伸び（fixTraps の up に合わせる）、tip＝Lv5の特別な効果。1段ごとの伸びは fixTraps の up
       ...[['barrel', 'ドラム缶', 'mat', '威力', 10, 'Lv5で2回爆発する'], ['gas', 'ガスタンク', 'part', '威力', 10, 'Lv5でガスが猛毒になる'], ['fence', '電気柵', 'part', '威力', 15, 'Lv5で敵がしびれて止まる'], ['spikes', 'トゲ床', 'mat', '威力', 20, 'Lv5で飛び出す回数が2倍'], ['ice', '冷凍タンク', 'mat', '範囲', 5, 'Lv5で凍った敵がさらにもろくなる'], ['jet', '火炎噴射機', 'part', '威力', 12, 'Lv5で休む時間が半分'], ['magnet', '大磁石', 'part', '範囲', 6, 'Lv5で最後に爆発する']].map(([gim, name, res, what, view, tip]) => ({ id: 'g_' + gim, gim, name, res, tip, stat: 'g_' + gim, per: 1, view, fmt: what + ' +#%', max: 5, cost: res === 'mat' ? [30, 35] : [12, 14] }))] },
@@ -166,9 +167,9 @@ const DATA = {
     { id: 'dmg',   name: '火力',     desc: '武器の威力 +25%', icon: 'weapon', max: 5, add: { dmg: .25 } },
     { id: 'rate',  name: '早撃ち',   desc: '武器の連射 +18%', icon: 'weapon', max: 5, add: { rate: .18 } },
     { id: 'range', name: '長射程',   desc: '武器の射程 +15%', icon: 'weapon', max: 3, add: { range: .15 } },
-    { id: 'trap',  name: '罠強化',   desc: '罠とギミックの威力 +25%', icon: 'mine', max: 5, add: { trap: .25 } },
+    { id: 'trap',  name: '罠強化',   desc: '罠と、ステージの仕掛けの威力 +25%', icon: 'mine', max: 5, add: { trap: .25 } },
     { id: 'blast', name: '爆風拡大', desc: '爆発の範囲 +12%', icon: 'boom', max: 5, add: { blast: .12 } },
-    { id: 'slots', name: '仕掛け上手', desc: '罠を置ける数 +1、待ち時間 −15%', icon: 'snare', max: 3, add: { slots: 1 }, mul: { cdr: .85 } },
+    { id: 'slots', name: '仕掛け上手', desc: 'どの罠も置ける数 +1、待ち時間 −15%', icon: 'snare', max: 3, add: { slots: 1 }, mul: { cdr: .85 } },
     { id: 'siren', name: '呼びよせ上手', desc: '「{lure}」の範囲と時間 +20%', icon: 'siren', max: 3, add: { siren: .2 } },
     { id: 'speed', name: '俊敏',     desc: '移動の速さ +8%', icon: 'boot', max: 4, add: { speed: .08 } },
     { id: 'hp',    name: '体力増強', desc: '最大HP +25、25回復', icon: 'heart', max: 4, add: { hpMax: 25 }, heal: 25 },
@@ -251,8 +252,8 @@ const DATA = {
   medals: [
     { of: 'kills', name: '掃除屋', desc: '倒した数の合計', to: [500, 3000, 15000] }, { of: 'best', name: '一網打尽', desc: '一度に倒した最多', to: [30, 60, 100] },
     { of: 'chain', name: '連鎖名人', desc: '最大連鎖', to: [5, 10, 20] }, { of: 'boss', name: '大物狩り', desc: '倒したボスの合計', to: [1, 10, 30] },
-    { of: 'esc', name: '脱出名人', desc: '探索から脱出した回数', to: [3, 15, 50] }, { of: 'load', name: '運び屋', desc: '持ち帰った荷物の合計', to: [100, 500, 2000] },
-    { of: 'puff', name: '人間爆弾', desc: 'ふくれの爆発で倒した数', to: [30, 200, 1000] }, { of: 'deaf', name: '音より早く', desc: '耳なしを倒した数', to: [20, 100, 500] },
+    { of: 'esc', name: '脱出名人', desc: '「探索」のステージから脱出した回数', to: [3, 15, 50] }, { of: 'load', name: '運び屋', desc: '「探索」で持ち帰った荷物の合計', to: [100, 500, 2000] },
+    { of: 'puff', name: '人間爆弾', desc: 'ふくれるゾンビ「ふくれ」の爆発で倒した数', to: [30, 200, 1000] }, { of: 'deaf', name: '音より早く', desc: 'おびき寄せられないゾンビ「耳なし」を倒した数', to: [20, 100, 500] },
     { of: 'train', name: '発車します', desc: '列車で倒した数', to: [100, 500, 2000] }, { of: 'star', name: '星あつめ', desc: '集めた★', to: [10, 30, 60] }, { of: 'daily', name: '日々の備え', desc: '今日の任務を達成した日数', to: [3, 15, 50] },
   ],
   // ---- 図鑑の説明。順番もこのとおりに並ぶ

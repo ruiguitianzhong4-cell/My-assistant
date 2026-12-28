@@ -35,13 +35,13 @@ const STAGE_EVENT = {
   cross() { // タンクローリー：止まってクラクションで群れを呼ぶ。起爆すると特大の爆発
     const d = EVD.tanker, dir = random() < .5 ? 1 : -1, x = d.stops[random() * d.stops.length | 0], y = dir > 0 ? 292 : 222; let t = EVD.notice, o = null;
     notice(`タンクローリー　${mapSide(x, 264)}に止まる`, t, [[x, y]]); SND.alarm();
-    return { spot: [[x, y, 60]], step(dt) { if (!o) { if ((t -= dt) > 1.6) return; o = { type: 'tanker', x: dir > 0 ? -50 : W + 50, y, dir, to: x }; GIMMICK_LOGIC.tanker.init(o); G.gim.push(o); this.spot = null; } return !o.gone; } };
+    return { spot: [[x, y, 60]], step(dt) { if (!o) { if ((t -= dt) > 1.6) return; o = { type: 'tanker', x: dir > 0 ? -50 : W + 50, y, dir, to: x }; GIMMICK_LOGIC.tanker.init(o); G.gim.push(o); this.spot = null; hint('タンクローリーに群れが集まる。「起爆」で特大の爆発'); } return !o.gone; } };
   },
   factory() { // 配管のガス漏れ：広がったあと、火花で引火する。先に起爆してもよい
     const d = EVD.leak, [x, y] = d.at[random() * 4 | 0], sx = x < W / 2 ? 1 : -1, sy = y < H / 2 ? 1 : -1, P = d.spread.map(([a, b]) => [x + a * sx, y + b * sy]), name = (x < W / 2 ? '左' : '右') + (y < H / 2 ? '上' : '下'); let t = EVD.notice, on = null; const c = { n: 0, kills: 0, t: 0 };
     notice(`配管が破裂　${name}`, t, [[x + 30 * sx, y + 30 * sy]], '#8af06a'); SND.alarm();
     return { spot: P.map(([a, b]) => [a, b, 50]), step(dt) {
-      t -= dt; if (!on) { if (t > 0) return; on = P.map(([a, b]) => { addCloud('gas', a, b); return G.clouds[G.clouds.length - 1]; }); t = d.wait; SND.gas(); G.shake = max(G.shake, 4); this.n = notice(`引火する　${name}`, t, [[x + 30 * sx, y + 30 * sy]], '#ff6a4d'); return; }
+      t -= dt; if (!on) { if (t > 0) return; on = P.map(([a, b]) => { addCloud('gas', a, b); return G.clouds[G.clouds.length - 1]; }); t = d.wait; SND.gas(); G.shake = max(G.shake, 4); this.n = notice(`引火する　${name}`, t, [[x + 30 * sx, y + 30 * sy]], '#ff6a4d'); hint('緑のガスは、もうすぐ爆発する。外へ出よう'); return; }
       if (on.every(q => q.dead || q.fuse >= 0)) { this.n.off = true; return false; } if (t < 1.2 && random() < 9 * dt) { const q = on[random() * on.length | 0]; zap(q.x, q.y - 20, q.x + rnd(-14, 14), q.y); SND.zap(.4); }
       if (t <= 0) { on.forEach((q, i) => { if (!q.dead && q.fuse < 0) { q.fuse = .05 + i * .1; q.chain = c; } }); return false; }
     } };
@@ -97,7 +97,7 @@ const TWIST = {
   parade() { // 仮装パレード：主人公を無視してまっすぐ横切る。サイレンで曲がる
     const d = EVD.twist.parade, dir = random() < .5 ? 1 : -1, ys = G.gim.filter(o => ['train', 'fence', 'maw'].includes(o.type)).map(o => o.y); let y = 264; for (let i = 0; i < 20; i++) { y = rnd(120, 420); if (ys.every(v => abs(v - y) > 34)) break; }
     G.ev.parade = { n: 0 }; const zd = { ...G.zd.normal, scrap: G.zd.normal.scrap * 2 }; for (let i = 0; i < d.n && G.zs.length < DATA.maxZombies; i++) { const z = newZ('normal', zd, (dir > 0 ? -14 : W + 14) - dir * (i >> 1) * 15, y + (i & 1 ? 9 : -9)); z.max = z.hp = zd.hp * grow(); Object.assign(z, { march: dir, ly: z.y, sp: d.speed, hat: 1 + i % 4 }); G.zs.push(z); }
-    banner('仮装パレード ' + (dir > 0 ? '→' : '←')); hint('「{lure}」で列が曲がる。罠の方へ引きこもう'); SND.fan(2); notice('仮装パレードが通る', 9, [[dir > 0 ? 60 : W - 60, y]], '#ff9ad8');
+    banner('仮装パレード ' + (dir > 0 ? '→' : '←')); hint('「{lure}」でパレードの列が曲がる。罠の方へ引きこもう'); SND.fan(2); notice('仮装パレードが通る', 9, [[dir > 0 ? 60 : W - 60, y]], '#ff9ad8');
   },
   can() { // 金のドラム缶が空から落ちる
     const p = G.pl, d = EVD.twist.can; let x = 416, y = 264; for (let i = 0; i < 60; i++) { const a = rnd(0, TAU), r = rnd(80, 170), X = p.x + cos(a) * r, Y = p.y + sin(a) * r; if (X < 70 || X > W - 70 || Y < 90 || Y > H - 60 || G.gim.some(o => o.type === 'train' ? abs(o.y - Y) < 48 : o.type !== 'slide' && hypot(o.x - X, o.y - Y) < (o.type === 'merry' ? 70 : 34))) continue; x = X; y = Y; break; }
@@ -105,7 +105,7 @@ const TWIST = {
   },
   gold() { // 金ぴかゾンビ：缶から缶へ逃げ回る。爆発や罠で倒すとレベルアップ
     const d = EVD.twist.gold, z = newZ('normal', { ...G.zd.normal, hp: d.hp, gunMul: d.gunMul, dmg: 0, mass: 1.4 }, G.pl.x > W / 2 ? 20 : W - 20, rnd(140, 400)); z.hp = z.max = d.hp * grow(); z.sp = d.speed; z.gold = { t: d.time, x: z.x, y: z.y, wait: 0 }; G.zs.push(z);
-    banner('金ぴかゾンビ！'); hint('缶の間を逃げ回る。爆発で倒すとレベルアップ'); SND.coin(); const n = notice('金ぴかゾンビ', d.time, [[z.x, z.y]], '#ffd24a'); n.follow = z; n.while = () => !z.dead;
+    banner('金ぴかゾンビ！'); hint('矢印の先にいる。爆発か罠で倒すとレベルアップ'); SND.coin(); const n = notice('金ぴかゾンビ', d.time, [[z.x, z.y]], '#ffd24a'); n.follow = z; n.while = () => !z.dead;
   },
 };
 function goldStep(z, dt) {
@@ -134,10 +134,10 @@ function drawEventTop(cx, cy) { // 吹雪と、画面の外にある予告の矢
   drawStage2(cx, cy);
   const J = G.ev.job; if (J && J.on && J.dir) { ctx.fillStyle = 'rgba(240,248,255,.6)'; const n = slowFrame ? 24 : 54; for (let i = 0; i < n; i++) { const v = 240 + i * 37 % 160, x = ((i * 97 + J.dir * G.t * v) % (VW + 40) + VW + 40) % (VW + 40) - 20, y = (i * 53 + G.t * 40) % VH; ctx.fillRect(round(x), round(y), 5 + i % 6, 1); } }
   for (const n of G.ev.notes) { if (n.while && !n.while()) { n.off = true; continue; } if (n.follow) n.spots = [[n.follow.x, n.follow.y]]; for (const [tx, ty] of n.spots) {
-    const x = (tx === null ? G.pl.x : tx) - cx, y = ty - cy, m = 16; if (x > 0 && x < VW && y > 6 && y < VH - 2 || floor(G.t * 5) % 3 === 0) continue; const X = round(clamp(x, m, VW - m)), Y = round(clamp(y, 58, VH - m)), a = atan2(clamp(y, -400, 900) - Y, x - X);
-    ctx.save(); ctx.translate(X, Y); ctx.rotate(round(a / (PI / 4)) * PI / 4); for (const [c, o] of [['#0b0a14', 2], [n.c, 0]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(9 + o * 1.5, 0); ctx.lineTo(-5 - o, -8 - o); ctx.lineTo(-5 - o, 8 + o); ctx.fill(); } ctx.restore();
+    const x = (tx === null ? G.pl.x : tx) - cx, y = ty - cy, m = 16; const seen = x > 0 && x < VW && y > 6 && y < VH - 2; if (seen && n.while) { const b = round(y) - 38 - round(abs(sin(G.t * 6)) * 4); for (const [c, o] of [['#0b0a14', 1], [n.c, 0]]) { ctx.fillStyle = c; for (let i = 0; i < 7; i++) ctx.fillRect(round(x) - 6 + i - o, b + i - o, 13 - i * 2 + o * 2, 1 + o * 2); } } if (seen || floor(G.t * 5) % 3 === 0) continue; const X = round(clamp(x, m, VW - m)), Y = round(clamp(y, 58, VH - m)), a = atan2(clamp(y, -400, 900) - Y, x - X);
+    ctx.save(); ctx.translate(X, Y); ctx.rotate(round(a / (PI / 4)) * PI / 4); for (const [c, o] of [['#0b0a14', 2], [n.c, 0]]) { ctx.fillStyle = c; ctx.beginPath(); const q = n.while ? 1.5 : 1; ctx.moveTo(9 * q + o * 1.5, 0); ctx.lineTo(-5 * q - o, -8 * q - o); ctx.lineTo(-5 * q - o, 8 * q + o); ctx.fill(); } ctx.restore();
   } }
 }
 function eventHud() { // 左上の電光板
-  const n = G.ev && !G.over ? G.ev.notes[G.ev.notes.length - 1] : null, b = $('board'); b.classList.toggle('on', !!n); if (!n) return; txt($('boardT'), n.text); txt($('boardN'), String(Math.ceil(n.t))); b.style.color = n.c;
+  const n = G.ev && !G.over ? G.ev.notes[G.ev.notes.length - 1] : null, b = $('board'); b.classList.toggle('on', !!n); if (!n) return; txt($('boardT'), n.text); txt($('boardN'), `あと${Math.ceil(n.t)}秒`); b.style.color = n.c;
 }

@@ -4,6 +4,7 @@
 const PLOT = DATA.plot, BW = 3, BH = 2; // 敷地と、施設1つの大きさ（マス）
 const SAVE_KEY = 'deadrush_save_v1';
 const RES = { mat: '資材', part: '部品', data: '研究データ' };
+const RES_TIP = { mat: ['施設を建てる・強くする', '敵をたくさん倒すともらえる'], part: ['武器を強くする', '巨体やボスを倒すともらえる'], data: ['罠の強化と、仲間をふやす', '罠でまとめて倒すともらえる'] };
 let SV = loadSave(), saveOk = true;
 function loadSave() {
   const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, lay: {}, tot: {}, seen: {}, medal: {}, daily: { d: '', n: 0 }, skins: Object.fromEntries(Object.keys(DATA.skins).map(c => [c, 'normal'])), runs: 0, tut: 0, king: 0, sel: null, opt: { se: 1, bgm: 1 } };
@@ -52,7 +53,7 @@ function reward(result) {
   const got = { mat: s.kills * R.matPerKill, part: s.giants * R.partPerGiant + G.lv * R.partPerLv, data: s.by.trap * R.dataPerTrapKill + s.best * R.dataPerBest };
   if (T) for (const k in got) got[k] = (T.bag[k] * (result ? 1 : .5) + (k === 'mat' ? s.kills * DATA.town.matPerKill : 0)) / R.rank[rank]; // 探索は、持ち帰った荷物がそのまま報酬
   for (const k in R.boss) got[k] += R.boss[k] * (E ? G.bossN : result === 'boss' ? 1 : 0);
-  for (const k in got) got[k] = round(got[k] * m + DATA.starGift[k] * bits(fresh) * G.df.reward); const day = daily ? dailyReward(got, result) : ''; for (const k in got) SV.res[k] += got[k];
+  for (const k in got) got[k] = round(got[k] * m + DATA.starGift[k] * bits(fresh) * G.df.reward); if (!result && !T && !daily && SV.runs < DATA.firstRuns) got.mat = max(got.mat, DATA.firstMat); const day = daily ? dailyReward(got, result) : ''; for (const k in got) SV.res[k] += got[k];
   const old = SV.best[key], pb = old && !daily ? { kills: s.kills > old.kills, best: s.best > (old.best || 1e9), load: !!T && !!result && T.load > (old.load || 0) } : {};
   if (!E && !daily) SV.stars[key] = starsOf(sel.stage, sel.diff) | G.star; const b = SV.best[key] || { kills: 0, rank: 'C', boss: false }, O = 'CBAS'; if (!daily) SV.best[key] = { kills: max(b.kills, s.kills), rank: O.indexOf(rank) > O.indexOf(b.rank) ? rank : b.rank, boss: b.boss || result === 'boss', best: max(b.best || 0, s.best), ...(T && { load: max(b.load || 0, result ? T.load : 0) }), ...(E && { time: max(b.time || 0, time) }) }; const ending = G.stage.final && !E && !!(fresh & 1); if (E) fresh = time > (b.time || 0) ? 1 : 0; // エンドレスでは新記録の印
   const t = SV.tot, add = (k, n) => { t[k] = (t[k] || 0) + n; }; add('kills', s.kills); add('boss', E ? G.bossN : result === 'boss' ? 1 : 0); add('esc', result === 'escape' ? 1 : 0); add('load', T && result ? T.load : 0); add('puff', s.puff); add('train', s.train); t.best = max(t.best || 0, s.best); t.chain = max(t.chain || 0, s.chain); for (const k in s.kt) SV.seen[k] = (SV.seen[k] || 0) + s.kt[k];
@@ -82,39 +83,47 @@ function paintRec() {
 $('toRec').onclick = () => { SND.init(); SND.put(); openRec(); }; $('recX').onclick = () => { SND.put(); openBase(); }; $('recA').onclick = () => { recTab = 0; SND.put(); paintRec(); }; $('recB').onclick = () => { recTab = 1; SND.put(); paintRec(); };
 
 // ---------- 拠点の画面 ----------
-let picked = null, placing = null, ghost = null, bcam = null, puffs = [];
-const lineTip = (l, n) => { const at = l.weapon ? TIER_AT : 0; return (at && n < at ? `　${at}段で見た目が変わる` : '') + (l.tip && !(at && n < at) ? '　' + l.tip : ''); }; // 強化の次の楽しみ
+let upNow = {}, picked = null, placing = null, ghost = null, bcam = null, puffs = [];
+const lineTip = (l, n) => { const at = l.weapon ? TIER_AT : 0; return (at && n < at ? `　${at}段で見た目変化` : '') + (l.tip && !(at && n < at) ? '　' + l.tip : ''); }; // 強化の次の楽しみ
 const cost = (k, lv = facLv(k)) => DATA.facCost[lv], lineCost = l => l.cost[0] + l.cost[1] * (SV.up[l.id] || 0), lineMax = (k, l) => min(l.max, facLv(k) * DATA.linesPerLv);
 const free = (k, x, y) => x >= 0 && y >= 0 && x <= PLOT.c - BW && y <= PLOT.r - BH && !Object.entries(SV.b).some(([q, b]) => q !== k && abs(b.x - x) < BW && abs(b.y - y) < BH);
 function openBase() { lessonOff(); trySkin = {}; dailyOff(); reset(true); picked = placing = ghost = null; bcam = null; show('base'); paintBase(); if (!saveOk) note('この端末では記録を保存できません'); }
+const FAC_ORDER = ['shop', 'medic', 'barracks', 'lab', 'defense'], nextFac = () => FAC_ORDER.find(k => !SV.b[k] && SV.res.mat >= cost(k)); // おすすめの順。資材が足りる物だけ
+const goalStage = () => DATA.stages.findIndex((s, i) => !s.final && !s.explore && !s.extra && !(starsOf(i, 0) & 1));
 function goal() { // 次の目標。拠点の上にいつも出す
-  if (!facLv('shop') && !SV.runs) return 'まず「武器工房」を建ててみよう'; const s = DATA.stages.find((s, i) => !s.final && !s.explore && !s.extra && !(starsOf(i, 0) & 1)); if (s) return `目標：「${s.name}」のボスを倒す`;
+  const b = nextFac(); if (b) return `${Object.keys(SV.b).length ? '次は' : 'まず'}「${DATA.facilities[b].name}」を建てよう：${DATA.facilities[b].use}`; const s = DATA.stages.find((s, i) => !s.final && !s.explore && !s.extra && !(starsOf(i, 0) & 1)); if (s) return `目標：「${s.name}」のボスを倒す`;
   if (!cleared()) return `目標：最終ステージ「${DATA.stages[FINAL].name}」をクリアする`; const e = DATA.stages.find((s, i) => s.extra && !(starsOf(i, 0) & 1)); if (e) return `目標：「${e.name}」のボスを倒す`; return starTotal() < starMax ? '目標：★をぜんぶ集める' : !endlessS() ? '目標：エンドレスでS評価をとる（8分生き残る）' : !SV.daily.n ? '目標：今日の任務を1回達成する' : '完全クリア！ 限定の服を着て出撃しよう';
 }
 const idleNote = () => placing ? '置く場所をタップ' : picked ? '' : goal();
 let noteT; const note = s => { clearTimeout(noteT); $('bnote').textContent = s; noteT = setTimeout(() => { $('bnote').textContent = idleNote(); }, 3500); };
 function el(tag, cls, text, on) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (on) e.onclick = on; return e; }
 function price(b, res, n) { b.classList.toggle('off', SV.res[res] < n); const s = el('small', res, `${RES[res]} ${n}`); b.append(s); }
-function pay(res, n) { if (SV.res[res] < n) { SND.no(); note(`${RES[res]}が足りない（あと${n - SV.res[res]}）`); return false; } SV.res[res] -= n; return true; }
+function pay(res, n) { if (SV.res[res] < n) { SND.no(); note(`${RES[res]}が足りない（あと${n - SV.res[res]}）\n${RES_TIP[res][1]}`); return false; } SV.res[res] -= n; return true; }
 function paintBase() {
-  paintDaily();  $('bres').textContent = ''; for (const k in RES) { const d = el('span', k + ' t'); const c = el('canvas'); c.width = 16; c.height = 16; c.getContext('2d').drawImage(ART.res[k], 0, 0); d.append(c, `${RES[k]} ${SV.res[k]}`); $('bres').append(d); } $('bres').append(el('span', 't gold', `★ ${starTotal()}/${starMax}`)); clearTimeout(noteT); $('bnote').textContent = idleNote();
-  const bar = $('bbar'), pn = $('bpanel'); bar.textContent = ''; pn.textContent = ''; pn.hidden = !picked; $('app').classList.toggle('panel', !!picked);
+  upNow = Object.fromEntries(Object.keys(SV.b).map(k => [k, canUp(k)]));  paintDaily();  $('bres').textContent = ''; for (const k in RES) { const d = el('span', k + ' t', null, () => note(`${RES[k]}：${RES_TIP[k].join('。')}`)); const c = el('canvas'); c.width = 16; c.height = 16; c.getContext('2d').drawImage(ART.res[k], 0, 0); d.append(c, `${RES[k]} ${SV.res[k]}`); $('bres').append(d); } $('bres').append(el('span', 't gold', `★ ${starTotal()}/${starMax}`, () => note('★：ステージごとに3つの課題。達成すると資材などがもらえる'))); clearTimeout(noteT); $('bnote').textContent = idleNote();
+  const bar = $('bbar'), pn = $('bpanel'); if (pn._k && pn._k === picked) pn._top = pn.scrollTop; bar.textContent = ''; pn.textContent = ''; pn.hidden = !picked; if (pn._k !== picked) { pn._k = picked; pn._top = 0; } $('app').classList.toggle('panel', !!picked);
   if (placing) { bar.append(el('button', 'go s', 'やめる', () => { placing = ghost = null; $('bnote').textContent = ''; paintBase(); })); return; }
-  if (!picked) { for (const k in DATA.facilities) if (!SV.b[k]) { const b = el('button', 'go s bld', DATA.facilities[k].name + 'を建てる', () => { if (SV.res.mat < cost(k)) return pay('mat', cost(k)); beginPlace(k); }); price(b, 'mat', cost(k)); b.dataset.k = k; bar.append(b); } return; }
-  const k = picked, f = DATA.facilities[k], lv = facLv(k), h = el('header'); h.append(el('h3', '', `${f.name}　Lv ${lv}`), el('button', 'x', '×', () => { picked = null; paintBase(); })); h.lastChild.setAttribute('aria-label', '閉じる'); pn.append(h, el('p', '', f.desc));
+  if (!picked) { for (const k in DATA.facilities) if (!SV.b[k]) { const b = el('button', 'go s bld', DATA.facilities[k].name, () => { if (SV.res.mat < cost(k)) return pay('mat', cost(k)); beginPlace(k); }); b.append(el('small', '', DATA.facilities[k].use)); price(b, 'mat', cost(k)); b.lastChild.prepend('建てる '); b.classList.toggle('rec1', k === nextFac()); b.dataset.k = k; bar.append(b); } return; }
+  const k = picked, f = DATA.facilities[k], lv = facLv(k), h = el('header'); h.append(el('h3', '', `${f.name}　Lv ${lv}`), el('button', 'x', '×', () => { picked = null; paintBase(); })); h.lastChild.setAttribute('aria-label', '閉じる'); pn.append(h, el('p', '', f.desc)); if (lv < DATA.facMax) pn.append(el('p', 'nx', `Lv${lv + 1}にすると：${nextGain(k, lv + 1)}`));
   if (f.chars) for (const q in DATA.chars) { // 仲間。横のボタンで交代する
     const c = DATA.chars[q], l = DATA.places[c.lure], row = el('div', 'line man'), t = el('div'), im = el('canvas'), a = ART.player[q][0].r; im.width = a.width; im.height = a.height; im.getContext('2d').drawImage(a, 0, 0); t.append(el('b', '', c.name), el('span', '', `${c.desc}。${l.name}：${l.desc}`)); row.append(im, t);
     if (sel.char === q) row.append(el('span', 'max', '出撃中')); else if (charOpen(q)) row.append(el('button', 'buy', '交代', () => { sel.char = q; save(); SND.put(); paintBase(); }));
     else if (lv < c.need) row.append(el('span', 'max', `施設Lv ${c.need}で解放`)); else { const b = el('button', 'buy', '仲間にする', () => { if (!pay(...c.cost)) return; SV.chars[q] = 1; sel.char = q; save(); SND.level(); paintBase(); }); price(b, ...c.cost); row.append(b); } row.lastChild.dataset.char = q; pn.append(row);
   }
   for (const l of f.lines) {
-    const n = SV.up[l.id] || 0, shut = l.weapon && !wepOpen(l.weapon) ? DATA.weapons[l.weapon].need : l.gim && !fixOpen(l.gim) ? DATA.fixTraps[l.gim].need : 0, m = shut ? 0 : lineMax(k, l), row = el('div', 'line'), t = el('div'); t.append(el('b', '', l.name), el('span', '', `${l.fmt.replace('#', +((l.view || l.per) * n * (l.pct ? 100 : 1)).toFixed(0))}　${n}/${l.max}${lineTip(l, n)}`)); row.append(t);
-    if (n >= l.max) row.append(el('span', 'max', '最大')); else if (n >= m) row.append(el('span', 'max', `施設Lv ${shut || lv + 1}で解放`));
+    const n = SV.up[l.id] || 0, shut = l.weapon && !wepOpen(l.weapon) ? DATA.weapons[l.weapon].need : l.gim && !fixOpen(l.gim) ? DATA.fixTraps[l.gim].need : 0, m = shut ? 0 : lineMax(k, l), row = el('div', 'line'), t = el('div'); const amt = i => +((l.view || l.per) * i * (l.pct ? 100 : 1)).toFixed(0); t.append(el('b', '', l.name + (l.weapon === sel.weapon ? '　使用中' : '')), el('span', '', `${l.fmt.replace('#', n < m ? `${amt(n)}→${amt(n + 1)}` : amt(n))}　${n}/${l.max}${lineTip(l, n)}`)); if (l.weapon === sel.weapon) t.firstChild.className = 'gold'; row.append(t);
+    if (n >= l.max) row.append(el('span', 'max', '最大')); else if (shut) row.append(el('span', 'max', `施設Lv${shut}で使える`)); else if (n >= m) row.append(el('span', 'max more', `続きは施設Lv${lv + 1}から`));
     else { const c = lineCost(l), b = el('button', 'buy', '強化', () => { if (!pay(l.res || f.res, c)) return; SV.up[l.id] = n + 1; save(); SND.level(); paintBase(); }); b.dataset.id = l.id; price(b, l.res || f.res, c); row.append(b); } pn.append(row);
   }
   if (f.unlocks) for (const q of f.unlocks) { const row = el('div', 'line'), t = el('div'), d = DATA.places[q]; t.append(el('b', '', d.name), el('span', '', d.desc)); row.append(t, el('span', 'max', unlocked(q) ? '解放ずみ' : `施設Lv ${d.need}で解放`)); pn.append(row); }
-  const foot = el('div', 'row foot'); if (lv < DATA.facMax) { const b = el('button', 'go s up', '施設を強化', () => { if (!pay('mat', cost(k))) return; SV.b[k].lv++; save(); SND.level(); poof(k); paintBase(); }); price(b, 'mat', cost(k)); foot.append(b); } foot.append(el('button', 'go s mv', '移動', () => beginPlace(k))); pn.append(foot);
+  const foot = el('div', 'row foot'); if (lv < DATA.facMax) { const b = el('button', 'go s up', '施設を強化', () => { if (!pay('mat', cost(k))) return; SV.b[k].lv++; save(); SND.level(); poof(k); paintBase(); }); price(b, 'mat', cost(k)); foot.append(b); } foot.append(el('button', 'go s mv', '移動', () => beginPlace(k))); pn.append(foot); pn.scrollTop = pn._top;
 }
+// 施設のLvを上げると新しくできること
+function nextGain(k, lv) {
+  const f = DATA.facilities[k], a = [f.chars && Object.values(DATA.chars), k === 'shop' && Object.values(DATA.weapons), f.unlocks && f.unlocks.map(q => DATA.places[q]), k === 'defense' && Object.keys(DATA.fixTraps).map(q => ({ need: DATA.fixTraps[q].need, name: DATA.gimmicks[q].name }))].filter(Boolean).flat().filter(q => q.need === lv).map(q => q.name);
+  return [a.length ? `「${a.join('」「')}」が${f.chars ? '仲間にできる' : '使える'}` : '', `強化を${lv * DATA.linesPerLv}段まで上げられる`].filter(Boolean).join('。');
+}
+const canUp = k => { const f = DATA.facilities[k], lv = facLv(k); return lv > 0 && (lv < DATA.facMax && SV.res.mat >= cost(k) || f.lines.some(l => !(l.weapon && !wepOpen(l.weapon)) && !(l.gim && !fixOpen(l.gim)) && (SV.up[l.id] || 0) < lineMax(k, l) && SV.res[l.res || f.res] >= lineCost(l)) || !!f.chars && Object.keys(DATA.chars).some(q => !charOpen(q) && lv >= DATA.chars[q].need && SV.res[DATA.chars[q].cost[0]] >= DATA.chars[q].cost[1])); }; // 今できる強化があるか
 function beginPlace(k) { placing = k; picked = null; ghost = null; SND.put(); paintBase(); clearTimeout(noteT); $('bnote').textContent = '置く場所をタップ'; }
 const poof = k => { const b = SV.b[k]; for (let i = 0; i < 18; i++) puffs.push({ x: PLOT.x + (b.x + rnd(0, BW)) * PLOT.s, y: PLOT.y + (b.y + rnd(.6, BH)) * PLOT.s, r: rnd(4, 9), t: 0 }); };
 $('bpad').addEventListener('pointerdown', e => {
@@ -145,6 +154,7 @@ function paintYard(now, look) {
     const g = placing === k, at = g && ghost ? ghost : b, x = ox + at.x * s, y = oy + (at.y + BH) * s - 72; ctx.globalAlpha = g ? .65 : 1; ctx.drawImage(CAMP.build(k), x, y); if (!g) CAMP.house(b.lv, x, y, t);
     if (k === picked) { ctx.fillStyle = '#ffd24a'; for (const [a, c] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = x + a * (BW * s - 9), Y = y + 22 + c * 47; ctx.fillRect(X, Y, 9, 2); ctx.fillRect(x + a * (BW * s - 2), y + 22 + c * 40, 2, 9); } }
     for (let i = 0; i < b.lv; i++) { ctx.fillStyle = '#0b0a14'; ctx.fillRect(x + 36 - b.lv * 3.5 + i * 7 | 0, y + 65, 6, 6); ctx.fillStyle = '#ffd24a'; ctx.fillRect((x + 36 - b.lv * 3.5 + i * 7 | 0) + 1, y + 66, 4, 4); } ctx.globalAlpha = 1;
+    if (!look && !placing && !picked && upNow[k]) { const X = x + 62, Y = y + 34 + round(abs(sin(t * 4)) * 3); for (const [c, o] of [['#0b0a14', 1], ['#7cf0b0', 0]]) { ctx.fillStyle = c; for (let i = 0; i < 6; i++) ctx.fillRect(X - i - o, Y + i - o, i * 2 + 1 + o * 2, 1 + o * 2); ctx.fillRect(X - 2 - o, Y + 6 - o, 5 + o * 2, 5 + o * 2); } } // 強化できる施設の目印
     if (k === 'shop' && !g) for (let i = 0; i < 4; i++) { const a = (t * .5 + i / 4) % 1; ctx.globalAlpha = .5 * (1 - a); ctx.drawImage(ART.puff[5][3 + (a * 5 | 0)], round(x + 55 + a * 9), round(y + 2 - a * 24)); ctx.globalAlpha = 1; }
   }
   for (const [x, y] of DATA.baseLamps) ctx.drawImage(ART.lamp, x - cx - 5, y - cy - 49);
