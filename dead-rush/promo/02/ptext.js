@@ -1,0 +1,8 @@
+// ロゴ風のドット文字。小さく描いて白黒にし、色と黒ふちを付けてから拡大する
+window.PAL={fire:['#fff3c0','#ffc23c','#ff8a2a','#dd4a1e'],slime:['#e6ffa0','#a8e05a','#6fb03e','#3f7a30'],bone:['#ffffff','#fff6e4','#f0dfc4','#c9b49a']};
+const PC={};window.ptext=(str,fam,px,pal,bold=1,drip=0)=>{const key=[str,fam,px,pal,bold,drip].join();if(PC[key])return PC[key];const m=document.createElement('canvas'),q=m.getContext('2d');q.font=`${px}px ${fam}`;const w=Math.ceil(q.measureText(str).width)+12,h=Math.ceil(px*1.25)+16;m.width=w;m.height=h;const g=m.getContext('2d',{willReadFrequently:true});g.font=`${px}px ${fam}`;g.textBaseline='middle';g.fillText(str,5,h/2-3);const d=g.getImageData(0,0,w,h).data,on=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4+3]>110)for(let b=0;b<=bold;b++)if(x+b<w)on[y*w+x+b]=1;
+ let y0=h,y1=0;for(let i=0;i<w*h;i++)if(on[i]){const y=i/w|0;y0=Math.min(y0,y);y1=Math.max(y1,y)}const c=document.createElement('canvas');c.width=w;c.height=h;const o=c.getContext('2d'),P=(col,x,y)=>{o.fillStyle=col;o.fillRect(x,y,1,1)},at=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&on[y*w+x];
+ if(drip){let s=7;for(let x=3;x<w-3;x++)if(at(x,y1-1)||at(x,y1)){s=(s*73+11)%97;if(s<34){const n=2+s%5;for(let k=0;k<n;k++)for(let e=0;e<2;e++)if(y1+k<h-3)on[(y1+k)*w+x+e]=1}}}
+ const R=px>22?2:1.5;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(!at(x,y)){let v=0;for(let j=-2;j<=2&&!v;j++)for(let i=-2;i<=2;i++)if(i*i+j*j<=R*R+.8&&(at(x+i,y+j)||j<0&&at(x+i,y+j-1))){v=1;break}if(v)P('#0d0a16',x,y)}
+ const C=PAL[pal];for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(at(x,y)){const v=(y-y0)/(y1-y0+1);P(!at(x,y-1)&&v<.6?C[0]:v<.38?C[1]:v<.75?C[2]:C[3],x,y)}
+ return PC[key]=c};

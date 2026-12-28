@@ -1,0 +1,22 @@
+const L=require('./lib'),fs=require('fs');
+// 場面：stage＝ステージ番号 init＝始まりの形 tick＝1コマごと（t秒） sec＝長さ pre＝撮る前に進める秒
+const S={
+hook:{stage:0,seed:3,pre:.5,sec:2.6,v:[216,384],init(){G.pl.x=416;G.pl.y=262;mob(100,416,262,150,['normal','normal','normal','fast','normal','normal','normal','giant']);G.pl.hp=1e4},tick(t){inp.x=cos(t*2.2)*.9;inp.y=sin(t*2.2)*.9;camTo(G.pl.x,G.pl.y-30)}},
+op:{stage:0,seed:5,pre:.1,sec:5.6,v:[216,384],init(){G.pl.x=614;G.pl.y=266;mob(75,614,268,185,['normal','normal','fast','normal']);G.pl.inv=1e9;G.pl.dir=-PI/2;},tick(t){t-=.1;G.pl.cd=9;if(t>=.45&&!this_.a){this_.a=1;G.pl.dir=-PI/2;place('siren')}inp.x=t<.6?0:.1;inp.y=t>.55&&t<1.6?1:0;if(t>=3.7&&!this_.b){this_.b=1;detonate()}camTo(614,262)}},
+train:{stage:2,seed:4,pre:.4,sec:2.2,init(){G.pl.x=416;G.pl.inv=1e9;mob(95,416,384,74,['normal','normal','fast','normal']);const o=G.gim.find(o=>o.type=='train'&&o.y>300);o.wait=1;G.pl.dir=PI/2;G.pl.y=366;place('siren');G.pl.y=290;G.pl.cd=9},tick(t){G.pl.cd=9;camTo(416,330)}},
+merry:{stage:7,seed:6,pre:0,sec:2.2,init(){G.pl.x=416;G.pl.y=350;G.pl.inv=1e9;mob(120,416,280,125,['normal','fast','normal']);},tick(t){G.pl.cd=9;if(t>=.4&&!this_.b){this_.b=1;detonate()}inp.y=t<1?.6:0;camTo(416,245)}},
+slide:{stage:8,seed:6,pre:.1,sec:2.4,init(){G.pl.x=492;G.pl.y=130;G.pl.inv=1e9;mob(140,416,225,66,['normal','normal','fast','normal']);G.pl.dir=PI/2;G.put.length=0;G.gim=G.gim.filter(q=>!(q.type.includes('barrel')||q.type=='ice'||q.type=='tank')||q.y>330||q.x<300);const y=G.pl.y,x=G.pl.x;G.pl.x=416;G.pl.y=215;place('siren');G.pl.x=x;G.pl.y=y},tick(t){G.pl.cd=9;if(t>=.2&&!this_.b){this_.b=1;detonate();this_.tg=G.tgt&&G.tgt.type}camTo(425,205)}},
+kraken:{stage:9,seed:6,pre:.2,sec:3,init(){G.pl.x=280;G.pl.y=420;G.pl.inv=1e9;const K=G.ev.kr;K.t=0;G.ev.tilt.t=30;G.t=20;mob(165,150,264,88,['normal','fast','normal','normal'])},tick(t){G.pl.cd=9;const K=G.ev.kr;if(!this_.k&&K.st=='wait'){this_.k=1;const d=EVD.kraken,s=EVD.tilt.sea;K.y=264;K.dirs=[1];K.legs=[-1,1].map(q=>({x:s-22,y:264+q*d.apart,dir:1,ph:q+1}));K.t=1.4}camTo(135,240)}},
+self:{stage:2,seed:9,pre:.1,sec:2.4,v:[216,384],init(){G.pl.x=416;G.pl.y=372;const o=G.gim.find(o=>o.type=='train'&&o.y>300);o.wait=.75;G.pl.hp=100;G.pl.scrap=0},tick(t){G.pl.cd=9;camTo(416,340)}},
+tanker:{stage:0,seed:8,pre:.3,sec:6,init(){G.pl.x=416;G.pl.y=360;G.pl.inv=1e9;const o={type:'tanker',x:250,y:292,dir:1,to:416};GIMMICK_LOGIC.tanker.init(o);G.gim=G.gim.filter(q=>q.type!='barrel'||abs(q.x-416)>60);G.gim.push(o);mob(200,416,285,130,['normal','fast','normal','normal','normal'])},tick(t){G.pl.cd=9;if(t>=1.75&&!this_.b){const k=G.gim.find(o=>o.type=='tanker');if(k&&k.st=='stay'){this_.b=1;detonate()}}camTo(416,270)}},
+};
+module.exports=S;
+if(require.main===module)(async()=>{for(const k of process.argv.slice(2)){const s=S[k],[vw,vh]=s.v||[270,480],{b,p}=await L.open(vw,vh,s.seed);const dir='f/'+k;fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
+await p.evaluate(([src,st,m])=>{window.this_={};window.camTo=(x,y)=>{const p=G.pl,B=G.boss&&!G.boss.dead?G.boss:null,q=(v,f,m)=>(clamp(v,0,m)-clamp(f,0,m)*.14)/.86;G.cam.x=q(x-VW/2,p.x-VW/2,W-VW);G.cam.y=q(y-VH/2,p.y-6-VH/2,H-VH+under)};
+ const o=(0,eval)('({'+src+'})');window.SC=o;window.S_gather=()=>{(0,eval)('({'+m+'})').init()};window.S_run=t=>{};window.GA=(0,eval)('({'+m+'})');
+ sel.stage=st;sel.weapon='shotgun';sel.traps=['mine','snare'];sel.char='soldier';start();drawFinale=()=>0;G.paused=false;$('app').dataset.s='play';G.xp=0;G.need=1e9;G.rushes=[];if(G.ev){G.ev.next=1e9;G.ev.twistT=1e9}o.init()},
+ [Object.entries(s).filter(([a,v])=>typeof v==='function').map(([a,v])=>v.toString()).join(','),s.stage,'init(){},tick(){}']);
+const pre=Math.round(s.pre*30),n=Math.round(s.sec*30),kills=[];let i=0;for(;i<pre+n;i++){await p.evaluate(([t,ga])=>{if(ga)GA.tick(t);SC.tick(t);adv();},[i/30,false]);if(i>=pre){await L.shot(p,dir,i-pre);kills.push(await p.evaluate(()=>[G.st.kills,Math.max(0,...G.chains.map(c=>c.kills)),Math.max(0,...G.chains.map(c=>c.n)),G.zs.length,Math.round(G.pl.hp),G.over?1:0]))}else await p.evaluate(()=>draw())}
+const ev=await p.evaluate(()=>REC.ev);fs.writeFileSync(dir+'/m.json',JSON.stringify({n,ev:ev.map(e=>[e[0]-pre/30,e[1],e[2]]).filter(e=>e[0]>=-.02),kills}));
+console.log(k,n,JSON.stringify(kills[n-1]),'max',Math.max(...kills.map(q=>q[1])));await b.close();
+require('child_process').execSync(`ffmpeg -y -loglevel error -framerate 30 -i ${dir}/%05d.png -vf "fps=${(8/s.sec).toFixed(3)},scale=iw:ih:flags=neighbor,tile=8x1" -frames:v 1 ${dir}/s.png`)}})();
