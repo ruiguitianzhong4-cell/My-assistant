@@ -33,6 +33,7 @@ const DATA = {
     giant:  { hp: 260, speed: [17, 21], r: 9,   dmg: 16, atkCd: 1.1, scrap: 6, xp: 8, mass: 5 },
     // deaf：音の道具にだまされず、主人公だけを追う　burst：倒れると爆発（銃で倒すと pop の小爆発だけ）　scream：ためて叫び、眠りを起こして仲間を呼ぶ。cap は同時に出る数
     deaf:   { name: '耳なし', tip: '耳なしは音にだまされない。引き離そう', hp: 70, speed: [16, 20], r: 4.8, dmg: 10, atkCd: .9, scrap: 2, xp: 2, mass: 1.6, deaf: true },
+    shield: { name: '盾持ち', tip: '盾持ちは前からの弾をはじく。音で背中を向けさせよう', hp: 60, speed: [19, 24], r: 5.2, dmg: 9, atkCd: .9, scrap: 2, xp: 2, mass: 1.8, shield: .12 }, // 前から来た銃の弾は shield 倍。罠・炎・背中・縛られている間はそのまま効く
     puff:   { name: 'ふくれ', tip: 'ふくれは罠で倒すと大爆発する', hp: 40, speed: [20, 24], r: 6, dmg: 7, atkCd: .9, scrap: 2, xp: 2, mass: 1.3, burst: ['puff', 'pop'], cap: 6 },
     scream: { name: '叫び屋', tip: '叫び屋は仲間を呼ぶ。叫ぶ前に倒そう', hp: 22, speed: [26, 30], r: 4.4, dmg: 5, atkCd: .8, scrap: 2, xp: 2, mass: 1, cap: 4, scream: { see: 140, wind: 1.2, wake: 240, call: 5 } },
   },
@@ -50,7 +51,7 @@ const DATA = {
       moves: { toss: { wind: 1.05, n: 4, r: 30, dmg: 18, c: ['#ff5a8a', '#ffd24a', '#ffffff'] }, charge: { wind: .95, time: .8, speed: 260, dmg: 22, stun: 2.8 }, roar: { wind: .9, n: 10 } } },
     yeti: { name: '雪男', art: 'bossYeti', hint: '「なだれ」の通り道におびき出そう', hp: 3300, speed: [25, 25], r: 15, dmg: 16, atkCd: 1, mass: 48, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1.1, gap: [1.6, 2.6], slide: 2.6, home: 'snow',
       moves: { toss: { wind: 1.1, n: 3, r: 36, dmg: 20, c: ['#a8c8ec', '#dcecff', '#ffffff'] }, slam: { wind: .9, r: 74, dmg: 22 }, charge: { wind: 1.1, time: .8, speed: 230, dmg: 24, stun: 3 } } },
-    captain: { name: '幽霊船長', art: 'bossCaptain', hint: '船がかたむくとき、低い方の手すりへおびき出そう', hp: 3000, speed: [31, 31], r: 14, dmg: 15, atkCd: 1, mass: 42, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.5], tilt: 2.6, home: 'ship',
+    captain: { name: '幽霊船長', art: 'bossCaptain', hint: '大ダコの足が落ちる所へ、おびき出そう', hp: 2600, speed: [31, 31], r: 14, dmg: 15, atkCd: 1, mass: 42, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.5], tilt: 2.6, kraken: 1.6, home: 'ship',
       moves: { toss: { wind: 1.1, n: 4, r: 34, dmg: 20, c: ['#2a2e3b', '#5a6478', '#c4ccda'] }, charge: { wind: .9, time: .8, speed: 265, dmg: 22, stun: 2.8 }, roar: { wind: .9, n: 12 } } },
     smith: { name: '炉の番人', art: 'bossSmith', hint: '大なべの下に来たら、起爆で溶けた鉄をかけよう', hp: 2600, weakTo: 'molten', speed: [23, 23], r: 15, dmg: 17, atkCd: 1, mass: 50, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1.1, gap: [1.6, 2.6], home: 'forge',
       moves: { slam: { wind: .9, r: 76, dmg: 22 }, toss: { wind: 1.05, n: 4, r: 32, dmg: 19, c: ['#e2481a', '#ffb03a', '#fff6c0'] }, charge: { wind: 1.05, time: .8, speed: 235, dmg: 24, stun: 3 } } },
@@ -257,7 +258,7 @@ const DATA = {
   // ---- 図鑑の説明。順番もこのとおりに並ぶ
   book: {
     normal: ['うろつき', '数が多い。音で集めて、まとめて倒そう'], fast: ['俊足', '足が速い。先に走ってくるので、罠を早めに'], giant: ['巨体', '体力が高い。爆発を重ねよう。部品を落とす'],
-    deaf: ['耳なし', '音の道具が効かない。遅いので、歩いて罠へ誘おう'], puff: ['ふくれ', '罠で倒すと大爆発する。群れの中や関門のそばで'], scream: ['叫び屋', 'ためてから叫んで仲間を呼ぶ。叫ぶ前に倒そう'],
+    deaf: ['耳なし', '音の道具が効かない。遅いので、歩いて罠へ誘おう'], shield: ['盾持ち', '前からの銃は効かない。罠か炎か、音で背中を向けさせて'], puff: ['ふくれ', '罠で倒すと大爆発する。群れの中や関門のそばで'], scream: ['叫び屋', 'ためてから叫んで仲間を呼ぶ。叫ぶ前に倒そう'],
     bossBrute: ['暴走巨人', '突進をドラム缶にぶつけると気絶する'], bossToxic: ['毒ぶくれ', '吐いた毒ガスに引火させると大ダメージ'], bossMaster: ['終電の車掌', '線路におびき出して、列車にひかせよう'], bossClown: ['ピエロ団長', 'メリーゴーランドのそばで回すと大ダメージ'], bossCaptain: ['幽霊船長', '船がかたむくとき、低い方の手すりへおびき出そう'], bossSmith: ['炉の番人', '大なべの下で、溶けた鉄をかけると大ダメージ'], bossYeti: ['雪男', 'なだれの通り道におびき出すと大ダメージ'], bossMother: ['感染の母', '突進を缶にぶつけて気絶させ、爆発を集めよう'],
   },
 
@@ -286,14 +287,14 @@ const DATA = {
     leak: { at: [[87, 108], [745, 108], [87, 408], [745, 408]], spread: [[0, 0], [48, 14], [14, 48], [62, 60]], wait: 4.5 },
     fire: { at: [[180, 330], [416, 380], [652, 330], [270, 150], [560, 150]], r: 78, n: 8, gap: .16 },
     maw: { first: 12, notice: 7, gap: [5, 8], from: 60, two: .25 }, // 大口。from 秒から、2つ同時がまざる
-    tilt: { first: 10, notice: 6.5, time: 4.4, gap: [10, 13], push: 128, me: 34, sea: 62, dmg: 240 }, // 大波。sea＝手すりの外の幅
-    kraken: { ys: [130, 210, 300, 390], n: 6, r: 30, dmg: 170, self: 20, stay: 1.6 },
+    tilt: { first: 36, notice: 6.5, time: 3.2, gap: [24, 30], push: 58, me: 34, sea: 62, dmg: 240 }, // 大波。sea＝手すりの外の幅
+    kraken: { first: 9, notice: 7, gap: [4, 6], ys: [150, 264, 378], apart: 34, n: 8, step: 42, r: 42, from: 60, two: .4, dmg: 300, self: 22, stay: 1.5 }, // 大ダコ。足2本が並んで落ちる。from 秒から、左右両方（足4本）がまざる
     breath: { xs: [150, 416, 682], half: 44, bottom: 330, time: 2.6, dps: 210, self: 12 },
     wind: { time: 8, push: 46, slow: .6, me: 12 },
     twist: { at: [[42, 50], [84, 92], [160, 170]], more: 75, // ひと騒ぎの時刻。ボスがいる間は起きない
       parade: { n: 28, speed: 36, goal: 15, iron: 25 }, can: { iron: 20, show: 12 }, gold: { hp: 90, gunMul: .3, speed: 64, time: 15, rest: 1.1, iron: 25 } },
   },
-  hardMix: [[30, 'deaf', .04]], // 「むずかしい」以上の戦場にだけ混ざる敵
+  hardMix: [[30, 'deaf', .04], [45, 'shield', .04]], // 「むずかしい」以上の戦場にだけ混ざる敵
   // ---- 探索ステージの共通の数値。slow は荷物1つごとに遅くなる割合、alarm は関門が開いたときに起こす範囲と増える数
   // 時間（過ぎると大群が来る）は、ステージごとの time に [ふつう, むずかしい, 地獄] で書く
   town: { slow: .011, slowMax: .42, exitR: 34, exitWait: 3, surge: 2.4, ranks: [[34, 'S'], [22, 'A'], [10, 'B']], matPerKill: .05, alarm: [260, 8],
@@ -326,7 +327,7 @@ const DATA = {
     },
     {
       id: 'subway', name: '地下鉄ホーム', short: '地下鉄', hint: '左上の電光板に、次の列車が出る', desc: '電光板を見て、次に列車が来る線路へ集める', missions: [['boss', 1, 'ボスを倒す'], ['train', 100, '列車で合計100体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.5, boss: 'master', start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.40,
-      mix: [[20, 'fast', .18], [80, 'fast', .28], [45, 'giant', .025], [110, 'giant', .04]],
+      mix: [[45, 'shield', .05], [20, 'fast', .18], [80, 'fast', .28], [45, 'giant', .025], [110, 'giant', .04]],
       gims: [
         ['train', 0, 176], ['train', 0, 384],
         ['barrel', 236, 262], ['barrel', 272, 274], ['barrel', 308, 262], ['barrel', 524, 262], ['barrel', 560, 274], ['barrel', 596, 262], ['barrel', 160, 84], ['barrel', 196, 96], ['barrel', 640, 468], ['barrel', 676, 456],
@@ -338,7 +339,7 @@ const DATA = {
     },
     { // 最終ステージ。final：ほかの全ステージのボスを倒すと開く。time・bossAt はこのステージだけの長さ
       id: 'final', final: true, name: '感染の巣', hint: '左上の電光板に、次に開く「大口」が出る', desc: '最終ステージ。床の「大口」に群れを食べさせよう', missions: [['boss', 1, 'ボスを倒す'], ['best', 40, '一度に40体倒す'], ['hp', 50, 'HP半分以上でクリア']], level: 4, reward: 2, boss: 'mother', bossPos: [416, 196], time: 240, bossAt: 110, start: [416, 300], night: 'rgba(34,4,34,.60)', rate: .85,
-      mix: [[20, 'fast', .18], [80, 'fast', .26], [40, 'giant', .025], [110, 'giant', .035]],
+      mix: [[20, 'fast', .18], [80, 'fast', .26], [40, 'giant', .025], [110, 'giant', .035], [30, 'shield', .06]],
       gims: [
         ['maw', 206, 440], ['maw', 626, 440], ['maw', 416, 128],
         ['barrel', 216, 220], ['barrel', 252, 232], ['barrel', 288, 220], ['barrel', 544, 220], ['barrel', 580, 232], ['barrel', 616, 220], ['barrel', 398, 336], ['barrel', 434, 346], ['barrel', 104, 300], ['barrel', 728, 300], ['barrel', 236, 372], ['barrel', 596, 372],
@@ -425,8 +426,8 @@ const DATA = {
       lamps: [[120, 140], [300, 150], [506, 150], [700, 140], [120, 340], [300, 400], [506, 400], [700, 340]],
     },
     { // tilt：大波で船がかたむく（stage2.js の tiltStep）
-      id: 'ship', extra: true, tilt: true, name: '豪華客船', thumb: [40, 150], hint: '船がかたむく前に、低くなる側へ群れを集めよう', desc: '大波で船がかたむく。低い側へ集めて、海へ落とそう', missions: [['boss', 1, 'ボスを倒す'], ['tilt', 180, '海へ合計180体落とす'], ['best', 45, '一度に45体倒す']], level: 3, reward: 1.5, boss: 'captain', start: [416, 330], night: 'rgba(8,18,56,.54)', rate: 1.15,
-      mix: [[20, 'fast', .16], [80, 'fast', .25], [40, 'giant', .025], [110, 'giant', .04], [60, 'puff', .05]],
+      id: 'ship', extra: true, tilt: true, name: '豪華客船', thumb: [40, 150], hint: '電光板に出た場所へ群れを集めて、大ダコにたたかせよう', desc: '大ダコの足が落ちる所へ群れをまとめよう。船もときどきかたむく', missions: [['boss', 1, 'ボスを倒す'], ['kraken', 120, '大ダコで合計120体倒す'], ['best', 45, '一度に45体倒す']], level: 3, reward: 1.5, boss: 'captain', start: [416, 330], night: 'rgba(8,18,56,.54)', rate: 1.15,
+      mix: [[20, 'fast', .16], [80, 'fast', .25], [40, 'giant', .025], [110, 'giant', .04], [60, 'puff', .05], [30, 'shield', .07]],
       gims: [
         ['barrel', 150, 130], ['barrel', 182, 142], ['barrel', 650, 142], ['barrel', 682, 130], ['barrel', 150, 390], ['barrel', 182, 378], ['barrel', 650, 378], ['barrel', 682, 390], ['barrel', 290, 250], ['barrel', 290, 282], ['barrel', 542, 250], ['barrel', 542, 282],
         ['gas', 120, 262], ['gas', 712, 262], ['gas', 416, 110], ['gas', 416, 430], ['spikes', 220, 264], ['spikes', 612, 264], ['fence', 378, 170, { len: 76 }], ['fence', 378, 366, { len: 76 }],

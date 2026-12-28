@@ -19,7 +19,7 @@ const EX = (() => { // 絵
   const wheel = S(18, 10, p => { p('#3c4252', 1, 2, 16, 6); p('#ffc93c', 2, 3, 14, 2); p('#8b93a5', 3, 6, 4, 3); p('#8b93a5', 11, 6, 4, 3); });
   return { maw, ladle, wheel };
 })();
-Object.assign(MISSION_TEST, { maw: { ok: n => G.st.maw >= n }, tilt: { ok: n => G.st.tilt >= n }, molten: { ok: n => G.st.molten >= n } });
+Object.assign(MISSION_TEST, { maw: { ok: n => G.st.maw >= n }, tilt: { ok: n => G.st.tilt >= n }, kraken: { ok: n => G.st.kraken >= n }, molten: { ok: n => G.st.molten >= n } });
 
 Object.assign(GIMMICK_LOGIC, {
   // ---------- 感染の巣：大口。予告のあと開いて吸いこみ、かみくだき、食べた数だけ大きなげっぷで爆発する ----------
@@ -81,26 +81,50 @@ function mawStep(E, dt) {
 // ---------- 大波：船がかたむき、みんなが低い方へすべる。手すりの外へ落ちると、海へどぼん ----------
 function tiltStep(E, dt) {
   const T = E.tilt, d = EVD.tilt; T.t -= dt;
-  if (T.st === 'calm') { T.a += (0 - T.a) * min(1, dt * 4); if (T.t > 0) return; T.dir = T.dir && T.same >= 2 ? -T.dir : random() < .5 ? 1 : -1; T.same = T.dir === T.was ? T.same + 1 : 1; T.was = T.dir; T.st = 'wait'; T.t = d.notice; const n = T.dir > 0; notice(`大波　${n ? '右へかたむく →' : '← 左へかたむく'}`, T.t, [[n ? W - 24 : 24, H / 2]], '#8ae8ff'); SND.chime(); return; }
+  for (const z of G.zs) if (!z.deck && z.x > d.sea + 8 && z.x < W - d.sea - 8) z.deck = true; // 甲板に上がった敵だけがすべる。海からのぼる途中の敵は落ちない
+  if (T.st === 'calm') { T.a += (0 - T.a) * min(1, dt * 4); if (T.t > 0 || E.kr.st !== 'calm') return; T.dir = T.dir && T.same >= 2 ? -T.dir : random() < .5 ? 1 : -1; T.same = T.dir === T.was ? T.same + 1 : 1; T.was = T.dir; T.st = 'wait'; T.t = d.notice; const n = T.dir > 0; notice(`大波　${n ? '右へかたむく →' : '← 左へかたむく'}`, T.t, [[n ? W - 24 : 24, H / 2]], '#8ae8ff'); SND.chime(); return; }
   if (T.st === 'wait') { if (T.t < 1) T.a += (-T.dir * .35 - T.a) * min(1, dt * 3); if (T.t > 0) return; T.st = 'on'; T.t = d.time; T.c = { n: 0, kills: 0, t: 0, label: 'どぼんで' }; SND.rush(); SND.gas(); return; }
   T.a += (T.dir - T.a) * min(1, dt * 3); const c = T.c, k0 = c.kills; if (!G.chains.includes(c)) G.chains.push(c); c.t = 0; G.shake = max(G.shake, 1);
-  for (const z of G.zs) { if (z.dead) continue; const v = z.boss ? .55 : 1 / Math.pow(z.d.mass, .22); z.x += T.dir * d.push * v * max(0, T.a * T.dir) * dt; const out = T.dir > 0 ? z.x > W - d.sea + 6 : z.x < d.sea - 6; if (!out) continue; splash(z.x, z.y); if (!z.boss) { killZ(z, 'trap', T.dir * 30, 0, c); continue; } if (z.hitT > G.t) continue; z.hitT = G.t + 6; hurtZ(z, d.dmg * G.s.trap * (z.d.tilt || 1), 'trap', 0, 0); if (!z.dead) { z.x -= T.dir * 46; bossRest(z, 2, true); } G.shake = 9; SND.boom(2); }
+  for (const z of G.zs) { if (z.dead || !z.boss && !z.deck) continue; const v = z.boss ? .55 : 1 / Math.pow(z.d.mass, .22); z.x += T.dir * d.push * v * max(0, T.a * T.dir) * dt; const out = T.dir > 0 ? z.x > W - d.sea + 6 : z.x < d.sea - 6; if (!out) continue; splash(z.x, z.y); if (!z.boss) { killZ(z, 'trap', T.dir * 30, 0, c); continue; } if (z.hitT > G.t) continue; z.hitT = G.t + 6; hurtZ(z, d.dmg * G.s.trap * (z.d.tilt || 1), 'trap', 0, 0); if (!z.dead) { z.x -= T.dir * 46; bossRest(z, 2, true); } G.shake = 9; SND.boom(2); }
   if (c.kills > k0) { G.st.tilt += c.kills - k0; G.st.best = max(G.st.best, c.kills); showChain(c); }
   const p = G.pl; p.x += T.dir * d.me * dt; if (T.t <= 0) { T.st = 'calm'; T.t = rnd(...d.gap); }
 }
 function splash(x, y) { if (G.parts.length < 400) for (let i = 0; i < 7; i++) G.parts.push({ k: 2, cols: ['#ffffff', '#a8e4ff', '#4a9ad8'], x: x + rnd(-6, 6), y, vx: rnd(-50, 50), vy: rnd(-130, -50), g: 260, r: 2 + (i & 1), t: 0, life: rnd(.4, .7) }); if (random() < .4) SND.gas(); }
 const seaSide = () => G.ev && G.ev.tilt ? EVD.tilt.sea : 0; // 船の外（海）の幅。主人公は手すりの内側だけ歩ける
 
+// ---------- 大ダコ：予告した帯に、大きな足が並んで落ちる。大波とは順番に来る ----------
+function krakenStep(E, dt) {
+  const K = E.kr, d = EVD.kraken, S = EVD.tilt.sea; K.t -= dt;
+  if (K.st === 'calm') {
+    if (K.t > 0 || E.tilt.st !== 'calm' || E.tilt.t < 1 && G.t > EVD.tilt.first || G.bossEnd > 0) return; const Y = d.ys.filter(y => y !== K.last), y = K.last = Y[random() * Y.length | 0], dir = random() < .5 ? 1 : -1, both = G.t > d.from && random() < d.two;
+    K.st = 'wait'; K.t = d.notice; K.k = 0; K.y = y; K.dirs = both ? [dir, -dir] : [dir]; K.legs = K.dirs.flatMap(q => [-1, 1].map(s => ({ x: q > 0 ? S - 22 : W - S + 22, y: y + s * d.apart, dir: q, ph: s + q })));
+    const mid = q => q > 0 ? S + d.n * d.step / 2 : W - S - d.n * d.step / 2; notice(`大ダコが来る　${both ? '左右の' : dir > 0 ? '左の' : '右の'}${y < H * .4 ? '上' : y > H * .6 ? '下' : 'まん中'}`, K.t, K.dirs.map(q => [mid(q), y]), '#ff9ad8'); SND.growl(); return;
+  }
+  if (K.st === 'wait') { K.k = min(1, K.k + dt / 1.2); if (K.t > 0) return; K.st = 'hit'; K.t = d.stay; krakenHit(K, d, S); return; }
+  K.k = min(1, K.t / .6); if (K.t <= 0) { K.st = 'calm'; K.legs = []; K.t = rnd(...d.gap); }
+}
+function krakenHit(K, d, S) {
+  const c = { n: 1, kills: 0, t: 0, label: '大ダコで' }; G.chains.push(c); G.shake = 14; SND.boom(3); SND.gas();
+  for (const A of K.legs) for (let i = 0; i < d.n; i++) { const x = A.x + A.dir * (22 + d.step * (i + .5)), y = A.y; near(x, y, d.r, (z, e, dx, dy) => { if (z.dead || z.hitT > G.t) return; z.hitT = G.t + .5; hurtZ(z, d.dmg * G.s.trap * (z.d.kraken || 1), 'trap', A.dir * rnd(20, 120), (dy > 0 ? 1 : -1) * rnd(120, 240), c); if (z.boss && !z.dead) bossRest(z, 1.6, true); }); bossBump(x, y, d.r - 6); dust(x, y - 14); dust(x, y + 14); if (i % 2) splash(x, y); }
+  const p = G.pl; if (K.legs.some(A => abs(p.y - A.y) < d.r - 6 && (p.x - A.x) * A.dir < 22 + d.step * d.n)) hurtP(d.self); if (c.kills) { G.st.kraken += c.kills; G.st.best = max(G.st.best, c.kills); showChain(c); }
+}
+function drawKrakenZone(cx, cy) { // 足が落ちる帯。落ちる直前は速く点滅する
+  const K = G.ev.kr, d = EVD.kraken; if (!K || K.st !== 'wait') return; const L = d.n * d.step, h = (d.apart + d.r) * 2 - 12, y = round(K.y - h / 2 - cy), hot = K.t < 1.2;
+  for (const q of K.dirs) { const x = round((q > 0 ? EVD.tilt.sea : W - EVD.tilt.sea - L) - cx); ctx.globalAlpha = floor(G.t * (hot ? 12 : 4)) % 2 ? .3 : .18; ctx.fillStyle = hot ? '#ff4a7a' : '#ff8ac8'; ctx.fillRect(x, y, L, h); ctx.globalAlpha = .9; ctx.strokeStyle = '#ffc0e4'; ctx.lineWidth = 2; ctx.setLineDash([10, 6]); ctx.lineDashOffset = -G.t * 14; ctx.strokeRect(x + 1, y + 1, L - 2, h - 2); ctx.setLineDash([]);
+    ctx.globalAlpha = .34 * (1 - max(0, K.t) / d.notice); ctx.fillStyle = '#1a0818'; for (const A of K.legs) if (A.dir === q) ctx.fillRect(x, round(A.y - 20 - cy), L, 40); ctx.globalAlpha = 1; } // 足の影がこくなる
+}
+function drawKraken(cx, cy) {
+  const K = G.ev.kr; if (!K || !K.legs.length) return; const d = EVD.kraken, down = K.st === 'hit', k = K.k, C = (x, y, r, c) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(round(x), round(y), max(1, r), 0, TAU); ctx.fill(); };
+  for (const q of K.dirs) { // 海から出る頭
+    const x = (q > 0 ? 20 : W - 20) - cx, y = K.y + 16 - k * 22 + sin(G.t * 2.4) * 3 - cy; if (x < -70 || x > VW + 70) continue; ctx.save(); ctx.beginPath(); ctx.rect(x - 60, y - 90, 120, K.y + 24 - cy - y + 90); ctx.clip();
+    C(x - q * 6, y - 14, 40, '#3a0f2c'); C(x - q * 6, y - 14, 37, '#b03a6a'); C(x - q * 9, y - 20, 29, '#d8588a'); C(x - q * 14, y - 30, 11, '#ff9ac0'); for (const [a, b, r] of [[-20, 4, 4], [-8, -40, 3], [4, -36, 4]]) C(x + q * a, y + b, r, '#8c2a54');
+    for (const e of [6, 24]) { C(x + q * e, y - 8, 9, '#3a0f2c'); C(x + q * e, y - 8, 7, '#ffe066'); ctx.fillStyle = '#1a0818'; ctx.fillRect(round(x + q * e) - 5, round(y) - 9, 11, 4); ctx.fillStyle = '#8c2a54'; ctx.fillRect(round(x + q * e) - 8, round(y) - 17, 17, down ? 8 : 5); } ctx.restore(); ctx.fillStyle = 'rgba(216,244,255,.8)'; ctx.fillRect(round(x) - 42, round(K.y + 24 - cy), 84, 2); ctx.fillRect(round(x) - 34 + (floor(G.t * 4) & 1) * 4, round(K.y + 28 - cy), 60, 1);
+  }
+  const N = 34, L = d.n * d.step + 22; for (const A of K.legs) { const P = []; for (let i = 0; i < N; i++) { const q = i / (N - 1), w = sin(q * 6 + G.t * 3 + A.ph * 2); P.push(down ? [A.x + A.dir * L * q * k - cx, A.y + sin(q * 8 + A.ph) * 3 - 8 - cy, 27 - q * 15] : [A.x + A.dir * (q * 74 + sin(q * 3.1) * 34) * k + w * 5 * q - cx, A.y - q * 128 * k + w * 5 - cy, (25 - q * 16) * min(1, k * 1.4)]); }
+    for (const [x, y, r] of P) C(x, y, r + 2, '#3a0f2c'); for (const [x, y, r] of P) C(x, y, r, '#b03a6a'); for (const [x, y, r] of P) C(x, y - r * .3, r * .62, '#e2688f'); P.forEach(([x, y, r], i) => { if (i % 2 || i > N - 3) return; const u = down ? r * .62 : 0, v = down ? 0 : A.dir * -r * .5; C(x + v, y + u, r * .26, '#ffe0ec'); C(x + v, y + u, r * .12, '#8c2a54'); }); P.forEach(([x, y, r], i) => { if (i % 5 === 2) C(x, y - r * .55, r * .2, '#ffb0cc'); }); }
+}
+
 Object.assign(STAGE_EVENT, {
-  ship() { // 大ダコの足：海から出て、予告の場所をたたく。缶にも火がつく
-    const d = EVD.kraken, dir = random() < .5 ? 1 : -1, y = d.ys[random() * d.ys.length | 0], x0 = dir > 0 ? EVD.tilt.sea - 20 : W - EVD.tilt.sea + 20, P = Array.from({ length: d.n }, (_, i) => [x0 + dir * (44 + i * 38), y]); let t = EVD.notice, hit = 0; const c = { n: 0, kills: 0, t: 0, label: '大ダコで' };
-    notice(`大ダコが来る　${mapSide(P[2][0], y)}`, t, [[P[2][0], y]], '#ff9ad8'); SND.growl();
-    return { spot: P.map(([a, b]) => [a, b, d.r]), arm: { x: x0, y, dir, k: 0, n: d.n }, step(dt) {
-      t -= dt; const A = this.arm; if (!hit) { A.k = t > 1.6 ? 0 : 1 - t / 1.6; if (t > 0) return; hit = 1; t = d.stay; this.spot = null; A.down = true; G.shake = 11; SND.boom(3); G.chains.push(c); const k0 = c.kills;
-        for (const [a, b] of P) { near(a, b, d.r, (z, e, dx, dy) => { if (z.hitT > G.t) return; z.hitT = G.t + .5; hurtZ(z, d.dmg * G.s.trap, 'trap', dir * rnd(20, 120), (dy > 0 ? 1 : -1) * rnd(120, 240), c); }); bossBump(a, b, d.r); dust(a, b); dust(a, b); hitPl(a, b, d.r - 4, d.self); } if (c.kills > k0) { G.st.best = max(G.st.best, c.kills); showChain(c); } return; }
-      A.k = min(1, t / .7); if (t <= 0) return false;
-    } };
-  },
   forge() { // 炉の息：上の炉のふたが開き、まっすぐ下へ炎を吹く
     const d = EVD.breath, x = d.xs[random() * d.xs.length | 0]; let t = EVD.notice, on = false; const c = { n: 1, kills: 0, t: 0, label: '炉の炎で' };
     notice(`炉がひらく　${x < W * .4 ? '左' : x > W * .6 ? '右' : 'まん中'}`, t, [[x, 90]], '#ff9a3a'); SND.alarm();
@@ -115,11 +139,11 @@ Object.assign(STAGE_EVENT, {
 
 // ---------- 描く（event.js の drawEventFlat・drawEventTop から呼ぶ） ----------
 function drawStage2(cx, cy) {
-  const E = G.ev, T = E.tilt, J = E.job; if (T) { // 海の波と、低い側にかぶる水しぶき
+  const E = G.ev, T = E.tilt; if (T) { // 海の波と、低い側にかぶる水しぶき
     for (const s of [-1, 1]) { const x0 = (s < 0 ? 0 : W - EVD.tilt.sea) - cx, low = max(0, T.a * s); if (x0 > VW || x0 + EVD.tilt.sea < 0) continue; for (let i = 0; i < 26; i++) { const y = ((i * 43 + G.t * 14 + s * 9) % (H + 20)) - 10 - cy, x = x0 + (i * 29 + sin(G.t * 1.3 + i) * 6) % (EVD.tilt.sea - 14); if (y < -4 || y > VH) continue; ctx.fillStyle = i % 3 ? 'rgba(168,228,255,.35)' : 'rgba(255,255,255,.55)'; ctx.fillRect(round(x), round(y), 7 + i % 5, 1); }
       if (low > .1) for (let y = -(cy % 9); y < VH; y += 9) { const w = round((14 + sin(y * .3 + G.t * 9) * 5) * low), X = round(s < 0 ? x0 + EVD.tilt.sea - 4 : x0 + 4 - w); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(X, y, w, 3); ctx.fillStyle = 'rgba(120,200,240,.45)'; ctx.fillRect(X, y + 3, w, 4); } }
   }
-  if (J && J.arm && J.arm.k > 0) { const A = J.arm, L = A.n * 38 + 40, n = 22; for (const [r0, c] of [[2, '#3a0f2c'], [0, '#c0487a'], [-4, '#ff8ab0']]) for (let i = 0; i < n; i++) { const q = i / (n - 1), up = A.down ? 0 : A.k, X = A.x + A.dir * L * q * (A.down ? 1 : .35 + .3 * A.k) * (A.down ? min(1, A.k * 1.2) : 1) - cx, Y = A.y - (A.down ? sin(q * 9 + G.t * 6) * 2 : q * 96 * up + sin(q * 5 + G.t * 3) * 7) - cy, r = max(2, 15 - q * 10 + r0); ctx.fillStyle = c; ctx.beginPath(); ctx.arc(round(X), round(Y - 6 - (r0 < 0 ? 3 : 0)), r, 0, TAU); ctx.fill(); if (r0 < 0 && i % 2) { ctx.fillStyle = '#ffe0ec'; ctx.fillRect(round(X) - 2, round(Y), 4, 3); } } }
+  drawKraken(cx, cy);
 }
 function tiltScreen() { // 船がかたむくと画面も少しかたむく（「ゆれをおさえる」では動かさない）
   const a = G && !G.demo && !G.over && !calm && G.ev && G.ev.tilt ? G.ev.tilt.a : 0, s = abs(a) < .02 ? '' : `rotate(${(a * 2.2).toFixed(2)}deg) scale(${(1 + abs(a) * .085).toFixed(3)})`; if (tiltScreen.s !== s) cv.style.transform = tiltScreen.s = s;

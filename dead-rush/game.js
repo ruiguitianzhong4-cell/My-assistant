@@ -85,7 +85,7 @@ function reset(demo) {
     demo, stage, s, df, zd, star: 0, town: null, time: df.endless || stage.explore || lesson ? Infinity : stage.time || DATA.runTime, bossT: bossAt, bossN: 0, warn: false, rushes: stage.explore || lesson ? [] : DATA.rushes.slice(), over: false, paused: false, t: 0, freeze: 0, slow: 0, shake: 0, fade: 0, spawnAcc: 0, rushI: 0, cam: { x: 0, y: 0 },
     pl: { x: stage.start[0], y: stage.start[1], hp: s.hpMax, inv: 0, cd: .5, aim: 0, face: 1, walk: 0, flash: 0, scrap: P.scrap + s.iron, muzzle: 0 },
     zs: [], gim: [], put: [], clouds: [], shots: [], corpses: [], parts: [], rings: [], tracers: [], bolts: [], flashes: [], chains: [], pend: [], tips: {}, tipT: 1, cds: {},
-    st: { kills: 0, by: { gun: 0, trap: 0 }, chain: 0, best: 0, giants: 0, gas: 0, train: 0, merry: 0, slide: 0, maw: 0, tilt: 0, molten: 0, puff: 0, kt: {} }, hint: 0, xp: 0, lv: 1, need: lesson ? Infinity : DATA.xp.base, got: {}, every: daily && !demo && daily.rule.every || DATA.specialEvery,
+    st: { kills: 0, by: { gun: 0, trap: 0 }, chain: 0, best: 0, giants: 0, gas: 0, train: 0, merry: 0, slide: 0, maw: 0, tilt: 0, kraken: 0, molten: 0, puff: 0, kt: {} }, hint: 0, xp: 0, lv: 1, need: lesson ? Infinity : DATA.xp.base, got: {}, every: daily && !demo && daily.rule.every || DATA.specialEvery,
   };
   for (const [type, x, y, more] of demo || lesson ? stage.gims : layGims(DATA.stages[sel.stage])) { const o = { type, x, y, ...more }; GIMMICK_LOGIC[type].init(o); G.gim.push(o); }
   if (stage.explore) initTown(); else if (!demo && !lesson) eventInit();
@@ -127,9 +127,10 @@ function spawnFar(type) { // 画面の外から出す
   if (G.town) return spawnTown(type);
   for (let i = 0; i < 12; i++) { const [x, y] = edgePoint(random() * 4 | 0); if (abs(x - G.pl.x) > VW / 2 || abs(y - G.pl.y) > VH / 2) return spawn(type, x, y); }
 }
+function guardSpark(z) { if (z.clink > G.t) return; z.clink = G.t + .12; SND.snap(); for (let i = 0; i < 4 && G.parts.length < 400; i++) G.parts.push({ k: 2, cols: ['#ffffff', '#a8d8f0', '#ffd24a'], x: z.x + z.hx * 7, y: z.y - 10 + z.hy * 4, vx: z.hx * rnd(30, 90) + rnd(-40, 40), vy: rnd(-90, 10), g: 200, r: 1, t: 0, life: rnd(.15, .3) }); } // 盾がはじいた火花
 const weak = z => z.weakT > G.t ? z.weak : 1; // 捕獲罠で縛られている間は受けるダメージが増える
 function hurtZ(z, dmg, src, vx, vy, chain) {
-  if (z.dead) return; z.idle = false; z.hp -= dmg * weak(z) * (src === 'gun' && z.d.gunMul || 1); z.flash = .09; vx /= z.d.mass; vy /= z.d.mass;
+  if (z.dead) return; z.idle = false; if (z.d.shield && src === 'gun' && z.hold <= 0 && z.stun <= 0 && vx * (z.hx || 0) + vy * (z.hy || 0) < 0) { dmg *= z.d.shield; vx = vy = 0; guardSpark(z); } z.hp -= dmg * weak(z) * (src === 'gun' && z.d.gunMul || 1); z.flash = .09; vx /= z.d.mass; vy /= z.d.mass;
   if (z.hp > 0) { z.kx += vx * .8; z.ky += vy * .8; return; }
   killZ(z, src, vx, vy, chain);
 }
@@ -260,7 +261,7 @@ function step(dt) {
     z.lure = !!L; if (!L && (z.march || z.gold)) [tx, ty] = eventGoal(z); if (G.town) { z.flash -= dt; if (sleeping(z, L)) continue; z.flash += dt; const q = L || (z.guard ? guardGoal(z) : p); if (!L) { tx = q.x; ty = q.y; } [tx, ty] = steer(z, tx, ty, q); }
     if (z.d.scream && !z.yelled) screamer(z, dt, L);
     const dx = tx - z.x, dy = ty - z.y, d = hypot(dx, dy) || 1, sp = z.sp * (z.wind > 0 ? 0 : 1) * (L ? lureOf(L).haste : 1) * (z.hold > 0 || z.stun > 0 ? 0 : z.slow), stop = L ? 8 : 5 + z.d.r / 2; z.hold -= dt; z.stun -= dt;
-    if (d > stop) { z.x += dx / d * sp * dt; z.y += dy / d * sp * dt; }
+    z.hx = dx / d; z.hy = dy / d; if (d > stop) { z.x += dx / d * sp * dt; z.y += dy / d * sp * dt; }
     z.x += z.kx * dt; z.y += z.ky * dt; const f = max(0, 1 - 7 * dt); z.kx *= f; z.ky *= f;
     if (abs(dx) > 2) z.face = dx > 0 ? 1 : -1; z.ph += dt * sp * .22; z.flash -= dt; z.atk -= dt;
     // 押し合い

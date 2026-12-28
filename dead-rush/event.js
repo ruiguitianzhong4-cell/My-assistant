@@ -4,7 +4,7 @@
 const EVD = DATA.events;
 function eventInit() {
   const trains = G.gim.filter(o => o.type === 'train'), kinds = Object.keys(TWIST).sort(() => random() - .5);
-  G.ev = { trains, maws: G.gim.filter(o => o.type === 'maw'), mawR: { wait: EVD.maw.first, last: null }, tilt: G.stage.tilt ? { st: 'calm', t: EVD.tilt.first, a: 0, dir: 0, was: 0, same: 0 } : null, rail: { wait: DATA.gimmicks.train.first - EVD.train.notice, last: null, same: 0 }, own: STAGE_EVENT[G.stage.id] || null, next: EVD.first, job: null, notes: [], kinds, twist: 0, twistT: rnd(...EVD.twist.at[0]), parade: null, again: 0 };
+  G.ev = { trains, maws: G.gim.filter(o => o.type === 'maw'), mawR: { wait: EVD.maw.first, last: null }, tilt: G.stage.tilt ? { st: 'calm', t: EVD.tilt.first, a: 0, dir: 0, was: 0, same: 0 } : null, kr: G.stage.tilt ? { st: 'calm', t: EVD.kraken.first, legs: [], last: 0 } : null, rail: { wait: DATA.gimmicks.train.first - EVD.train.notice, last: null, same: 0 }, own: STAGE_EVENT[G.stage.id] || null, next: EVD.first, job: null, notes: [], kinds, twist: 0, twistT: rnd(...EVD.twist.at[0]), parade: null, again: 0 };
 }
 // 電光板に出す。x,y が関数でもよい（動く相手）。画面の外なら、端に矢印も出る
 function notice(text, t, spots, c = '#ffb03a') { const n = { text, t, spots, c }; G.ev.notes = G.ev.notes.filter(o => o.t > 0).slice(-1); G.ev.notes.push(n); return n; }
@@ -12,7 +12,7 @@ const mapSide = (x, y) => ((x < W * .4 ? '左' : x > W * .6 ? '右' : '') + (y <
 
 function eventStep(dt) {
   const E = G.ev; for (const n of E.notes) n.t -= dt; E.notes = E.notes.filter(n => n.t > 0 && !n.off);
-  if (E.trains.length) railStep(E, dt); if (E.maws.length) mawStep(E, dt); if (E.tilt) tiltStep(E, dt);
+  if (E.trains.length) railStep(E, dt); if (E.maws.length) mawStep(E, dt); if (E.tilt) { tiltStep(E, dt); krakenStep(E, dt); }
   if (E.job) { if (E.job.step(dt) === false) E.job = null; } else if (E.own && G.t >= E.next && !(G.bossEnd > 0)) { E.next = G.t + EVD.every; E.job = E.own(); }
   if (G.t >= E.twistT && !G.boss && !G.warn && !(G.bossEnd > 0)) { TWIST[E.kinds[E.twist++ % E.kinds.length]](); const a = EVD.twist.at[E.twist]; E.twistT = a ? rnd(...a) : G.t + EVD.twist.more; }
   for (const o of G.gim) if (o.gone) { G.gim = G.gim.filter(q => !q.gone); break; }
@@ -127,6 +127,7 @@ function chainEnd(c) {
 
 // ---------- 描く ----------
 function drawEventFlat(cx, cy) { // 地面の予告の円
+  drawKrakenZone(cx, cy);
   const J = G.ev.job; if (J && J.spot) for (const [x, y, r] of J.spot) { const X = round(x - cx), Y = round(y - cy); ctx.globalAlpha = floor(G.t * 5) % 2 ? .3 : .16; ctx.fillStyle = '#ffb03a'; ctx.beginPath(); ctx.ellipse(X, Y, r, r * .85, 0, 0, TAU); ctx.fill(); ctx.globalAlpha = .8; ctx.strokeStyle = '#ffd24a'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(X, Y, r, r * .85, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1; }
 }
 function drawEventTop(cx, cy) { // 吹雪と、画面の外にある予告の矢印

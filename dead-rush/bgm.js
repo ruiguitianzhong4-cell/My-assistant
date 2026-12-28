@@ -94,17 +94,17 @@ const SONGS = {
     lead: ['a5 - e5 - c5 - e5 -', 'g5 - d5 - b4 - d5 -', 'a5 - f5 - c5 - f5 -', 'g#5 - - b5 e5 - - -', 'c6 - b5 - a5 - e5 -', 'g5 - - e5 c5 - - -', 'f5 - a5 - d6 - c6 -', 'b5 - g#5 - e5 - - -'],
     lead2: ['c5 d5 e5 - a5 - - -', 'b4 d5 g5 - b5 - - -', 'c5 f5 a5 - c6 - - -', 'b5 - - a5 g#5 - e5 -', 'e5 - - d5 c5 - a4 -', 'e5 - g5 - c6 - - -', 'a5 - - g5 f5 - d5 -', 'e5 - g#5 - b5 - - -'],
   },
-  final: { // 感染の巣：静かで不気味な曲
-    bpm: 112, chords: ['c2 m', 'c2 m', 'ab1 M', 'ab1 M', 'f1 m', 'f1 m', 'g1 M', 'g1 M'], bass: 'x.....x.x...x...', bassType: 'sawtooth', cut: 380,
-    kick: 'x.......x.x.....', snare: '....x.......x...', hat: '..x...x...x...x.', hat2: 'x.x.x.xxx.x.x.x.', arp: '0.1.2.3.2.1.2.1.', leadType: 'square', leadVol: .065,
-    lead: ['g4 - - - c5 - eb5 -', 'eb5 - d5 - c5 - - -', 'eb5 - - - c5 - ab4 -', 'c5 - - bb4 ab4 - - -', 'f5 - - eb5 c5 - - -', 'ab4 - c5 - f5 - - -', 'd5 - - - b4 - g4 -', 'b4 - d5 - g5 - - -'],
-    lead2: ['c5 - eb5 - g5 - - -', 'g5 - f5 - eb5 - c5 -', 'ab5 - - g5 eb5 - - -', 'c5 - eb5 - ab5 - - -', 'ab5 - g5 - f5 - c5 -', 'f5 - - - ab5 - - -', 'g5 - - f5 d5 - b4 -', 'd5 - - - g4 - b4 -'],
+  final: { // 感染の巣：心臓の音と低いうなり、調子のはずれたオルゴール。とおくで何かが泣く
+    bpm: 76, chords: ['c2 m', 'c2 d', 'db2 m', 'c2 d', 'gb1 d', 'gb1 m', 'b1 d', 'db2 d'], bass: 'x...............', bassType: 'sawtooth', cut: 170, drone: true, heart: true, wail: 4,
+    kick: '', snare: '', hat: '', hat2: '..x.......x..x..', clang: '..........x.....', arp: '0...2.....3.....', leadType: 'triangle', leadVol: .19, box: true,
+    lead: ['c6 - - eb6 - - gb6 -', 'f6 - - eb6 - - - -', 'db6 - - e6 - - ab5 -', 'g5 - - - - - - -', 'gb5 - a5 - c6 - eb6 -', 'd6 - - db6 - - - -', 'f6 - - - b5 - - -', 'c6 - db6 - - - - -'],
+    lead2: ['c6 - c6 - eb6 - gb6 -', 'gb6 - f6 - e6 - eb6 -', 'db6 - - - ab5 - - -', 'c6 - - gb5 - - - -', 'a5 - eb6 - a5 - eb6 -', 'db6 - - - - - - -', 'b5 - f6 - e6 - - -', 'g6 - - gb6 - - - -'],
   },
-  bossMother: { // 大ボス：いちばん壮大な曲。形態が進むと高くなる
-    bpm: 162, chords: ['e2 m', 'c2 M', 'd2 M', 'b1 M', 'e2 m', 'g2 M', 'a1 m', 'b1 M'], bass: 'x.xxx.xxx.xxxoxo', bassType: 'sawtooth', cut: 820,
-    kick: 'x..xx..xx..xx.x.', snare: '....x.......x.xx', hat: 'x.x.x.x.x.x.x.x.', hat2: 'xxxxxxxxxxxxxxxx', clang: 'x...............', arp: '0123210301232103', leadType: 'square', leadVol: .09,
-    lead: ['e5 - - - g5 - b5 -', 'c6 - - b5 g5 - e5 -', 'a5 - - - f#5 - d5 -', 'f#5 - - - d#5 - b4 -', 'e5 - g5 - b5 - e6 -', 'd6 - - b5 g5 - - -', 'c6 - a5 - e5 - c5 -', 'b4 - d#5 - f#5 - a5 -'],
-    lead2: ['b5 - - a5 g5 - e5 -', 'g5 - - e5 c5 - - -', 'f#5 - - a5 d6 - - -', 'd#6 - - - b5 - f#5 -', 'e6 - - d6 b5 - g5 -', 'b5 - - a5 g5 - d5 -', 'e5 - a5 - c6 - - -', 'd#6 - b5 - f#5 - - -'],
+  bossMother: { // 大ボス：半音でぶつかる、追いつめられる曲。形態が進むと高くなる
+    bpm: 154, chords: ['e2 m', 'f2 M', 'e2 m', 'bb1 d', 'e2 m', 'eb2 m', 'c2 m', 'b1 d'], bass: 'x.xxx.xxx.xxxoxo', bassType: 'sawtooth', cut: 620, drone: true, wail: 8,
+    kick: 'x..xx..xx..xx.x.', snare: '....x.......x.xx', hat: 'x.x.x.x.x.x.x.x.', hat2: 'xxxxxxxxxxxxxxxx', clang: 'x.....x.........', arp: '0231023102310231', leadType: 'sawtooth', leadVol: .075,
+    lead: ['e5 - f5 - e5 - bb5 -', 'a5 - - ab5 f5 - - -', 'e5 - f5 - e5 - b5 -', 'bb5 - e5 - bb5 - - -', 'g5 - - gb5 - - e5 -', 'eb5 - gb5 - bb5 - - -', 'c6 - - b5 g5 - eb5 -', 'b4 - d5 - f5 - ab5 -'],
+    lead2: ['b5 - c6 - b5 - g5 -', 'c6 - - a5 f5 - f5 -', 'b5 - c6 - e6 - - -', 'db6 - bb5 - e5 - - -', 'e6 - - eb6 b5 - - -', 'bb5 - - gb5 eb5 - - -', 'eb6 - - d6 c6 - - -', 'f6 - d6 - b5 - ab5 -'],
   },
   town: { // 廃墟の街：静かに歩く曲。大群が来ると全部の楽器が入る
     bpm: 100, chords: ['a1 m', 'f1 M', 'g1 M', 'e2 m', 'a1 m', 'd2 m', 'f1 M', 'e2 M'], bass: 'x.....x...x.....', bassType: 'triangle', cut: 700,
@@ -125,7 +125,7 @@ const BGM = (() => {
   const midi = s => { const m = /^([a-g])([#b]?)(\d)$/.exec(s); return 12 * (+m[3] + 1) + SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
   const hz = m => 440 * 2 ** ((m - 69) / 12);
   // 楽譜を先に読んでおく
-  for (const k in SONGS) { const s = SONGS[k]; s.ch = s.chords.map(c => { const [r, q] = c.split(' '), m = midi(r); return { root: m, tones: [0, q === 'm' ? 3 : 4, 7, 12].map(i => (m % 12) + 60 + i) }; });
+  for (const k in SONGS) { const s = SONGS[k]; s.ch = s.chords.map(c => { const [r, q] = c.split(' '), m = midi(r); return { root: m, tones: (q === 'd' ? [0, 3, 6, 11] : [0, q === 'm' ? 3 : 4, 7, 12]).map(i => (m % 12) + 60 + i) }; });
     const read = L => L.map(l => { const t = l.split(' '), o = []; t.forEach((n, i) => { if (n === '-' || n === '.') return; let len = 1; while (t[i + len] === '-') len++; o.push({ at: i * 2, m: midi(n), len: len * 2 }); }); return o; }); s.notes = read(s.lead); s.notes2 = read(s.lead2); }
   const noises = new WeakMap();
   const noiseOf = ac => { let b = noises.get(ac); if (!b) { b = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noises.set(ac, b); } return b; };
@@ -136,6 +136,7 @@ const BGM = (() => {
   }
   function hit(ac, out, type, freq, t, len, vol) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noiseOf(ac); f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0006, t + len); s.connect(f).connect(g).connect(out); s.start(t, Math.random() * .5); s.stop(t + len); }
   function kick(ac, out, t, v) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(42, t + .12); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0006, t + .2); o.connect(g).connect(out); o.start(t); o.stop(t + .22); }
+  function cry(ac, out, m, t, len) { for (const [q, v] of [[0, .05], [1.06, .04]]) { const o = ac.createOscillator(), g = ac.createGain(), l = ac.createOscillator(), a = ac.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(hz(m + q - 3), t); o.frequency.linearRampToValueAtTime(hz(m + q + 2), t + len * .4); o.frequency.exponentialRampToValueAtTime(hz(m + q - 8), t + len); l.frequency.value = 6.2; a.gain.value = hz(m) * .018; l.connect(a).connect(o.frequency); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + len * .35); g.gain.exponentialRampToValueAtTime(.0006, t + len); o.connect(g).connect(out); for (const x of [o, l]) { x.start(t); x.stop(t + len + .02); } } } // とおくの泣き声
   // 16分音符1つ分を鳴らす。level 1:土台だけ 2:メロディ 3:全部
   function step(ac, out, s, i, t, level, key) {
     const p = i % 16, bar = (i / 16 | 0) % 8, part = [s.notes, s.notes2, null, s.notes2][(i / 128 | 0) % 4], d = 60 / s.bpm / 4, c = s.ch[bar], q = s.soft ? .45 : 1, on = k => s[k] && s[k][p] === 'x';
@@ -143,9 +144,12 @@ const BGM = (() => {
     if (s.bpm > 142 && i % 128 === 0) hit(ac, out, 'highpass', 3800, t, 1.6, .34); // ボス曲の頭でシンバル
     if (level > 2 ? on('hat2') : on('hat')) hit(ac, out, 'highpass', 7500, t, p % 4 ? .035 : .06, .085 * q);
     if (on('clang')) { tone(ac, out, 'square', 86, t, .16, .022); tone(ac, out, 'square', 92.6, t, .2, .02); hit(ac, out, 'bandpass', 4200, t, .09, .12); }
+    if (s.drone && p === 0) for (const [m, v] of [[12, .11], [12.14, .11], [24.08, .05], [c.tones[2] - c.tones[0] + 24.1, .045]]) tone(ac, out, 'sawtooth', c.root + key + m - 12, t, d * 17, v, 330, d * 4); // 低いうなり
+    if (s.heart && (p === 0 || p === 3 || p === 8 && level > 1 || p === 11 && level > 1)) { kick(ac, out, t, p % 8 ? .4 : .62); hit(ac, out, 'bandpass', 240, t, .12, p % 8 ? .25 : .4); } // 心臓の音
+    if (s.wail && level > 1 && i % (16 * s.wail) === 8) cry(ac, out, c.tones[2] + 12 + key, t, d * 20);
     const b = s.bass[p]; if (b === 'x' || b === 'o') { let n = 1; while (s.soft && p + n < 16 && s.bass[p + n] === '.') n++; tone(ac, out, s.bassType, c.root + key + (b === 'o' ? 12 : 0), t, d * (s.soft ? min(n, 6) : 1.5), s.soft ? .24 : .2, s.cut); }
     const a = s.arp[p]; if (a !== '.' && (level > 2 || s.soft || level === 1 || !part)) tone(ac, out, 'triangle', c.tones[+a] + key + (level > 2 ? 12 : 0), t, d * (s.soft ? 3 : 1.4), s.soft ? .07 : .06);
-    if (level > 1 && part) for (const n of part[bar]) if (n.at === p) { const len = n.len * d * .95, o = tone(ac, out, s.leadType, n.m + key, t, len, s.leadVol, s.leadType === 'triangle' ? 0 : 2200, .012); if (len > .3) { const l = ac.createOscillator(), g = ac.createGain(); l.frequency.value = 5.5; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(hz(n.m + key) * .006, t + len); l.connect(g).connect(o.frequency); l.start(t); l.stop(t + len); } } // 長い音は少しゆらす
+    if (level > 1 && part) for (const n of part[bar]) if (n.at === p) { const len = n.len * d * .95, o = tone(ac, out, s.leadType, n.m + key, t, len, s.leadVol, s.leadType === 'triangle' ? 0 : 2200, .012); if (s.box) tone(ac, out, 'sine', n.m + key + 12.12, t, len * .6, s.leadVol * .3); if (len > .3) { const l = ac.createOscillator(), g = ac.createGain(); l.frequency.value = 5.5; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(hz(n.m + key) * .006, t + len); l.connect(g).connect(o.frequency); l.start(t); l.stop(t + len); } } // 長い音は少しゆらす
   }
   // 今の画面に合う曲と厚みを選ぶ
   function want() {

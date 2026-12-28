@@ -89,7 +89,7 @@ function peekOne(c) { // 種類ごとの見本をくり返す
     if (first) { G.zs = []; crowd(18, 16, 30); for (const z of G.zs) z.hp = z.max = 90; for (const z of G.zs) z.d = { ...z.d, mass: 6 }; o.gun = PEEK_GUNS[o.w++ % PEEK_GUNS.length]; o.cd = .4; p.x = x - 62; p.y = y; p.face = 1; }
     const w = DATA.weapons[o.gun]; buildGrid(); let t = null, bd = w.range; for (const z of G.zs) { const d = hypot(z.x - p.x, z.y - p.y); if (!z.dead && d < bd) { bd = d; t = z; } } if (t) p.aim = atan2(t.y - p.y, t.x - p.x); if (t && (o.cd -= 1 / 60) <= 0) { o.cd = w.cd; fireGun(o.gun, p, t, bd, w); } if (o.t > 3) o.t = 0; return;
   }
-  if (first) { o.n = 0; o.chain = { n: 0, kills: 0, t: 0 }; if (c === 'zombie') { G.zs = []; ['normal', 'fast', 'giant', 'deaf', 'puff', 'scream', 'normal', 'normal', 'fast', 'normal'].forEach((k, i) => spawn(k, x - 66 + i % 5 * 33, y - 20 + (i / 5 | 0) * 44)); let n = 0; for (const z of G.zs) { z.sp = 0; if (z.type === 'normal') z.pal = n++ % 5; } } else crowd(26, 0, 62); }
+  if (first) { o.n = 0; o.chain = { n: 0, kills: 0, t: 0 }; if (c === 'zombie') { G.zs = []; ['normal', 'fast', 'giant', 'deaf', 'puff', 'scream', 'shield', 'normal', 'fast', 'normal'].forEach((k, i) => spawn(k, x - 66 + i % 5 * 33, y - 20 + (i / 5 | 0) * 44)); let n = 0; for (const z of G.zs) { z.sp = 0; if (z.type === 'normal') z.pal = n++ % 5; } } else crowd(26, 0, 62); }
   if (c === 'zombie') for (const z of G.zs) z.ph += .09;
   const at = c === 'zombie' ? [3.2, 3.4, 3.6] : [.7, .95, 1.2]; if (o.n < 3 && o.t > at[o.n]) { const [dx, dy] = [[-34, 8], [36, -14], [2, 16]][o.n++]; buildGrid(); explode(x + dx, y + dy, 'barrel', o.chain); if (o.c === 'set' && o.n === 3) bigWord(2, FINALE[skinNow('chain')].word[1]); } if (o.t > at[2] + 1.9) { G.zs = []; o.t = 0; }
 }
