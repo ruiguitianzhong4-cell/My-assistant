@@ -31,7 +31,7 @@ function loadLay(o) { // 保存の読み込み。知らない名前は捨てる
 }
 
 // ---------- 配置の画面 ----------
-let layPick = null; const gimIcon = k => ({ fence: ART.pfence, spikes: ART.spikes[2], magnet: ART.magnet[0], merry: ART.merry[0], slide: ART.cornice, jet: ART.jet[0] })[k] || (Array.isArray(ART[k]) ? ART[k][0] : ART[k]);
+let layPick = null; const gimIcon = k => ({ fence: ART.pfence, spikes: ART.spikes[2], magnet: ART.magnet[0], merry: ART.merry[0], slide: ART.cornice, maw: EX.maw[2], ladle: EX.ladle[0], jet: ART.jet[0] })[k] || (Array.isArray(ART[k]) ? ART[k][0] : ART[k]);
 function openLay() { const st = DATA.stages[sel.stage]; layPick = freeGroups(st)[0]; show('lay'); paintLay(); }
 function paintLay(msg) {
   const st = DATA.stages[sel.stage], lay = SV.lay[st.id] || {}, w = layOf(st), top = layMax(st), g = layPick, c = $('layM'), W0 = st.w || DATA.world.w, H0 = st.h || DATA.world.h;
@@ -39,7 +39,7 @@ function paintLay(msg) {
   x.drawImage(groundOf(st.id), 0, 0, c.width, c.height); x.fillStyle = 'rgba(12,10,40,.5)'; x.fillRect(0, 0, c.width, c.height);
   if (st.explore) { x.fillStyle = '#ff9a3a'; for (const [a, b, m, n] of st.map.gates) x.fillRect(round(a * 32 * s), round(b * 32 * s), max(3, round(m * 32 * s)), max(3, round(n * 32 * s))); }
   for (const q of gimGroups(st)) {
-    x.globalAlpha = q.lock ? .4 : 1; for (const [t, X, Y, m] of q.lock ? q.gims : groupGims(q, lay[q.key])) { if (t === 'train') { x.fillStyle = '#ff5a4a'; x.fillRect(0, round(Y * s) - 2, c.width, 4); continue; } if (t === 'fence') { x.strokeStyle = '#6fd4ff'; x.lineWidth = 2; x.beginPath(); x.moveTo(X * s, Y * s); x.lineTo((X + (m.v ? 0 : m.len)) * s, (Y + (m.v ? m.len : 0)) * s); x.stroke(); continue; } const im = gimIcon(t), e = min(1, 15 / im.height) * (st.explore ? .8 : 1); x.imageSmoothingEnabled = false; x.drawImage(im, round(X * s - im.width * e / 2), round(Y * s - im.height * e / 2), round(im.width * e), round(im.height * e)); }
+    x.globalAlpha = q.lock ? .4 : 1; for (const [t, X, Y, m] of q.lock ? q.gims : groupGims(q, lay[q.key])) { if (t === 'train') { x.fillStyle = '#ff5a4a'; x.fillRect(0, round(Y * s) - 2, c.width, 4); continue; } if (t === 'belt') { x.fillStyle = '#8a7a4a'; x.fillRect(0, round(Y * s) - 3, c.width, 6); continue; } if (t === 'fence') { x.strokeStyle = '#6fd4ff'; x.lineWidth = 2; x.beginPath(); x.moveTo(X * s, Y * s); x.lineTo((X + (m.v ? 0 : m.len)) * s, (Y + (m.v ? m.len : 0)) * s); x.stroke(); continue; } const im = gimIcon(t), e = min(1, 15 / im.height) * (st.explore ? .8 : 1); x.imageSmoothingEnabled = false; x.drawImage(im, round(X * s - im.width * e / 2), round(Y * s - im.height * e / 2), round(im.width * e), round(im.height * e)); }
     x.globalAlpha = 1; if (!q.lock) { const r = q === g ? 3 : 1, xs = q.at.map(a => a[0] * s), ys = q.at.map(a => a[1] * s), a = round(min(...xs)) - 9, b = round(min(...ys)) - 9; x.strokeStyle = q === g ? '#ffd24a' : 'rgba(255,243,218,.5)'; x.lineWidth = r === 3 ? 2 : 1; x.strokeRect(a + .5, b + .5, round(max(...xs)) - a + 9, round(max(...ys)) - b + 9); }
   }
   const put = (t, say) => { // t が空なら、はじめの罠に戻す

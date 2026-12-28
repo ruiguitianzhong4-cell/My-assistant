@@ -2,7 +2,7 @@
 // ボスの動き。数値は data.js の bosses。攻撃を増やすときは BOSS_MOVES に足して、bosses の moves に名前を書く。
 // 攻撃は「予告（wind）→ 実行（act）→ すき（rest）」の順。予告は地面に赤く出る。
 function bossKey() { // エンドレスでは、ステージのボスから順番に出る
-  if (!G.df.endless) return G.stage.boss; const own = G.stage.boss, all = own === 'mother' ? ['brute', 'toxic', 'master', 'mother'] : own === 'master' ? ['master', 'brute', 'toxic'] : own === 'clown' || own === 'yeti' ? [own, 'brute', 'toxic', 'master'] : own === 'toxic' ? ['toxic', 'brute'] : ['brute', 'toxic'];
+  if (!G.df.endless) return G.stage.boss; const own = G.stage.boss, all = own === 'mother' ? ['brute', 'toxic', 'captain', 'mother'] : own === 'master' ? ['master', 'brute', 'toxic'] : ['clown', 'yeti', 'captain', 'smith'].includes(own) ? [own, 'brute', 'toxic', 'master'] : own === 'toxic' ? ['toxic', 'brute'] : ['brute', 'toxic'];
   return all[G.bossN % all.length];
 }
 function spawnBoss() {
@@ -10,8 +10,8 @@ function spawnBoss() {
   x = G.pl.x > W / 2 ? 40 : W - 40; // 主人公から遠い側に出る
   if (G.stage.bossPos && G.stage.boss === bossKey()) [x, y] = G.stage.bossPos;
   const z = newZ(d.art, d, x, y); G.warn = false; Object.assign(z, { boss: true, phase: 0, thorns: [], st: 'walk', cd: 2.5, tm: 0, mv: null, n: 0, dir: 0 });
-  G.zs.push(z); G.boss = z; txt($('bossN'), d.name); $('app').classList.add('boss');
-  banner(d.name + ' 出現！'); hint(d.hint); SND.roar(); G.shake = 8;
+  G.zs.push(z); G.boss = z; txt($('bossN'), d.name); $('bossb').className = d.phases ? 'ph' : ''; if (d.phases) BOSS_FORM.warm(z); $('app').classList.add('boss');
+  banner(d.name + ' 出現！'); hint(d.home && d.home !== G.stage.id ? '突進をドラム缶にぶつけて気絶させよう' : d.hint); SND.roar(); G.shake = 8;
 }
 const bossRest = (z, t, stun) => { z.st = stun ? 'stun' : 'rest'; z.tm = t; if (stun) { z.weakT = G.t + t; z.weak = z.d.stunWeak; } };
 const hitPl = (x, y, r, dmg) => { if (hypot(G.pl.x - x, G.pl.y - y) < r + DATA.player.r) hurtP(dmg); };
@@ -57,13 +57,13 @@ BOSS_MOVES.toss = { // 大玉や雪玉を投げる。落ちる場所は地面に
   air(z, m, k, cx, cy) { if (z.spots) for (const [a, b] of z.spots) { const q = min(1, k * 1.15), X = z.x + (a - z.x) * q - cx, Y = z.y - 40 + (b - z.y + 34) * q - sin(q * PI) * 70 - cy; m.c.forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(round(X) - i * 2, round(Y) - i * 2, 8 - i * 3, 0, TAU); ctx.fill(); }); } },
 };
 function nextPhase(z, ph) { // 形態が変わる：雄叫びで仲間を呼び、攻撃の種類が変わる
-  bossRest(z, 1.5); G.pl.hp = min(G.s.hpMax, G.pl.hp + (z.d.heal || 0)); z.hold = 0; z.mv = null; z.line = z.spots = null; for (let i = 0; i < ph.n; i++) spawnFar(); banner('姿が変わった！'); hint(ph.hint); SND.roar(); G.shake = 10; z.flash = .3;
+  bossRest(z, 1.5); G.pl.hp = min(G.s.hpMax, G.pl.hp + (z.d.heal || 0)); z.hold = 0; z.mv = null; z.line = z.spots = null; for (let i = 0; i < ph.n; i++) spawnFar(); banner('姿が変わった！' + BOSS_FORM.name[z.phase]); hint(ph.hint); z.morph = 1.2; txt($('bossN'), z.d.name + BOSS_FORM.name[z.phase]); $('bossb').className = 'ph f' + z.phase; G.flashes.push({ x: z.x, y: z.y - 30, r: 190, t: 0, life: .9 }); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, s = rnd(80, 190); G.parts.push({ k: 2, cols: z.phase > 1 ? ['#fff6c0', '#ff5a2a', '#7a0a1e'] : ['#e8ffc0', '#8af03a', '#1f6a34'], x: z.x, y: z.y - 34, vx: cos(a) * s, vy: sin(a) * s - 50, g: 180, r: 3, t: 0, life: rnd(.6, 1.1) }); } SND.roar(); G.shake = 10; z.flash = .3;
   for (let i = 0; i < 3; i++) G.rings.push({ x: z.x, y: z.y - 20, r: 8 + i * 8, to: 150, t: -i * .08, life: .7, c: '#ff5a9a', soft: true });
 }
 const dust = (x, y) => G.parts.push({ k: 0, x, y, vx: rnd(-20, 20), vy: rnd(-16, 4), r: rnd(3, 6), t: .7, life: 1.1 });
 
 function stepBoss(z, dt, lures) {
-  const p = G.pl, d = z.d; z.flash -= dt; z.atk -= dt; z.stun -= dt; z.x += z.kx * dt; z.y += z.ky * dt; z.kx *= 1 - 7 * dt; z.ky *= 1 - 7 * dt;
+  const p = G.pl, d = z.d; z.flash -= dt; z.atk -= dt; z.stun -= dt; if (z.morph > 0) z.morph -= dt; if (z.phase && random() < 9 * dt) G.parts.push({ k: 2, cols: z.phase > 1 ? ['#fff0a8', '#ff6a2a', '#a81a2c'] : ['#d8ff9a', '#8af03a', '#2f7a42'], x: z.x + rnd(-40, 40), y: z.y - rnd(10, 80), vx: 0, vy: z.phase > 1 ? -46 : -20, g: 0, r: 2, t: 0, life: .8 }); z.x += z.kx * dt; z.y += z.ky * dt; z.kx *= 1 - 7 * dt; z.ky *= 1 - 7 * dt;
   let tx = p.x, ty = p.y; z.lure = false; for (const o of lures) if (hypot(o.x - z.x, o.y - z.y) < lureOf(o).radius * G.s.siren) { tx = o.x; ty = o.y; z.lure = true; }
   const dx = tx - z.x, dy = ty - z.y, dist = hypot(dx, dy) || 1; z.tm -= dt; const ph = d.phases && d.phases[z.phase + 1]; for (const o of z.thorns) o.t += dt; z.thorns = z.thorns.filter(o => o.t < .5);
   if (ph && z.hp / d.hp <= ph.at) { z.phase++; nextPhase(z, ph); }
@@ -80,10 +80,10 @@ function stepBoss(z, dt, lures) {
     if (done || z.tm <= 0) { if (--z.n > 0) { z.st = 'wind'; z.tm = m.wind * .75; } else bossRest(z, d.rest); }
   } else if (z.tm <= 0) { z.st = 'walk'; z.cd = rnd(...d.gap); z.mv = null; }
 }
-function drawBossGround(cx, cy) { const z = G.boss; if (!z || z.dead) return; for (const o of z.thorns) { const h = round(26 * min(1, o.t * 12) * min(1, (.5 - o.t) * 6)); if (h > 0) ctx.drawImage(ART.root, 0, 0, 18, h, round(o.x - cx) - 9, round(o.y - cy) + 4 - h, 18, h); } if (z.st !== 'wind') return; const m = z.d.moves[z.mv]; BOSS_MOVES[z.mv].draw(z, m, round(z.x - cx), round(z.y - cy), clamp(1 - z.tm / m.wind, 0, 1), cx, cy); }
+function drawBossGround(cx, cy) { const z = G.boss; if (!z || z.dead) return; if (z.phase) { const x = round(z.x - cx), y = round(z.y - cy); ctx.strokeStyle = BOSS_FORM.aura[z.phase][0]; for (let i = 0; i < 3; i++) { const q = (G.t * .7 + i / 3) % 1; ctx.globalAlpha = (1 - q) * .7; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(x, y, 34 + q * 34, 20 + q * 22, 0, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1; } for (const o of z.thorns) { const h = round(26 * min(1, o.t * 12) * min(1, (.5 - o.t) * 6)); if (h > 0) ctx.drawImage(ART.root, 0, 0, 18, h, round(o.x - cx) - 9, round(o.y - cy) + 4 - h, 18, h); } if (z.st !== 'wind') return; const m = z.d.moves[z.mv]; BOSS_MOVES[z.mv].draw(z, m, round(z.x - cx), round(z.y - cy), clamp(1 - z.tm / m.wind, 0, 1), cx, cy); }
 function drawBossTop(cx, cy) { // 気絶の星と、画面の外にいるときの矢印
   const z = G.boss; if (!z || z.dead) return; const x = z.x - cx, y = z.y - cy, mv = z.st === 'wind' && BOSS_MOVES[z.mv]; if (mv && mv.air) mv.air(z, z.d.moves[z.mv], clamp(1 - z.tm / z.d.moves[z.mv].wind, 0, 1), cx, cy);
-  if (z.st === 'stun') for (let i = 0; i < 4; i++) { const a = G.t * 5 + i * PI / 2; ctx.fillStyle = i % 2 ? '#fff6d0' : '#ffd24a'; ctx.fillRect(round(x + cos(a) * 15) - 1, round(y - (z.d.tall || 58) + sin(a) * 5) - 1, 3, 3); }
+  const tall = (z.d.tall || 58) + (z.phase || 0) * 16; if (z.st === 'stun') for (let i = 0; i < 4; i++) { const a = G.t * 5 + i * PI / 2; ctx.fillStyle = i % 2 ? '#fff6d0' : '#ffd24a'; ctx.fillRect(round(x + cos(a) * 15) - 1, round(y - tall + sin(a) * 5) - 1, 3, 3); }
   if (x < -10 || y < 0 || x > VW + 10 || y > VH + 40) { const a = atan2(y - VH / 2, x - VW / 2), r = min((VW / 2 - 16) / max(.01, abs(cos(a))), (VH / 2 - 16) / max(.01, abs(sin(a)))); ctx.save(); ctx.translate(round(VW / 2 + cos(a) * r), round(VH / 2 + sin(a) * r)); ctx.rotate(a); for (const [c, o] of [['#0b0a14', 2], ['#ff4a3d', 0]]) { ctx.fillStyle = c; for (let i = 0; i < 9; i++) ctx.fillRect(-4 + i - o, -8 + i - o, 1 + o * 2, 17 - i * 2 + o * 2); } ctx.restore(); }
 }
 function bossDown(z) { G.bossEnd = 1.9; G.slow = .7; G.shake = 12; G.pl.inv = 9; $('banner').classList.remove('on'); bossDownLook(); SND.roar(); G.end = { x: z.x, y: z.y, n: 0 }; }

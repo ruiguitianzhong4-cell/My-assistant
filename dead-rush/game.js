@@ -7,7 +7,7 @@ let W = DATA.world.w, H = DATA.world.h; const PAD = DATA.world.pad;
 
 // ---------- 画面 ----------
 const cv = $('cv'), ctx = cv.getContext('2d', { alpha: false }), dark = ART.mk(8, 8), dctx = dark.getContext('2d');
-let VW = 480, VH = 224, rotated = false;
+let VW = 480, VH = 224, rotated = false, dotPx = 2, under = 0; // under＝マップの下に見せる余白。下の端でも、主人公や罠が右下のボタンに隠れないようにする
 function layout() {
   let w = innerWidth, h = innerHeight, app = $('app').style;
   rotated = matchMedia('(pointer:coarse)').matches && h > w;          // スマホを縦に持っていても横画面で出す
@@ -18,6 +18,7 @@ function layout() {
   const dpr = devicePixelRatio || 1, k = max(1, round(h * dpr / 224));  // 1ドット＝整数ピクセルにして、くっきり見せる
   VW = min(DATA.world.w, Math.ceil(w * dpr / k)); VH = min(DATA.world.h, Math.ceil(h * dpr / k));
   cv.width = VW; cv.height = VH; cv.style.width = VW * k / dpr + 'px'; cv.style.height = VH * k / dpr + 'px';
+  dotPx = k / dpr; under = 0;
   dark.width = Math.ceil(VW / 2); dark.height = Math.ceil(VH / 2); dctx.scale(.5, .5); ctx.imageSmoothingEnabled = false;
 }
 addEventListener('resize', layout);
@@ -84,7 +85,7 @@ function reset(demo) {
     demo, stage, s, df, zd, star: 0, town: null, time: df.endless || stage.explore || lesson ? Infinity : stage.time || DATA.runTime, bossT: bossAt, bossN: 0, warn: false, rushes: stage.explore || lesson ? [] : DATA.rushes.slice(), over: false, paused: false, t: 0, freeze: 0, slow: 0, shake: 0, fade: 0, spawnAcc: 0, rushI: 0, cam: { x: 0, y: 0 },
     pl: { x: stage.start[0], y: stage.start[1], hp: s.hpMax, inv: 0, cd: .5, aim: 0, face: 1, walk: 0, flash: 0, scrap: P.scrap + s.iron, muzzle: 0 },
     zs: [], gim: [], put: [], clouds: [], shots: [], corpses: [], parts: [], rings: [], tracers: [], bolts: [], flashes: [], chains: [], pend: [], tips: {}, tipT: 1, cds: {},
-    st: { kills: 0, by: { gun: 0, trap: 0 }, chain: 0, best: 0, giants: 0, gas: 0, train: 0, merry: 0, slide: 0, puff: 0, kt: {} }, hint: 0, xp: 0, lv: 1, need: lesson ? Infinity : DATA.xp.base, got: {}, every: daily && !demo && daily.rule.every || DATA.specialEvery,
+    st: { kills: 0, by: { gun: 0, trap: 0 }, chain: 0, best: 0, giants: 0, gas: 0, train: 0, merry: 0, slide: 0, maw: 0, tilt: 0, molten: 0, puff: 0, kt: {} }, hint: 0, xp: 0, lv: 1, need: lesson ? Infinity : DATA.xp.base, got: {}, every: daily && !demo && daily.rule.every || DATA.specialEvery,
   };
   for (const [type, x, y, more] of demo || lesson ? stage.gims : layGims(DATA.stages[sel.stage])) { const o = { type, x, y, ...more }; GIMMICK_LOGIC[type].init(o); G.gim.push(o); }
   if (stage.explore) initTown(); else if (!demo && !lesson) eventInit();
@@ -192,7 +193,7 @@ function place(type) {
 const lureOf = o => DATA.places[o.type] || DATA.gimmicks[o.type]; // おびき寄せる物の数値（置く道具・非常ベル）
 function shotTarget() { // 起爆ボタンで撃つ缶＝射程内でいちばん近いもの（照準で見える）
   let b = null, bd = DATA.shootRange;
-  for (const o of G.gim) if (DATA.gimmicks[o.type].shoot && o.alive && o.fuse < 0 && o.z <= 0) { const real = hypot(o.x - G.pl.x, o.y - G.pl.y), d = real * (o.type === 'bell' ? .45 : o.type === 'merry' ? .6 : 1); if (real < DATA.shootRange && d < bd && (!G.town || sees(G.pl.x, G.pl.y, o.x, o.y))) { bd = d; b = o; } }
+  for (const o of G.gim) if (DATA.gimmicks[o.type].shoot && o.alive && o.fuse < 0 && o.z <= 0) { const real = hypot(o.x - G.pl.x, o.y - G.pl.y), d = real * (o.type === 'bell' ? .45 : o.type === 'merry' || o.type === 'ladle' ? .6 : 1); if (real < DATA.shootRange && d < bd && (!G.town || sees(G.pl.x, G.pl.y, o.x, o.y))) { bd = d; b = o; } }
   return b;
 }
 function detonate() {
@@ -214,7 +215,7 @@ function hurtP(d) {
 function updatePlayer(dt) {
   const p = G.pl, P = DATA.player, w0 = DATA.weapons[sel.weapon], w = { ...w0, range: w0.range * G.s.range }, sp = P.speed * G.s.speed * (G.town ? townSlow() : 1), K = inp.keys;
   let x = inp.x + ((K.d || K.arrowright ? 1 : 0) - (K.a || K.arrowleft ? 1 : 0)), y = inp.y + ((K.s || K.arrowdown ? 1 : 0) - (K.w || K.arrowup ? 1 : 0)); const l = hypot(x, y); if (l > 1) { x /= l; y /= l; }
-  p.x = clamp(p.x + x * sp * dt, PAD, W - PAD); p.y = clamp(p.y + y * sp * dt, PAD + 8, H - PAD + 4);
+  const sea = seaSide(), edge = sea ? sea + 10 : PAD; p.x = clamp(p.x + x * sp * dt, edge, W - edge); p.y = clamp(p.y + y * sp * dt, PAD + 8, H - PAD + 4);
   for (const o of G.gim) if (o.alive && o.z <= 0) { const dx = p.x - o.x, dy = p.y - o.y, d = hypot(dx, dy), m = P.r + DATA.gimmicks[o.type].r; if (d < m && d > 0) { p.x = o.x + dx / d * m; p.y = o.y + dy / d * m; } }
   if (G.town) wallPush(p, 6);
   p.moving = l > .1; if (p.moving) p.dir = atan2(y, x); if (p.moving) p.walk += dt * 9; p.inv -= dt; p.flash -= dt; p.muzzle -= dt; p.cd -= dt;
@@ -300,16 +301,16 @@ function demoStep() { // タイトルの背景
 const shadow = (x, y, r) => { ctx.fillStyle = 'rgba(8,6,20,.45)'; ctx.fillRect(x - r, y - 1, r * 2, 3); ctx.fillRect(x - r + 2, y - 2, r * 2 - 4, 5); };
 function reticle(x, y) { const s = 11 + round(sin(G.t * 9) * 1.4); ctx.fillStyle = '#ffe66b'; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillRect(x + a * s - (a > 0 ? 4 : 0), y + b * s, 5, 1); ctx.fillRect(x + a * s, y + b * s - (b > 0 ? 4 : 0), 1, 5); } }
 function draw() {
-  const p = G.pl, B = G.boss && !G.boss.dead ? G.boss : null, fx0 = G.demo ? G.peek ? 416 - VW * .25 : 416 : p.x + (B ? clamp((B.x - p.x) * .3, -44, 44) : 0), fy0 = G.demo ? 296 : p.y - 6 + (B ? clamp((B.y - 30 - p.y) * .35, -38, 30) : 0); // ボス戦では少しボスの方を映す
-  G.cam.x += (clamp(fx0 - VW / 2, 0, W - VW) - G.cam.x) * .14; G.cam.y += (clamp(fy0 - VH / 2, 0, H - VH) - G.cam.y) * .14;
-  const s = calm ? 0 : G.shake, cx = clamp(round(G.cam.x + rnd(-s, s) * .6), 0, W - VW), cy = clamp(round(G.cam.y + rnd(-s, s) * .6), 0, H - VH);
+  const p = G.pl, B = G.boss && !G.boss.dead ? G.boss : null, fx0 = G.demo ? G.peek ? 416 - VW * .25 : 416 : p.x + (B ? clamp((B.x - p.x) * .3, -44, 44) : 0), fy0 = G.demo ? 296 : p.y - 6 + (B ? clamp((B.y - (B.d.tall || 60) / 2 - (B.phase || 0) * 14 - p.y) * .38, -38 - (B.phase || 0) * 9, 30) : 0); // ボス戦では少しボスの方を映す
+  G.cam.x += (clamp(fx0 - VW / 2, 0, W - VW) - G.cam.x) * .14; G.cam.y += (clamp(fy0 - VH / 2, 0, H - VH + under) - G.cam.y) * .14;
+  const s = calm ? 0 : G.shake, cx = clamp(round(G.cam.x + rnd(-s, s) * .6), 0, W - VW), cy = clamp(round(G.cam.y + rnd(-s, s) * .6), 0, H - VH + under);
   const vis = (x, y, m = 24) => x > -m && y > -m && x < VW + m && y < VH + m + 20;
-  ctx.drawImage(floorCv, cx, cy, VW, VH, 0, 0, VW, VH);
+  const low = cy + VH - H; ctx.drawImage(floorCv, cx, cy, VW, VH - max(0, low), 0, 0, VW, VH - max(0, low)); if (low > 0) drawUnder(cx, VH - low, low);
   for (const o of G.rings) { if (o.t < 0) continue; const k = o.t / o.life, r = o.r + (o.to - o.r) * (1 - (1 - k) ** 2); ctx.globalAlpha = (1 - k) * (o.soft ? .5 : .9); ctx.strokeStyle = o.c; ctx.lineWidth = o.soft ? 1.5 : 1 + 4 * (1 - k); ctx.beginPath(); ctx.ellipse(o.x - cx, o.y - cy, r, r * .85, 0, 0, TAU); ctx.stroke(); } ctx.globalAlpha = 1;
   if (lesson && !G.demo) lessonMark(cx, cy);
-  if (G.ev) drawEventFlat(cx, cy); drawBossGround(cx, cy); if (G.town) townFlat(cx, cy);
+  drawMolten(cx, cy); if (G.ev) drawEventFlat(cx, cy); drawBossGround(cx, cy); if (G.town) townFlat(cx, cy);
   const list = [], tg = G.demo || G.over ? null : shotTarget();
-  for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type], d = DATA.gimmicks[o.type]; if (d.flat) { if (o.type === 'train' || o.type === 'slide' || vis(o.x - cx, o.y - cy, 30)) L.draw(o, round(o.x - cx), round(o.y - cy), d); if (L.drawTall) list.push([L.at ? L.at(o) : o.y + 12, 5, o]); } else list.push([o.v ? o.y2 : o.y, 2, o]); }
+  for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type], d = DATA.gimmicks[o.type]; if (d.flat) { if (o.type === 'train' || o.type === 'slide' || o.type === 'belt' || o.type === 'ladle' || vis(o.x - cx, o.y - cy, 90) && o.type === 'maw' || vis(o.x - cx, o.y - cy, 30)) L.draw(o, round(o.x - cx), round(o.y - cy), d); if (L.drawTall) list.push([L.at ? L.at(o) : o.y + 12, 5, o]); } else list.push([o.v ? o.y2 : o.y, 2, o]); }
   for (const o of G.put) if (PLACE_LOGIC[o.type].flat) PLACE_LOGIC[o.type].draw(o, round(o.x - cx), round(o.y - cy), DATA.places[o.type]); else list.push([o.y, 1, o]);
   for (const z of G.zs) if (vis(z.x - cx, z.y - cy)) list.push([z.y, 0, z]);
   if (!G.demo || G.peek && G.peek.gun) list.push([p.y, 3, p]);
@@ -329,7 +330,8 @@ function draw() {
   for (const c of G.corpses) { const x = c.x - cx, y = c.y - cy; if (!vis(x, y)) continue; shadow(round(x), round(y), 4); ctx.save(); ctx.translate(round(x), round(y - c.z - 8)); ctx.rotate(c.rot); const im = G.look.z[c.type][c.pal][1][c.face > 0 ? 'r' : 'l']; ctx.drawImage(im, -im.width >> 1, -im.height >> 1); ctx.restore(); }
   for (const o of G.shots) { ctx.save(); ctx.translate(round(o.x - cx), round(o.y - cy)); ctx.rotate(o.a); ctx.drawImage(G.look.missile, -6, -3); ctx.restore(); }
   for (const o of G.clouds) { // ガス
-    if (o.type === 'ember') { for (let i = 0; i < 9; i++) { const a = i * 2.4, q = o.r * sqrt(i / 9) * .85, h = (G.t * 24 + i * 5) % 12 | 0; ctx.globalAlpha = min(1, 3 - o.t); ctx.fillStyle = h < 4 ? '#ffdc5e' : h < 8 ? '#ff9426' : '#dd4a1e'; ctx.fillRect(round(o.x - cx + cos(a) * q) - 1, round(o.y - cy + sin(a) * q * .85) - h, 3, 4); } ctx.globalAlpha = 1; continue; }
+    if (o.type === 'molten') continue; // 地面に描いてある
+    if (o.type === 'ember' || o.type === 'flame') { for (let i = 0; i < 9; i++) { const a = i * 2.4, q = o.r * sqrt(i / 9) * .85, h = (G.t * 24 + i * 5) % 12 | 0; ctx.globalAlpha = clamp(DATA.clouds[o.type].life - o.t, 0, 1); ctx.fillStyle = h < 4 ? '#ffdc5e' : h < 8 ? '#ff9426' : '#dd4a1e'; ctx.fillRect(round(o.x - cx + cos(a) * q) - 1, round(o.y - cy + sin(a) * q * .85) - h, 3, 4); } ctx.globalAlpha = 1; continue; }
     const left = DATA.clouds[o.type].life - o.t; ctx.globalAlpha = min(.34, left * .3); for (let i = 0; i < 13; i++) { const a = i * 2.4 + G.t * (i % 2 ? .25 : -.2), q = o.r * sqrt(i / 13) * .86, im = ART.fog[i % 3]; ctx.drawImage(im, round(o.x - cx + cos(a) * q - im.width / 2), round(o.y - cy + sin(a) * q * .85 - im.height / 2)); } ctx.globalAlpha = 1;
   }
   // 夜の暗さ。光のまわりだけくり抜く
@@ -360,13 +362,29 @@ function draw() {
   for (const o of G.flashes) lit(ART.light[o.c || 'warm'], o.x, o.y, o.r * .8, .75 * (1 - o.t / o.life));
   for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type]; if (L.light) L.light(o, lit, null, DATA.gimmicks[o.type]); }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  if (G.boss && !G.boss.dead && G.boss.phase) { ctx.globalCompositeOperation = 'lighter'; lit(ART.light[BOSS_FORM.aura[G.boss.phase][1]], G.boss.x, G.boss.y - 40, 110, .35 + sin(G.t * 5) * .1); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
   drawFinale(); if (G.peek) drawPeek();
 }
+function drawMolten(cx, cy) { // 溶けた鉄のたまり。敵の足もとに描く
+  for (const o of G.clouds) {
+    if (o.type !== 'molten') continue; const a = min(1, (DATA.clouds.molten.life - o.t) * .8); for (const [c, k] of [['#3a1410', 1.04], ['#e2481a', .96], ['#ff8a2a', .8], ['#ffd24a', .5]]) { ctx.globalAlpha = a; ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(round(o.x - cx), round(o.y - cy), o.r * k + sin(G.t * 3 + k * 9) * 1.5, o.r * k * .85, 0, 0, TAU); ctx.fill(); } ctx.fillStyle = '#fff6c0'; for (let i = 0; i < 9; i++) { const q = i * 2.4, r = o.r * .8 * sqrt(i / 9), h = (G.t * 1.6 + i * .37) % 1; ctx.fillRect(round(o.x - cx + cos(q) * r), round(o.y - cy + sin(q) * r * .85 - h * 10), h < .5 ? 3 : 2, 2); } ctx.globalAlpha = 1;
+  }
+}
+function drawUnder(cx, y, h) { // マップの下の端の先。床を折り返して暗くし、ふちに柵の影をつける
+  ctx.save(); ctx.translate(0, y); ctx.scale(1, -1); ctx.drawImage(floorCv, cx, H - h, VW, h, 0, -h, VW, h); ctx.restore(); ctx.fillStyle = 'rgba(8,6,18,.72)'; ctx.fillRect(0, y, VW, h); ctx.fillStyle = 'rgba(8,6,18,.9)'; ctx.fillRect(0, y, VW, 3);
+  ctx.fillStyle = 'rgba(255,214,120,.5)'; for (let X = -(cx % 24); X < VW; X += 24) ctx.fillRect(X, y, 13, 2);
+}
+function measureUnder() { // 出撃のたびに、右下のボタンの高さから余白を決める
+  const top = [...document.querySelectorAll('#acts .act, #det')].reduce((m, b) => { let y = 0; for (let e = b; e && e.id !== 'app'; e = e.offsetParent) y += e.offsetTop; return b.offsetHeight ? min(m, y) : m; }, 1e9); under = top > 1e8 ? 0 : max(0, Math.ceil(VH - top / dotPx - PAD + 14));
+}
+function fadeButtons() { // それでも主人公がボタンの下に来たら、ボタンをうすくする
+  const r = $('acts'), x = (G.pl.x - G.cam.x) * dotPx, y = (G.pl.y - G.cam.y) * dotPx, on = x > r.offsetLeft - 14 && y > r.offsetTop + 4; if (on !== fadeButtons.on) $('play').classList.toggle('ghost', fadeButtons.on = on);
+}
 function drawZombie(o, x, y) {
-  const a = G.look.z[o.type][o.pal][o.hold > 0 || o.stun > 0 ? 0 : floor(o.ph) & 3], im = o.flash > 0 && !o.boss ? (o.face > 0 ? a.wr : a.wl) : o.face > 0 ? a.r : a.l, top = y - im.height + 3;
+  const f = o.hold > 0 || o.stun > 0 ? 0 : floor(o.ph) & 3; let a = G.look.z[o.type][o.pal][f]; if (o.phase) a = BOSS_FORM.of(a, o.morph > .35 && floor(o.morph * 16) % 2 ? o.phase - 1 : o.phase, f); const im = o.flash > 0 && !o.boss ? (o.face > 0 ? a.wr : a.wl) : o.face > 0 ? a.r : a.l, top = y - im.height + 3;
   shadow(x, y, round(o.d.r) + 1); ctx.drawImage(im, x - (im.width >> 1) + (o.stun > 0 || o.st === 'wind' ? (floor(G.t * 30) & 1) : 0), top);
   if (o.boss && (o.flash > 0 || o.st === 'wind' && floor(G.t * 9) % 2)) { ctx.globalAlpha = .3; ctx.drawImage(o.face > 0 ? a.wr : a.wl, x - (im.width >> 1), top); ctx.globalAlpha = 1; } // ボスは大きいので、まぶしくない程度に光らせる
-  if (o.guard) drawGuard(o, x, y, top);
+  if (o.guard) drawGuard(o, x, y, top); const sea = seaSide(); if (sea && !o.boss && (o.x < sea - 4 || o.x > W - sea + 4)) { ctx.fillStyle = '#1f5a8c'; ctx.fillRect(x - 9, y - 7, 18, 11); ctx.fillStyle = '#d8f4ff'; ctx.fillRect(x - 9 + (floor(G.t * 4) & 1), y - 8, 17, 1); }
   if (o.gold) { ctx.drawImage(goldOf(im), x - (im.width >> 1), top); ctx.fillStyle = '#fff6c8'; for (let i = 0; i < 2; i++) { const q = floor(G.t * 8 + i * 5); ctx.fillRect(x - 8 + q * 7 % 17, top + q * 5 % 18, 2, 2); } }
   if (o.hat) { const c = ['#ff5a8a', '#ffd24a', '#5ab4f0', '#5ae07a'][o.hat - 1]; for (let i = 0; i < 4; i++) { ctx.fillStyle = i % 2 ? '#fff6e8' : c; ctx.fillRect(x - 4 + i, top + 1 - i * 2, 8 - i * 2, 2); } ctx.fillStyle = '#fff6c8'; ctx.fillRect(x - 1, top - 7, 2, 2); }
   if (o.burn > 0) for (let i = 0; i < 3; i++) { const h = (G.t * 26 + i * 5 + o.ph) % 12 | 0; ctx.fillStyle = h < 4 ? '#ffdc5e' : h < 8 ? '#ff9426' : '#dd4a1e'; ctx.fillRect(x - 5 + i * 4, y - 6 - h, 3, 3); }
@@ -379,10 +397,17 @@ function drawZombie(o, x, y) {
   if (o.idle && floor(G.t * 1.2 + o.ph) % 3 === 0) { ctx.fillStyle = '#9fd4ff'; ctx.fillRect(x + 5, top - 4, 4, 1); ctx.fillRect(x + 7, top - 3, 1, 1); ctx.fillRect(x + 6, top - 2, 1, 1); ctx.fillRect(x + 5, top - 1, 4, 1); } // 眠っている
   if (o.lure && !G.demo) { ctx.fillStyle = '#ff4a3d'; ctx.fillRect(x, top - 9, 2, 3); ctx.fillRect(x, top - 5, 2, 1); }
 }
+function legendBack(x, y, s = 0) { // 完全クリアの服だけの、光の翼と後光
+  const t = G.t || performance.now() / 1000, u = (G.peek ? performance.now() / 1000 : t) + s, f = sin(u * 3.4); ctx.save(); ctx.globalAlpha = .4; ctx.strokeStyle = '#ffe680'; ctx.lineWidth = 1; for (let i = 0; i < 12; i++) { const a = u * .6 + i * TAU / 12, r = i % 2 ? 19 : 24; ctx.beginPath(); ctx.moveTo(x + cos(a) * 13, y - 10 + sin(a) * 13); ctx.lineTo(x + cos(a) * r, y - 10 + sin(a) * r); ctx.stroke(); } ctx.globalAlpha = 1;
+  for (const d of [-1, 1]) for (let i = 0; i < 6; i++) { const L = 17 - i * 2, a = -1.05 + i * .32 + f * .14; for (const [c, o] of [['#b87a1c', 1], [i % 2 ? '#fff6c8' : '#ffd24a', 0]]) { ctx.fillStyle = c; for (let q = 3; q < L; q++) ctx.fillRect(round(x + d * (cos(a) * q + 2)) - (d < 0 ? 1 : 0), round(y - 10 + sin(a) * q + o + i * .8), 2, 2); } }
+  ctx.restore();
+}
+const isLegend = () => !G.peek && G.look && G.look.legend;
 function drawPlayer(p, x, y) {
+  if (isLegend()) { legendBack(x, y); if (p.moving && random() < .5 && G.parts.length < 400) G.parts.push({ k: 'star', x: p.x + rnd(-6, 6), y: p.y + rnd(-3, 3), vx: 0, vy: -14, g: 0, c: random() < .5 ? '#ffd24a' : '#fff6c8', t: 0, life: .7 }); }
   shadow(x, y, 6); const a = G.look.p[sel.char][p.moving ? floor(p.walk) & 3 : 0], back = sin(p.aim) < -.3, wp = G.peek ? G.peek.gun : sel.weapon;
-  const gun = () => { ctx.save(); ctx.translate(x, y - 8); ctx.rotate(p.aim); if (p.face < 0) ctx.scale(1, -1); ctx.drawImage(G.look.gun[wp], p.muzzle > 0 ? -3 : -1, -3); if (p.muzzle > 0 && !['tesla', 'magnet', 'freeze'].includes(wp)) ctx.drawImage((G.look.w ? G.look.w.pal : ART.puff)[1][4], 13, -6); ctx.restore(); };
-  if (back) gun(); ctx.drawImage(p.flash > 0 ? (p.face > 0 ? a.wr : a.wl) : p.face > 0 ? a.r : a.l, x - 10, y - a.r.height + 3); if (!back) gun();
+  const gun = () => { ctx.save(); ctx.translate(x, y - 8); ctx.rotate(p.aim); if (p.face < 0) ctx.scale(1, -1); drawTier(G.look.gun[wp], p.muzzle > 0 ? -3 : -1, -3, gunKind(wp), !G.peek && tierGun(wp)); if (p.muzzle > 0 && !['tesla', 'magnet', 'freeze'].includes(wp)) ctx.drawImage((G.look.w ? G.look.w.pal : ART.puff)[1][4], 13, -6); ctx.restore(); };
+  if (back) gun(); ctx.drawImage(p.flash > 0 ? (p.face > 0 ? a.wr : a.wl) : p.face > 0 ? a.r : a.l, x - 10, y - a.r.height + 3); if (isLegend()) twinkle(x - 9, y - 27, 18, 20); if (!back) gun();
 }
 
 // ---------- 画面の文字とボタン ----------
@@ -393,7 +418,7 @@ const hint = s => { clearTimeout(hintT); hintT = pop($('hint'), s, 'on', 4500); 
 function showChain(c) { if (G.demo) return; clearTimeout(chT); finale(c); $('chN').textContent = c.label || (c.n > 1 ? c.n + '連鎖' : ''); $('chK').textContent = c.kills ? c.kills + '体撃破' : ''; $('chain').style.setProperty('--s', min(1.7, 1 + c.kills / 60)); const e = $('chain'); e.classList.toggle('big', !!G.fin); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); chT = setTimeout(() => e.classList.remove('on'), 1700); }
 const icon = (el, im) => { const c = el.querySelector('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); };
 const btns = {}, wrapText = (el, s) => s.split('|').forEach((t, i) => el.append(...(i ? [document.createElement('wbr'), t] : [t]))); // | は折り返してよい所
-const iconOf = k => { const a = k === 'weapon' ? ART.gun : (G.look ? G.look.t : ART)[k]; return k === 'weapon' ? a[sel.weapon] : Array.isArray(a) ? a[1] : a; };
+const iconOf = k => { const a = k === 'weapon' ? ART.gun : (G.look ? G.look.t : ART)[k]; const im = k === 'weapon' ? a[sel.weapon] : Array.isArray(a) ? a[1] : a; return k === 'weapon' ? gunPic(im, sel.weapon) : DATA.places[k] ? putPic(im, k) : im; };
 function buildButtons() {
   $('acts').textContent = ''; for (const k in btns) delete btns[k];
   for (const k of loadout) { const b = document.createElement('button'); b.className = 'act'; b.dataset.k = k; b.innerHTML = '<i></i><canvas></canvas><b></b><small></small>'; wrapText(b.querySelector('b'), DATA.places[k].wrap || DATA.places[k].name); $('acts').append(b); btns[k] = b; icon(b, iconOf(k)); press(b, () => place(k)); }
@@ -403,7 +428,7 @@ function press(b, fn) { b.addEventListener('pointerdown', e => { e.preventDefaul
 press($('det'), detonate);
 const txt = (el, s) => { if (el._s !== s) { el._s = s; el.textContent = s; } };
 function hud() {
-  if (G.demo) return; const p = G.pl, left = G.df.endless ? floor(G.t) : max(0, Math.ceil((G.town ? G.town.time : G.time) - G.t)); $('app').classList.toggle('warn', G.warn);
+  if (G.demo) return; if (!under) measureUnder(); fadeButtons(); const p = G.pl, left = G.df.endless ? floor(G.t) : max(0, Math.ceil((G.town ? G.town.time : G.time) - G.t)); $('app').classList.toggle('warn', G.warn);
   $('hp').style.transform = `scaleX(${p.hp / G.s.hpMax})`; $('hpw').classList.toggle('low', p.hp <= 30);
   const surge = !!(G.town && G.town.surge); $('time').classList.toggle('surge', surge); txt($('time'), lesson ? '練習' : surge ? '大群！' : floor(left / 60) + ':' + String(left % 60).padStart(2, '0')); txt($('kills'), G.st.kills + '体'); txt($('scrap'), '鉄 ' + floor(p.scrap) + (G.town ? '　荷物 ' + G.town.load : '')); txt($('lv'), 'Lv ' + G.lv); $('xp').style.transform = `scaleX(${min(1, G.xp / G.need)})`;
   for (const k in btns) { const d = DATA.places[k], b = btns[k], c = max(0, G.cds[k] || 0); b.firstChild.style.transform = `scaleY(${min(1, c / (d.cd * G.s.cdr))})`; b.classList.toggle('off', !canPut(k)); txt(b.lastChild, c > 1 ? Math.ceil(c) + '秒' : d.cost ? (countPut(k) >= maxPut(k) ? '上限' : '鉄 ' + d.cost) : 'OK'); }
@@ -427,9 +452,9 @@ function levelUp() {
   show('level');
 }
 function choose(u) {
-  if (!G.cards) return; G.cards = null; G.got[u.id] = (G.got[u.id] || 0) + 1; const s = G.s;
+  if (!G.cards) return; G.cards = null; const was = tierState(); G.got[u.id] = (G.got[u.id] || 0) + 1; const s = G.s;
   for (const k in u.add) s[k] += u.add[k]; for (const k in u.mul) s[k] *= u.mul[k]; if (u.heal) G.pl.hp = min(s.hpMax, G.pl.hp + u.heal);
-  G.pl.inv = max(G.pl.inv, .6); G.paused = false; show('play'); SND.put();
+  G.pl.inv = max(G.pl.inv, .6); G.paused = false; show('play'); SND.put(); tierUp(was);
 }
 const pct = v => Math.round(v * 100) + '%';
 function showStats() { const s = G.s, w = DATA.weapons[sel.weapon]; $('stats').innerHTML = [['武器', w.short || w.name], ['威力', pct(s.dmg)], ['連射', pct(s.rate)], ['射程', pct(s.range)], ['罠の威力', pct(s.trap)], ['爆発の範囲', pct(s.blast)], ['罠の待ち時間', pct(s.cdr)], ['サイレン', pct(s.siren)], ['移動', pct(s.speed)], ['最大HP', s.hpMax], ['被ダメージ', pct(s.armor)], ['拾う鉄', pct(s.scrap)]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join(''); const sp = DATA.specials.filter(u => G.got[u.id]).map(u => u.name); $('statS').textContent = sp.length ? '特別：' + sp.join('・') : ''; }
@@ -469,7 +494,7 @@ for (const n of ['contextmenu', 'touchmove', 'gesturestart', 'dblclick']) docume
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, DT = 1 / 60;
 let prev = 0, acc = 0, slowFrame = false, avg = 16;
 function frame(now) {
-  requestAnimationFrame(frame); const raw = min(100, now - prev); prev = now; avg += (raw - avg) * .05; slowFrame = avg > 24; // 重い端末では爆発の粒を減らす
+  requestAnimationFrame(frame); tiltScreen(); const raw = min(100, now - prev); prev = now; avg += (raw - avg) * .05; slowFrame = avg > 24; // 重い端末では爆発の粒を減らす
   if (!G.paused) {
     let dt = raw / 1000; if (G.freeze > 0) { G.freeze -= dt; dt = 0; } if (G.slow > 0) { G.slow -= dt; dt *= .35; }
     acc = min(acc + dt, .1); while (acc >= DT) { acc -= DT; if (!G.over) step(DT); else fx(DT); }

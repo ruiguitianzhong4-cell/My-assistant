@@ -2,7 +2,7 @@
 // 出撃準備。①ステージ → ②キャラ → ③武器 → ④罠 の順に、1画面で1つだけ選ぶ。「すぐ出撃」なら、前と同じ装備のまま出られる。
 const STEPS_P = ['ステージ', 'キャラ', '武器', '罠']; let pstep = 0;
 const thumbAt = { cross: [174, 208], factory: [150, 118], subway: [200, 158], final: [321, 108] };
-const gimPic = t => t === 'barrel' ? ART.barrel : t === 'gas' ? ART.gas : t === 'ice' ? ART.ice : t === 'jet' ? ART.jet[0] : t === 'magnet' ? ART.magnet[0] : t === 'wreck' ? ART.wreck : t === 'bell' ? ART.bell[0] : t === 'merry' ? ART.merry[0] : t === 'slide' ? ART.cornice : t === 'spikes' ? ART.spikes[2] : null;
+const gimPic = t => t === 'barrel' ? ART.barrel : t === 'gas' ? ART.gas : t === 'ice' ? ART.ice : t === 'jet' ? ART.jet[0] : t === 'magnet' ? ART.magnet[0] : t === 'wreck' ? ART.wreck : t === 'bell' ? ART.bell[0] : t === 'merry' ? ART.merry[0] : t === 'slide' ? ART.cornice : t === 'maw' ? EX.maw[2] : t === 'ladle' ? EX.ladle[0] : t === 'spikes' ? ART.spikes[2] : null;
 function thumb(c, st, h = 104) {
   c.width = 190; c.height = h; const g = c.getContext('2d'), [ox, oy0] = thumbAt[st.id] || st.thumb, oy = max(0, oy0 - (h - 78 >> 1)); g.drawImage(groundOf(st.id), -ox, -oy); if (st.id === 'subway') for (const x of [20, 153, -113]) g.drawImage(ART.car, x, 146 - oy);
   for (const [t, x, y] of layGims(st)) { const im = gimPic(t); if (im) g.drawImage(im, x - ox - (im.width >> 1), y - oy - im.height + 4); }
@@ -41,10 +41,10 @@ function paintPrep() {
     }); if (daily) $('mis').textContent = '達成の条件：' + dailyGoal(sel.stage); else missionList($('mis'), sel.stage, sel.diff);
   }
   if (pstep === 1) picks($('who'), Object.entries(DATA.chars).map(([k, c]) => [k, c.name, b => { icon(b, wearPic(k)); b.children[1].append(el('small', '', DATA.places[c.lure].name)); const l = el('canvas'), q = iconOf(c.lure); l.className = 'mini'; l.width = q.width; l.height = q.height; l.getContext('2d').drawImage(q, 0, 0); b.append(l); }, () => charText(k), charOpen(k)]), k => k === sel.char, k => { sel.char = k; });
-  if (pstep === 2) picks($('weps'), Object.entries(DATA.weapons).map(([k, w]) => [k, w.short || w.name, b => icon(b, THEMES.gun(trySkin.gun || skinOn('gun')).gun[k] || ART.gun[k]), () => wepText(k), wepOpen(k)]), k => k === sel.weapon, k => { sel.weapon = k; });
+  if (pstep === 2) picks($('weps'), Object.entries(DATA.weapons).map(([k, w]) => [k, w.short || w.name, b => icon(b, gunPic(THEMES.gun(trySkin.gun || skinOn('gun')).gun[k] || ART.gun[k], k)), () => wepText(k), wepOpen(k)]), k => k === sel.weapon, k => { sel.weapon = k; });
   if (pstep === 3) picks($('traps'), Object.entries(DATA.places).filter(([, d]) => d.trap).map(([k, d]) => [k, d.name, b => icon(b, iconOf(k)), () => trapText(k), unlocked(k)]), k => sel.traps.includes(k), k => { if (!sel.traps.includes(k)) sel.traps = [...sel.traps, k].slice(-DATA.trapSlots); }); // 選ぶと古い方と入れかわる
   const N = $('now'); N.textContent = ''; const chip = (im, name, i) => { const b = el('button', 'chip' + (i === pstep ? ' on' : ''), null, () => goStep(i)), c = el('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); b.append(c); b.setAttribute('aria-label', name); N.append(b); }; // 今の装備。押すと、その画面へ
-  chip(wearPic(sel.char), DATA.chars[sel.char].name, 1); chip(THEMES.gun(trySkin.gun || skinOn('gun')).gun[sel.weapon] || ART.gun[sel.weapon], DATA.weapons[sel.weapon].name, 2); for (const t of sel.traps) chip(iconOf(t), DATA.places[t].name, 3);
+  chip(wearPic(sel.char), DATA.chars[sel.char].name, 1); chip(gunPic(THEMES.gun(trySkin.gun || skinOn('gun')).gun[sel.weapon] || ART.gun[sel.weapon], sel.weapon), DATA.weapons[sel.weapon].name, 2); for (const t of sel.traps) chip(iconOf(t), DATA.places[t].name, 3);
   $('sortie').textContent = pstep < 3 ? 'すぐ出撃' : '出撃'; $('sortie').classList.toggle('s', pstep < 3); $('next').textContent = pstep < 3 ? STEPS_P[pstep + 1] + 'へ' : '';
 }
 $('next').onclick = () => goStep(pstep + 1);

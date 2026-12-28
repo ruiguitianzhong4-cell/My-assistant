@@ -32,6 +32,7 @@ const WEAPON_LOGIC = {
   flame(p, t, d, w) {
     muzzle(p, 60); const hit = []; inCone(p, w, (z, d) => hit.push([d, z]));
     hit.sort((m, n) => m[0] - n[0]).slice(0, w.maxHit).forEach(([, z]) => { ignite(z, w.burn, w.burnDps * G.s.dmg, w.spread); dot(z, w.dmg * G.s.dmg, 'gun'); });
+    if ((p.trail = (p.trail || 0) - w.cd) <= 0 && G.clouds.length < 24) { p.trail = w.trail; const r = min(d + 6, w.range * .9), b = p.aim + rnd(-.2, .2); addCloud('flame', p.x + cos(b) * r, p.y + sin(b) * r); } // 地面に火が残る
     for (let i = 0; i < 3; i++) { const b = p.aim + rnd(-w.arc, w.arc) * .7, s = w.range * rnd(2.6, 3.4); G.parts.push({ k: 0, x: p.x + cos(p.aim) * 14, y: p.y - 7 + sin(p.aim) * 14, vx: cos(b) * s, vy: sin(b) * s, r: rnd(3, 6), t: .05, life: rnd(.3, .48) }); }
     SND.flame();
   },
@@ -78,7 +79,7 @@ function addCloud(type, x, y, chain) { G.clouds.push({ type, x, y, t: 0, fuse: -
 function updateClouds(dt) {
   for (const o of G.clouds) {
     const d = DATA.clouds[o.type]; o.t += dt; o.r = d.r * (o.mod ? o.mod.r : 1) * G.s.blast * min(1, .35 + o.t * 1.6);
-    const k0 = G.st.kills; near(o.x, o.y, o.r, z => { z.slow = min(z.slow, d.slow); if (d.blast && z.burn > 0 && o.t > d.arm && o.fuse < 0) o.fuse = .05; dot(z, d.dps * (o.dps || 1) * G.s.trap * dt, 'trap'); }); if (d.blast) G.st.gas += G.st.kills - k0;
+    const k0 = G.st.kills; near(o.x, o.y, o.r, z => { z.slow = min(z.slow, d.slow); if (d.blast && z.burn > 0 && o.t > d.arm && o.fuse < 0) o.fuse = .05; dot(z, d.dps * (o.dps || 1) * (d.src ? G.s.dmg : G.s.trap) * dt, d.src || 'trap'); }); if (d.blast) G.st.gas += G.st.kills - k0; if (o.type === 'molten') { G.st.molten += G.st.kills - k0; for (const q of G.gim) if (q.alive && q.fuse < 0 && q.z <= 0 && DATA.gimmicks[q.type].solid && hypot(q.x - o.x, q.y - o.y) < o.r) q.fuse = .1; }
     if (d.self && !G.demo && hypot(G.pl.x - o.x, G.pl.y - o.y) < o.r * .85) hurtP(d.self); // ボスの毒は主人公にも効く
     if (o.fuse >= 0 && (o.fuse -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast, o.chain, o.mod); } else if (o.t > d.life) o.dead = true;
   }
@@ -98,7 +99,7 @@ const PLACE_LOGIC = {
       if ((o.life -= dt) <= 0) { o.dead = true; return; }
       wail(o, d, dt, '#ff5a4a');
     },
-    draw(o, x, y, d) { shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(G.look.t.siren[o.hi ? 1 : 0], x - 10, y - 25); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff5a4a'); },
+    draw(o, x, y, d) { shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; drawTier(G.look.t.siren[o.hi ? 1 : 0], x - 10, y - 25, 'siren', !G.demo && tierPut('siren')); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff5a4a'); },
   },
   rcar: { // 走るサイレン。缶や端に当たると止まる
     init(o) { o.dir = G.pl.dir || 0; },
@@ -107,30 +108,30 @@ const PLACE_LOGIC = {
       const x = o.x + cos(o.dir) * d.speed * dt, y = o.y + sin(o.dir) * d.speed * dt;
       if (x < PAD || x > W - PAD || y < PAD + 8 || y > H - PAD || G.town && block[cellOf(x, y)] || o.age > .3 && G.gim.some(q => DATA.gimmicks[q.type].solid && q.alive && hypot(q.x - x, q.y - y) < 15)) { o.stop = true; return; } o.x = x; o.y = y;
     },
-    draw(o, x, y, d) { shadow(x, y, 7); if (o.life < 1.2 && floor(o.life * 12) % 2) return; const im = G.look.t.rcar[o.hi ? 1 : 0], b = o.stop ? 0 : floor(G.t * 14) % 2; ctx.save(); ctx.translate(x, y - 15 - b); if (cos(o.dir) < 0) ctx.scale(-1, 1); ctx.drawImage(im, -11, 0); ctx.restore(); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ffb03a'); },
+    draw(o, x, y, d) { shadow(x, y, 7); if (o.life < 1.2 && floor(o.life * 12) % 2) return; const im = G.look.t.rcar[o.hi ? 1 : 0], b = o.stop ? 0 : floor(G.t * 14) % 2; ctx.save(); ctx.translate(x, y - 15 - b); if (cos(o.dir) < 0) ctx.scale(-1, 1); drawTier(im, -11, 0, 'rcar', tierPut('rcar')); ctx.restore(); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ffb03a'); },
   },
   beacon: { // そばにいると回復
     update(o, d, dt) { if ((o.life -= dt) <= 0) { o.dead = true; return; } wail(o, d, dt, '#7cf0b0', .5); const p = G.pl; if (hypot(p.x - o.x, p.y - o.y) < d.healR && p.hp < G.s.hpMax) { p.hp = min(G.s.hpMax, p.hp + d.heal * dt); if (random() < 5 * dt) G.parts.push({ k: 3, x: p.x + rnd(-7, 7), y: p.y - rnd(4, 18), vx: 0, vy: -26, r: 3, t: 0, life: .6 }); } },
-    draw(o, x, y, d) { ctx.strokeStyle = 'rgba(124,240,176,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, d.healR, d.healR * .85, 0, 0, TAU); ctx.stroke(); shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(G.look.t.beacon[o.hi ? 1 : 0], x - 9, y - 25); lifeBar(x, y, o.life / (d.life * G.s.siren), '#7cf0b0'); },
+    draw(o, x, y, d) { ctx.strokeStyle = 'rgba(124,240,176,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(x, y, d.healR, d.healR * .85, 0, 0, TAU); ctx.stroke(); shadow(x, y, 6); if (o.life < 1.2 && floor(o.life * 12) % 2) return; drawTier(G.look.t.beacon[o.hi ? 1 : 0], x - 9, y - 25, 'beacon', tierPut('beacon')); lifeBar(x, y, o.life / (d.life * G.s.siren), '#7cf0b0'); },
   },
   abomb: { // 投げて、集めて、爆発
     init(o) { const a = G.pl.dir || 0, L0 = DATA.places.abomb.toss; let L = L0; if (G.town) while (L > 0 && !sees(o.x, o.y, o.x + cos(a) * (L + 8), o.y + sin(a) * (L + 8))) L -= 8; o.x0 = o.x; o.y0 = o.y; o.x = clamp(o.x + cos(a) * L, PAD, W - PAD); o.y = clamp(o.y + sin(a) * L, PAD + 8, H - PAD); },
     update(o, d, dt) { if ((o.life -= dt) <= 0) { o.dead = true; explode(o.x, o.y, d.blast); return; } if (o.age > .35) wail(o, d, dt, '#ff7ad0', o.life < 1.2 ? .15 : .4); },
-    draw(o, x, y, d) { const k = min(1, o.age / .35), X = round(x + (o.x0 - o.x) * (1 - k)), Y = round(y + (o.y0 - o.y) * (1 - k)); shadow(X, Y, 5); ctx.drawImage(G.look.t.abomb[o.hi ? 1 : 0], X - 8, Y - 15 - round(sin(k * PI) * 30)); if (k === 1) lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff7ad0'); },
+    draw(o, x, y, d) { const k = min(1, o.age / .35), X = round(x + (o.x0 - o.x) * (1 - k)), Y = round(y + (o.y0 - o.y) * (1 - k)); shadow(X, Y, 5); drawTier(G.look.t.abomb[o.hi ? 1 : 0], X - 8, Y - 15 - round(sin(k * PI) * 30), 'abomb', tierPut('abomb')); if (k === 1) lifeBar(x, y, o.life / (d.life * G.s.siren), '#ff7ad0'); },
   },
   mine: {
     flat: true,
     update(o, d, dt) { if (o.fuse < 0) stepOn(o, d, dt, () => { o.fuse = d.fuse; }); else { SND.beep(); if ((o.fuse -= dt) <= 0) { o.dead = true; const c = o.chain || { n: 0, kills: 0, t: 0 }; explode(o.x, o.y, d.blast, c); if (G.s.twin) G.pend.push({ x: o.x, y: o.y, t: .5, key: 'mine', chain: c }); } } },
-    draw(o, x, y) { ctx.drawImage(G.look.t.mine[o.fuse >= 0 ? floor(o.fuse * 20) % 2 : floor(o.age * (o.wake > 0 ? 9 : 2)) % 2], x - 7, y - 6); },
+    draw(o, x, y) { drawTier(G.look.t.mine[o.fuse >= 0 ? floor(o.fuse * 20) % 2 : floor(o.age * (o.wake > 0 ? 9 : 2)) % 2], x - 7, y - 6, 'mine', tierPut('mine')); },
   },
   snare: {
     flat: true,
     update(o, d, dt) { if (o.fuse < 0) return stepOn(o, d, dt, () => { o.fuse = d.fuse; }); if ((o.fuse -= dt) <= 0) { o.dead = true; const r = d.r * G.s.blast; near(o.x, o.y, r, z => { const t = d.hold * (z.d.hold || 1); z.hold = max(z.hold, t); if (z.st !== 'stun') { z.weakT = G.t + t; z.weak = d.weak; } }); G.rings.push({ x: o.x, y: o.y, r: 6, to: r, t: 0, life: .4, c: '#cfe6ff' }); SND.snap(); } },
-    draw(o, x, y) { ctx.drawImage(ART.snare, x - 9, y - 7 - (o.fuse >= 0 || o.wake > 0 ? floor(o.age * 16) % 2 : 0)); },
+    draw(o, x, y) { drawTier(ART.snare, x - 9, y - 7 - (o.fuse >= 0 || o.wake > 0 ? floor(o.age * 16) % 2 : 0), 'snare', tierPut('snare')); },
   },
-  decoy: { // 小さな誘導。まわりの敵の数だけ早く壊れる
-    update(o, d, dt) { let n = 0; near(o.x, o.y, 22, () => { n++; }); o.life -= dt * (1 + n * d.bite); if (o.life <= 0) { o.dead = true; SND.snap(); return; } if ((o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .8; G.rings.push({ x: o.x, y: o.y, r: 6, to: d.radius * G.s.siren * .5, t: 0, life: .7, c: '#ffd24a', soft: true }); } },
-    draw(o, x, y, d) { shadow(x, y, 5); if (o.life < 1.2 && floor(o.life * 12) % 2) return; ctx.drawImage(G.look.t.decoy, x - 9 + round(sin(G.t * 14)), y - 24); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ffd24a'); },
+  decoy: { // 小さな誘導。まわりの敵の数だけ早く壊れ、壊れるときに爆発する
+    update(o, d, dt) { let n = 0; near(o.x, o.y, 22, () => { n++; }); o.life -= dt * (1 + n * d.bite); if (o.life <= 0) { o.dead = true; explode(o.x, o.y, d.blast); return; } if (o.life < 1.2) SND.beep(); if ((o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .8; G.rings.push({ x: o.x, y: o.y, r: 6, to: d.radius * G.s.siren * .5, t: 0, life: .7, c: '#ffd24a', soft: true }); } },
+    draw(o, x, y, d) { shadow(x, y, 5); if (o.life < 1.2 && floor(o.life * 12) % 2) return; drawTier(G.look.t.decoy, x - 9 + round(sin(G.t * 14)), y - 24, 'decoy', tierPut('decoy')); lifeBar(x, y, o.life / (d.life * G.s.siren), '#ffd24a'); },
   },
   pfence: {
     init(o) { o.own = true; const p = G.pl, v = abs(cos(p.aim)) > .7, L = DATA.places.pfence.len; o.v = v; o.len = L; if (v) { o.x += p.face * 12; o.y -= L / 2; } else { o.y += sin(p.aim) * 12; o.x -= L / 2; } GIMMICK_LOGIC.fence.init(o); },
@@ -144,7 +145,7 @@ const PLACE_LOGIC = {
       o.aim = atan2(t.y - 2 - o.y, t.x - o.x); if (o.cd > 0) return; o.cd = d.rate;
       G.tracers.push({ x: o.x + cos(o.aim) * 13, y: o.y - 11 + sin(o.aim) * 13, x2: t.x, y2: t.y - 9, t: 0, life: .06 }); G.flashes.push({ x: o.x, y: o.y - 8, r: 30, t: 0, life: .07 }); SND.tick(); hurtZ(t, d.dmg * G.s.trap, 'trap', cos(o.aim) * 25, sin(o.aim) * 25);
     },
-    draw(o, x, y, d) { shadow(x, y, 7); if (o.life < 1.5 && floor(o.life * 12) % 2) return; ctx.drawImage(ART.turret, x - 10, y - 16); ctx.save(); ctx.translate(x, y - 11); ctx.rotate(o.aim || 0); ctx.drawImage(ART.tgun, 0, -3); ctx.restore(); lifeBar(x, y, o.life / d.life, '#6fd4ff'); },
+    draw(o, x, y, d) { shadow(x, y, 7); if (o.life < 1.5 && floor(o.life * 12) % 2) return; const up = tierPut('turret'); drawTier(ART.turret, x - 10, y - 16, 'turret', up); ctx.save(); ctx.translate(x, y - 11); ctx.rotate(o.aim || 0); drawTier(ART.tgun, 0, -3, 'tgun', up); ctx.restore(); lifeBar(x, y, o.life / d.life, '#6fd4ff'); },
   },
 };
 const lifeBar = (x, y, k, c) => { ctx.fillStyle = '#0b0a14'; ctx.fillRect(x - 9, y + 3, 18, 3); ctx.fillStyle = c; ctx.fillRect(x - 8, y + 4, round(16 * clamp(k, 0, 1)), 1); };
@@ -159,7 +160,7 @@ const canister = (art, w, h, onBlow) => ({
   },
   draw(o, x, y, d, tg) {
     if (!o.alive) return; if (o.z > 0) { shadow(x, y, 5); y -= o.z; } else shadow(x, y, 7);
-    ctx.drawImage(G.look.t[art], x - (w >> 1), y - h + 3); if (o.fuse >= 0) { ctx.globalAlpha = .7; ctx.drawImage(ART.puff[0][7], x - 8, y - 16); ctx.globalAlpha = 1; } if (tg) reticle(x, y - 8);
+    const up = !G.demo && tierFix(art); drawTier(G.look.t[art], x - (w >> 1), y - h + 3, art, up); if (up) twinkle(x - 7, y - 16, 14, 14, o.x); if (o.fuse >= 0) { ctx.globalAlpha = .7; ctx.drawImage(ART.puff[0][7], x - 8, y - 16); ctx.globalAlpha = 1; } if (tg) reticle(x, y - 8);
   },
 });
 const gup = (k, f) => glv(k) * ((DATA.fixTraps[k] || { up: {} }).up[f] || 0); // 固定の罠の強化の伸び
@@ -176,7 +177,7 @@ const GIMMICK_LOGIC = {
       o.fire -= dt; const inside = (dx, dy, e) => { let a = abs(atan2(dy, dx) - o.a); if (a > PI) a = TAU - a; return a < d.arc || e < 10; }; near(o.x, y, R, (z, e, dx, dy) => { if (!inside(dx, dy, e)) return; ignite(z, d.burn, d.burnDps * G.s.trap, d.spread, 'trap'); dot(z, d.dps * (1 + gup('jet', 'dps')) * G.s.trap * dt, 'trap'); });
       const px = G.pl.x - o.x, py = G.pl.y - y, e = hypot(px, py); if (!G.demo && e < R * .85 && inside(px, py, e)) hurtP(d.self); if (random() < 26 * dt && G.parts.length < 380) { const a = o.a + rnd(-d.arc, d.arc) * .7, s = R * rnd(2.3, 3); G.parts.push({ k: 0, x: o.x + cos(o.a) * 9, y: y + sin(o.a) * 9, vx: cos(a) * s, vy: sin(a) * s, r: rnd(3, 6), t: .05, life: rnd(.3, .48) }); } SND.flame();
     },
-    draw(o, x, y) { shadow(x, y, 8); ctx.drawImage(ART.jet[o.fire > 0 || o.t > 2 && floor(G.t * 8) % 2 ? 1 : 0], x - 11, y - 17); },
+    draw(o, x, y) { shadow(x, y, 8); drawTier(ART.jet[o.fire > 0 || o.t > 2 && floor(G.t * 8) % 2 ? 1 : 0], x - 11, y - 17, 'jet', tierFix('jet')); },
     light(o, lit, hole) { if (o.fire > 0) { if (hole) hole(o.x + cos(o.a) * 36, o.y + sin(o.a) * 36, 70, .9); else lit(ART.light.warm, o.x + cos(o.a) * 34, o.y + sin(o.a) * 34, 52, .6); } else if (hole) hole(o.x, o.y - 8, 20, .7); },
   },
   magnet: { // 音にだまされない敵も引き寄せる
@@ -186,7 +187,7 @@ const GIMMICK_LOGIC = {
       o.pow -= dt; const v = d.pull * (1 + gup('magnet', 'pull')); near(o.x, o.y, R, (z, e, dx, dy) => { if (z.boss || e < 13) return; const k = v / sqrt(z.d.mass) / (e || 1); z.x -= dx * k * dt; z.y -= dy * k * dt; z.slow = min(z.slow, .35); });
       if ((o.tick = (o.tick || 0) - dt) <= 0) { o.tick = .35; G.rings.push({ x: o.x, y: o.y, r: R, to: 8, t: 0, life: .5, c: '#c79bff', soft: true }); SND.zap(.3); } if (o.pow <= 0 && glv('magnet') >= 5) explode(o.x, o.y, 'magnet');
     },
-    draw(o, x, y) { shadow(x, y, 8); ctx.drawImage(ART.magnet[o.pow > 0 ? 1 : 0], x - 12 + (o.pow > 0 ? floor(G.t * 30) & 1 : 0), y - 23); },
+    draw(o, x, y) { shadow(x, y, 8); drawTier(ART.magnet[o.pow > 0 ? 1 : 0], x - 12 + (o.pow > 0 ? floor(G.t * 30) & 1 : 0), y - 23, 'magnet', tierFix('magnet')); },
     light(o, lit, hole) { if (hole) hole(o.x, o.y - 10, o.pow > 0 ? 60 : 22, .7); else if (o.pow > 0) lit(ART.light.blue, o.x, o.y - 12, 50, .5); },
   },
   wreck: canister('wreck', 34, 24, (o, d) => explode(o.x, o.y, d.blast, o.chain)),
@@ -207,11 +208,16 @@ const GIMMICK_LOGIC = {
     update(o, d, dt) {
       const on = (z, m) => o.v ? abs(z.x - o.x) < m && z.y > o.y - 3 && z.y < o.y2 + 3 : abs(z.y - o.y) < m && z.x > o.x - 3 && z.x < o.x2 + 3;
       let n = 0; for (const z of G.zs) if (!z.dead && on(z, 6)) { n++; z.slow = min(z.slow, d.slow); dot(z, d.dps * (1 + (o.own ? 0 : gup('fence', 'dps'))) * G.s.trap * dt, 'trap'); if (!z.boss && glv('fence') >= 5 && random() < .9 * dt) z.stun = max(z.stun, .6); if (random() < 5 * dt) { zap(z.x, z.y - 14, z.x + rnd(-6, 6), z.y); } }
-      if (n && (o.tick -= dt) <= 0) { o.tick = .35; SND.zap(.4); } if (!G.demo && d.self && on(G.pl, 5)) hurtP(d.self);
+      if (n && (o.tick -= dt) <= 0) { o.tick = .35; SND.zap(.4); }
+      if (n && (o.arc = (o.arc || 0) - dt) <= 0) { // 放電：柵にふれた敵から、近くの敵へ電気が飛ぶ
+        o.arc = d.arcEvery; const mx = (o.x + o.x2) / 2, my = (o.y + o.y2) / 2, k = d.arcDmg * (1 + (o.own ? 0 : gup('fence', 'dps'))) * G.s.trap; let m = 0;
+        for (const z of G.zs) { if (m >= d.arcN) break; const X = clamp(z.x, o.x, o.x2), Y = clamp(z.y, o.y, o.y2), e = hypot(z.x - X, z.y - Y); if (z.dead || e < 6 || e > d.arcR) continue; m++; zap(X, Y - 11, z.x, z.y - 8); if (!z.boss) z.stun = max(z.stun, d.stun); hurtZ(z, k, 'trap', 0, 0); }
+        if (m) { G.flashes.push({ x: mx, y: my - 8, r: 60, t: 0, life: .18, c: 'blue' }); SND.zap(.8); }
+      } if (!G.demo && d.self && on(G.pl, 5)) hurtP(d.self);
     },
     draw(o, x, y) {
-      const q = (a, b) => { shadow(a, b, 3); ctx.drawImage(ART.post, a - 4, b - 16); }, X = round(x + o.x2 - o.x), Y = round(y + o.y2 - o.y), f = floor(G.t * 14 + o.x) % 5;
-      q(x, y); ctx.lineWidth = 1; for (const h of [13, 8]) { ctx.strokeStyle = f === h % 5 ? '#ffffff' : '#6fd4ff'; ctx.beginPath(); ctx.moveTo(x, y - h); const n = 7; for (let i = 1; i < n; i++) ctx.lineTo(x + (X - x) * i / n + (o.v ? rnd(-1.6, 1.6) : 0), y - h + (Y - y) * i / n + (o.v ? 0 : rnd(-1.6, 1.6))); ctx.lineTo(X, Y - h); ctx.stroke(); } q(X, Y);
+      const up = o.own ? tierPut('pfence') : tierFix('fence'), q = (a, b) => { shadow(a, b, 3); drawTier(ART.post, a - 4, b - 16, 'post', up); }, X = round(x + o.x2 - o.x), Y = round(y + o.y2 - o.y), f = floor(G.t * 14 + o.x) % 5;
+      q(x, y); ctx.lineWidth = 1; for (const h of up ? [15, 11, 7, 3] : [13, 8]) { ctx.strokeStyle = f === h % 5 ? '#ffffff' : up ? h % 8 === 7 ? '#ffd24a' : '#ff8af0' : '#6fd4ff'; ctx.beginPath(); ctx.moveTo(x, y - h); const n = 7; for (let i = 1; i < n; i++) ctx.lineTo(x + (X - x) * i / n + (o.v ? rnd(-1.6, 1.6) : 0), y - h + (Y - y) * i / n + (o.v ? 0 : rnd(-1.6, 1.6))); ctx.lineTo(X, Y - h); ctx.stroke(); } q(X, Y);
     },
     light(o, lit, hole) { const n = 2; for (let i = 0; i <= n; i++) { const x = o.x + (o.x2 - o.x) * i / n, y = o.y + (o.y2 - o.y) * i / n; if (hole) hole(x, y - 6, 34, .7); else lit(ART.light.blue, x, y - 8, 26, .3); } },
   },
@@ -221,7 +227,7 @@ const GIMMICK_LOGIC = {
       o.t += dt * (glv('spikes') >= 5 && o.t > d.up ? 2 : 1); if (o.t < d.cycle) return; o.t -= d.cycle; let n = 0; const inside = z => abs(z.x - o.x) < d.w / 2 + 2 && abs(z.y - o.y) < d.h / 2 + 2;
       near(o.x, o.y, 32, z => { if (inside(z)) { n++; if (!z.boss) z.hold = max(z.hold, d.hold); hurtZ(z, d.dmg * (1 + gup('spikes', 'dmg')) * G.s.trap, 'trap', rnd(-10, 10), -20); } }); if (n) SND.snap(); if (inside(G.pl)) hurtP(d.self);
     },
-    draw(o, x, y, d) { ctx.drawImage(ART.spikes[o.t < d.up ? 2 : o.t > d.cycle - .55 ? 1 : 0], x - 22, y - 19); },
+    draw(o, x, y, d) { drawTier(ART.spikes[o.t < d.up ? 2 : o.t > d.cycle - .55 ? 1 : 0], x - 22, y - 19, 'spikes', tierFix('spikes')); },
   },
   merry: { // メリーゴーランド。撃つ（または爆風を受ける）と音楽で群れを集めながら回り、近くの敵をはね飛ばす
     init(o) { Object.assign(o, { alive: true, fuse: -1, chain: null, wait: 0, on: 0, z: 0, a: 0, v: 0 }); },

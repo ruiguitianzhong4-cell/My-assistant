@@ -34,6 +34,30 @@ const SONGS = {
     lead: ['f#5 - - - d5 - b4 -', 'd5 - - - g5 - f#5 -', 'a5 - - f#5 d5 - - -', 'e5 - - - c#5 - a4 -', 'b4 - d5 - f#5 - b5 -', 'b5 - - a5 g5 - d5 -', 'g5 - f#5 - e5 - - -', 'c#5 - - - f#5 - - -'],
     lead2: ['b5 - - a5 f#5 - d5 -', 'g5 - - - b5 - d6 -', 'd6 - a5 - f#5 - a5 -', 'c#6 - - b5 a5 - e5 -', 'f#5 - b5 - d6 - - -', 'd6 - b5 - g5 - b5 -', 'e5 - g5 - b5 - - -', 'a#5 - - - c#6 - f#5 -'],
   },
+  ship: { // 豪華客船：波にゆれる、少しさびしいワルツ風の速い曲
+    bpm: 130, chords: ['g2 m', 'eb2 M', 'bb1 M', 'f2 M', 'g2 m', 'c2 m', 'd2 M', 'd2 M'], bass: 'x..x..o.x..x..o.', bassType: 'sawtooth', cut: 520,
+    kick: 'x.....x.x.....x.', snare: '....x.......x...', hat: 'x..x..x.x..x..x.', hat2: 'x.xxx.xxx.xxx.xx', arp: '0.1.2.3.2.1.2.1.', leadType: 'square', leadVol: .07,
+    lead: ['g5 - - bb5 - - d5 -', 'eb5 - - g5 - - bb5 -', 'd6 - - bb5 - - f5 -', 'c6 - - a5 - - f5 -', 'bb5 - - a5 - - g5 -', 'eb5 - - g5 - - c6 -', 'a5 - - f#5 - - d5 -', 'a5 - - - d5 - - -'],
+    lead2: ['d5 - g5 - bb5 - a5 -', 'g5 - eb5 - bb4 - - -', 'f5 - bb5 - d6 - c6 -', 'a5 - f5 - c5 - - -', 'g5 - bb5 - d6 - - -', 'eb6 - c6 - g5 - - -', 'f#5 - a5 - d6 - - -', 'c6 - a5 - f#5 - - -'],
+  },
+  forge: { // 溶鉱炉：ハンマーの音が入る、熱く重い曲
+    bpm: 118, chords: ['c2 m', 'c2 m', 'db2 M', 'c2 m', 'f1 m', 'ab1 M', 'bb1 M', 'g1 M'], bass: 'x.xx..x.x.xx..x.', bassType: 'sawtooth', cut: 480,
+    kick: 'x..x..x.x..x..x.', snare: '....x.......x...', hat: 'x...x...x...x...', hat2: 'x.x.x.x.x.x.x.xx', clang: 'x...x.x.x...x...', arp: '0.3.0.2.0.3.0.1.', leadType: 'sawtooth', leadVol: .07,
+    lead: ['c5 - - g4 c5 - eb5 -', 'f5 - eb5 - c5 - - -', 'db5 - - ab4 db5 - f5 -', 'eb5 - c5 - g4 - - -', 'ab5 - - g5 f5 - c5 -', 'eb5 - - c5 ab4 - - -', 'd5 - f5 - bb5 - - -', 'b4 - d5 - g5 - - -'],
+    lead2: ['g5 - eb5 - c5 - eb5 -', 'g5 - - f5 eb5 - - -', 'ab5 - f5 - db5 - f5 -', 'g5 - - eb5 c5 - - -', 'c6 - ab5 - f5 - - -', 'eb6 - c6 - ab5 - - -', 'd6 - bb5 - f5 - bb5 -', 'b5 - g5 - d5 - - -'],
+  },
+  bossCaptain: { // 幽霊船長：荒れた海の、追い立てる船乗りの曲
+    bpm: 166, chords: ['d2 m', 'c2 M', 'bb1 M', 'a1 M', 'd2 m', 'f2 M', 'g2 m', 'a1 M'], bass: 'x.xo.xx.xo.xx.xo', bassType: 'sawtooth', cut: 660,
+    kick: 'x..x..x..x..x.x.', snare: '....x.......x..x', hat: 'x.x.x.x.x.x.x.x.', hat2: 'xxxxxxxxxxxxxxxx', arp: '0121012103230323', leadType: 'square', leadVol: .08,
+    lead: ['d5 - f5 - a5 - f5 -', 'g5 - e5 - c5 - e5 -', 'f5 - d5 - bb4 - d5 -', 'e5 - c#5 - a4 - - -', 'd5 e5 f5 - a5 - d6 -', 'c6 - a5 - f5 - a5 -', 'bb5 a5 g5 - d5 - g5 -', 'a5 - e5 - c#5 - - -'],
+    lead2: ['a5 - a5 g5 f5 - d5 -', 'g5 - g5 f5 e5 - c5 -', 'f5 - f5 e5 d5 - bb4 -', 'c#5 - e5 - a5 - - -', 'd6 - a5 - f5 - a5 -', 'c6 - f5 - a5 - c6 -', 'd6 - bb5 - g5 - bb5 -', 'c#6 - a5 - e5 - a5 -'],
+  },
+  bossSmith: { // 炉の番人：鉄を打つ重い曲
+    bpm: 142, chords: ['f1 m', 'f1 m', 'gb1 M', 'f1 m', 'db2 M', 'eb2 M', 'c2 M', 'c2 M'], bass: 'x.x.x.xxx.x.x.xx', bassType: 'square', cut: 540,
+    kick: 'x...x...x.x.x...', snare: '....x.......x.x.', hat: 'x.x.x.x.x.x.x.x.', hat2: 'x.xxx.xxx.xxx.xx', clang: 'x..x..x.x..x..x.', arp: '0302030103020301', leadType: 'sawtooth', leadVol: .075,
+    lead: ['f5 - - c5 f5 - ab5 -', 'g5 - f5 - c5 - - -', 'gb5 - - db5 gb5 - bb5 -', 'ab5 - f5 - c5 - - -', 'f5 - ab5 - db6 - - -', 'eb5 - g5 - bb5 - - -', 'e5 - g5 - c6 - - -', 'bb5 - g5 - e5 - c5 -'],
+    lead2: ['c6 - ab5 - f5 - ab5 -', 'c6 - - bb5 ab5 - f5 -', 'db6 - bb5 - gb5 - bb5 -', 'c6 - - - ab5 - f5 -', 'db6 - ab5 - f5 - ab5 -', 'eb6 - bb5 - g5 - bb5 -', 'c6 - g5 - e5 - g5 -', 'c6 - bb5 - g5 - e5 -'],
+  },
   bossClown: { // ピエロ団長：くるったサーカスの行進曲
     bpm: 160, chords: ['c2 m', 'g1 M', 'c2 m', 'g1 M', 'ab1 M', 'eb2 M', 'd2 M', 'g1 M'], bass: 'x.o.x.o.x.o.x.o.', bassType: 'square', cut: 620,
     kick: 'x...x...x...x...', snare: '..x...x...x...xx', hat: 'x.x.x.x.x.x.x.x.', hat2: 'xxxxxxxxxxxxxxxx', arp: '0121012103210321', leadType: 'square', leadVol: .08,

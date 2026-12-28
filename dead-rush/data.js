@@ -10,7 +10,7 @@ const DATA = {
   // ---- 武器（自動攻撃）
   weapons: {
     shotgun: { name: 'ショットガン', wrap: 'ショット|ガン', desc: '近くの敵をまとめて撃ち、押し返す', range: 74, arc: 0.40, dmg: 15, maxHit: 4, cd: 0.85, knock: 90 },
-    flame:   { name: '火炎放射器', wrap: '火炎|放射器', desc: '焼き続ける。火は近くの敵に燃え移り、ガスにも引火する', range: 62, arc: 0.34, dmg: 1.8, maxHit: 7, cd: 0.1, burn: 2.2, burnDps: 7, spread: 11 },
+    flame:   { name: '火炎放射器', wrap: '火炎|放射器', desc: '焼き続ける。火は敵から敵へ燃え移り、地面も燃える', range: 76, arc: 0.36, dmg: 2.2, maxHit: 8, cd: 0.1, burn: 2.5, burnDps: 9, spread: 12, trail: .45 },
     rocket:  { name: 'ロケットランチャー', short: 'ロケット砲', wrap: 'ロケット|砲', desc: '遅いが強力な範囲爆発。ドラム缶は誘爆しない', range: 150, cd: 1.95, speed: 210, minRange: 34, blast: 'rocket' },
     tesla:   { name: '電撃銃', desc: '敵から敵へ電撃が飛び移り、しびれさせる', range: 92, dmg: 17, cd: 1.0, jumps: 5, jump: 38, stun: 0.45 },
     // need は使うのに必要な武器工房のLv
@@ -44,15 +44,19 @@ const DATA = {
       moves: { charge: { wind: 1, time: 1, speed: 250, dmg: 24, stun: 3 }, slam: { wind: .85, r: 66, dmg: 20 } } },
     toxic: { name: '毒ぶくれ', art: 'bossToxic', hint: '吐いた毒ガスに引火させて焼き返そう', hp: 2100, weakTo: 'acid', speed: [22, 22], r: 15, dmg: 14, atkCd: 1, mass: 45, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1.1, gap: [1.6, 2.6],
       moves: { spit: { wind: .9, n: 3 }, slam: { wind: .85, r: 70, dmg: 20 }, charge: { wind: 1.15, time: .8, speed: 210, dmg: 22, stun: 3 } } },
-    master: { name: '終電の車掌', art: 'bossMaster', hint: 'サイレンで線路におびき出し、列車にひかせよう', hp: 3100, speed: [30, 30], r: 13, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.6], train: 3,
+    master: { name: '終電の車掌', art: 'bossMaster', hint: 'サイレンで線路におびき出し、列車にひかせよう', hp: 3100, speed: [30, 30], r: 13, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.6], train: 3, home: 'subway',
       moves: { charge: { wind: .85, time: .8, speed: 270, dmg: 22, stun: 2.6, times: 2 }, slam: { wind: .8, r: 62, dmg: 20 }, roar: { wind: .9, n: 14 } } },
-    clown: { name: 'ピエロ団長', art: 'bossClown', hint: 'メリーゴーランドのそばに来たら、起爆で回そう', hp: 2700, speed: [34, 34], r: 14, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.5], merry: 2.2,
+    clown: { name: 'ピエロ団長', art: 'bossClown', hint: 'メリーゴーランドのそばに来たら、起爆で回そう', hp: 2700, speed: [34, 34], r: 14, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.5], merry: 2.2, home: 'park',
       moves: { toss: { wind: 1.05, n: 4, r: 30, dmg: 18, c: ['#ff5a8a', '#ffd24a', '#ffffff'] }, charge: { wind: .95, time: .8, speed: 260, dmg: 22, stun: 2.8 }, roar: { wind: .9, n: 10 } } },
-    yeti: { name: '雪男', art: 'bossYeti', hint: '「なだれ」の通り道におびき出そう', hp: 3300, speed: [25, 25], r: 15, dmg: 16, atkCd: 1, mass: 48, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1.1, gap: [1.6, 2.6], slide: 2.6,
+    yeti: { name: '雪男', art: 'bossYeti', hint: '「なだれ」の通り道におびき出そう', hp: 3300, speed: [25, 25], r: 15, dmg: 16, atkCd: 1, mass: 48, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1.1, gap: [1.6, 2.6], slide: 2.6, home: 'snow',
       moves: { toss: { wind: 1.1, n: 3, r: 36, dmg: 20, c: ['#a8c8ec', '#dcecff', '#ffffff'] }, slam: { wind: .9, r: 74, dmg: 22 }, charge: { wind: 1.1, time: .8, speed: 230, dmg: 24, stun: 3 } } },
+    captain: { name: '幽霊船長', art: 'bossCaptain', hint: '船がかたむくとき、低い方の手すりへおびき出そう', hp: 3000, speed: [31, 31], r: 14, dmg: 15, atkCd: 1, mass: 42, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.5], tilt: 2.6, home: 'ship',
+      moves: { toss: { wind: 1.1, n: 4, r: 34, dmg: 20, c: ['#2a2e3b', '#5a6478', '#c4ccda'] }, charge: { wind: .9, time: .8, speed: 265, dmg: 22, stun: 2.8 }, roar: { wind: .9, n: 12 } } },
+    smith: { name: '炉の番人', art: 'bossSmith', hint: '大なべの下に来たら、起爆で溶けた鉄をかけよう', hp: 2600, weakTo: 'molten', speed: [23, 23], r: 15, dmg: 17, atkCd: 1, mass: 50, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1.1, gap: [1.6, 2.6], home: 'forge',
+      moves: { slam: { wind: .9, r: 76, dmg: 22 }, toss: { wind: 1.05, n: 4, r: 32, dmg: 19, c: ['#e2481a', '#ffb03a', '#fff6c0'] }, charge: { wind: 1.05, time: .8, speed: 235, dmg: 24, stun: 3 } } },
     // 大ボス。phases は残りHPの割合（at）で使う攻撃が変わる。変わるときに主人公は heal 回復する。moves の数値は共通
-    mother: { name: '感染の母', art: 'bossMother', tall: 82, hint: '突進をドラム缶にぶつけて気絶させよう', hp: 4000, weakTo: 'acid', speed: [20, 20], r: 20, dmg: 16, atkCd: 1, mass: 80, scrap: 20, xp: 0, gunMul: .5, hold: .35, stunWeak: 1.7, crash: 260, rest: 1, gap: [1.4, 2.4], train: 3, heal: 25,
-      phases: [{ at: 1, moves: ['charge', 'roots', 'slam'] }, { at: .66, moves: ['spit', 'roots', 'slam'], n: 10, hint: '毒ガスに引火させて焼き返そう' }, { at: .33, moves: ['charge', 'roots', 'spit', 'roar'], n: 14, hint: 'あと少し！ 線路におびき出して列車にひかせよう' }],
+    mother: { name: '感染の母', art: 'bossMother', tall: 82, hint: '突進をドラム缶にぶつけて気絶させよう', hp: 4000, weakTo: 'acid', speed: [20, 20], r: 20, dmg: 16, atkCd: 1, mass: 80, scrap: 20, xp: 0, gunMul: .5, hold: .35, stunWeak: 1.7, crash: 260, rest: 1, gap: [1.4, 2.4], maw: 3, heal: 25,
+      phases: [{ at: 1, moves: ['charge', 'roots', 'slam'] }, { at: .66, moves: ['spit', 'roots', 'slam'], n: 10, hint: '毒ガスに引火させて焼き返そう' }, { at: .33, moves: ['charge', 'roots', 'spit', 'roar'], n: 14, hint: 'あと少し！ 開いた大口のそばへ、おびき出そう' }],
       moves: { charge: { wind: 1.1, time: .9, speed: 230, dmg: 24, stun: 3 }, slam: { wind: .9, r: 84, dmg: 22 }, spit: { wind: .9, n: 4 }, roar: { wind: .9, n: 10 }, roots: { wind: .95, time: .7, n: 7, r: 17, dmg: 14 } } },
   },
 
@@ -64,12 +68,12 @@ const DATA = {
     rcar:   { name: 'ラジコン', lure: true, desc: '進んでいる方向へ走って敵を引き連れ、缶の前か3秒で止まる', cost: 0, cd: 10, max: 1, life: 7, radius: 230, haste: 1.6, speed: 38, run: 3 },
     beacon: { name: '救護灯', lure: true, desc: '敵を集める。そばにいるとHPが回復する', cost: 0, cd: 11, max: 1, life: 6, radius: 225, haste: 1.45, heal: 3, healR: 46 },
     abomb:  { name: '音響爆弾', wrap: '音響|爆弾', lure: true, desc: '前に投げる。敵を集めたあと爆発する', cost: 0, cd: 9, max: 1, life: 5.4, radius: 225, haste: 1.6, toss: 62, blast: 'abomb' },
-    mine:   { name: '地雷', desc: '踏んだ敵を爆破。ドラム缶とも誘爆する', trap: true, cost: 7, cd: 0.7, max: 6, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.3, blast: 'mine' },
+    mine:   { name: '地雷', desc: '踏んだ敵を爆破。ドラム缶とも誘爆する', trap: true, cost: 8, cd: 0.8, max: 5, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.3, blast: 'mine' },
     snare:  { name: '捕獲罠', desc: 'まわりの敵をまとめて縛る。縛った敵は受けるダメージ1.6倍', trap: true, cost: 9, cd: 1.2, max: 4, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.2, r: 68, hold: 4.5, weak: 1.6 },
-    turret: { name: '自動砲台', wrap: '自動|砲台', desc: 'しばらくの間、近くの敵を撃ち続ける', trap: true, cost: 18, cd: 3, max: 2, life: 18, range: 100, dmg: 15, rate: 0.24 },
+    turret: { name: '自動砲台', wrap: '自動|砲台', desc: 'しばらくの間、近くの敵を撃ち続ける', trap: true, cost: 21, cd: 4, max: 2, life: 15, range: 100, dmg: 15, rate: 0.24 },
     // need は使うのに必要な防衛施設のLv
-    decoy:  { name: 'おとり装置', wrap: 'おとり|装置', desc: 'せまい範囲の敵を長めに引きつける。かじられると早く壊れる', trap: true, need: 1, cost: 14, cd: 8, max: 1, life: 14, radius: 120, haste: 1.15, bite: .06 },
-    pfence: { name: '携帯電気柵', wrap: '携帯|電気柵', desc: '向いている方向をふさぐ電気柵を張る', trap: true, need: 2, cost: 16, cd: 4, max: 2, life: 15, len: 64, dps: 26, slow: .35, self: 0 },
+    decoy:  { name: 'おとり装置', wrap: 'おとり|装置', desc: '長く敵を引きつけ、壊れるときに大爆発する', trap: true, need: 1, cost: 12, cd: 7, max: 1, life: 13, radius: 150, haste: 1.3, bite: .05, blast: 'decoy' },
+    pfence: { name: '携帯電気柵', wrap: '携帯|電気柵', desc: '電気柵を張る。ときどき放電して、近くの敵もしびれさせる', trap: true, need: 2, cost: 16, cd: 4, max: 2, life: 18, len: 84, dps: 34, slow: .25, self: 0, arcEvery: 1.6, arcR: 46, arcN: 5, arcDmg: 30, stun: .5 },
   },
 
   // ---- 拠点。施設の建設・強化は資材、中の強化は res で払う。強化は施設Lv×linesPerLv 段階まで
@@ -98,7 +102,7 @@ const DATA = {
   gimmicks: {
     barrel: { name: 'ドラム缶', r: 6, solid: true, shoot: true, respawn: 15, blast: 'barrel' },
     gas:    { name: 'ガスタンク', r: 7, solid: true, shoot: true, respawn: 20, cloud: 'gas' },
-    fence:  { name: '電気柵', dps: 24, slow: 0.4, self: 3 },
+    fence:  { name: '電気柵', dps: 30, slow: 0.3, self: 3, arcEvery: 2.4, arcR: 40, arcN: 4, arcDmg: 26, stun: .4 },
     spikes: { name: 'トゲ床', w: 44, h: 30, cycle: 2.6, up: 0.7, dmg: 24, hold: 0.7, self: 9, flat: true },
     train:  { name: '列車', first: 12, warn: 3.2, speed: 640, len: 400, half: 20, dmg: 240, self: 35, flat: true },
     tanker: { name: 'タンクローリー', r: 14, shoot: true, blast: 'tanker', speed: 210, stay: 9, radius: 200, haste: 1.4, dmg: 120, self: 14 },
@@ -107,6 +111,9 @@ const DATA = {
     wreck:  { name: '壊れた車', r: 9, solid: true, shoot: true, respawn: 1e9, blast: 'wreck' },
     merry:  { name: 'メリーゴーランド', shoot: true, respawn: 16, run: 6, body: 34, hit: 56, radius: 230, haste: 1.4, dmg: 62 },
     slide:  { name: 'なだれ', r: 10, shoot: true, respawn: 18, warn: .7, speed: 330, len: 70, half: 50, dmg: 240, self: 28, flat: true },
+    maw:    { name: '大口', warn: 2.6, open: 3.4, chew: .55, r: 122, bite: 27, pull: 108, dmg: 240, self: 24, me: 30, stun: 2.4, flat: true }, // 開くと吸いこんで食べ、食べた数だけ大きく爆発する
+    ladle:  { name: '大なべ', shoot: true, respawn: 11, warn: .45, speed: 40, span: 120, flat: true }, // span＝左右に動く幅。起爆で真下に溶けた鉄を流す
+    belt:   { name: 'コンベア', v: 26, half: 20, flat: true },
     ice:    { name: '冷凍タンク', r: 7, solid: true, shoot: true, respawn: 18, blast: 'ice', hold: 3, weak: 1.5 },
     jet:    { name: '火炎噴射機', cycle: 4.6, on: 1.7, range: 88, arc: .42, dps: 48, burn: 2, burnDps: 12, spread: 9, self: 4 },
     magnet: { name: '大磁石', cycle: 9, on: 2.6, r: 8, radius: 105, pull: 62 },
@@ -123,7 +130,7 @@ const DATA = {
     magnet: { w: 6, gap: 90, need: 3, up: { r: .06, pull: .08 }, desc: 'まわりの敵を引き寄せて固める' },
   },
   shootRange: 130,
-  clouds: { gas: { r: 58, life: 8, dps: 7, slow: 0.55, arm: 0.35, blast: 'gas' }, ember: { r: 26, life: 3, dps: 15, slow: 1, arm: 9 }, acid: { r: 34, life: 7, dps: 4, slow: 0.8, arm: 0.35, blast: 'acid', self: 5 } },
+  clouds: { gas: { r: 58, life: 8, dps: 7, slow: 0.55, arm: 0.35, blast: 'gas' }, ember: { r: 26, life: 3, dps: 15, slow: 1, arm: 9 }, flame: { r: 14, life: 2.2, dps: 10, slow: .9, arm: 9, src: 'gun' }, molten: { r: 52, life: 6.5, dps: 60, slow: .5, arm: 9, self: 5 }, acid: { r: 34, life: 7, dps: 4, slow: 0.8, arm: 0.35, blast: 'acid', self: 5 } },
 
   // ---- 爆発。src は撃破の数え方、chain:false は誘爆させない
   blasts: {
@@ -135,6 +142,9 @@ const DATA = {
     puff:   { r: 44, dmg: 90, self: 10, push: 140, puffs: 18, shake: 5 },
     pop:    { r: 28, dmg: 40, self: 6, push: 90, puffs: 9, shake: 2, src: 'gun', chain: false },
     echo:   { r: 56, dmg: 115, self: 0, push: 160, puffs: 24, shake: 7 },
+    decoy:  { r: 64, dmg: 130, self: 0,  push: 170, puffs: 24, shake: 6 }, // おとり装置が壊れるとき
+    belch:  { r: 78, dmg: 150, self: 14, push: 210, puffs: 30, shake: 9 }, // 大口のげっぷ
+    molten: { r: 58, dmg: 170, self: 18, push: 60, puffs: 16, shake: 7 },
     spark:  { r: 30, dmg: 60, self: 0, push: 90, puffs: 9, shake: 2 },
     tanker: { r: 92, dmg: 230, self: 20, push: 240, puffs: 36, shake: 11 },
     gold:   { r: 84, dmg: 220, self: 15, push: 220, puffs: 32, shake: 10 },
@@ -198,7 +208,7 @@ const DATA = {
     },
   },
 
-  // ---- 着せかえ（見た目と音だけ。強さは変わらない）。何も書かなければ最初から使える。medal＝勲章の合計（銅銀金を1つずつ数える）、gold＝金の勲章の数で手に入る。sale＝アプリ版で売る予定（今はお試しだけ）。動きは skins.js、絵は themes.js
+  // ---- 着せかえ（見た目と音だけ。強さは変わらない）。何も書かなければ最初から使える。medal＝勲章の合計（銅銀金を1つずつ数える）、gold＝金の勲章の数で手に入る。all＝完全クリアした人だけ（skins.js の allClear）。sale＝アプリ版で売る予定（今はお試しだけ）。動きは skins.js、絵は themes.js
   // そろい。1回でまとめて着せかえる組み合わせ。書いていない種類は「ふつう」になる
   sets: {
     normal: { name: 'ふつう', desc: '全部もとにもどす', on: {} },
@@ -214,6 +224,7 @@ const DATA = {
     wear: {
       normal: { name: 'ふつう', desc: 'いつもの服' }, santa: { name: 'サンタ', desc: '赤い服と白い袋' }, chef: { name: 'コック', desc: '白い帽子とフライパン' }, knight: { name: '騎士', desc: '銀のよろいとマント', medal: 7 },
       space: { name: '宇宙服', desc: '丸いヘルメット', medal: 12 }, pirate: { name: '海賊', desc: '三角帽子としま模様', gold: 2 }, neko: { name: 'ねこ着ぐるみ', sale: true }, ninja: { name: '忍者', sale: true }, yukata: { name: '浴衣', sale: true }, dino: { name: '恐竜着ぐるみ', sale: true }, panda: { name: 'パンダ着ぐるみ', sale: true }, samurai: { name: '侍', sale: true }, mage: { name: '魔法使い', sale: true }, idol: { name: 'アイドル', sale: true },
+      legend: { name: '伝説のゾンドカン王', desc: '完全クリアのあかし。黄金の冠と光の翼', all: true },
     },
     gun: {
       normal: { name: 'ふつう', desc: 'いつもの武器' }, snow: { name: '雪あそび', desc: '白い弾と雪の結晶' }, water: { name: '水でっぽう', desc: '水しぶきと泡', medal: 3 }, neon: { name: 'ネオン', desc: 'ピンクと水色に光る', medal: 8 },
@@ -247,7 +258,7 @@ const DATA = {
   book: {
     normal: ['うろつき', '数が多い。音で集めて、まとめて倒そう'], fast: ['俊足', '足が速い。先に走ってくるので、罠を早めに'], giant: ['巨体', '体力が高い。爆発を重ねよう。部品を落とす'],
     deaf: ['耳なし', '音の道具が効かない。遅いので、歩いて罠へ誘おう'], puff: ['ふくれ', '罠で倒すと大爆発する。群れの中や関門のそばで'], scream: ['叫び屋', 'ためてから叫んで仲間を呼ぶ。叫ぶ前に倒そう'],
-    bossBrute: ['暴走巨人', '突進をドラム缶にぶつけると気絶する'], bossToxic: ['毒ぶくれ', '吐いた毒ガスに引火させると大ダメージ'], bossMaster: ['終電の車掌', '線路におびき出して、列車にひかせよう'], bossClown: ['ピエロ団長', 'メリーゴーランドのそばで回すと大ダメージ'], bossYeti: ['雪男', 'なだれの通り道におびき出すと大ダメージ'], bossMother: ['感染の母', '突進を缶にぶつけて気絶させ、爆発を集めよう'],
+    bossBrute: ['暴走巨人', '突進をドラム缶にぶつけると気絶する'], bossToxic: ['毒ぶくれ', '吐いた毒ガスに引火させると大ダメージ'], bossMaster: ['終電の車掌', '線路におびき出して、列車にひかせよう'], bossClown: ['ピエロ団長', 'メリーゴーランドのそばで回すと大ダメージ'], bossCaptain: ['幽霊船長', '船がかたむくとき、低い方の手すりへおびき出そう'], bossSmith: ['炉の番人', '大なべの下で、溶けた鉄をかけると大ダメージ'], bossYeti: ['雪男', 'なだれの通り道におびき出すと大ダメージ'], bossMother: ['感染の母', '突進を缶にぶつけて気絶させ、爆発を集めよう'],
   },
 
   // ---- 難易度。前の難易度でそのステージのボスを倒すと開く。hp・boss は敵とボスの体力、dmg は受けるダメージ、mix は俊足型と巨体型の割合、gap はボスの攻撃の間
@@ -274,6 +285,10 @@ const DATA = {
     tanker: { stops: [214, 416, 618] },
     leak: { at: [[87, 108], [745, 108], [87, 408], [745, 408]], spread: [[0, 0], [48, 14], [14, 48], [62, 60]], wait: 4.5 },
     fire: { at: [[180, 330], [416, 380], [652, 330], [270, 150], [560, 150]], r: 78, n: 8, gap: .16 },
+    maw: { first: 12, notice: 7, gap: [5, 8], from: 60, two: .25 }, // 大口。from 秒から、2つ同時がまざる
+    tilt: { first: 10, notice: 6.5, time: 4.4, gap: [10, 13], push: 128, me: 34, sea: 62, dmg: 240 }, // 大波。sea＝手すりの外の幅
+    kraken: { ys: [130, 210, 300, 390], n: 6, r: 30, dmg: 170, self: 20, stay: 1.6 },
+    breath: { xs: [150, 416, 682], half: 44, bottom: 330, time: 2.6, dps: 210, self: 12 },
     wind: { time: 8, push: 46, slow: .6, me: 12 },
     twist: { at: [[42, 50], [84, 92], [160, 170]], more: 75, // ひと騒ぎの時刻。ボスがいる間は起きない
       parade: { n: 28, speed: 36, goal: 15, iron: 25 }, can: { iron: 20, show: 12 }, gold: { hp: 90, gunMul: .3, speed: 64, time: 15, rest: 1.1, iron: 25 } },
@@ -285,7 +300,7 @@ const DATA = {
     guard: { n: [1, 2, 3], see: 105, leash: 270, speed: 30, z: { hp: 360, r: 6, dmg: 14, atkCd: 1, mass: 3, gunMul: .35, scrap: 8, xp: 8 } } }, // 関門の警備ゾンビ：関門ごとの数、気づく距離、追う距離（持ち場から）
 
   // ---- ステージ。gims は [種類, x, y, 追加の設定]、mix は [開始秒, 種類, 出る割合]
-  stageOrder: ['cross', 'factory', 'subway', 'park', 'snow', 'final', 'town', 'mall', 'bridge'], // 出撃準備に並べる順。stages の順番は保存に使うので、足すときは最後に足す
+  stageOrder: ['cross', 'factory', 'subway', 'park', 'snow', 'ship', 'forge', 'final', 'town', 'mall', 'bridge'], // 出撃準備に並べる順。stages の順番は保存に使うので、足すときは最後に足す
   stages: [
     {
       id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。ときどきタンクローリーが来る', missions: [['boss', 1, 'ボスを倒す'], ['chain', 5, '5連鎖する'], ['hp', 50, 'HP半分以上でクリア']], level: 1, reward: 1, boss: 'brute', start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
@@ -322,10 +337,10 @@ const DATA = {
       lamps: [[200, 300], [340, 300], [476, 300], [616, 300], [300, 110], [520, 110], [300, 470], [520, 470]],
     },
     { // 最終ステージ。final：ほかの全ステージのボスを倒すと開く。time・bossAt はこのステージだけの長さ
-      id: 'final', final: true, name: '感染の巣', desc: '最終ステージ。今までの罠がすべてそろう', missions: [['boss', 1, 'ボスを倒す'], ['best', 40, '一度に40体倒す'], ['hp', 50, 'HP半分以上でクリア']], level: 4, reward: 2, boss: 'mother', bossPos: [416, 196], time: 240, bossAt: 110, start: [416, 300], night: 'rgba(34,4,34,.60)', rate: .85,
+      id: 'final', final: true, name: '感染の巣', hint: '左上の電光板に、次に開く「大口」が出る', desc: '最終ステージ。床の「大口」に群れを食べさせよう', missions: [['boss', 1, 'ボスを倒す'], ['best', 40, '一度に40体倒す'], ['hp', 50, 'HP半分以上でクリア']], level: 4, reward: 2, boss: 'mother', bossPos: [416, 196], time: 240, bossAt: 110, start: [416, 300], night: 'rgba(34,4,34,.60)', rate: .85,
       mix: [[20, 'fast', .18], [80, 'fast', .26], [40, 'giant', .025], [110, 'giant', .035]],
       gims: [
-        ['train', 0, 424],
+        ['maw', 206, 440], ['maw', 626, 440], ['maw', 416, 128],
         ['barrel', 216, 220], ['barrel', 252, 232], ['barrel', 288, 220], ['barrel', 544, 220], ['barrel', 580, 232], ['barrel', 616, 220], ['barrel', 398, 336], ['barrel', 434, 346], ['barrel', 104, 300], ['barrel', 728, 300], ['barrel', 236, 372], ['barrel', 596, 372],
         ['gas', 150, 140], ['gas', 682, 140], ['gas', 316, 318], ['gas', 516, 318],
         ['fence', 172, 288, { len: 76 }], ['fence', 584, 288, { len: 76 }], ['fence', 300, 112, { len: 80, v: true }], ['fence', 532, 112, { len: 80, v: true }],
@@ -408,6 +423,26 @@ const DATA = {
         ['ice', 313, 240], ['ice', 519, 240], ['ice', 313, 430], ['ice', 519, 430], ['spikes', 313, 330], ['spikes', 519, 330],
       ],
       lamps: [[120, 140], [300, 150], [506, 150], [700, 140], [120, 340], [300, 400], [506, 400], [700, 340]],
+    },
+    { // tilt：大波で船がかたむく（stage2.js の tiltStep）
+      id: 'ship', extra: true, tilt: true, name: '豪華客船', thumb: [40, 150], hint: '船がかたむく前に、低くなる側へ群れを集めよう', desc: '大波で船がかたむく。低い側へ集めて、海へ落とそう', missions: [['boss', 1, 'ボスを倒す'], ['tilt', 180, '海へ合計180体落とす'], ['best', 45, '一度に45体倒す']], level: 3, reward: 1.5, boss: 'captain', start: [416, 330], night: 'rgba(8,18,56,.54)', rate: 1.15,
+      mix: [[20, 'fast', .16], [80, 'fast', .25], [40, 'giant', .025], [110, 'giant', .04], [60, 'puff', .05]],
+      gims: [
+        ['barrel', 150, 130], ['barrel', 182, 142], ['barrel', 650, 142], ['barrel', 682, 130], ['barrel', 150, 390], ['barrel', 182, 378], ['barrel', 650, 378], ['barrel', 682, 390], ['barrel', 290, 250], ['barrel', 290, 282], ['barrel', 542, 250], ['barrel', 542, 282],
+        ['gas', 120, 262], ['gas', 712, 262], ['gas', 416, 110], ['gas', 416, 430], ['spikes', 220, 264], ['spikes', 612, 264], ['fence', 378, 170, { len: 76 }], ['fence', 378, 366, { len: 76 }],
+      ],
+      lamps: [[230, 80], [602, 80], [230, 440], [602, 440], [330, 200], [502, 200], [330, 340], [502, 340]],
+    },
+    {
+      id: 'forge', extra: true, name: '溶鉱炉', thumb: [250, 60], hint: '大なべが群れの上に来たら「起爆」！', desc: '動く大なべを起爆すると、真下に溶けた鉄が流れる', missions: [['boss', 1, 'ボスを倒す'], ['molten', 80, '溶けた鉄で合計80体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.55, boss: 'smith', start: [416, 270], night: 'rgba(38,12,16,.56)', rate: 1.0,
+      mix: [[20, 'fast', .14], [80, 'fast', .22], [35, 'giant', .03], [110, 'giant', .045], [60, 'deaf', .05]],
+      gims: [
+        ['belt', 0, 176, { dir: 1 }], ['belt', 0, 376, { dir: -1 }],
+        ['ladle', 230, 176, { dir: 1 }], ['ladle', 602, 176, { dir: -1 }], ['ladle', 230, 376, { dir: -1 }], ['ladle', 602, 376, { dir: 1 }],
+        ['barrel', 356, 262], ['barrel', 388, 274], ['barrel', 444, 274], ['barrel', 476, 262], ['barrel', 100, 250], ['barrel', 100, 290], ['barrel', 732, 250], ['barrel', 732, 290], ['barrel', 300, 450], ['barrel', 532, 450],
+        ['gas', 210, 270], ['gas', 622, 270], ['gas', 416, 440], ['jet', 416, 110], ['spikes', 290, 270], ['spikes', 542, 270],
+      ],
+      lamps: [[150, 240], [682, 240], [330, 330], [502, 330], [80, 440], [752, 440]],
     },
   ],
 };
