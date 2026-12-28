@@ -11,7 +11,8 @@
 - プライバシーポリシー URL：https://ruiguitianzhong4-cell.github.io/My-assistant/fighting/privacy.html
 - サポート URL：https://github.com/ruiguitianzhong4-cell/My-assistant/issues
 - 特定商取引法の表記：https://ruiguitianzhong4-cell.github.io/My-assistant/fighting/tokushoho.html
-- スクリーンショット：`screenshots/` の 6 枚（2796×1290・6.7インチ横向き）
+- スクリーンショット：必須は「Dynamic Island搭載iPhone（中型ディスプレイ）」→ `screenshots_medium/` の 10 枚（2622×1206、番号順）。`screenshots/` は大型ディスプレイ用（2796×1290、任意）
+- Appプレビュー（動画）：1920×886・約26秒。リポジトリには入れていない
 
 ## プロモーションテキスト（170字まで）
 弱・強・スキルの3ボタンで、誰でもコンボがつながる。14人のキャラから選んで、CPU・段位戦・近くの友達との対戦で腕を競おう。広告なし。ライブ配信・動画投稿も自由です。
@@ -85,4 +86,12 @@ Thank you for reviewing Sakutto Fighters.
 - Online battle ("オンライン対戦") is for playing with a friend nearby: one device creates a room and shows a 4-digit number, the other device enters it. It needs two devices; there is no matchmaking with strangers, no chat and no user-generated content. It uses the free public PeerJS server to connect the two devices directly.
 - No ads, no analytics, no tracking.
 - All characters, art and music are original.
+
+Additional information
+1. Screen recording: a recording captured on a physical iPhone is attached. It shows launching the app, a full match, and buying and restoring a set with In-App Purchase (sandbox).
+2. Purpose and target audience: a simple one-on-one fighting game for people who enjoy short, casual matches on a phone. Value: easy three-button combos with real back-and-forth, playable offline.
+3. External services: Apple StoreKit for In-App Purchases, and the free public PeerJS server only to connect two friends' devices for online battle. No accounts, analytics, ads or AI services.
+4. Regional differences: none. The app works the same in every region.
+5. Regulated industry / third-party material: not applicable.
 ```
+- 見切りの審査では、実機の画面収録と上の 1〜5 を追加で求められた。今回は最初から、メモに書いて収録も添付する。

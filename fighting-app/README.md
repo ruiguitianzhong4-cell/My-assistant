@@ -17,6 +17,7 @@ Apple の鍵（グループ「appstore」）は見切りのものをそのまま
 最初の1回だけ、Apple 側で次の準備がいる：
 1. Apple Developer の「Identifiers」で App ID `com.sakuttofighters.game` を登録（In-App Purchase にチェック）
 2. App Store Connect で「新規 App」を作る（バンドルID に上の ID を選ぶ。名前は「サクットファイターズ」）
+3. App Store Connect の「ビジネス」で、有料アプリの契約・口座・税金がすべて「有効」になっていること（まだだと、アプリの中に課金の商品が出ない）
 
 ## 手元に Mac がある場合
 ```
@@ -40,7 +41,7 @@ npx cap open ios
 
 - 値段はアプリの中では App Store の値段（ストアで決めたもの）がそのまま表示される。
 - ショップに「購入を復元」ボタンあり。入れ直したときも、起動時に買ったセットを自動で戻す。
-- ブラウザ版はこれまでどおり（購入コード）。アプリ版では購入コードの入力欄は出さない。
+- ブラウザ版の公開は終了（`fighting/closed.html` に移る。作者の配信用に `?haishin` 付きで開いたブラウザだけ遊べる。`privacy.html` と `tokushoho.html` はアプリから使うので消さない）。アプリ版では購入コードの入力欄は出さない。
 
 ## セーブデータ
 ゲームの記録（`sashikaeshi.*`）は、ブラウザ用の保存場所に加えて、iPhone 本体の保存領域（`@capacitor/preferences`）にも写しておく。
