@@ -202,13 +202,13 @@ const DATA = {
   // そろい。1回でまとめて着せかえる組み合わせ。書いていない種類は「ふつう」になる
   sets: {
     normal: { name: 'ふつう', desc: '全部もとにもどす', on: {} },
-    xmas: { name: 'クリスマス', desc: 'サンタとプレゼントの夜', on: { wear: 'santa', gun: 'snow', zombie: 'xmas', boss: 'xmas', trap: 'xmas', blast: 'xmas', chain: 'xmas', finish: 'xmas' } },
-    halloween: { name: 'ハロウィン', desc: 'かぼちゃとコウモリの夜', on: { wear: 'mage', gun: 'dark', zombie: 'halloween', boss: 'halloween', trap: 'halloween', blast: 'kabocha', chain: 'neon', finish: 'hanabi' } },
-    wafuu: { name: '和風', desc: '侍と武者と桜', on: { wear: 'samurai', gun: 'normal', zombie: 'kyonshi', boss: 'musha', trap: 'matsuri', blast: 'sakura', chain: 'fude', finish: 'sakura' } },
-    natsu: { name: '夏祭り', desc: '浴衣と水でっぽうと花火', on: { wear: 'yukata', gun: 'water', zombie: 'summer', boss: 'summer', trap: 'matsuri', blast: 'hanabi', chain: 'fude', finish: 'hanabi' } },
-    kawaii: { name: 'どうぶつランド', desc: '着ぐるみとお菓子とおもちゃ', on: { wear: 'panda', gun: 'candy', zombie: 'animal', boss: 'ou', trap: 'toy', blast: 'bubble', chain: 'pop', finish: 'kami' } },
-    game: { name: 'レトロゲーム', desc: 'ロボットと金貨の世界', on: { wear: 'space', gun: 'retro', zombie: 'robo', boss: 'ou', trap: 'toy', blast: 'coin', chain: 'neon', finish: 'coin' } },
-    umi: { name: '海の冒険', desc: '海賊と海の生き物とおすし', on: { wear: 'pirate', gun: 'water', zombie: 'sushi', boss: 'summer', trap: 'umi', blast: 'bubble', chain: 'pop', finish: 'coin' } },
+    xmas: { name: 'クリスマス', desc: 'サンタとプレゼントの夜', on: { wear: 'santa', gun: 'snow', zombie: 'xmas', boss: 'xmas', trap: 'xmas', blast: 'xmas', chain: 'xmas', finish: 'xmas', base: 'xmas' } },
+    halloween: { name: 'ハロウィン', desc: 'かぼちゃとコウモリの夜', on: { wear: 'mage', gun: 'dark', zombie: 'halloween', boss: 'halloween', trap: 'halloween', blast: 'kabocha', chain: 'neon', finish: 'hanabi', base: 'halloween' } },
+    wafuu: { name: '和風', desc: '侍と武者と桜', on: { wear: 'samurai', gun: 'normal', zombie: 'kyonshi', boss: 'musha', trap: 'matsuri', blast: 'sakura', chain: 'fude', finish: 'sakura', base: 'sakura' } },
+    natsu: { name: '夏祭り', desc: '浴衣と水でっぽうと花火', on: { wear: 'yukata', gun: 'water', zombie: 'summer', boss: 'summer', trap: 'matsuri', blast: 'hanabi', chain: 'fude', finish: 'hanabi', base: 'natsu' } },
+    kawaii: { name: 'どうぶつランド', desc: '着ぐるみとお菓子とおもちゃ', on: { wear: 'panda', gun: 'candy', zombie: 'animal', boss: 'ou', trap: 'toy', blast: 'bubble', chain: 'pop', finish: 'kami', base: 'okashi' } },
+    game: { name: 'レトロゲーム', desc: 'ロボットと金貨の世界', on: { wear: 'space', gun: 'retro', zombie: 'robo', boss: 'ou', trap: 'toy', blast: 'coin', chain: 'neon', finish: 'coin', base: 'neon' } },
+    umi: { name: '海の冒険', desc: '海賊と海の生き物とおすし', on: { wear: 'pirate', gun: 'water', zombie: 'sushi', boss: 'summer', trap: 'umi', blast: 'bubble', chain: 'pop', finish: 'coin', base: 'umi' } },
   },
   skins: {
     wear: {
@@ -229,6 +229,7 @@ const DATA = {
       normal: { name: 'ふつう', desc: 'いつもの爆発' }, xmas: { name: 'クリスマス', desc: '雪とかざりが舞う' }, aoi: { name: '青い炎', desc: '青く燃え上がる', medal: 5 }, kabocha: { name: 'ハロウィン', desc: 'コウモリが飛び出す', medal: 9 }, note: { name: '音符', desc: '音楽がはじける', medal: 16 },
       hanabi: { name: '花火', desc: '色とりどりに開く', gold: 1 }, rainbow: { name: '虹', desc: '七色の輪が広がる', gold: 5 }, sakura: { name: '桜吹雪', sale: true }, dokan: { name: 'ドカーン！', sale: true }, coin: { name: '金貨ざくざく', sale: true }, bubble: { name: 'シャボン玉', sale: true },
     },
+    base: { normal: { name: 'ふつう', desc: 'いつもの拠点' }, xmas: { name: '雪のクリスマス', desc: 'ツリーと雪だるま' }, halloween: { name: 'かぼちゃの夜', desc: '墓場とコウモリ', medal: 2 }, sakura: { name: '桜の庭', desc: '花びらと鳥居', medal: 17 }, natsu: { name: '夏祭り', sale: true }, okashi: { name: 'おかしの国', sale: true }, neon: { name: 'ネオン街', sale: true }, umi: { name: '南の島', sale: true } },
     chain: { normal: { name: 'ふつう', desc: '金色の決め文字' }, fude: { name: '筆文字', desc: '墨と赤の和風' }, neon: { name: 'ネオン', desc: '光る文字', medal: 4 }, xmas: { name: 'クリスマス', desc: '緑と赤に雪', medal: 6 }, pop: { name: 'ポップ', sale: true } },
     finish: { normal: { name: 'ふつう', desc: '光の輪と火花' }, kami: { name: '紙吹雪', desc: '両わきから飛び出す' }, hanabi: { name: '花火大会', desc: '夜空いっぱいの花火', medal: 11 }, xmas: { name: '聖夜', desc: '雪が降りそそぐ', medal: 14 }, coin: { name: '大当たり', sale: true }, sakura: { name: '桜の嵐', sale: true } },
   },

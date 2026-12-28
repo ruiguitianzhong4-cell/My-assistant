@@ -474,5 +474,5 @@ function frame(now) {
     let dt = raw / 1000; if (G.freeze > 0) { G.freeze -= dt; dt = 0; } if (G.slow > 0) { G.slow -= dt; dt *= .35; }
     acc = min(acc + dt, .1); while (acc >= DT) { acc -= DT; if (!G.over) step(DT); else fx(DT); }
   }
-  const scr = $('app').dataset.s; if (scr === 'base') drawBase(now); else if (scr === 'ending') drawEnding(now); else { draw(); hud(); }
+  const scr = $('app').dataset.s; if (scr === 'base') drawBase(now); else if (scr === 'ending') drawEnding(now); else if (scr === 'skin' && G.peek && (G.peek.c === 'base' || G.peek.c === 'set' && G.peek.s % 4 === 0)) { drawBase(now, G.peek.c === 'base' ? G.peek.k : setOn(G.peek.k, 'base')); if (G.peek.c === 'set') drawPeek(); } else { draw(); hud(); }
 }
