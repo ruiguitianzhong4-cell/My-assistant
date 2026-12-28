@@ -130,20 +130,21 @@ $('bpad').addEventListener('pointermove', e => { if (!placing || !bcam) return; 
 function drawBase(now) {
   const t = now / 1000, q = picked && SV.b[picked], mx = PLOT.x + PLOT.c * PLOT.s / 2, tx = q ? PLOT.x + (q.x + BW / 2) * PLOT.s - VW * .25 : mx - VW / 2, ty = PLOT.y + PLOT.r * PLOT.s / 2 - VH * .5;
   if (!bcam) bcam = { x: tx, y: ty }; bcam.x += (tx - bcam.x) * .15; bcam.y += (ty - bcam.y) * .15; const cx = clamp(round(bcam.x), 0, W - VW), cy = clamp(round(bcam.y), 0, H - VH), ox = PLOT.x - cx, oy = PLOT.y - cy, s = PLOT.s;
-  ctx.drawImage(groundOf('base'), cx, cy, VW, VH, 0, 0, VW, VH);
+  ctx.drawImage(groundOf('base'), cx, cy, VW, VH, 0, 0, VW, VH); CAMP.floorDraw(cx, cy);
   if (placing) { for (let y = 0; y < PLOT.r; y++) for (let x = 0; x < PLOT.c; x++) { ctx.fillStyle = (x + y) % 2 ? 'rgba(160,220,255,.10)' : 'rgba(160,220,255,.18)'; ctx.fillRect(ox + x * s, oy + y * s, s, s); } if (ghost) { ctx.fillStyle = free(placing, ghost.x, ghost.y) ? 'rgba(110,230,130,.45)' : 'rgba(255,70,60,.45)'; ctx.fillRect(ox + ghost.x * s, oy + ghost.y * s, BW * s, BH * s); } }
-  const list = Object.entries(SV.b).map(([k, b]) => [b.y, k, b]); if (placing && ghost && !list.some(l => l[1] === placing)) list.push([ghost.y, placing, { ...ghost, lv: 1, g: 1 }]); list.sort((a, b) => a[0] - b[0]);
+  const list = Object.entries(SV.b).map(([k, b]) => [b.y, k, b]); if (placing && ghost && !list.some(l => l[1] === placing)) list.push([ghost.y, placing, { ...ghost, lv: 1, g: 1 }]); for (const l of list) l[0] = PLOT.y + (l[0] + BH) * s; list.push(...CAMP.things(t)); list.sort((a, b) => a[0] - b[0]);
   for (const [, k, b] of list) {
-    const g = placing === k, at = g && ghost ? ghost : b, x = ox + at.x * s, y = oy + (at.y + BH) * s - 72; ctx.globalAlpha = g ? .65 : 1; ctx.drawImage(ART.build[k], x, y);
+    if (!b) { k(cx, cy); continue; }
+    const g = placing === k, at = g && ghost ? ghost : b, x = ox + at.x * s, y = oy + (at.y + BH) * s - 72; ctx.globalAlpha = g ? .65 : 1; ctx.drawImage(ART.build[k], x, y); if (!g) CAMP.house(b.lv, x, y, t);
     if (k === picked) { ctx.fillStyle = '#ffd24a'; for (const [a, c] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = x + a * (BW * s - 9), Y = y + 22 + c * 47; ctx.fillRect(X, Y, 9, 2); ctx.fillRect(x + a * (BW * s - 2), y + 22 + c * 40, 2, 9); } }
     for (let i = 0; i < b.lv; i++) { ctx.fillStyle = '#0b0a14'; ctx.fillRect(x + 36 - b.lv * 3.5 + i * 7 | 0, y + 65, 6, 6); ctx.fillStyle = '#ffd24a'; ctx.fillRect((x + 36 - b.lv * 3.5 + i * 7 | 0) + 1, y + 66, 4, 4); } ctx.globalAlpha = 1;
     if (k === 'shop' && !g) for (let i = 0; i < 4; i++) { const a = (t * .5 + i / 4) % 1; ctx.globalAlpha = .5 * (1 - a); ctx.drawImage(ART.puff[5][3 + (a * 5 | 0)], round(x + 55 + a * 9), round(y + 2 - a * 24)); ctx.globalAlpha = 1; }
   }
   for (const [x, y] of DATA.baseLamps) ctx.drawImage(ART.lamp, x - cx - 5, y - cy - 49);
-  puffs = puffs.filter(o => (o.t += 1 / 60) < .7); for (const o of puffs) ctx.drawImage(ART.puff[5][clamp(round(o.r * (1.3 - o.t)), 1, 16)], round(o.x - cx - o.r), round(o.y - cy - o.r - o.t * 20));
-  dctx.globalCompositeOperation = 'source-over'; dctx.globalAlpha = 1; dctx.clearRect(0, 0, VW, VH); dctx.fillStyle = 'rgba(12,10,44,.55)'; dctx.fillRect(0, 0, VW, VH); dctx.globalCompositeOperation = 'destination-out';
-  const hole = (x, y, r, a) => { dctx.globalAlpha = a; dctx.drawImage(ART.light.hole, x - r, y - r, r * 2, r * 2); }; hole(mx - cx, oy + 60, 210, .75); for (const [x, y] of DATA.baseLamps) hole(x - cx + 8, y - cy - 8, 84, .85); for (const k in SV.b) hole(ox + (SV.b[k].x + 1.5) * s, oy + SV.b[k].y * s + 22, 58, .8);
-  ctx.drawImage(dark, 0, 0, dark.width * 2, dark.height * 2); ctx.globalCompositeOperation = 'lighter';
+  CAMP.top(cx, cy, t); puffs = puffs.filter(o => (o.t += 1 / 60) < .7); for (const o of puffs) ctx.drawImage(ART.puff[5][clamp(round(o.r * (1.3 - o.t)), 1, 16)], round(o.x - cx - o.r), round(o.y - cy - o.r - o.t * 20));
+  dctx.globalCompositeOperation = 'source-over'; dctx.globalAlpha = 1; dctx.clearRect(0, 0, VW, VH); dctx.fillStyle = 'rgba(16,12,48,.4)'; dctx.fillRect(0, 0, VW, VH); dctx.globalCompositeOperation = 'destination-out';
+  const hole = (x, y, r, a) => { dctx.globalAlpha = a; dctx.drawImage(ART.light.hole, x - r, y - r, r * 2, r * 2); }; hole(mx - cx, oy + 60, 210, .75); CAMP.holes(hole, cx, cy); for (const [x, y] of DATA.baseLamps) hole(x - cx + 8, y - cy - 8, 84, .85); for (const k in SV.b) hole(ox + (SV.b[k].x + 1.5) * s, oy + SV.b[k].y * s + 22, 58, .8);
+  ctx.drawImage(dark, 0, 0, dark.width * 2, dark.height * 2); ctx.globalCompositeOperation = 'lighter'; CAMP.glow(cx, cy, t);
   for (const [x, y] of DATA.baseLamps) { ctx.globalAlpha = .42; ctx.drawImage(ART.light.lamp, x - cx - 25, y - cy - 76, 68, 68); } if (SV.b.defense) { ctx.globalAlpha = .3 + .25 * sin(t * 4); const b = SV.b.defense; ctx.drawImage(ART.light.red, ox + b.x * s + 39, oy + (b.y + BH) * s - 86, 40, 40); }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }

@@ -63,19 +63,15 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
 #xpw{position:absolute;left:0;right:0;top:0;height:6px;background:#0b0a14}#xp{height:100%;background:#6fd4ff;transform-origin:0 0;transform:scaleX(0)}
 #lv{font-size:calc(18px*var(--u));color:#9fe2ff}
 .act{width:calc(70px*var(--u))!important}
-#prep{background:#0d0b1ae0;gap:calc(10px*var(--u));padding-block:12px}
-#stages,#weps,#traps,#cards{display:flex;gap:calc(10px*var(--u));justify-content:center}#stages{width:min(100%,900px)}
+#cards{display:flex;gap:calc(10px*var(--u));justify-content:center}
 .pick{position:relative;flex:1 1 0;min-width:0;padding:0 0 6px;background:#262336;border:3px solid var(--k);box-shadow:0 0 0 2px #6d6580;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:5px;font-size:max(13px,calc(14px*var(--u)));line-height:1.15;color:#c9bfd4}
 .pick b{font-weight:400}.pick.on{background:#8f2a2c;box-shadow:0 0 0 3px #ffd24a;color:#fff3da}
-#stages .pick canvas{width:100%;height:calc(70px*var(--u));object-fit:cover;filter:brightness(.6)}#stages .pick.on canvas{filter:none}
 #chal{display:flex;gap:calc(18px*var(--u));align-items:center;width:min(100%,900px)}#diffs{display:flex;gap:8px;flex:none}.dif{min-height:44px;padding:4px 12px;background:#262336;border:3px solid var(--k);box-shadow:0 0 0 2px #6d6580;color:#c9bfd4;font-size:max(13px,calc(15px*var(--u)))}.dif.on{background:#8f2a2c;box-shadow:0 0 0 3px #ffd24a;color:#fff3da}.dif.lock{color:#7d7590;background:#1a1828}
 .mis{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:max(13px,calc(14px*var(--u)));color:#a79fb8;text-align:left;line-height:1.3}.mis span{white-space:nowrap}.mis .got{color:#ffd24a}.mis .new{animation:nw .5s steps(2) 6}@keyframes nw{50%{color:#fff}}#rM{justify-content:center;font-size:max(13px,calc(16px*var(--u)))}#result #rN:empty{display:none}#result #rN{color:#ffd24a}
-#gear{display:flex;flex-direction:column;gap:calc(9px*var(--u));width:min(100%,900px)}#gear section{display:flex;align-items:center;gap:8px}#gear section>div{flex:1;min-width:0}#gear h3{width:34px;margin:0;line-height:1.1}#who{display:flex;align-items:center;gap:8px;flex:none}#who canvas{height:calc(30px*var(--u))}h3{margin:0 0 6px;font-weight:400;font-size:max(13px,calc(15px*var(--u)));text-align:left;color:#ffd24a}
-#gear .pick b{letter-spacing:-.5px}#gear .pick{flex-direction:row;justify-content:center;gap:6px;min-height:44px;height:calc(48px*var(--u));padding:0 3px}#gear .pick canvas{height:calc(21px*var(--u));max-width:42%;object-fit:contain;flex:none}
-#foot{display:flex;align-items:center;gap:16px;width:min(100%,900px)}#foot p{flex:1;margin:0;text-align:left;font-size:max(14px,calc(16px*var(--u)));line-height:1.35}#foot .go{padding-block:6px;min-width:calc(130px*var(--u));font-size:calc(21px*var(--u))}#foot .go.s{min-width:0;font-size:calc(16px*var(--u))}
-#gear .pick b{word-break:keep-all}.pick.lock{color:#7d7590}.pick.lock canvas{filter:brightness(.25)}
+h3{margin:0 0 6px;font-weight:400;font-size:max(13px,calc(15px*var(--u)));text-align:left;color:#ffd24a}
+.pick.lock{color:#7d7590}.pick.lock canvas{filter:brightness(.25)}
 #base{padding:0}#bpad{position:absolute;inset:0;touch-action:none}
-#btop{position:absolute;left:var(--e);right:var(--e);top:12px;display:flex;gap:18px;align-items:center;pointer-events:none}#btop button{pointer-events:auto}#bres,#rG2{display:flex;gap:calc(20px*var(--u));font-size:calc(18px*var(--u));flex-wrap:wrap}#bres span,#rG2 span{display:flex;align-items:center;gap:6px;white-space:nowrap}#bres canvas,#rG2 canvas{height:calc(24px*var(--u))}
+#base::before{content:'';position:absolute;inset:0 0 auto;height:calc(96px*var(--u) + 14px);background:linear-gradient(#0d0b1ae0 45%,#0d0b1a00);pointer-events:none}#btop{position:absolute;left:var(--e);right:var(--e);top:12px;display:flex;gap:18px;align-items:center;pointer-events:none}#btop button{pointer-events:auto}#bres,#rG2{display:flex;gap:calc(20px*var(--u));font-size:calc(18px*var(--u));flex-wrap:wrap}#bres span,#rG2 span{display:flex;align-items:center;gap:6px;white-space:nowrap}#bres canvas,#rG2 canvas{height:calc(24px*var(--u))}
 #base .go.s,#foot .go.s{min-height:44px;padding:4px 14px;font-size:calc(16px*var(--u))}
 .mat{color:#ffc98a}.part{color:#9fd4ff}.data{color:#9ff0c0}
 #bnote{position:absolute;left:0;right:0;top:calc(30px + 40px*var(--u));margin:0;font-size:calc(19px*var(--u));pointer-events:none}.panel #bnote{right:48%}
@@ -106,7 +102,15 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
 .tut #chain{margin-top:calc(56px*var(--u))}
 .glow{animation:gl .7s steps(2) infinite}@keyframes gl{50%{box-shadow:0 0 0 5px #ffe26b,0 0 0 8px var(--k)}}
 #less{background:#0d0b1ae0}#less ul{margin:0;padding:0;list-style:none;font-size:max(16px,calc(20px*var(--u)));line-height:1.9}
-#stages{overflow-x:auto;justify-content:flex-start;padding:4px 4px 6px;scrollbar-width:none;position:relative}#stages::-webkit-scrollbar{display:none}#stages .pick{flex:1 0 calc(118px*var(--u))}
+#prep{background:#0d0b1af0;gap:calc(8px*var(--u));padding-block:12px;justify-content:space-between}#ptop,#pmain,#foot{width:min(100%,900px)}#ptop{display:flex;gap:16px;align-items:center}#ptop .go.s,#foot .go.s,#toLay{min-height:44px;min-width:0;padding:4px 14px;font-size:calc(16px*var(--u));white-space:nowrap}
+#steps{flex:1;display:flex;gap:6px}.stp{flex:1;min-height:44px;padding:2px 4px;background:#1a1828;border:3px solid var(--k);box-shadow:0 0 0 2px #4a4560;color:#8b839c;font-size:max(13px,calc(16px*var(--u)));white-space:nowrap}.stp i{font-style:normal;margin-right:6px;color:#6d6580}.stp.done{color:#c9bfd4;background:#262336}.stp.done i{color:#7cf0b0}.stp.on{background:#8f2a2c;color:#fff3da;box-shadow:0 0 0 3px #ffd24a}.stp.on i{color:#ffd24a}
+#pmain{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(10px*var(--u))}.ps{display:none;flex-direction:column;gap:calc(10px*var(--u));align-items:center}#prep[data-step="0"] .s0,#prep[data-step="1"] .s1,#prep[data-step="2"] .s2,#prep[data-step="3"] .s3{display:flex}#pmain>p{margin:0;min-height:2.7em;font-size:max(14px,calc(17px*var(--u)));line-height:1.35;color:#e0d4c4}
+#stages,#who,#weps,#traps{display:flex;gap:calc(12px*var(--u));width:100%;justify-content:center;padding:4px}#stages{overflow-x:auto;justify-content:flex-start;scrollbar-width:none;position:relative}#stages::-webkit-scrollbar{display:none}#stages .pick{flex:0 0 calc(176px*var(--u))}#stages .pick canvas{width:100%;height:calc(92px*var(--u));object-fit:cover;filter:brightness(.6)}#stages .pick.on canvas{filter:none}#prep .pick b{font-size:max(13px,calc(16px*var(--u)))}
+.tag{position:absolute;left:0;top:0;padding:1px 7px;background:#0b0a14d0;color:#ffc98a;font-size:max(12px,calc(13px*var(--u)))}.tag.ex{color:#9fd4ff}.tag.fi{color:#ff8a72}
+#who .pick,#traps .pick{flex:0 1 calc(150px*var(--u));padding:calc(10px*var(--u)) 4px}#who canvas:first-child{height:calc(92px*var(--u))}#who .mini{position:absolute;right:6px;top:6px;height:calc(28px*var(--u))}#traps canvas{height:calc(58px*var(--u));max-width:74%;object-fit:contain}#weps{display:grid;grid-template-columns:repeat(3,1fr);width:min(100%,calc(660px*var(--u)))}#weps .pick{padding:calc(8px*var(--u)) 4px}#weps canvas{height:calc(42px*var(--u));max-width:70%;object-fit:contain}
+#foot{display:flex;align-items:center;gap:14px}#foot #next,#foot #sortie{min-width:calc(150px*var(--u))}#foot .go{padding-block:6px;font-size:calc(21px*var(--u))}#prep[data-step="3"] #next{display:none}#now{flex:1;display:flex;gap:8px}.chip{width:max(44px,calc(50px*var(--u)));height:max(44px,calc(46px*var(--u)));padding:3px;background:#1a1828;border:3px solid var(--k);box-shadow:0 0 0 2px #4a4560}.chip.on{box-shadow:0 0 0 2px #ffd24a}.chip canvas{width:100%;height:100%;object-fit:contain}
+.pick b{white-space:normal}#who .pick b{display:flex;flex-direction:column;gap:2px}#who .pick b small{font-size:max(12px,calc(13px*var(--u)));color:#ffc98a}
+@media(max-height:350px){#prep{padding-block:8px}#pmain{gap:6px}.ps{gap:6px}#pmain>p{min-height:0}#stages .pick canvas{height:58px}#weps .pick{padding:3px;gap:1px}#weps canvas{height:26px}#who canvas:first-child{height:70px}}
 </style>
 </head>
 <body>
@@ -141,10 +145,15 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
   <div id="rec" class="scr"><div id="recT"><button id="recX" class="go s">もどる</button><button id="recA" class="dif">勲章</button><button id="recB" class="dif">敵の図鑑</button><span id="recN" class="gold"></span></div><div id="recL"></div></div>
   <div id="skin" class="scr"><div id="skinP"><header><p>見た目だけが変わる。強さは同じ</p><button id="skinX" class="go s">もどる</button></header><div id="skinT"></div><div id="skinL"></div></div></div>
   <div id="prep" class="scr">
-    <div id="stages"></div>
-    <div id="chal"><div id="diffs"></div><div id="mis" class="mis"></div></div>
-    <div id="gear"><section><h3>武器</h3><div id="weps"></div></section><section><h3>罠<br>2つ</h3><div id="traps"></div></section></div>
-    <div id="foot"><button id="back" class="go s">もどる</button><button id="who" class="go s" aria-label="キャラを交代"><canvas></canvas><span id="whoN"></span></button><button id="toLay" class="go s">罠の配置</button><p id="desc"></p><button id="sortie" class="go">出撃</button></div>
+    <div id="ptop"><button id="back" class="go s">もどる</button><div id="steps"></div></div>
+    <div id="pmain">
+      <div class="ps s0"><div id="stages"></div><div id="chal"><div id="diffs"></div><div id="mis" class="mis"></div></div></div>
+      <div class="ps s1"><div id="who"></div></div>
+      <div class="ps s2"><div id="weps"></div></div>
+      <div class="ps s3"><div id="traps"></div><button id="toLay" class="go s">ステージの罠の配置を変える</button></div>
+      <p id="desc"></p>
+    </div>
+    <div id="foot"><div id="now"></div><button id="sortie" class="go s">すぐ出撃</button><button id="next" class="go"></button></div>
   </div>
   <div id="lay" class="scr"><div id="layB"><canvas id="layM" role="img" aria-label="ステージの地図"></canvas></div><div id="layP"><div id="layT"><span id="layW"></span><button id="layR" class="go s">はじめの形</button><button id="layX" class="go s">もどる</button></div><div id="layG"><div id="layF"></div></div><p id="layD"></p><div id="layL"></div></div></div>
   <div id="less" class="scr"><h2 class="gold">練習おわり！</h2><ul><li>本番では「地雷」などの罠を2つ持っていける</li><li>3分生き残ればクリア。ボスを倒すと報酬がふえる</li><li>もらった資材で、拠点を強くできる</li></ul><div class="row"><button id="lesG" class="go">出撃準備へ</button><button id="lesB" class="go s">拠点へ</button></div></div>
@@ -160,6 +169,6 @@ button:focus-visible{outline:3px solid #ffe66b;outline-offset:3px}
     <div class="row"><button id="again" class="go">もう一度</button><button id="change" class="go s">準備を変える</button><button id="home" class="go s">拠点へ</button></div>
   </div>
 </div>
-<script src="data.js"></script><script src="art.js"></script><script src="themes2.js"></script><script src="themes.js"></script><script src="things.js"></script><script src="boss.js"></script><script src="game.js"></script><script src="event.js"></script><script src="town.js"></script><script src="bgm.js"></script><script src="ending.js"></script><script src="skins.js"></script><script src="show.js"></script><script src="fixtrap.js"></script><script src="daily.js"></script><script src="lesson.js"></script><script src="base.js"></script>
+<script src="data.js"></script><script src="art.js"></script><script src="themes2.js"></script><script src="themes.js"></script><script src="things.js"></script><script src="boss.js"></script><script src="game.js"></script><script src="event.js"></script><script src="town.js"></script><script src="bgm.js"></script><script src="ending.js"></script><script src="skins.js"></script><script src="show.js"></script><script src="fixtrap.js"></script><script src="daily.js"></script><script src="lesson.js"></script><script src="camp.js"></script><script src="prep.js"></script><script src="base.js"></script>
 </body>
 </html>

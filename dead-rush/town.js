@@ -1,6 +1,6 @@
 'use strict';
 // 探索ステージ。地図は data.js の stages（explore: true）の map。単位は1マス＝32ドット。
-// 流れ：物資を拾う → 群れを関門まで連れて行って爆破し、こじ開ける → 荷物を持って出口から脱出する。
+// 流れ：物資を拾う → 関門の「警備ゾンビ」を罠におびき寄せて倒し、開ける → 荷物を持って出口から脱出する。
 const TC = 32;
 let block = null, TW = 0, TH = 0; // 通れないマス
 const cellOf = (x, y) => clamp(floor(y / TC), 0, TH - 1) * TW + clamp(floor(x / TC), 0, TW - 1);
@@ -16,6 +16,27 @@ function initTown() {
   const spots = M.loot.slice(); for (let i = spots.length - 1; i > 0; i--) { const j = random() * (i + 1) | 0;[spots[i], spots[j]] = [spots[j], spots[i]]; } // 箱の場所と中身は毎回変わる
   const kinds = ['mat', 'part', 'data']; spots.slice(0, M.lootN).forEach(([x, y], i) => T.loot.push({ x: x * TC, y: y * TC, k: kinds[i % 3], big: 0 })); M.big.forEach(([x, y], i) => T.loot.push({ x: x * TC, y: y * TC, k: kinds[(i + (random() * 3 | 0)) % 3], big: 1 }));
   for (const [x, y, n, giant] of M.sleep) for (let i = 0; i < n; i++) { const a = rnd(0, TAU), r = 40 * sqrt(random()); spawn(i < (giant || 0) ? 'giant' : random() < .12 ? 'fast' : G.stage.look === 'bridge' && random() < .07 ? 'puff' : 'normal', x * TC + cos(a) * r, y * TC + sin(a) * r); const z = G.zs[G.zs.length - 1]; z.idle = true; z.face = random() < .5 ? 1 : -1; wallPush(z, 6); }
+  T.gates.forEach(addGuards);
+}
+// ---------- 関門の警備ゾンビ。盾で銃をはじくので、音でおびき出して罠で倒す。関門ごとの数は data.js の town.guard ----------
+function addGuards(g, i) {
+  const D = DATA.town.guard, cx = g.x + g.w / 2, cy = g.y + g.h / 2, wide = g.w > g.h, near = G.gim.filter(o => DATA.gimmicks[o.type].solid && gateDist(g, o.x, o.y) < 90), m = near.reduce((a, o) => a + (wide ? o.y - cy : o.x - cx), 0), side = m < 0 ? -1 : 1, n = min(D.n[min(i, D.n.length - 1)] + (sel.diff > 1 ? 1 : 0), 4); g.guards = n; // 缶が多い側（来る側）に立つ
+  for (let k = 0; k < n; k++) {
+    const u = (k - (n - 1) / 2) * 26, x = wide ? cx + u : cx + side * (g.w / 2 + 20), y = wide ? cy + side * (g.h / 2 + 20) : cy + u + 6, zd = { ...G.zd.normal, ...D.z, hp: D.z.hp * sqrt(G.df.hp) }, z = newZ('normal', zd, x, y); wallPush(z, 8);
+    Object.assign(z, { idle: true, sp: D.speed * G.df.speed, face: side, guard: { g, x: z.x, y: z.y, f: null } }); z.guard.f = flow(z.x, z.y, new Uint16Array(TW * TH)); G.zs.push(z);
+  }
+}
+function guardGoal(z) { // 主人公が遠くへ行ったら、持ち場へもどる
+  const h = z.guard, p = G.pl; if (hypot(p.x - h.x, p.y - h.y) < DATA.town.guard.leash) return p; if (hypot(z.x - h.x, z.y - h.y) < 14) z.idle = true; return h;
+}
+function guardDown(z) {
+  const g = z.guard.g; g.guards--; burst(12, z.x, z.y - 8, () => ({ k: 'star', s: rnd(40, 120), g: 40, c: '#ffd24a', life: rnd(.5, .9) })); if (g.guards > 0) { SND.coin(); return hint(`警備ゾンビ 残り${g.guards}体`); } if (!g.open) gateOpen(g);
+}
+const guardArt = ART.sprite(20, 24, p => { p('#26324e', 4, 0, 11, 5); p('#4a6298', 5, 0, 9, 2); p('#8fc4e4', 5, 4, 9, 2); p('#1a2238', 3, 5, 1, 3); }), shieldArt = ART.sprite(9, 17, p => { p('#36507e', 0, 0, 8, 16); p('#6a8cc0', 1, 1, 6, 5); p('#a8d4f0', 2, 2, 4, 3); p('#f2f5fa', 1, 8, 6, 2); p('#26324e', 1, 12, 6, 3); p('#8fb0dc', 0, 0, 1, 16); });
+function drawGuard(o, x, y, top) {
+  ctx.drawImage(guardArt, x - 10, top - 3); ctx.drawImage(shieldArt, x + (o.face > 0 ? 3 : -11), y - 17); const Y = top - 17 + round(sin(G.t * 4 + o.ph) * 1.5); // 頭の上の鍵
+  for (const [c, d] of [['#0b0a14', 1], ['#ffd24a', 0]]) { ctx.fillStyle = c; ctx.fillRect(x - 6 - d, Y - d, 5 + d * 2, 5 + d * 2); ctx.fillRect(x - 1 - d, Y + 1 - d, 7 + d * 2, 2 + d * 2); ctx.fillRect(x + 3 - d, Y + 3 - d, 2 + d * 2, 2 + d * 2); } ctx.fillStyle = '#0b0a14'; ctx.fillRect(x - 5, Y + 1, 3, 3);
+  if (o.hp < o.max) lifeBar(x, y, o.hp / o.max, '#ff7a5a');
 }
 
 // ---------- かべ・見通し・道さがし ----------
@@ -42,10 +63,10 @@ function downhill(f, x, y, deep) { // 次に進むマスの中心
 }
 function steer(z, tx, ty, target) { // まっすぐ行けるときは直進、かべがあるときは道をたどる
   if (!(z.seeT > G.t)) { z.seeT = G.t + rnd(.2, .35); z.see = sees(z.x, z.y, tx, ty); } if (z.see) return [tx, ty];
-  const f = G.town.fields.get(target); if (!f || f[cellOf(z.x, z.y)] >= 32000) return [z.x, z.y]; return downhill(f, z.x, z.y);
+  const f = target.f || G.town.fields.get(target); if (!f || f[cellOf(z.x, z.y)] >= 32000) return [z.x, z.y]; return downhill(f, z.x, z.y);
 }
 function noise(x, y, r) { for (const z of G.zs) if (z.idle && !z.d.deaf && hypot(z.x - x, z.y - y) < r) z.idle = false; } // 大きな音で眠っているゾンビが起きる
-function sleeping(z, lured) { if (!z.idle) return false; if (lured || hypot(z.x - G.pl.x, z.y - G.pl.y) < 50) { z.idle = false; return false; } return true; }
+function sleeping(z, lured) { if (!z.idle) return false; if (lured || hypot(z.x - G.pl.x, z.y - G.pl.y) < (z.guard && sees(z.x, z.y, G.pl.x, G.pl.y) ? DATA.town.guard.see : 50)) { z.idle = false; return false; } return true; }
 function spawnTown(type) { // 主人公から歩いて来られる、画面の外の場所に出す
   const f = G.town.fields.get(G.pl); if (!f) return;
   for (let i = 0; i < 20; i++) { const x = rnd(TC, W - TC), y = rnd(TC, H - TC), d = hypot(x - G.pl.x, y - G.pl.y); if (d > 520 || block[cellOf(x, y)] || f[cellOf(x, y)] > 26 || abs(x - G.pl.x) < VW / 2 + 16 && abs(y - G.pl.y) < VH / 2 + 24) continue; return spawn(type, x, y); }
@@ -53,9 +74,9 @@ function spawnTown(type) { // 主人公から歩いて来られる、画面の�
 
 // ---------- 進行 ----------
 const gateDist = (g, x, y) => hypot(x - clamp(x, g.x, g.x + g.w), y - clamp(y, g.y, g.y + g.h));
-function gateHit(x, y) { // 関門のそばで爆発すると開く。警報が鳴り、近くの眠りが起きて少し増える
-  for (const g of G.town.gates) if (!g.open && gateDist(g, x, y) < DATA.town.gateR) {
-    g.open = true; g.boom = .05; G.town.opened++; G.town.fill(g.c, 0); G.town.tick = 0; banner('関門が開いた！'); SND.alarm(); const [r, n] = DATA.town.alarm, gx = g.x + g.w / 2, gy = g.y + g.h / 2; noise(gx, gy, r); for (let i = 0; i < n; i++) spawnTown('normal'); G.rings.push({ x: gx, y: gy, r: 10, to: r, t: 0, life: 1, c: '#ff5a4a', soft: true });
+function gateOpen(g) { // 警備ゾンビを全部倒すと開く。警報が鳴り、近くの眠りが起きて少し増える
+  {
+    g.open = true; g.boom = .35; G.town.opened++; G.town.fill(g.c, 0); G.town.tick = 0; banner('関門が開いた！'); SND.alarm(); const [r, n] = DATA.town.alarm, gx = g.x + g.w / 2, gy = g.y + g.h / 2; noise(gx, gy, r); for (let i = 0; i < n; i++) spawnTown('normal'); G.rings.push({ x: gx, y: gy, r: 10, to: r, t: 0, life: 1, c: '#ff5a4a', soft: true });
   }
 }
 const townSlow = () => 1 - min(DATA.town.slowMax, G.town.load * DATA.town.slow);
@@ -69,7 +90,7 @@ function townStep(dt, lures) {
   for (const o of T.loot) if (hypot(o.x - p.x, o.y - p.y) < 15) { o.got = true; const n = TOWN_LOOT[o.k][o.big]; T.bag[o.k] += n; T.load += o.big ? 3 : 1; SND.put(); hint(`${RES[o.k]} +${n}${T.load >= 6 && !T.heavy ? '　荷物が増えると足が遅くなる' : ''}`); if (T.load >= 6) T.heavy = true; } T.loot = T.loot.filter(o => !o.got);
   const e = T.exits.find(o => hypot(o.x - p.x, o.y - p.y) < D.exitR); T.stay = e && (T.load > 0 || T.away) ? T.stay + dt : 0; if (!e) T.away = true;
   if (e && T.away && T.stay < .05) hint(T.load ? 'そのまま待つと脱出する' : '荷物なしで帰る？ そのまま待つと脱出'); if (T.stay >= D.exitWait) return finish('escape');
-  if ((T.say -= dt) <= 0) { const g = T.gates.find(g => !g.open && gateDist(g, p.x, p.y) < 100); if (g) { T.say = 5; hint('そばの缶を起爆すると関門が開く'); } }
+  if ((T.say -= dt) <= 0) { const g = T.gates.find(g => !g.open && gateDist(g, p.x, p.y) < 100); if (g) { T.say = 5; hint(`鍵を持つ警備ゾンビを倒すと開く（残り${g.guards}体）`); } }
   if (!T.surge && G.t >= T.time) { T.surge = true; banner('大群だ！ 脱出しよう'); SND.rush(); for (const z of G.zs) z.idle = false; }
 }
 
@@ -79,7 +100,7 @@ function drawMap() { // 左上の地図。行った所だけ見える
   const c = $('map'), g = c.getContext('2d'), T = G.town; if (c.width !== TW * 2) { c.width = TW * 2; c.height = TH * 2; const w = min(150, 72 * TW / TH); c.style.width = `calc(${w}px*var(--u))`; c.style.height = `calc(${w * TH / TW}px*var(--u))`; } g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, c.width, c.height);
   for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) if (T.seen[y * TW + x]) { g.fillStyle = block[y * TW + x] ? '#4d4866' : '#8f8aa3'; g.fillRect(x * 2, y * 2, 2, 2); }
   const dot = (x, y, col, s = 4) => { g.fillStyle = '#0b0a14'; g.fillRect(x / TC * 2 - s / 2 - 1 | 0, y / TC * 2 - s / 2 - 1 | 0, s + 2, s + 2); g.fillStyle = col; g.fillRect(x / TC * 2 - s / 2 | 0, y / TC * 2 - s / 2 | 0, s, s); };
-  for (const o of T.gates) if (!o.open) dot(o.x + o.w / 2, o.y + o.h / 2, '#ff5a4a'); for (const o of T.loot) if (T.seen[cellOf(o.x, o.y)]) dot(o.x, o.y, '#ffd24a', o.big ? 3 : 2); for (const o of T.exits) if (T.seen[cellOf(o.x, o.y)]) dot(o.x, o.y, '#7cf0b0'); if (floor(G.t * 3) % 2) dot(G.pl.x, G.pl.y, '#ffffff', 3); else dot(G.pl.x, G.pl.y, '#ff8b2b', 3);
+  for (const z of G.zs) if (z.guard) dot(z.x, z.y, '#ffd24a', 4); for (const o of T.gates) if (!o.open) dot(o.x + o.w / 2, o.y + o.h / 2, '#ff5a4a'); for (const o of T.loot) if (T.seen[cellOf(o.x, o.y)]) dot(o.x, o.y, '#ffd24a', o.big ? 3 : 2); for (const o of T.exits) if (T.seen[cellOf(o.x, o.y)]) dot(o.x, o.y, '#7cf0b0'); if (floor(G.t * 3) % 2) dot(G.pl.x, G.pl.y, '#ffffff', 3); else dot(G.pl.x, G.pl.y, '#ff8b2b', 3);
 }
 function townFlat(cx, cy) { // 出口の輪
   for (const o of G.town.exits) { const x = round(o.x - cx), y = round(o.y - cy), r = DATA.town.exitR, k = hypot(o.x - G.pl.x, o.y - G.pl.y) < r ? min(1, G.town.stay / DATA.town.exitWait) : 0; if (x < -60 || y < -60 || x > VW + 60 || y > VH + 60) continue;

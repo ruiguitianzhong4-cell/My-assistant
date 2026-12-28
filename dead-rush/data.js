@@ -169,7 +169,7 @@ const DATA = {
   // ---- 特別カード。レベルが every の倍数のとき、ふつうの強化の代わりに出る。1回の出撃で各1枚。効果は game.js の explode・killZ・step。trap は、その罠を持っているときだけ出る
   specialEvery: 3,
   specials: [
-    { id: 'echo',  name: '置きみやげ', desc: 'おびき寄せる道具が消えるとき大爆発する。関門も開く', icon: 'siren', add: { echo: 1 } },
+    { id: 'echo',  name: '置きみやげ', desc: 'おびき寄せる道具が消えるとき大爆発する', icon: 'siren', add: { echo: 1 } },
     { id: 'twin',  name: '二段地雷', desc: '地雷が少しあとに、もう一度爆発する', icon: 'mine', add: { twin: 1 }, trap: 'mine' },
     { id: 'spark', name: '火種', desc: '罠で倒した敵が、ときどき爆発する', icon: 'boom', add: { spark: .12 } },
     { id: 'pull',  name: '引力', desc: '爆発が、敵を中心へ引き寄せる', icon: 'gas', add: { pull: 1 } },
@@ -278,9 +278,10 @@ const DATA = {
       parade: { n: 28, speed: 36, goal: 15, iron: 25 }, can: { iron: 20, show: 12 }, gold: { hp: 90, gunMul: .3, speed: 64, time: 15, rest: 1.1, iron: 25 } },
   },
   hardMix: [[30, 'deaf', .04]], // 「むずかしい」以上の戦場にだけ混ざる敵
-  // ---- 探索ステージの共通の数値。slow は荷物1つごとに遅くなる割合、gateR は関門に爆発が効く距離、alarm は関門が開いたときに起こす範囲と増える数
+  // ---- 探索ステージの共通の数値。slow は荷物1つごとに遅くなる割合、alarm は関門が開いたときに起こす範囲と増える数
   // 時間（過ぎると大群が来る）は、ステージごとの time に [ふつう, むずかしい, 地獄] で書く
-  town: { slow: .011, slowMax: .42, exitR: 34, exitWait: 3, gateR: 84, surge: 2.4, ranks: [[34, 'S'], [22, 'A'], [10, 'B']], matPerKill: .05, alarm: [260, 8] },
+  town: { slow: .011, slowMax: .42, exitR: 34, exitWait: 3, surge: 2.4, ranks: [[34, 'S'], [22, 'A'], [10, 'B']], matPerKill: .05, alarm: [260, 8],
+    guard: { n: [1, 2, 3], see: 105, leash: 270, speed: 30, z: { hp: 360, r: 6, dmg: 14, atkCd: 1, mass: 3, gunMul: .35, scrap: 8, xp: 8 } } }, // 関門の警備ゾンビ：関門ごとの数、気づく距離、追う距離（持ち場から）
 
   // ---- ステージ。gims は [種類, x, y, 追加の設定]、mix は [開始秒, 種類, 出る割合]
   stageOrder: ['cross', 'factory', 'subway', 'park', 'snow', 'final', 'town', 'mall', 'bridge'], // 出撃準備に並べる順。stages の順番は保存に使うので、足すときは最後に足す
@@ -331,8 +332,8 @@ const DATA = {
       ],
       lamps: [[180, 190], [652, 190], [350, 380], [482, 380], [120, 478], [712, 478], [90, 90], [742, 90]],
     },
-    { // 探索ステージ。動きは town.js。map の単位はマス（32ドット）：walls・gates は [x, y, 幅, 高さ]、sleep は眠っている群れ [x, y, 数, 巨体の数]。関門の84ドット以内に缶を2個以上置く
-      id: 'town', explore: true, w: 1664, h: 1024, name: '廃墟の街', look: 'street', time: [180, 160, 140], thumb: [460, 600], hint: '物資を拾って、出口まで持ち帰ろう', desc: '探索。関門は、そばの缶を起爆すると開く', missions: [['haul', 10, '荷物10以上で脱出'], ['best', 50, '一度に50体倒す'], ['haul', 35, '荷物35以上で脱出']], level: 2, reward: 1, start: [112, 912], night: 'rgba(10,10,40,.60)', rate: .34,
+    { // 探索ステージ。動きは town.js。map の単位はマス（32ドット）：walls・gates は [x, y, 幅, 高さ]、sleep は眠っている群れ [x, y, 数, 巨体の数]。関門のそばに缶を2個以上置く（警備ゾンビを倒すため）
+      id: 'town', explore: true, w: 1664, h: 1024, name: '廃墟の街', look: 'street', time: [180, 160, 140], thumb: [460, 600], hint: '物資を拾って、出口まで持ち帰ろう', desc: '探索。関門は、鍵を持つ警備ゾンビを倒すと開く', missions: [['haul', 10, '荷物10以上で脱出'], ['best', 50, '一度に50体倒す'], ['haul', 35, '荷物35以上で脱出']], level: 2, reward: 1, start: [112, 912], night: 'rgba(10,10,40,.60)', rate: .34,
       mix: [[0, 'fast', .1], [100, 'fast', .18], [70, 'giant', .02], [150, 'giant', .04], [30, 'deaf', .05], [60, 'puff', .04], [90, 'scream', .04]],
       map: {
         walls: [[6, 5, 4, 8], [12, 5, 3, 8], [20, 5, 3, 3], [35, 5, 11, 1], [35, 12, 4, 1], [43, 12, 3, 1], [35, 6, 1, 6], [45, 6, 1, 6], [6, 18, 9, 1], [6, 25, 9, 1], [6, 19, 1, 6], [14, 19, 1, 1], [14, 24, 1, 1], [20, 18, 4, 8], [26, 18, 4, 3], [26, 23, 4, 3], [35, 18, 5, 8], [43, 18, 3, 8], [40, 25, 3, 1], [35, 26, 1, 6]],

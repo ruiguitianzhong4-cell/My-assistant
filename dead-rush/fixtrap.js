@@ -61,5 +61,5 @@ function paintLay(msg) {
 $('layM').addEventListener('pointerdown', e => { // いちばん近い組を選ぶ（小さい場所でも押しやすい）
   e.preventDefault(); const st = DATA.stages[sel.stage], c = $('layM'), k = (st.w || DATA.world.w) / c.clientWidth, x = e.offsetX * k, y = e.offsetY * k, d = g => min(...g.at.map(a => hypot(a[0] - x, a[1] - y))); layPick = freeGroups(st).sort((a, b) => d(a) - d(b))[0]; SND.init(); SND.put(); paintLay();
 });
-$('toLay').onclick = () => { SND.init(); SND.put(); openLay(); }; $('layX').onclick = () => { SND.put(); prep(); };
+$('toLay').onclick = () => { SND.init(); SND.put(); openLay(); }; $('layX').onclick = () => { SND.put(); prep(3); };
 $('layR').onclick = () => { SND.init(); const st = DATA.stages[sel.stage]; if (!SV.lay[st.id]) return SND.no(); delete SV.lay[st.id]; save(); SND.put(); paintLay('はじめの形に戻した'); };
