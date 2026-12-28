@@ -28,7 +28,7 @@ const cut=(x,y,s,rr,f)=>{g.save();g.beginPath();g.roundRect(x,y,s,s,rr);g.clip()
 const ad=(x,y,s,rr)=>cut(x,y,s,rr,()=>{for(const k of['android-back','android-front'])g.drawImage(r[k],x-s/4,y-s/4,s*1.5,s*1.5)}),ip=(x,y,s)=>cut(x,y,s,s*.225,()=>g.drawImage(r['icon-1024'],x,y,s,s));
 ip(30,40,256);ad(330,40,256,128);ad(630,40,256,70);ip(60,330,60);ip(150,340,40);ad(380,330,60,30);ad(470,340,40,20);ad(680,330,60,16);r._check=S;
 const o={};for(const k in r)o[k]=r[k].toDataURL();return o});
-for(const k in out)fs.writeFileSync((k[0]==='_'?process.argv[2]||require('os').tmpdir():__dirname)+'/'+k+'.png',Buffer.from(out[k].split(',')[1],'base64'));await b.close()})();
+for(const k in out)fs.writeFileSync((k[0]==='_'?process.argv[2]||require('os').tmpdir():__dirname)+'/'+k+'.png',Buffer.from(out[k].split(',')[1],'base64'));await b.close();
 // iPhone 用はすけ情報があると受けつけられないので、RGB だけにする（Pillow が必要）
 require('child_process').execFileSync('python3',['-c',"import sys;from PIL import Image\nfor f in sys.argv[1:]: Image.open(f).convert('RGB').save(f,optimize=True)",...['icon-1024','android-back'].map(k=>__dirname+'/'+k+'.png')]);
 })();
