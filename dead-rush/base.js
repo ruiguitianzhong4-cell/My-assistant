@@ -83,7 +83,7 @@ $('toRec').onclick = () => { SND.init(); SND.put(); openRec(); }; $('recX').oncl
 
 // ---------- 拠点の画面 ----------
 let picked = null, placing = null, ghost = null, bcam = null, puffs = [];
-const lineTip = (l, n) => { const at = l.gim ? TIER_FIX : l.weapon || l.id === 'trap' || l.id === 'siren' ? TIER_AT : 0; return (at && n < at ? `　${at}段で見た目が変わる` : '') + (l.tip && !(at && n < at) ? '　' + l.tip : ''); }; // 強化の次の楽しみ
+const lineTip = (l, n) => { const at = l.weapon ? TIER_AT : 0; return (at && n < at ? `　${at}段で見た目が変わる` : '') + (l.tip && !(at && n < at) ? '　' + l.tip : ''); }; // 強化の次の楽しみ
 const cost = (k, lv = facLv(k)) => DATA.facCost[lv], lineCost = l => l.cost[0] + l.cost[1] * (SV.up[l.id] || 0), lineMax = (k, l) => min(l.max, facLv(k) * DATA.linesPerLv);
 const free = (k, x, y) => x >= 0 && y >= 0 && x <= PLOT.c - BW && y <= PLOT.r - BH && !Object.entries(SV.b).some(([q, b]) => q !== k && abs(b.x - x) < BW && abs(b.y - y) < BH);
 function openBase() { lessonOff(); trySkin = {}; dailyOff(); reset(true); picked = placing = ghost = null; bcam = null; show('base'); paintBase(); if (!saveOk) note('この端末では記録を保存できません'); }

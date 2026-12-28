@@ -418,7 +418,7 @@ const hint = s => { clearTimeout(hintT); hintT = pop($('hint'), s, 'on', 4500); 
 function showChain(c) { if (G.demo) return; clearTimeout(chT); finale(c); $('chN').textContent = c.label || (c.n > 1 ? c.n + '連鎖' : ''); $('chK').textContent = c.kills ? c.kills + '体撃破' : ''; $('chain').style.setProperty('--s', min(1.7, 1 + c.kills / 60)); const e = $('chain'); e.classList.toggle('big', !!G.fin); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); chT = setTimeout(() => e.classList.remove('on'), 1700); }
 const icon = (el, im) => { const c = el.querySelector('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); };
 const btns = {}, wrapText = (el, s) => s.split('|').forEach((t, i) => el.append(...(i ? [document.createElement('wbr'), t] : [t]))); // | は折り返してよい所
-const iconOf = k => { const a = k === 'weapon' ? ART.gun : (G.look ? G.look.t : ART)[k]; const im = k === 'weapon' ? a[sel.weapon] : Array.isArray(a) ? a[1] : a; return k === 'weapon' ? gunPic(im, sel.weapon) : DATA.places[k] ? putPic(im, k) : im; };
+const iconOf = k => { const a = k === 'weapon' ? ART.gun : (G.look ? G.look.t : ART)[k]; const im = k === 'weapon' ? a[sel.weapon] : Array.isArray(a) ? a[1] : a; return k === 'weapon' ? gunPic(im, sel.weapon) : im; };
 function buildButtons() {
   $('acts').textContent = ''; for (const k in btns) delete btns[k];
   for (const k of loadout) { const b = document.createElement('button'); b.className = 'act'; b.dataset.k = k; b.innerHTML = '<i></i><canvas></canvas><b></b><small></small>'; wrapText(b.querySelector('b'), DATA.places[k].wrap || DATA.places[k].name); $('acts').append(b); btns[k] = b; icon(b, iconOf(k)); press(b, () => place(k)); }
