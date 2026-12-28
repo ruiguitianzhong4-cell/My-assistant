@@ -32,8 +32,8 @@ const DATA = {
     fast:   { hp: 17,  speed: [52, 62], r: 4,   dmg: 5,  atkCd: 0.7, scrap: 1, xp: 1, mass: 0.8 },
     giant:  { hp: 260, speed: [17, 21], r: 9,   dmg: 16, atkCd: 1.1, scrap: 6, xp: 8, mass: 5 },
     // deaf：音の道具にだまされず、主人公だけを追う　burst：倒れると爆発（銃で倒すと pop の小爆発だけ）　scream：ためて叫び、眠りを起こして仲間を呼ぶ。cap は同時に出る数
-    deaf:   { name: '耳なし', tip: '耳なしは音にだまされない。引き離そう', hp: 70, speed: [16, 20], r: 4.8, dmg: 10, atkCd: .9, scrap: 2, xp: 2, mass: 1.6, deaf: true },
-    shield: { name: '盾持ち', tip: '盾持ちは前からの弾をはじく。音で背中を向けさせよう', hp: 60, speed: [19, 24], r: 5.2, dmg: 9, atkCd: .9, scrap: 2, xp: 2, mass: 1.8, shield: .12 }, // 前から来た銃の弾は shield 倍。罠・炎・背中・縛られている間はそのまま効く
+    deaf:   { name: '耳なし', tip: '耳なしは「{lure}」にだまされない。引き離そう', hp: 70, speed: [16, 20], r: 4.8, dmg: 10, atkCd: .9, scrap: 2, xp: 2, mass: 1.6, deaf: true },
+    shield: { name: '盾持ち', tip: '盾持ちは前からの弾をはじく。「{lure}」で背中を向けさせよう', hp: 60, speed: [19, 24], r: 5.2, dmg: 9, atkCd: .9, scrap: 2, xp: 2, mass: 1.8, shield: .12 }, // 前から来た銃の弾は shield 倍。罠・炎・背中・縛られている間はそのまま効く
     puff:   { name: 'ふくれ', tip: 'ふくれは罠で倒すと大爆発する', hp: 40, speed: [20, 24], r: 6, dmg: 7, atkCd: .9, scrap: 2, xp: 2, mass: 1.3, burst: ['puff', 'pop'], cap: 6 },
     scream: { name: '叫び屋', tip: '叫び屋は仲間を呼ぶ。叫ぶ前に倒そう', hp: 22, speed: [26, 30], r: 4.4, dmg: 5, atkCd: .8, scrap: 2, xp: 2, mass: 1, cap: 4, scream: { see: 140, wind: 1.2, wake: 240, call: 5 } },
   },
@@ -41,11 +41,11 @@ const DATA = {
   // ---- ボス。gunMul は銃の効きにくさ、hold は縛られる時間の倍率、stunWeak は気絶中に受けるダメージの倍率、crash は突進で缶にぶつかったときのダメージ
   bossAt: 125, bossWarn: 4, bossRate: 0.7, // 出る時間と、出ている間のゾンビの湧く量
   bosses: {
-    brute: { name: '暴走巨人', art: 'bossBrute', hint: '突進をドラム缶にぶつけて気絶させよう', hp: 2400, speed: [27, 27], r: 14, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.8, 3],
+    brute: { name: '暴走巨人', art: 'bossBrute', hint: '{crash}', hp: 2400, speed: [27, 27], r: 14, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.8, 3],
       moves: { charge: { wind: 1, time: 1, speed: 250, dmg: 24, stun: 3 }, slam: { wind: .85, r: 66, dmg: 20 } } },
     toxic: { name: '毒ぶくれ', art: 'bossToxic', hint: '吐いた毒ガスに引火させて焼き返そう', hp: 2100, weakTo: 'acid', speed: [22, 22], r: 15, dmg: 14, atkCd: 1, mass: 45, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1.1, gap: [1.6, 2.6],
       moves: { spit: { wind: .9, n: 3 }, slam: { wind: .85, r: 70, dmg: 20 }, charge: { wind: 1.15, time: .8, speed: 210, dmg: 22, stun: 3 } } },
-    master: { name: '終電の車掌', art: 'bossMaster', hint: 'サイレンで線路におびき出し、列車にひかせよう', hp: 3100, speed: [30, 30], r: 13, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.6], train: 3, home: 'subway',
+    master: { name: '終電の車掌', art: 'bossMaster', hint: '「{lure}」で線路におびき出し、列車にひかせよう', hp: 3100, speed: [30, 30], r: 13, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.6], train: 3, home: 'subway',
       moves: { charge: { wind: .85, time: .8, speed: 270, dmg: 22, stun: 2.6, times: 2 }, slam: { wind: .8, r: 62, dmg: 20 }, roar: { wind: .9, n: 14 } } },
     clown: { name: 'ピエロ団長', art: 'bossClown', hint: 'メリーゴーランドのそばに来たら、起爆で回そう', hp: 2700, speed: [34, 34], r: 14, dmg: 14, atkCd: 1, mass: 40, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1, gap: [1.5, 2.5], merry: 2.2, home: 'park',
       moves: { toss: { wind: 1.05, n: 4, r: 30, dmg: 18, c: ['#ff5a8a', '#ffd24a', '#ffffff'] }, charge: { wind: .95, time: .8, speed: 260, dmg: 22, stun: 2.8 }, roar: { wind: .9, n: 10 } } },
@@ -56,7 +56,7 @@ const DATA = {
     smith: { name: '炉の番人', art: 'bossSmith', hint: '大なべの下に来たら、起爆で溶けた鉄をかけよう', hp: 2600, weakTo: 'molten', speed: [23, 23], r: 15, dmg: 17, atkCd: 1, mass: 50, scrap: 20, xp: 0, gunMul: .5, hold: .4, stunWeak: 1.7, crash: 170, rest: 1.1, gap: [1.6, 2.6], home: 'forge',
       moves: { slam: { wind: .9, r: 76, dmg: 22 }, toss: { wind: 1.05, n: 4, r: 32, dmg: 19, c: ['#e2481a', '#ffb03a', '#fff6c0'] }, charge: { wind: 1.05, time: .8, speed: 235, dmg: 24, stun: 3 } } },
     // 大ボス。phases は残りHPの割合（at）で使う攻撃が変わる。変わるときに主人公は heal 回復する。moves の数値は共通
-    mother: { name: '感染の母', art: 'bossMother', tall: 82, hint: '突進をドラム缶にぶつけて気絶させよう', hp: 4000, weakTo: 'acid', speed: [20, 20], r: 20, dmg: 16, atkCd: 1, mass: 80, scrap: 20, xp: 0, gunMul: .5, hold: .35, stunWeak: 1.7, crash: 260, rest: 1, gap: [1.4, 2.4], maw: 3, heal: 25,
+    mother: { name: '感染の母', art: 'bossMother', tall: 82, hint: '{crash}', hp: 4000, weakTo: 'acid', speed: [20, 20], r: 20, dmg: 16, atkCd: 1, mass: 80, scrap: 20, xp: 0, gunMul: .5, hold: .35, stunWeak: 1.7, crash: 260, rest: 1, gap: [1.4, 2.4], maw: 3, heal: 25,
       phases: [{ at: 1, moves: ['charge', 'roots', 'slam'] }, { at: .66, moves: ['spit', 'roots', 'slam'], n: 10, hint: '毒ガスに引火させて焼き返そう' }, { at: .33, moves: ['charge', 'roots', 'spit', 'roar'], n: 14, hint: 'あと少し！ 開いた大口のそばへ、おびき出そう' }],
       moves: { charge: { wind: 1.1, time: .9, speed: 230, dmg: 24, stun: 3 }, slam: { wind: .9, r: 84, dmg: 22 }, spit: { wind: .9, n: 4 }, roar: { wind: .9, n: 10 }, roots: { wind: .95, time: .7, n: 7, r: 17, dmg: 14 } } },
   },
@@ -65,10 +65,10 @@ const DATA = {
   // 踏む罠は、踏まれてから crowd 体集まるか wait 秒たつと、fuse 秒後に発動する（先頭の1体で使い切らないため）
   trapSlots: 2,
   places: {
-    siren:  { name: 'サイレン', lure: true, desc: '広い範囲の敵を集める', cost: 0, cd: 10, max: 1, life: 6, radius: 240, haste: 1.45 },
-    rcar:   { name: 'ラジコン', lure: true, desc: '進んでいる方向へ走って敵を引き連れ、缶の前か3秒で止まる', cost: 0, cd: 10, max: 1, life: 7, radius: 230, haste: 1.6, speed: 38, run: 3 },
-    beacon: { name: '救護灯', lure: true, desc: '敵を集める。そばにいるとHPが回復する', cost: 0, cd: 11, max: 1, life: 6, radius: 225, haste: 1.45, heal: 3, healR: 46 },
-    abomb:  { name: '音響爆弾', wrap: '音響|爆弾', lure: true, desc: '前に投げる。敵を集めたあと爆発する', cost: 0, cd: 9, max: 1, life: 5.4, radius: 225, haste: 1.6, toss: 62, blast: 'abomb' },
+    siren:  { name: 'サイレン', lure: true, use: 'に置こう', desc: '広い範囲の敵を集める', cost: 0, cd: 10, max: 1, life: 6, radius: 240, haste: 1.45 },
+    rcar:   { name: 'ラジコン', lure: true, use: 'へ走らせよう', desc: '進んでいる方向へ走って敵を引き連れ、缶の前か3秒で止まる', cost: 0, cd: 10, max: 1, life: 7, radius: 230, haste: 1.6, speed: 38, run: 3 },
+    beacon: { name: '救護灯', lure: true, use: 'に置こう', desc: '敵を集める。そばにいるとHPが回復する', cost: 0, cd: 11, max: 1, life: 6, radius: 225, haste: 1.45, heal: 3, healR: 46 },
+    abomb:  { name: '音響爆弾', wrap: '音響|爆弾', lure: true, use: 'へ投げよう', desc: '前に投げる。敵を集めたあと爆発する', cost: 0, cd: 9, max: 1, life: 5.4, radius: 225, haste: 1.6, toss: 62, blast: 'abomb' },
     mine:   { name: '地雷', desc: '踏んだ敵を爆破。ドラム缶とも誘爆する', trap: true, cost: 8, cd: 0.8, max: 5, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.3, blast: 'mine' },
     snare:  { name: '捕獲罠', desc: 'まわりの敵をまとめて縛る。縛った敵は受けるダメージ1.6倍', trap: true, cost: 9, cd: 1.2, max: 4, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.2, r: 68, hold: 4.5, weak: 1.6 },
     turret: { name: '自動砲台', wrap: '自動|砲台', desc: 'しばらくの間、近くの敵を撃ち続ける', trap: true, cost: 21, cd: 4, max: 2, life: 15, range: 100, dmg: 15, rate: 0.24 },
@@ -89,8 +89,8 @@ const DATA = {
       { id: 'foot', name: '移動の速さ', stat: 'speed', per: .01, pct: 1, fmt: '+#%', max: 10, cost: [20, 14] }, { id: 'study', name: 'もらえる経験値', stat: 'xp', per: .02, pct: 1, fmt: '+#%', max: 10, cost: [20, 14] }] },
     medic: { name: '医療施設', desc: 'HPと回復を強くする', res: 'mat', lines: [
       { id: 'hp', name: '最大HP', stat: 'hpMax', per: 6, fmt: '+#', max: 10, cost: [20, 16] }, { id: 'heal', name: 'レベルアップ時の回復', stat: 'lvHeal', per: 1.5, fmt: '+#', max: 10, cost: [20, 16] }] },
-    lab: { name: '研究所', desc: '罠とサイレンを強くする', res: 'data', lines: [
-      { id: 'trap', name: '罠とギミックの威力', stat: 'trap', per: .05, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'siren', name: 'サイレンの範囲と時間', stat: 'siren', per: .04, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'iron', name: '出撃時の鉄', stat: 'iron', per: 4, fmt: '+#', max: 10, cost: [6, 5] }] },
+    lab: { name: '研究所', desc: '罠と、おびき寄せる道具を強くする', res: 'data', lines: [
+      { id: 'trap', name: '罠とギミックの威力', stat: 'trap', per: .05, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'siren', name: 'おびき寄せる範囲と時間', stat: 'siren', per: .04, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'iron', name: '出撃時の鉄', stat: 'iron', per: 4, fmt: '+#', max: 10, cost: [6, 5] }] },
     defense: { name: '防衛施設', desc: '新しい装置の解放と、固定の罠の強化', res: 'data', unlocks: ['decoy', 'pfence'], lines: [
       { id: 'refill', name: '缶の補充の速さ', stat: 'refill', per: .06, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] },
       // 固定の罠の強化。gim＝罠の名前、view＝画面に出す伸び（fixTraps の up に合わせる）、tip＝Lv5の特別な効果。1段ごとの伸びは fixTraps の up
@@ -169,7 +169,7 @@ const DATA = {
     { id: 'trap',  name: '罠強化',   desc: '罠とギミックの威力 +25%', icon: 'mine', max: 5, add: { trap: .25 } },
     { id: 'blast', name: '爆風拡大', desc: '爆発の範囲 +12%', icon: 'boom', max: 5, add: { blast: .12 } },
     { id: 'slots', name: '仕掛け上手', desc: '罠を置ける数 +1、待ち時間 −15%', icon: 'snare', max: 3, add: { slots: 1 }, mul: { cdr: .85 } },
-    { id: 'siren', name: '大音量',   desc: 'サイレンの範囲と時間 +20%', icon: 'siren', max: 3, add: { siren: .2 } },
+    { id: 'siren', name: '呼びよせ上手', desc: '「{lure}」の範囲と時間 +20%', icon: 'siren', max: 3, add: { siren: .2 } },
     { id: 'speed', name: '俊敏',     desc: '移動の速さ +8%', icon: 'boot', max: 4, add: { speed: .08 } },
     { id: 'hp',    name: '体力増強', desc: '最大HP +25、25回復', icon: 'heart', max: 4, add: { hpMax: 25 }, heal: 25 },
     { id: 'armor', name: '防護服',   desc: '受けるダメージ −12%', icon: 'heart', max: 3, mul: { armor: .88 } },
@@ -180,7 +180,7 @@ const DATA = {
   // ---- 特別カード。レベルが every の倍数のとき、ふつうの強化の代わりに出る。1回の出撃で各1枚。効果は game.js の explode・killZ・step。trap は、その罠を持っているときだけ出る
   specialEvery: 3,
   specials: [
-    { id: 'echo',  name: '置きみやげ', desc: 'おびき寄せる道具が消えるとき大爆発する', icon: 'siren', add: { echo: 1 } },
+    { id: 'echo',  name: '置きみやげ', desc: '「{lure}」が消えるとき大爆発する', icon: 'siren', add: { echo: 1 } },
     { id: 'twin',  name: '二段地雷', desc: '地雷が少しあとに、もう一度爆発する', icon: 'mine', add: { twin: 1 }, trap: 'mine' },
     { id: 'spark', name: '火種', desc: '罠で倒した敵が、ときどき爆発する', icon: 'boom', add: { spark: .12 } },
     { id: 'pull',  name: '引力', desc: '爆発が、敵を中心へ引き寄せる', icon: 'gas', add: { pull: 1 } },
@@ -200,8 +200,8 @@ const DATA = {
       giant:   { name: '巨体の行進', desc: '巨体が次々に来る。部品をかせぐチャンス', mix: [[0, 'giant', .05], [60, 'giant', .08]], rate: .8 },
       cards:   { name: 'カード祭り', desc: 'レベルが上がるたびに特別カードが出る', every: 1, rate: 1.15 },
       nogun:   { name: '弾切れ', desc: '銃がほとんど効かない。罠と道具は半分の時間で使える', mul: { dmg: .35, cdr: .5, scrap: 1.5 }, add: { iron: 30 } },
-      deaf:    { name: '静かな群れ', desc: '音にだまされない「耳なし」が多い。銃の威力は1.5倍', mix: [[0, 'deaf', .25]], mul: { dmg: 1.5 } },
-      dark:    { name: '停電', desc: 'まっ暗な夜。おびき寄せる音は3割遠くまで届く', night: 'rgba(3,2,12,.88)', sight: .85, mul: { siren: 1.3 } },
+      deaf:    { name: '静かな群れ', desc: 'おびき寄せられない「耳なし」が多い。銃の威力は1.5倍', mix: [[0, 'deaf', .25]], mul: { dmg: 1.5 } },
+      dark:    { name: '停電', desc: 'まっ暗な夜。おびき寄せる道具は3割遠くまで届く', night: 'rgba(3,2,12,.88)', sight: .85, mul: { siren: 1.3 } },
       glass:   { name: '一発勝負', desc: '受けるダメージも、与えるダメージも1.6倍', mul: { armor: 1.6, dmg: 1.6, trap: 1.6 } },
       scream:  { name: '叫びの夜', desc: '仲間を呼ぶ「叫び屋」が多い。叫ぶ前に倒そう', mix: [[0, 'scream', .1]], cap: { scream: 7 } },
       present: { name: 'メリークリスマス', desc: 'プレゼント姿の「ふくれ」が大行進。爆発も大きい', holiday: true, mix: [[0, 'puff', .28]], cap: { puff: 14 }, mul: { blast: 1.15 }, look: { zombie: 'xmas', wear: 'santa', blast: 'xmas', boss: 'xmas', trap: 'xmas', chain: 'xmas', finish: 'xmas' } },
@@ -257,9 +257,9 @@ const DATA = {
   ],
   // ---- 図鑑の説明。順番もこのとおりに並ぶ
   book: {
-    normal: ['うろつき', '数が多い。音で集めて、まとめて倒そう'], fast: ['俊足', '足が速い。先に走ってくるので、罠を早めに'], giant: ['巨体', '体力が高い。爆発を重ねよう。部品を落とす'],
-    deaf: ['耳なし', '音の道具が効かない。遅いので、歩いて罠へ誘おう'], shield: ['盾持ち', '前からの銃は効かない。罠か炎か、音で背中を向けさせて'], puff: ['ふくれ', '罠で倒すと大爆発する。群れの中や関門のそばで'], scream: ['叫び屋', 'ためてから叫んで仲間を呼ぶ。叫ぶ前に倒そう'],
-    bossBrute: ['暴走巨人', '突進をドラム缶にぶつけると気絶する'], bossToxic: ['毒ぶくれ', '吐いた毒ガスに引火させると大ダメージ'], bossMaster: ['終電の車掌', '線路におびき出して、列車にひかせよう'], bossClown: ['ピエロ団長', 'メリーゴーランドのそばで回すと大ダメージ'], bossCaptain: ['幽霊船長', '船がかたむくとき、低い方の手すりへおびき出そう'], bossSmith: ['炉の番人', '大なべの下で、溶けた鉄をかけると大ダメージ'], bossYeti: ['雪男', 'なだれの通り道におびき出すと大ダメージ'], bossMother: ['感染の母', '突進を缶にぶつけて気絶させ、爆発を集めよう'],
+    normal: ['うろつき', '数が多い。おびき寄せて、まとめて倒そう'], fast: ['俊足', '足が速い。先に走ってくるので、罠を早めに'], giant: ['巨体', '体力が高い。爆発を重ねよう。部品を落とす'],
+    deaf: ['耳なし', 'おびき寄せる道具が効かない。遅いので、歩いて罠へ誘おう'], shield: ['盾持ち', '前からの銃は効かない。罠か炎で。おびき寄せれば背中を向ける'], puff: ['ふくれ', '罠で倒すと大爆発する。群れの中や関門のそばで'], scream: ['叫び屋', 'ためてから叫んで仲間を呼ぶ。叫ぶ前に倒そう'],
+    bossBrute: ['暴走巨人', '突進をドラム缶にぶつけると気絶する'], bossToxic: ['毒ぶくれ', '吐いた毒ガスに引火させると大ダメージ'], bossMaster: ['終電の車掌', '線路におびき出して、列車にひかせよう'], bossClown: ['ピエロ団長', 'メリーゴーランドのそばで回すと大ダメージ'], bossCaptain: ['幽霊船長', '大ダコの足が落ちる所へおびき出すと大ダメージ'], bossSmith: ['炉の番人', '大なべの下で、溶けた鉄をかけると大ダメージ'], bossYeti: ['雪男', 'なだれの通り道におびき出すと大ダメージ'], bossMother: ['感染の母', '突進を缶にぶつけて気絶させ、爆発を集めよう'],
   },
 
   // ---- 難易度。前の難易度でそのステージのボスを倒すと開く。hp・boss は敵とボスの体力、dmg は受けるダメージ、mix は俊足型と巨体型の割合、gap はボスの攻撃の間

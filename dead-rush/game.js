@@ -189,8 +189,14 @@ function place(type) {
   if (!canPut(type) || lesson && !lessonCan(type)) return SND.no();
   const d = DATA.places[type]; G.pl.scrap -= d.cost; G.cds[type] = d.cd * G.s.cdr;
   G.put.push({ type, x: G.pl.x, y: G.pl.y + 2, life: (d.life || 0) * (d.trap ? 1 : G.s.siren), fuse: -1, chain: null, age: 0 }); if (PLACE_LOGIC[type].init) PLACE_LOGIC[type].init(G.put[G.put.length - 1]); SND.put();
-  if (d.lure && G.hint === 0 && !lesson) { G.hint = 1; hint(G.stage.id === 'subway' ? '列車が来るまで引きつけよう' : '離れて、集まったら「起爆」！'); }
+  if (d.lure && G.hint === 0 && !lesson) { G.hint = 1; const s = G.stage.id === 'subway' ? '列車が来るまで引きつけよう' : type === 'abomb' ? 'はなれよう。敵を集めたあと、ひとりでに爆発する' : G.gim.some(o => DATA.gimmicks[o.type].shoot) ? '離れて、集まったら「起爆」！' : '離れて、敵を罠に集めよう'; hint(s); }
 }
+// 文の中の {lure}＝今おびき寄せる道具、{crash}＝ボスの突進のさばき方。持っていない道具や、置いていない缶の名前を出さないため
+const canName = () => ['barrel', 'gas', 'ice'].filter(k => G.gim.some(o => o.type === k)).map(k => DATA.gimmicks[k].name)[0];
+const fit = s => s.replace('{lure}', () => DATA.places[loadout[0]].name).replace('{crash}', () => canName() ? `突進を${canName()}にぶつけて気絶させよう` : '突進を壁までさそって気絶させよう');
+const lureTo = at => `「${DATA.places[loadout[0]].name}」を${at}${DATA.places[loadout[0]].use}`;
+const fitIcon = u => u.trap ? u.icon : { siren: loadout[0], mine: loadout[1], snare: loadout[2] }[u.icon] || u.icon; // カードの絵も、持っている道具に合わせる
+const DET_TIP = { bell: 'ベルが鳴る間、群れが集まる', gas: 'ガスは爆発や炎で大爆発する', ice: '凍った敵は、受けるダメージがふえる', merry: '回っている間、群れを集めてはね飛ばす', slide: 'なだれが、下の道を流れていく', ladle: '真下に、溶けた鉄が流れる' };
 const lureOf = o => DATA.places[o.type] || DATA.gimmicks[o.type]; // おびき寄せる物の数値（置く道具・非常ベル）
 function shotTarget() { // 起爆ボタンで撃つ缶＝射程内でいちばん近いもの（照準で見える）
   let b = null, bd = DATA.shootRange;
@@ -202,7 +208,7 @@ function detonate() {
   const o = shotTarget(); if (!o || lesson && !lessonCan('det')) return SND.no();
   const p = G.pl; p.aim = atan2(o.y - 6 - p.y + 8, o.x - p.x); p.muzzle = .08; p.cd = max(p.cd, .25);
   G.tracers.push({ x: p.x + cos(p.aim) * 12, y: p.y - 8 + sin(p.aim) * 12, x2: o.x, y2: o.y - 7, t: 0, life: .12 }); SND.shot(); o.fuse = .06;
-  if (G.hint < 2 && !lesson) { G.hint = 2; hint(o.type === 'bell' ? 'ベルが鳴る間、群れが集まる' : o.type === 'gas' ? 'ガスは爆発や炎で大爆発する' : o.type === 'ice' ? '凍った敵は、受けるダメージがふえる' : '爆発は近くの缶や地雷に誘爆する'); }
+  if (G.hint < 2 && !lesson) { G.hint = 2; hint(DET_TIP[o.type] || `爆発は近くの缶${loadout.includes('mine') ? 'や地雷' : ''}に誘爆する`); }
 }
 
 // ---------- 主人公 ----------
@@ -415,7 +421,7 @@ function drawPlayer(p, x, y) {
 let banT, hintT, chT;
 function pop(el, text, cls, ms) { el.textContent = text; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); return setTimeout(() => el.classList.remove(cls), ms); }
 const banner = s => { clearTimeout(banT); banT = pop($('banner'), s, 'on', 2200); };
-const hint = s => { clearTimeout(hintT); hintT = pop($('hint'), s, 'on', 4500); };
+const hint = s => { clearTimeout(hintT); hintT = pop($('hint'), fit(s), 'on', 4500); };
 function showChain(c) { if (G.demo) return; clearTimeout(chT); finale(c); $('chN').textContent = c.label || (c.n > 1 ? c.n + '連鎖' : ''); $('chK').textContent = c.kills ? c.kills + '体撃破' : ''; $('chain').style.setProperty('--s', min(1.7, 1 + c.kills / 60)); const e = $('chain'); e.classList.toggle('big', !!G.fin); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); chT = setTimeout(() => e.classList.remove('on'), 1700); }
 const icon = (el, im) => { const c = el.querySelector('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); };
 const btns = {}, wrapText = (el, s) => s.split('|').forEach((t, i) => el.append(...(i ? [document.createElement('wbr'), t] : [t]))); // | は折り返してよい所
@@ -449,7 +455,7 @@ function levelUp() {
   while (G.cards.length < 3 && pool.length) G.cards.push(pool.splice(random() * pool.length | 0, 1)[0]);
   if (!G.cards.length) G.cards.push(DATA.upgrades.find(u => u.id === 'heal')); // 全部最大なら回復だけ
   $('lvN').textContent = `レベル ${G.lv}`; $('cards').textContent = '';
-  for (const u of G.cards) { const b = document.createElement('button'), n = G.got[u.id] || 0; b.className = 'card'; b.innerHTML = '<canvas></canvas><b></b><span></span><small></small>'; icon(b, iconOf(u.icon)); b.children[1].textContent = u.name; b.children[2].textContent = u.desc; b.children[3].textContent = !u.max ? '特別' : u.max > 9 ? '' : '■'.repeat(n + 1) + '□'.repeat(u.max - n - 1); b.onclick = () => { if (performance.now() - levelAt > 350) choose(u); }; $('cards').append(b); }
+  for (const u of G.cards) { const b = document.createElement('button'), n = G.got[u.id] || 0; b.className = 'card'; b.innerHTML = '<canvas></canvas><b></b><span></span><small></small>'; icon(b, iconOf(fitIcon(u))); b.children[1].textContent = u.name; b.children[2].textContent = fit(u.desc); b.children[3].textContent = !u.max ? '特別' : u.max > 9 ? '' : '■'.repeat(n + 1) + '□'.repeat(u.max - n - 1); b.onclick = () => { if (performance.now() - levelAt > 350) choose(u); }; $('cards').append(b); }
   show('level');
 }
 function choose(u) {
@@ -458,10 +464,10 @@ function choose(u) {
   G.pl.inv = max(G.pl.inv, .6); G.paused = false; show('play'); SND.put(); tierUp(was);
 }
 const pct = v => Math.round(v * 100) + '%';
-function showStats() { const s = G.s, w = DATA.weapons[sel.weapon]; $('stats').innerHTML = [['武器', w.short || w.name], ['威力', pct(s.dmg)], ['連射', pct(s.rate)], ['射程', pct(s.range)], ['罠の威力', pct(s.trap)], ['爆発の範囲', pct(s.blast)], ['罠の待ち時間', pct(s.cdr)], ['サイレン', pct(s.siren)], ['移動', pct(s.speed)], ['最大HP', s.hpMax], ['被ダメージ', pct(s.armor)], ['拾う鉄', pct(s.scrap)]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join(''); const sp = DATA.specials.filter(u => G.got[u.id]).map(u => u.name); $('statS').textContent = sp.length ? '特別：' + sp.join('・') : ''; }
+function showStats() { const s = G.s, w = DATA.weapons[sel.weapon]; $('stats').innerHTML = [['武器', w.short || w.name], ['威力', pct(s.dmg)], ['連射', pct(s.rate)], ['射程', pct(s.range)], ['罠の威力', pct(s.trap)], ['爆発の範囲', pct(s.blast)], ['罠の待ち時間', pct(s.cdr)], [DATA.places[loadout[0]].name, pct(s.siren)], ['移動', pct(s.speed)], ['最大HP', s.hpMax], ['被ダメージ', pct(s.armor)], ['拾う鉄', pct(s.scrap)]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join(''); const sp = DATA.specials.filter(u => G.got[u.id]).map(u => u.name); $('statS').textContent = sp.length ? '特別：' + sp.join('・') : ''; }
 
 // 出撃準備
-function start() { SND.init(); if (lesson) Object.assign(lesson, { i: 0, t: 0, sp: 0 }); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('app').classList.toggle('town', !!G.town); $('chain').classList.remove('on'); $('hint').classList.remove('on'); if (lesson) return lessonShow(); hint(daily ? `今日の任務「${daily.rule.name}」` : { cross: 'ドラム缶のそばで「サイレン」を置こう', factory: 'ガスタンクを起爆 → 広がったガスに爆発で引火', subway: '電光板を見て、次の線路に「サイレン」を置こう', final: 'ここがすべての始まり。罠を使いこなそう'}[G.stage.id] || G.stage.hint); }
+function start() { SND.init(); if (lesson) Object.assign(lesson, { i: 0, t: 0, sp: 0 }); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('app').classList.toggle('town', !!G.town); $('chain').classList.remove('on'); $('hint').classList.remove('on'); if (lesson) return lessonShow(); hint(daily ? `今日の任務「${daily.rule.name}」` : { cross: canName() ? lureTo(canName() + 'のそば') : `「${DATA.places[loadout[0]].name}」で群れを罠に集めよう`, factory: G.gim.some(o => o.type === 'gas') ? 'ガスタンクを起爆 → 広がったガスに爆発で引火' : '配管の破裂に気をつけて、群れを罠に集めよう', subway: `電光板を見て、${lureTo('次の線路')}` }[G.stage.id] || G.stage.hint); }
 function pause(v) { if (G.demo || G.over || $('app').dataset.s === 'level') return; if (v) showStats(); G.paused = v; stickEnd(); inp.keys = {}; show(v ? 'pause' : 'play'); }
 function finish(win) {
   if (G.over) return; G.over = true; stickEnd(); const s = G.st, run = G, rw = (checkMissions(win), reward(win)); trySkin = {}; BGM.jingle(!!win); // 報酬は先に保存する（結果画面の前に閉じても失わない）

@@ -7,7 +7,7 @@ function dailyOf(day) { // day は「年-月-日」
   const rule = R[DATA.daily.holidays[day.slice(5)]] || Object.values(R).filter(r => !r.holiday)[n % DATA.daily.cycle]; return { day, rule, stage: S[(n + floor(n / DATA.daily.cycle)) % S.length] };
 }
 const dailyDone = day => SV.daily.d === day;
-const dailyGoal = st => DATA.stages[st].explore ? '生きて脱出する' : '3分生き残るか、ボスを倒す';
+const dailyGoal = st => DATA.stages[st].explore ? '生きて脱出する' : `${floor((DATA.stages[st].time || DATA.runTime) / 60)}分生き残るか、ボスを倒す`;
 function dailyOn() { const q = dailyOf(today()); daily = { ...q, back: [sel.stage, sel.diff] }; sel.stage = q.stage; sel.diff = min(maxDiff(q.stage), STAR_DIFFS - 1); prep(); }
 function dailyOff() { if (!daily) return; [sel.stage, sel.diff] = daily.back; daily = null; }
 function applyDaily(s, zd, stage) { // reset から呼ぶ。渡されるのは毎回作りなおす写しなので、書きかえてよい

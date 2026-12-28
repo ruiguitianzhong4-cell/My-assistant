@@ -97,7 +97,7 @@ const TWIST = {
   parade() { // 仮装パレード：主人公を無視してまっすぐ横切る。サイレンで曲がる
     const d = EVD.twist.parade, dir = random() < .5 ? 1 : -1, ys = G.gim.filter(o => ['train', 'fence', 'maw'].includes(o.type)).map(o => o.y); let y = 264; for (let i = 0; i < 20; i++) { y = rnd(120, 420); if (ys.every(v => abs(v - y) > 34)) break; }
     G.ev.parade = { n: 0 }; const zd = { ...G.zd.normal, scrap: G.zd.normal.scrap * 2 }; for (let i = 0; i < d.n && G.zs.length < DATA.maxZombies; i++) { const z = newZ('normal', zd, (dir > 0 ? -14 : W + 14) - dir * (i >> 1) * 15, y + (i & 1 ? 9 : -9)); z.max = z.hp = zd.hp * grow(); Object.assign(z, { march: dir, ly: z.y, sp: d.speed, hat: 1 + i % 4 }); G.zs.push(z); }
-    banner('仮装パレード ' + (dir > 0 ? '→' : '←')); hint('列は音で曲がる。缶の方へ引きこもう'); SND.fan(2); notice('仮装パレードが通る', 9, [[dir > 0 ? 60 : W - 60, y]], '#ff9ad8');
+    banner('仮装パレード ' + (dir > 0 ? '→' : '←')); hint('「{lure}」で列が曲がる。罠の方へ引きこもう'); SND.fan(2); notice('仮装パレードが通る', 9, [[dir > 0 ? 60 : W - 60, y]], '#ff9ad8');
   },
   can() { // 金のドラム缶が空から落ちる
     const p = G.pl, d = EVD.twist.can; let x = 416, y = 264; for (let i = 0; i < 60; i++) { const a = rnd(0, TAU), r = rnd(80, 170), X = p.x + cos(a) * r, Y = p.y + sin(a) * r; if (X < 70 || X > W - 70 || Y < 90 || Y > H - 60 || G.gim.some(o => o.type === 'train' ? abs(o.y - Y) < 48 : o.type !== 'slide' && hypot(o.x - X, o.y - Y) < (o.type === 'merry' ? 70 : 34))) continue; x = X; y = Y; break; }

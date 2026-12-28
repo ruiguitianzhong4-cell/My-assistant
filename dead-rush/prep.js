@@ -8,7 +8,7 @@ function thumb(c, st, h = 104) {
   for (const [t, x, y] of layGims(st)) { const im = gimPic(t); if (im) g.drawImage(im, x - ox - (im.width >> 1), y - oy - im.height + 4); }
 }
 const bestText = i => {
-  const s = DATA.stages[i], b = SV.best[runKey(i, sel.diff)]; if (!stageOpen(i)) return 'ほかの3つのステージでボスを倒すと開く'; if (daily) return s.desc; if (DATA.difficulties[sel.diff].endless) return '倒れるまで続く。時間がたつほど敵が強くなり、ボスも何度も来る';
+  const s = DATA.stages[i], b = SV.best[runKey(i, sel.diff)]; if (!stageOpen(i)) return `${DATA.stages.filter(s => !s.final && !s.explore && !s.extra).map(s => `「${s.name}」`).join('')}のボスを倒すと開く`; if (daily) return s.desc; if (DATA.difficulties[sel.diff].endless) return '倒れるまで続く。時間がたつほど敵が強くなり、ボスも何度も来る';
   return s.desc + (b && s.explore ? `（最高 荷物${b.load}・評価${b.rank}）` : b ? `（最高 ${b.kills}体・評価${b.rank}${b.boss ? '・ボス撃破' : ''}）` : '');
 };
 const charText = k => { const c = DATA.chars[k], l = DATA.places[c.lure]; return charOpen(k) ? `${c.desc}。${l.name}：${l.desc}` : `拠点の「宿舎」Lv ${c.need} で仲間にできる。${c.desc}`; };

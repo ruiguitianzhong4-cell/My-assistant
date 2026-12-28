@@ -11,7 +11,7 @@ function spawnBoss() {
   if (G.stage.bossPos && G.stage.boss === bossKey()) [x, y] = G.stage.bossPos;
   const z = newZ(d.art, d, x, y); G.warn = false; Object.assign(z, { boss: true, phase: 0, thorns: [], st: 'walk', cd: 2.5, tm: 0, mv: null, n: 0, dir: 0 });
   G.zs.push(z); G.boss = z; txt($('bossN'), d.name); $('bossb').className = d.phases ? 'ph' : ''; if (d.phases) BOSS_FORM.warm(z); $('app').classList.add('boss');
-  banner(d.name + ' 出現！'); hint(d.home && d.home !== G.stage.id ? '突進をドラム缶にぶつけて気絶させよう' : d.hint); SND.roar(); G.shake = 8;
+  banner(d.name + ' 出現！'); hint(d.home && d.home !== G.stage.id ? '{crash}' : d.hint); SND.roar(); G.shake = 8;
 }
 const bossRest = (z, t, stun) => { z.st = stun ? 'stun' : 'rest'; z.tm = t; if (stun) { z.weakT = G.t + t; z.weak = z.d.stunWeak; } };
 const hitPl = (x, y, r, dmg) => { if (hypot(G.pl.x - x, G.pl.y - y) < r + DATA.player.r) hurtP(dmg); };
