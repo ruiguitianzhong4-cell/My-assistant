@@ -18,7 +18,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--deep);color:var(
 button{font:900 16px/1.2 var(--go);color:var(--ink);background:var(--paper);border:0;border-radius:10px;min-height:48px;padding:10px 16px;cursor:pointer;touch-action:manipulation}
 button:active{transform:translateY(2px)}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-h1{font:800 clamp(48px,15vw,76px)/1 var(--min);margin:26px 0 0;text-align:center;text-shadow:0 4px 0 var(--deep)}
+h1{font:800 clamp(40px,13.5vw,76px)/1 var(--min);margin:26px 0 0;text-align:center;text-shadow:0 4px 0 var(--deep)}
 #home p{margin:10px 0 0;text-align:center;font-weight:900}
 .sp{flex:1}
 .row{display:flex;gap:12px;align-items:center;justify-content:center}
@@ -53,9 +53,11 @@ input[type=text]{width:100%;font:800 28px/1.2 var(--min);padding:10px 14px;margi
 #pic{background:#210709f5;max-width:none;align-items:center;gap:10px;z-index:9;pointer-events:auto}
 #pic img{max-width:100%;flex:1;min-height:0;object-fit:contain;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;pointer-events:auto}
 #pic p{margin:0;text-align:center;text-wrap:balance}
+#rot{display:none}@media(orientation:landscape) and (max-height:480px) and (pointer:coarse){#rot{display:grid;place-items:center;position:fixed;inset:0;z-index:20;background:var(--shu);font:800 28px/1.5 var(--min);text-align:center;padding:16px}}
 </style>
 </head>
 <body>
+<div id="rot">縦にしてください<br>書類は縦向きです</div>
 <canvas id="cv" aria-label="ゲーム画面。長押しして狙い、離すとハンコを押します"></canvas>
 <button id="snd">音 あり</button>
 
@@ -134,7 +136,11 @@ const NO=['第一の書','第二の書','最終決裁'];
 /* ===== 保存 ===== */
 const S={pt:0,best:0,own:['suit','plain','fire'],c:'suit',s:'plain',f:'fire',name:'猫田',subj:'',seen:false,mute:false,free:false,apo:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('hanko_v1')||'{}'))}catch(e){}
-S.apo=Math.max(0,S.apo|0);
+{ // 壊れた保存データは初期値に戻す
+  const n=(k,d=0)=>{const v=Number(S[k]);S[k]=Number.isFinite(v)?Math.max(0,Math.floor(v)):d},t=(k,m,d)=>{S[k]=typeof S[k]==='string'?[...S[k]].slice(0,m).join(''):d};
+  n('pt');n('best');n('apo');S.best=Math.min(100,S.best);t('name',4,'猫田');t('subj',18,'');if(!Array.isArray(S.own))S.own=[];for(const k of['seen','mute','free'])S[k]=S[k]===true;
+  for(const [k,l] of[['c',COS],['s',STP],['f',FX]])if(!l.some(x=>x.id===S[k]))S[k]=l[0].id;
+}
 const save=()=>{try{localStorage.setItem('hanko_v1',JSON.stringify(S))}catch(e){}};
 const cos=()=>COS.find(x=>x.id===S.c)||COS[0],stp=()=>STP.find(x=>x.id===S.s)||STP[0],fx=()=>FX.find(x=>x.id===S.f)||FX[0],nm=()=>S.name||'承認';
 
@@ -291,7 +297,7 @@ function bolt(x,y0,y1,w,c){g.strokeStyle=c;g.lineWidth=w;g.lineJoin='miter';g.be
 function rays(x,y,n,a,c,r=1400){g.save();g.translate(x,y);g.rotate(a);g.fillStyle=c;for(let i=0;i<n;i++){g.rotate(TAU/n);g.beginPath();g.moveTo(0,0);g.lineTo(-r*Math.PI/n/2,-r);g.lineTo(r*Math.PI/n/2,-r);g.fill()}g.restore()}
 
 /* ===== 進行 ===== */
-let st='home',T=0,ph=0,doc=0,docs=[],hits=[],holdT=0,down=false,ang=0,ox=0,phase=[0,0],shake=0,flash=0,once={},tilt=0,last=0,apo=0;   // apo=今回出している始末書の段階
+let st='home',T=0,ph=0,doc=0,docs=[],hits=[],holdT=0,down=false,held=false,ang=0,ox=0,phase=[0,0],shake=0,flash=0,once={},tilt=0,last=0,apo=0;   // apo=今回出している始末書の段階
 const go=(s)=>{st=s;ph=0;once={}},at=(k,t,fn)=>{if(ph>=t&&!once[k]){once[k]=1;fn()}};
 const show=id=>{for(const i of['home','ward','res'])$(i).hidden=i!==id};
 function start(again){audio();doc=0;docs=DOCS.map(pick);if(S.subj)docs[2]=['特別決裁書',S.subj,'上記の件、押印をもって決裁とする。'];apo=S.apo;if(apo)docs[0]=apoDoc(apo);hits=[];ps=[];show('');mode='none';again?nextDoc():go('hen')}
@@ -310,30 +316,35 @@ function judge(){
   return{a,m,s,k:k[0],d:k[1],x:ox}
 }
 const cracked=h=>Math.abs(h.a)>14&&h.k!=='お辞儀印'&&S.f!=='mu';   // 3枚目で地球が割れるか
-function release(){if(!down)return;down=false;if(st!=='aim')return;if(holdT<.12){holdT=0;return}hits.push(judge());mode='none';go(doc<2?'hit':'final')}
+const passed=()=>apo&&hits[0].s>=70;
+function settle(){S.apo=Math.max(apo&&!passed()?apo+1:0,cracked(hits[2])?1:0);save()}   // 押した瞬間に決める（読み込み直しても逃げられない）
+function release(){held=false;if(!down)return;down=false;if(st!=='aim')return;if(holdT<.12){holdT=0;return}hits.push(judge());if(doc===2)settle();mode='none';go(doc<2?'hit':'final')}
 function finish(){
   const sum=hits.reduce((a,h)=>a+h.s,0),av=Math.round(sum/3),c=cos(),old=S.best,bow=hits.every(h=>h.k==='お辞儀印');
   S.pt+=av;S.best=Math.max(old,av);
-  const pass=apo&&hits[0].s>=70;S.apo=Math.max(apo&&!pass?apo+1:0,cracked(hits[2])?1:0);save();
+  const pass=passed();
   const pre=bow?'平身低頭の':av>=97?'神に選ばれし':av>=88?'歪みなき':av>=70?'一人前の':av>=45?'少しななめの':'世界を傾けし';
   S.seen=true;save();last={av,ti:pre+c.t,hits:[...hits],say:bow?'きみ、わかってるねえ':pick(SAY.find(x=>av>=x[0])[1])};if(last.say===SAY[4][1][0]&&!cracked(hits[2]))last.say=SAY[4][1][1];   // 割れていないのに地球の話をしない
   if(S.c==='boss'&&!bow)last.say=pick(BSAY);ps=[];mode='none';go('boss');snd.pon();
   $('rk').textContent=av>old&&old?'自己最高を更新':'総合決裁';$('ti').textContent=last.ti;$('sc').textContent=av;
   $('three').replaceChildren(...hits.map((h,i)=>{const li=document.createElement('li'),q=document.createElement('canvas');q.width=q.height=132;on(q.getContext('2d'),()=>{g.translate(66,66);g.rotate(h.a*Math.PI/180);seal(54)});const b=document.createElement('b');b.textContent=h.k;li.append(q,b,`ズレ ${Math.abs(h.a).toFixed(1)}度`);return li}));
   $('say').textContent=`部長「${last.say}」`;$('say').style.wordBreak=S.c==='boss'?'keep-all':'';
-  $('apo').textContent=S.apo>1?'始末書が増えました':S.apo?'次回、始末書の提出が必要です':pass?'始末書は受理されました':'';
+  $('apo').textContent=S.apo>1?'始末書が増えました':S.apo?(pass?'受理。ただし、':'')+'次回、始末書の提出が必要です':pass?'始末書は受理されました':'';
   $('gain').textContent=`朱肉 ＋${av}（合計 ${S.pt}）`;
 }
-function result(){mode='home';step=0;show('res');go('res');snd.brass([50,57,62,66,74],1.6)}
+function result(){const bs=document.querySelectorAll('.btns button');bs.forEach(b=>b.disabled=true);setTimeout(()=>bs.forEach(b=>b.disabled=false),600);   // 連打で結果を飛ばさない
+  mode='home';step=0;show('res');go('res');snd.brass([50,57,62,66,74],1.6)}
 const on=(c,fn)=>{const o=g;g=c;g.save();try{fn()}finally{g.restore();g=o}};
 
 /* ===== 背景と場面 ===== */
-function bgRed(cx,cy){g.fillStyle=SHU;g.fillRect(-VW,-200,VW*2,VH+400);rays(cx,cy,18,calm?0:T*.06,'#b01d15');circ(cx,cy,150,'#e4502f');circ(cx,cy,128,'#f07a3c');g.lineWidth=3;g.strokeStyle=GOLD;g.beginPath();g.arc(cx,cy,164,0,TAU);g.stroke()}
+function bgRed(cx,cy){   // 赤地に放射線と丸は旭日旗に見えるので使わない。「印」の字を敷きつめる
+  g.fillStyle=SHU;g.fillRect(-VW,-200,VW*2,VH+400);g.font=`800 46px ${MIN}`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#b7211a';
+  const o=calm?0:T*9%74,w=VW/2+90;for(let r=-2;r*74<VH+150;r++)for(let x=-Math.ceil(w/74)*74+(r&1?37:0);x<w;x+=74)g.fillText('印',x+o,r*74+o);
+  circ(cx,cy,150,'#e4502f');circ(cx,cy,128,'#f07a3c');g.lineWidth=3;g.strokeStyle=GOLD;g.beginPath();g.arc(cx,cy,164,0,TAU);g.stroke()}
 function pedestal(y,w=120){f2(grad(-w,0,w,0,'#ffe08a','#c98a1d','#6e3b08'),()=>g.ellipse(0,y+22,w,20,0,0,TAU));g.fillStyle='#ffe9a8';g.beginPath();g.ellipse(0,y+4,w,20,0,0,TAU);g.fill();g.fillStyle='#8f1d18';g.beginPath();g.ellipse(0,y+4,w-10,15,0,0,TAU);g.fill()}
 const f2=(c,fn)=>{g.fillStyle=c;g.beginPath();fn();g.fill()};
 function hall(dy,k){ // 大聖堂のようなオフィス
   const E=900;g.fillStyle=grad(0,-100,0,dy,'#3a0a12','#8e1a1a','#e0622f');g.fillRect(-E,-E,E*2,dy+E);
-  rays(0,dy*.3,16,calm?0:T*.04,'#ffb04a1c');
   // 薔薇窓
   g.save();g.translate(0,dy*.36);circ(0,0,112,'#4a0c14');for(let i=0;i<12;i++){g.save();g.rotate(i*TAU/12);f(i%3===0?'#f3c659':i%3===1?'#e8573a':'#ffe3a0','M-8 -46 Q-22 -80 0 -104 Q22 -80 8 -46Z');g.restore()}circ(0,0,38,GOLD);g.save();seal(33,SHU,'承認');g.restore();g.restore();
   for(const s of[-1,1])for(let i=0;i<4;i++){const x=s*(158+i*105),w=30+i*6;f2(grad(x-w/2,0,x+w/2,0,'#ffd58a','#b1502b','#4c0f14'),()=>g.rect(x-w/2,-E,w,dy+E));g.fillStyle=GOLD;g.fillRect(x-w/2-6,dy*.13,w+12,9);g.fillRect(x-w/2-6,dy-26,w+12,26)}
@@ -379,7 +390,7 @@ function play(dt){
   if(st==='final'){const q=ph-F.desk-.55;if(q>0&&q<1.05)txt('ポン。',92,py-34,26,INK,{})}
   if(st==='hit'&&ph>2.9){doc++;nextDoc()}
   if(st==='final'&&ph>F.desk+3.7)finish();
-  if(st==='intro'&&ph>1.25)go('aim');
+  if(st==='intro'&&ph>1.25){go('aim');if(held){down=true;holdT=0;snd.charge()}}
 }
 
 /* 変身 */
@@ -469,11 +480,11 @@ function frame(now){
 }
 
 /* ===== 操作 ===== */
-function press(){audio();if(st==='hen'&&ph>.25)nextDoc();else if(st==='aim'&&!down){down=true;holdT=0;snd.charge()}else if(st==='hit'&&ph>1.7){doc++;nextDoc()}else if(st==='final'){if(ph>F.desk+2.3)finish();else if(S.seen&&ph>.4&&ph<F.desk)ph=F.desk}else if(st==='boss'&&ph>.5)result()}
+function press(){audio();held=true;if(st==='hen'&&ph>.25)nextDoc();else if(st==='aim'&&!down){down=true;holdT=0;snd.charge()}else if(st==='hit'&&ph>1.7){doc++;nextDoc()}else if(st==='final'){if(ph>F.desk+2.3)finish();else if(S.seen&&ph>.4&&ph<F.desk)ph=F.desk}else if(st==='boss'&&ph>.5)result()}
 cv.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}press()});
-cv.addEventListener('pointerup',e=>e.isPrimary&&release());cv.addEventListener('pointercancel',()=>{down=false;holdT=0});cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerup',e=>e.isPrimary&&release());cv.addEventListener('pointercancel',()=>{down=held=false;holdT=0});cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.code==='Space'&&['hen','intro','aim','hit','final'].includes(st)){e.preventDefault();if(!e.repeat)press()}});addEventListener('keyup',e=>{if(e.code==='Space')release()});
-addEventListener('blur',()=>{down=false;holdT=0});
+addEventListener('blur',()=>{down=held=false;holdT=0});
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume().catch(()=>{})});
 
 const TAB=[['c','衣装',COS],['s','ハンコ',STP],['f','奥義',FX],['name','彫る']];let tab='c';
@@ -484,7 +495,7 @@ function ward(){
   const top=$('list').scrollTop,items=TAB.find(x=>x[0]===tab)[2],free=document.createElement('label');free.className='free';const fc=document.createElement('input');fc.type='checkbox';fc.id='free';fc.checked=S.free;fc.onchange=()=>{S.free=fc.checked;if(!S.free)for(const [k,,l] of TAB)if(l&&!has(l.find(x=>x.id===S[k])||l[0]))S[k]=l[0].id;save();ward()};free.append(fc,'試作用：ぜんぶ着られるようにする');
   if(!items){const l=document.createElement('label');l.htmlFor='nameI';l.textContent='ハンコに彫る名前（4文字まで）';const i=document.createElement('input');i.type='text';i.id='nameI';i.value=S.name;i.autocomplete='off';const set=()=>{S.name=[...i.value.trim()].slice(0,4).join('');save();draw()};let comp=false;i.oncompositionstart=()=>comp=true;i.oncompositionend=()=>{comp=false;set()};i.oninput=()=>comp||set();i.onblur=()=>{i.value=S.name};const q=document.createElement('canvas');q.width=q.height=280;q.style.cssText='width:140px;height:140px;margin:auto';const draw=()=>{const x=q.getContext('2d');x.clearRect(0,0,280,280);on(x,()=>{g.translate(140,140);circ(0,0,138,PAPER);seal(118)})};draw();const l2=document.createElement('label');l2.htmlFor='subjI';l2.textContent='3枚目の件名（18文字まで。空ならおまかせ）';const i2=document.createElement('input');i2.type='text';i2.id='subjI';i2.value=S.subj;i2.placeholder='例　焼肉をおごる件';i2.autocomplete='off';i2.style.fontSize='20px';let c2=false;const set2=()=>{S.subj=[...i2.value.trim()].slice(0,18).join('');save()};i2.oncompositionstart=()=>c2=true;i2.oncompositionend=()=>{c2=false;set2()};i2.oninput=()=>c2||set2();i2.onblur=()=>{i2.value=S.subj};$('list').replaceChildren(l,i,l2,i2,q);return}
   $('list').replaceChildren(...items.map(x=>{const b=document.createElement('button');b.className='it';b.id=tab+'-'+x.id;const eq=S[tab]===x.id;b.setAttribute('aria-pressed',eq);const d=document.createElement('span'),n=document.createElement('b'),s=document.createElement('small'),e=document.createElement('em');n.textContent=x.n;s.textContent=x.d;d.append(n,s);e.textContent=eq?'使用中':has(x)?'使う':`朱肉 ${x.p}`;b.append(thumb(tab,x),d,e);
-    b.onclick=()=>{audio();if(!has(x)){if(S.pt<x.p){$('msg').textContent=`朱肉があと${x.p-S.pt}足りません。押してください。`;tone(140,.2,{ty:'square',v:.05});return}S.pt-=x.p;S.own.push(x.id);$('msg').textContent=`「${x.n}」を購入。経費では落ちません。`;snd.brass();burst(0,VH*.2,70,.9,S.f==='mu'?'fire':S.f)}else $('msg').textContent='';S[tab]=x.id;save();snd.shing();ward()};return b}),free);$('list').scrollTop=top}
+    b.onclick=()=>{audio();if(!has(x)){if(S.pt<x.p){$('msg').textContent=`朱肉があと${x.p-S.pt}足りません。押してください。`;tone(140,.2,{ty:'square',v:.05});return}S.pt-=x.p;S.own.push(x.id);$('msg').textContent=`「${x.n}」を購入。経費では落ちません。`;snd.brass();burst(0,VH*.2,70,.9,S.f==='mu'?'fire':S.f)}else if(S[tab]!==x.id)$('msg').textContent='';S[tab]=x.id;save();snd.shing();ward()};return b}),free);$('list').scrollTop=top}
 function home(){show('home');$('pt').textContent=S.pt;$('best').textContent=S.apo?'始末書の提出が残っています':S.best?`自己最高 ${S.best}点`:'長押しで狙って、離すと押印';mode='home';ps=[];go('home')}
 const openW=()=>{audio();show('ward');$('msg').textContent='';ward();mode='home';go('ward')};
 $('go').onclick=()=>start();$('again').onclick=()=>start(true);   // 2回目からは変身なし

@@ -13,4 +13,5 @@
 - 衣装画面の「試作用：ぜんぶ着られるようにする」は、公開前に外す。
 - `?test` を付けて開くと、動作確認用に `window.__t` から状態を読める。
 - 「彫る」タブで、ハンコの名前と3枚目の件名を自分で書ける。
-- 紹介動画は `node video/make.js good|bad 出力.mp4 [ffmpeg]`、カバー画像は `node video/make.js cover 出力.jpg`。
+- 紹介動画は `node video/make.js good|bad|boss 出力.mp4 [ffmpeg]`、カバー画像は `node video/make.js cover|cover2 出力.jpg`。
+- 赤地に放射線と丸を重ねた背景は、旭日旗を連想させるので使わない。
