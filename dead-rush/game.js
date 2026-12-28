@@ -202,7 +202,7 @@ function shotTarget() { // 起爆ボタンで撃つ缶＝射程内で画面に�
   const p = G.pl, x0 = clamp(p.x - VW / 2, 0, W - VW) - 6, y0 = clamp(p.y - 6 - VH / 2, 0, H - VH + under) - 6; let b = null, bd = 1e9;
   for (const o of G.gim) if (DATA.gimmicks[o.type].shoot && o.alive && o.fuse < 0 && o.z <= 0) { const real = hypot(o.x - G.pl.x, o.y - G.pl.y), d = real * (o.type === 'bell' ? .45 : o.type === 'merry' || o.type === 'ladle' ? .6 : 1); if (real >= DATA.shootRange || o.x < x0 || o.x > x0 + VW + 12 || o.y < y0 || o.y > y0 + VH + 12 || G.town && !sees(G.pl.x, G.pl.y, o.x, o.y)) continue;
     if (!(G.t - o.seenT < .15)) { o.seenT = G.t; o.crowd = 0; for (const z of G.zs) if (!z.dead && abs(z.x - o.x) < 48 && abs(z.y - o.y) < 42) o.crowd += z.boss ? 40 : 1; if (G.put.some(q => DATA.places[q.type].lure && hypot(q.x - o.x, q.y - o.y) < 70)) o.crowd += 15; }
-    const v = d / (1 + min(40, o.crowd) / 10) * (real < 36 ? 1.6 : 1) * (o === G.tgt ? .8 : 1) * (o.type === 'goldcan' || o.type === 'tanker' ? .6 : 1); if (v < bd) { bd = v; b = o; } }
+    const v = d / (1 + min(40, o.crowd) / 10) * (real < 54 ? 2.2 : 1) * (o === G.tgt ? .8 : 1) * (o.type === 'goldcan' || o.type === 'tanker' ? .6 : 1); if (v < bd) { bd = v; b = o; } }
   return G.tgt = b;
 }
 function detonate() {
