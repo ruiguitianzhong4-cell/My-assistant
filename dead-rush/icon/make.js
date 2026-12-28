@@ -21,7 +21,7 @@ const zombie=(ox,oy)=>[layer((P0)=>{const P=(c,x,y,w,h)=>P0(c,x+ox,y+oy,w,h);
 const flat=(L,px,solid)=>{const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d',{alpha:!solid});g.imageSmoothingEnabled=false;for(const l of L)g.drawImage(l,0,0,px,px);return c};
 const r={};const A=[...back(32,36,29),...zombie(0,0)];r['icon-1024']=flat(A,1024,1);
 {const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d',{alpha:false});g.imageSmoothingQuality='high';g.drawImage(r['icon-1024'],0,0,512,512);r['icon-512']=c}
-N=108;r['android-back']=flat(back(54,57,31),1080,1);r['android-front']=flat(zombie(22,20),1080);
+N=112;r['android-back']=flat(back(56,59,32),1080,1);r['android-front']=flat(zombie(22,23),1080);
 // 確かめ用：いろいろな形と大きさ
 const S=document.createElement('canvas');S.width=1000;S.height=420;const g=S.getContext('2d');g.fillStyle='#e8ecf4';g.fillRect(0,0,1000,420);g.imageSmoothingQuality='high';
 const cut=(x,y,s,rr,f)=>{g.save();g.beginPath();g.roundRect(x,y,s,s,rr);g.clip();f();g.restore()};
