@@ -8,7 +8,7 @@ const cl=(v,a,b)=>Math.min(b,Math.max(a,v)),ease=k=>1-(1-cl(k,0,1))**3,rnd=n=>{c
 const put=(m,x,y,s)=>g.drawImage(m,Math.round(x-m.width*s/2),Math.round(y-m.height*s/2),m.width*s,m.height*s);
 // 文字は看板のように上から落ちて、着いた時に少しつぶれる
 const text=(t,[s,e,str,z,y,col,dx=0,drip=0])=>{if(t<s||t>=e)return;const m=ptext(str,F,30,col,1,drip),d=t-s,k=cl(d/.1,0,1),sq=d<.1?1:1-.13*Math.exp(-(d-.1)*16)*Math.cos((d-.1)*34),S=Math.min(z,1000/m.width);g.save();g.globalAlpha=cl(d/.05,0,1);g.translate(540+dx,y-(1-k)*170+m.height*S*(1-sq)/2);g.scale(2-sq,sq);g.drawImage(m,-m.width*S/2,-m.height*S/2,m.width*S,m.height*S);g.restore()};
-const srcT=(C,t)=>{if(!C.warp)return t-C.t0+C.at;const w=P.warp;for(let i=1;i<w.length;i++)if(t<=w[i][0])return w[i-1][1]+(t-w[i-1][0])*(w[i][1]-w[i-1][1])/(w[i][0]-w[i-1][0]);return w.at(-1)[1]};
+const srcT=(C,t)=>{if(!C.warp)return t-C.t0+C.at;const w=P.warp[C.src];for(let i=1;i<w.length;i++)if(t<=w[i][0])return w[i-1][1]+(t-w[i-1][0])*(w[i][1]-w[i-1][1])/(w[i][0]-w[i-1][0]);return w.at(-1)[1]};
 const kill=(C,t)=>{const k=meta[C.src].kills;return C.src=='hook'||C.src=='self'?0:k[cl(Math.round(srcT(C,t)*30),0,k.length-1)][0]-k[Math.max(0,Math.round(C.at*30))][0]};
 const total=t=>P.cuts.reduce((q,C)=>t<C.t0?q:q+kill(C,Math.min(t,C.t1-1/30)),0);let disp=null;
 // 導火線：上の端を火花が走り、最後のドラム缶に着くとロゴになる
@@ -23,14 +23,14 @@ const button=async(t,n)=>{const det=t>3.5,tap=det?P.taps[1]:P.taps[0],d=t-tap;if
 const counter=(t)=>{const v=total(t);if(t<5.08||t>=P.logo+9)return;const nw=total(t-.1)!==v,s=String(v)+'体',m=ptext(s,F,30,'fire',1),z=Math.min(nw?9.6:8.6,980/m.width);if(t<P.logo){put(m,540,1480+(nw?(Math.floor(t*30)%2?6:-6):0),z);put(ptext('各場面の合計',F,22,'bone',0),540,1650,2.4)}};
 window.frame=async n=>{const t=n/30,ci=Math.max(0,P.cuts.findIndex(c=>t>=c.t0-1e-6&&t<c.t1-1e-6)),C=P.cuts[ci],m=meta[C.src],end=t>=P.logo-1e-6;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.imageSmoothingEnabled=false;
  const i=cl(Math.round(srcT(C,t)*30),0,m.n-1),im=await img(`f/${C.src}/${String(i).padStart(5,'0')}.png`);let z=1,fy=960;
- let oy=960,cy=960;if(C.src=='hook'){z=1.42-.17*ease(t/.4)+.03*t;oy=1140}if(C.src=='train'){z=1.18;oy=790}if(C.src=='op')z=1.12+.1*cl((t-3.1)/1.6,0,1)-(t>4.9?.16*ease((t-4.9)/.3):0);if(C.src=='self'&&!end){const k=ease((t-C.t0)/1.2);z=1.15+.75*k;cy=1160;oy=1060-130*k}
+ let oy=960,cy=960;if(C.src=='hook'){z=1.42-.17*ease(t/.4)+.03*t;oy=1140}if(C.src=='train'){z=1.18;oy=790}if(C.src=='op')z=1.12+.1*cl((t-3.1)/1.6,0,1)-(t>4.9?.16*ease((t-4.9)/.3):0);if(C.src=='self'&&!end){const k=ease((t-C.t0)/1.3),h=t-P.hit;z=1.15+.75*k+(h>=0?.3*Math.exp(-h*5):0);cy=1160;oy=1060-130*k}
  g.save();g.translate(540,oy);g.scale(z,z);g.drawImage(im,-540,-cy,1080,1920);g.restore();
  const sh=g.createLinearGradient(0,0,0,640);sh.addColorStop(0,'#0b0a14c0');sh.addColorStop(1,'#0b0a1400');g.fillStyle=sh;g.fillRect(0,0,1080,640);
- if(!end){await button(t);counter(t);if(C.src=='self'&&t>=18.45)put(ptext('+1（自分）',F,30,'bone',1),540,1255,4.6);fuse(t);for(const x of P.text)text(t,x)}
+ if(!end){await button(t);counter(t);if(C.src=='self'&&t>=P.hit)put(ptext('+1（自分）',F,30,'bone',1),540,1255,4.6);fuse(t);for(const x of P.text)text(t,x)}
  else{const d=t-P.logo;g.fillStyle='rgba(11,8,20,.86)';g.fillRect(0,0,1080,1920);const L=await img('logo.png'),I=await img('icon.png'),k=ease(d/.2),q=1.9-.9*k;for(let i=0;i<46;i++){const an=rnd(i)*6.28,r=(rnd(i*3)*75+30)*ease(d/1.1),u=1-d/1.3;if(u>0){g.fillStyle=['#fff3c0','#ffc23c','#ff8a2a','#dd4a1e'][i%4];const s=Math.ceil(u*3)*8;g.fillRect(Math.round(45+Math.cos(an)*r*.8)*12,Math.round(56+Math.sin(an)*r*.8)*12,s,s)}}
  g.save();g.imageSmoothingEnabled=true;g.translate(540,350);g.scale(q,q);g.beginPath();g.roundRect(-125,-125,250,250,56);g.save();g.clip();g.drawImage(I,-125,-125,250,250);g.restore();g.lineWidth=7;g.strokeStyle='#fff3da';g.stroke();g.restore();g.save();g.imageSmoothingEnabled=false;g.translate(540,700);g.scale(q,q);const s=1020/L.width;g.drawImage(L,-510,-L.height*s/2,1020,L.height*s);g.restore();for(const x of P.text)text(t,x)}
  for(let j=2;j<P.cuts.length;j++)smoke(t-P.cuts[j].t0,j*50);
  if(t>4.875&&t<4.96){g.fillStyle='#fff6c8b0';g.fillRect(0,0,1080,1920)}
- for(const k of Object.keys(cache))if(!/logo|icon|phone/.test(k)&&Object.keys(cache).length>9)delete cache[k];return c.toDataURL('image/jpeg',.93)};window.TOT=()=>P.cuts.map(C=>[C.src,kill(C,C.t1-1/30)]).concat([['計',total(19)]])},{P,meta});
+ for(const k of Object.keys(cache))if(!/logo|icon|phone/.test(k)&&Object.keys(cache).length>9)delete cache[k];return c.toDataURL('image/jpeg',.93)};window.TOT=()=>P.cuts.map(C=>[C.src,kill(C,C.t1-1/30)]).concat([['計',total(P.logo-.1)]])},{P,meta});
 if(a===0)console.log(JSON.stringify(await p.evaluate(()=>TOT())));
 fs.mkdirSync('out',{recursive:true});for(const n of list||Array.from({length:b-a},(_,i)=>a+i))fs.writeFileSync(`out/${String(n).padStart(5,'0')}.jpg`,Buffer.from((await p.evaluate(n=>frame(n),n)).split(',')[1],'base64'));await br.close()})();
