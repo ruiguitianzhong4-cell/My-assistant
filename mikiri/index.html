@@ -199,7 +199,7 @@
 <div id="title" class="ov">
   <h1>見切り</h1>
   <div class="sub">一瞬を、斬れ。</div>
-  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214i</div>
+  <div id="ver" style="position:fixed;left:8px;bottom:calc(6px + env(safe-area-inset-bottom));font-size:10px;opacity:.35;font-family:sans-serif">v1214j</div>
   <div class="seg" id="diffSel"></div>
   <div id="diffNote" class="stat" style="font-size:12px;opacity:.8;max-width:340px;margin-top:-4px"></div>
   <div class="stagesel"><button id="stPrev">◀</button><div id="stName"></div><button id="stNext">▶</button></div>
@@ -1143,13 +1143,14 @@ const Rank = {
     if (!Cloud.on) return;
     const db = this.mine, sent = this.sent, thisWeek = 'w' + weekId();
     try { if (!(await ensureNameClaim())) return false; } catch (e) { console.warn('name claim', e.message); return false; }
+    let ok = true;
     for (const k in db) {
       if (k.split('.')[2].startsWith('w') && k.split('.')[2] !== thisWeek) continue;   // 先週以前は送らない
       if (!force && sent[k] === db[k]) continue;
       try { await Cloud.put(k, store.name, db[k], myTitle()); sent[k] = db[k]; LS.setItem('mikiri.rankSent', JSON.stringify(sent)); }
-      catch (e) { console.warn('rank put', k, e.message); return false; }
+      catch (e) { console.warn('rank put', k, e.message); ok = false; if (!/^403/.test(e.message)) return false; }   // 403：この記録だけ断られた。ほかの表は続けて送る
     }
-    return true;
+    return ok;
   },
   async top(stage, diff, mode, period) {
     const k = boardKey(stage, diff, mode, period), mine = this.mine[k] || 0;
@@ -3004,8 +3005,9 @@ function heart(x, y, s, on) {
 function drawHUD() {
   cx.textAlign = 'center'; cx.textBaseline = 'top'; cx.fillStyle = '#f1ead8';
   const top = (SAT ? SAT + 10 : 24) + u * .6;   // 時計・電池の部分に重ならないように。少し下げて見やすく
-  cx.font = `bold ${Math.round(u * .9)}px ${FONT}`;
-  cx.fillText(fmt(G.score), W / 2, top);
+  const sc = fmt(G.score), ss = Math.min(1, 7.5 / sc.length);   // 桁が多いときは小さくして、両わきに重ねない
+  cx.font = `bold ${Math.round(u * .9 * ss)}px ${FONT}`;
+  cx.fillText(sc, W / 2, top + u * .45 * (1 - ss));
   if (G.chain >= 2) {
     cx.fillStyle = '#ffd86b'; cx.font = `bold ${Math.round(u * .42)}px ${FONT}`;
     cx.fillText(`${G.chain}連「見事」${G.chain >= 5 ? '　×' + (1 + Math.floor(G.chain / 5) * .5) : ''}`, W / 2, top + u * 1.05);
