@@ -48,7 +48,7 @@ input[type=text]{width:100%;font:800 28px/1.2 var(--min);padding:10px 14px;margi
 #res .n{font:800 54px/1 var(--min);color:var(--shu);margin:6px 0}#res .n small{font-size:20px}
 #res ul{list-style:none;margin:8px 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #res li{font-size:13px;line-height:1.4}#res li canvas{display:block;width:66px;height:66px;margin:auto}#res li b{font:800 16px/1.3 var(--min);display:block}
-#res p{margin:4px 0;font-size:14px}
+#res p{margin:4px 0;font-size:14px}#res #say{font:800 19px/1.35 var(--min);margin:8px 0;text-wrap:balance}
 .btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.btns button{padding:8px 4px}.btns .main{background:var(--gold)}
 #pic{background:#210709f5;max-width:none;align-items:center;gap:10px;z-index:9;pointer-events:auto}
 #pic img{max-width:100%;flex:1;min-height:0;object-fit:contain;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto;pointer-events:auto}
@@ -124,10 +124,11 @@ const DOCS=[
  [['回覧板','ごみの日の変更について','読んだら隣の家へ回すこと。'],['備品購入申請書','消しゴム 1個（白）','前のものは、なくした。'],['早退届','理由　眠いため','すでに半分寝ている。']],
  [['持込許可願','バナナ 1本（熟れぎみ）','おやつに含まれるかは不問とする。'],['会議室予約票','目的　昼寝','参加者 1名。枕は持参する。'],['故障報告書','コピー機に紙がつまる','たたいたら、もっとつまった。']],
  [['所有権確認書','冷蔵庫のプリンについて','ふたに名前を書いた者を持ち主とする。'],['ハンコ購入申請書','この書類に押すためのハンコ','届きしだい、この書類に押す。'],['出社許可願','猫 1匹','役職は部長代理を希望する。']]];
+const SAY=[[90,['完璧だね。で、急ぎじゃなかったんだけど','あ、そこ置いといて']],[75,['いいね。じゃあこれ、あと200枚','早いね。もう1枚、出てきたんだけど']],[60,['うん、まあ、私は見なかったことにする','で、これ何の書類？']],[45,['これ押したの、君ってことでいい？','老眼かな。斜めに見えるんだけど']],[0,['地球の件は、始末書でお願い','ごめん、これ電子申請になったんだ']]];
 const NO=['第一の書','第二の書','最終決裁'];
 
 /* ===== 保存 ===== */
-const S={pt:0,best:0,own:['suit','plain','fire'],c:'suit',s:'plain',f:'fire',name:'猫田',mute:false,free:false};
+const S={pt:0,best:0,own:['suit','plain','fire'],c:'suit',s:'plain',f:'fire',name:'猫田',subj:'',seen:false,mute:false,free:false};
 try{Object.assign(S,JSON.parse(localStorage.getItem('hanko_v1')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('hanko_v1',JSON.stringify(S))}catch(e){}};
 const cos=()=>COS.find(x=>x.id===S.c)||COS[0],stp=()=>STP.find(x=>x.id===S.s)||STP[0],fx=()=>FX.find(x=>x.id===S.f)||FX[0],nm=()=>S.name||'承認';
@@ -284,7 +285,7 @@ function rays(x,y,n,a,c,r=1400){g.save();g.translate(x,y);g.rotate(a);g.fillStyl
 let st='home',T=0,ph=0,doc=0,docs=[],hits=[],holdT=0,down=false,ang=0,ox=0,phase=[0,0],shake=0,flash=0,once={},tilt=0,last=0;
 const go=(s)=>{st=s;ph=0;once={}},at=(k,t,fn)=>{if(ph>=t&&!once[k]){once[k]=1;fn()}};
 const show=id=>{for(const i of['home','ward','res'])$(i).hidden=i!==id};
-function start(){audio();doc=0;docs=DOCS.map(pick);hits=[];ps=[];show('');mode='none';go('hen')}
+function start(again){audio();doc=0;docs=DOCS.map(pick);if(S.subj)docs[2]=['特別決裁書',S.subj,'上記の件、押印をもって決裁とする。'];hits=[];ps=[];show('');mode='none';again?nextDoc():go('hen')}
 function nextDoc(){phase=[R(TAU),R(TAU)];holdT=0;down=false;tilt=0;ps=[];mode='b'+doc;step=0;go('intro')}
 function sway(dt){
   const lv=doc;if(down)holdT+=dt;const foc=eo(holdT/1.1),tr=Math.max(0,holdT-2.6);
@@ -304,13 +305,13 @@ function finish(){
   const sum=hits.reduce((a,h)=>a+h.s,0),av=Math.round(sum/3),c=cos(),old=S.best,bow=hits.every(h=>h.k==='お辞儀印');
   S.pt+=av;S.best=Math.max(old,av);save();
   const pre=bow?'平身低頭の':av>=97?'神に選ばれし':av>=88?'歪みなき':av>=70?'一人前の':av>=45?'少しななめの':'世界を傾けし';
-  last={av,ti:pre+c.t,hits:[...hits]};
+  S.seen=true;save();last={av,ti:pre+c.t,hits:[...hits],say:bow?'きみ、わかってるねえ':pick(SAY.find(x=>av>=x[0])[1])};ps=[];mode='none';go('boss');snd.pon();
   $('rk').textContent=av>old&&old?'自己最高を更新':'総合決裁';$('ti').textContent=last.ti;$('sc').textContent=av;
   $('three').replaceChildren(...hits.map((h,i)=>{const li=document.createElement('li'),q=document.createElement('canvas');q.width=q.height=132;on(q.getContext('2d'),()=>{g.translate(66,66);g.rotate(h.a*Math.PI/180);seal(54)});const b=document.createElement('b');b.textContent=h.k;li.append(q,b,`ズレ ${Math.abs(h.a).toFixed(1)}度`);return li}));
-  $('say').textContent='部長「'+(bow?'きみ、わかってるねえ':av>=88?'あ、そこ置いといて':av>=60?'で、これ何の書類？':'ごめん、これ電子申請になったんだ')+'」';
+  $('say').textContent=`部長「${last.say}」`;
   $('gain').textContent=`朱肉 ＋${av}（合計 ${S.pt}）`;
-  mode='home';step=0;show('res');go('res');snd.brass([50,57,62,66,74],1.6)
 }
+function result(){mode='home';step=0;show('res');go('res');snd.brass([50,57,62,66,74],1.6)}
 const on=(c,fn)=>{const o=g;g=c;g.save();try{fn()}finally{g.restore();g=o}};
 
 /* ===== 背景と場面 ===== */
@@ -427,44 +428,57 @@ function final(dt){
   parts(dt);g.restore();
 }
 
+/* 部長：ここだけ急に地味になる */
+function boss(){
+  for(let i=0;i<5;i++)at('tick'+i,.12+i*.5,()=>noise(.05,{v:.16,f:i%2?2600:3400,ty:'bandpass'}));
+  at('chin',.35,()=>{for(const [n,v] of[[84,.16],[96.1,.07],[103.2,.04]])tone(hz(n),1.9,{ty:'sine',v})});
+  g.fillStyle='#d9d3c4';g.fillRect(-VW,-20,VW*2,VH+40);g.fillStyle='#c4bdac';for(let x=-6;x<7;x++)g.fillRect(x*70,0,2,VH);
+  g.fillStyle='#8d877b';g.fillRect(-160,VH*.1,84,58);g.fillStyle='#eef2f2';g.fillRect(-155,VH*.1+5,74,48);circ(112,VH*.15,27,'#8d877b');circ(112,VH*.15,23,'#fff');g.strokeStyle='#33302c';g.lineWidth=3;g.beginPath();g.moveTo(112,VH*.15-15);g.lineTo(112,VH*.15);g.lineTo(123,VH*.15+5);g.stroke();
+  g.save();g.translate(0,VH*.42);g.scale(2.35,2.35);g.translate(0,240);hero('boss',T,{L:[-52,-100],R:[52,-100],mouth:ph>.35&&ph<1.3&&Math.sin(ph*26)>0});g.restore();
+  g.fillStyle='#21070af2';g.fillRect(-VW,VH*.62,VW*2,132);txt('部長',0,VH*.62+27,18,GOLD);
+  const a=[...`「${last.say}」`],n=a.length>13?(()=>{const i=a.findIndex(x=>x==='。'||x==='、');const m=last.say.indexOf('。')>0?a.indexOf('。')+1:i>0?i+1:Math.ceil(a.length/2);return[a.slice(0,m).join(''),a.slice(m).join('')]})():[a.join('')],sz=n.length>1?27:32;
+  n.forEach((l,i)=>txt(l,0,VH*.62+(n.length>1?64+i*38:82),sz,PAPER,{max:350}));
+  if(ph>2.5)result();
+}
 function frame(now){
   const dt=Math.min(.04,(now-(frame.l||now))/1000);frame.l=now;T+=dt;ph+=dt;
   g.setTransform(SC,0,0,SC,cv.width/2,0);const s=calm?0:shake;g.translate(R(s,-s)/2,R(s,-s)/2);shake*=Math.exp(-dt*6);if(shake<.4)shake=0;
   if(st==='home'){const u=VH/innerHeight,y=VH-214*u,z=Math.min(1.3,(y-150*u)/345);bgRed(0,y-185*z);pedestal(y,120*Math.min(1,z));g.save();g.translate(0,y);g.scale(z,z);heroPose(S.c,T);g.restore()}
   else if(st==='ward'){bgRed(0,VH*.2);pedestal(VH*.375,90);g.save();g.translate(0,VH*.375);const z=VH*.33/350;g.scale(z,z);heroPose(S.c,T);g.restore();parts(dt)}
   else if(st==='res'){bgRed(0,VH*.2);g.save();g.translate(0,VH*.5);const z=VH*.44/350;g.scale(z,z);heroPose(S.c,T);g.restore();if(last.av>=70&&Math.random()<.25)burst(R(VW/2,-VW/2),-10,1,.4,S.f==='mu'?'fire':S.f);parts(dt)}
-  else if(st==='hen')hen(dt);else if(st==='final')final(dt);else play(dt);
+  else if(st==='hen')hen(dt);else if(st==='boss')boss();else if(st==='final'){final(dt);if(S.seen&&ph>.5&&ph<F.desk)txt('タップでとばす',0,VH-20,13,'#ffffffbb',{fn:GO,w:500})}else play(dt);
   if(flash>0){g.setTransform(1,0,0,1,0,0);g.fillStyle=`rgba(255,250,230,${calm?flash*.3:flash})`;g.fillRect(0,0,cv.width,cv.height);flash-=dt*2.4}
   requestAnimationFrame(frame);
 }
 
 /* ===== 操作 ===== */
-function press(){audio();if(st==='hen'&&ph>.25)nextDoc();else if(st==='aim'&&!down){down=true;holdT=0;snd.charge()}else if(st==='hit'&&ph>1.7){doc++;nextDoc()}else if(st==='final'&&ph>F.desk+2.3)finish()}
+function press(){audio();if(st==='hen'&&ph>.25)nextDoc();else if(st==='aim'&&!down){down=true;holdT=0;snd.charge()}else if(st==='hit'&&ph>1.7){doc++;nextDoc()}else if(st==='final'){if(ph>F.desk+2.3)finish();else if(S.seen&&ph>.4&&ph<F.desk)ph=F.desk}else if(st==='boss'&&ph>.5)result()}
 cv.addEventListener('pointerdown',e=>{if(!e.isPrimary)return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(x){}press()});
 cv.addEventListener('pointerup',e=>e.isPrimary&&release());cv.addEventListener('pointercancel',()=>{down=false;holdT=0});cv.addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{if(e.code==='Space'&&['hen','intro','aim','hit','final'].includes(st)){e.preventDefault();if(!e.repeat)press()}});addEventListener('keyup',e=>{if(e.code==='Space')release()});
 addEventListener('blur',()=>{down=false;holdT=0});
 document.addEventListener('visibilitychange',()=>{if(AC)document.hidden?AC.suspend():AC.resume().catch(()=>{})});
 
-const TAB=[['c','衣装',COS],['s','ハンコ',STP],['f','奥義',FX],['name','名前']];let tab='c';
+const TAB=[['c','衣装',COS],['s','ハンコ',STP],['f','奥義',FX],['name','彫る']];let tab='c';
 const has=x=>S.free||!x.p||S.own.includes(x.id);
 function thumb(k,x){const q=document.createElement('canvas');q.width=q.height=124;on(q.getContext('2d'),()=>{g.translate(62,0);if(k==='c'){g.translate(0,292);g.scale(.92,.92);hero(x.id,0)}else if(k==='s'){g.translate(0,112);g.scale(.62,.62);stamp(x.id,1)}else{g.fillStyle=INK;g.fillRect(-62,0,124,124);if(x.id==='mu')txt('無',0,64,64,PAPER);else if(x.id==='fish'){g.translate(0,62);g.rotate(-.4);g.scale(1.7,1.7);fish()}else if(x.id==='thunder')f('#ffe95a','M12 8 L-28 70 H-4 L-14 118 L30 50 H4Z');else if(x.id==='sakura')for(let i=0;i<5;i++){g.save();g.translate(0,62);g.rotate(i*TAU/5);g.translate(0,-24);g.scale(2.6,2.6);f('#ff9dc0','M0 9 Q-9 0 -4 -8 L0 -5 L4 -8 Q9 0 0 9Z');g.restore()}else if(x.id==='hanabi')for(let i=0;i<16;i++){const a=i*TAU/16;star(Math.cos(a)*(i%2?44:26),62+Math.sin(a)*(i%2?44:26),9,COL.hanabi[i%5])}else{f('#ff4a22','M0 6 Q50 60 32 96 Q0 132 -32 96 Q-48 66 -20 44 Q-10 60 -6 50 Q-14 26 0 6Z');f('#ffdf70','M2 54 Q26 82 14 102 Q0 114 -14 100 Q-20 80 2 54Z')}}});return q}
 function ward(){
   $('pt2').textContent=`朱肉 ${S.pt}`;document.querySelector('.tabs').replaceChildren(...TAB.map(([k,n])=>{const b=document.createElement('button');b.id='tab-'+k;b.textContent=n;b.setAttribute('role','tab');b.setAttribute('aria-selected',k===tab);b.onclick=()=>{tab=k;$('msg').textContent='';ward();$('list').scrollTop=0};return b}));
   const top=$('list').scrollTop,items=TAB.find(x=>x[0]===tab)[2],free=document.createElement('label');free.className='free';const fc=document.createElement('input');fc.type='checkbox';fc.id='free';fc.checked=S.free;fc.onchange=()=>{S.free=fc.checked;if(!S.free)for(const [k,,l] of TAB)if(l&&!has(l.find(x=>x.id===S[k])||l[0]))S[k]=l[0].id;save();ward()};free.append(fc,'試作用：ぜんぶ着られるようにする');
-  if(!items){const l=document.createElement('label');l.htmlFor='nameI';l.textContent='ハンコに彫る名前（4文字まで）';const i=document.createElement('input');i.type='text';i.id='nameI';i.value=S.name;i.autocomplete='off';const set=()=>{S.name=[...i.value.trim()].slice(0,4).join('');save();draw()};let comp=false;i.oncompositionstart=()=>comp=true;i.oncompositionend=()=>{comp=false;set()};i.oninput=()=>comp||set();i.onblur=()=>{i.value=S.name};const q=document.createElement('canvas');q.width=q.height=280;q.style.cssText='width:140px;height:140px;margin:auto';const draw=()=>{const x=q.getContext('2d');x.clearRect(0,0,280,280);on(x,()=>{g.translate(140,140);circ(0,0,138,PAPER);seal(118)})};draw();$('list').replaceChildren(l,i,q);return}
+  if(!items){const l=document.createElement('label');l.htmlFor='nameI';l.textContent='ハンコに彫る名前（4文字まで）';const i=document.createElement('input');i.type='text';i.id='nameI';i.value=S.name;i.autocomplete='off';const set=()=>{S.name=[...i.value.trim()].slice(0,4).join('');save();draw()};let comp=false;i.oncompositionstart=()=>comp=true;i.oncompositionend=()=>{comp=false;set()};i.oninput=()=>comp||set();i.onblur=()=>{i.value=S.name};const q=document.createElement('canvas');q.width=q.height=280;q.style.cssText='width:140px;height:140px;margin:auto';const draw=()=>{const x=q.getContext('2d');x.clearRect(0,0,280,280);on(x,()=>{g.translate(140,140);circ(0,0,138,PAPER);seal(118)})};draw();const l2=document.createElement('label');l2.htmlFor='subjI';l2.textContent='3枚目の件名（18文字まで。空ならおまかせ）';const i2=document.createElement('input');i2.type='text';i2.id='subjI';i2.value=S.subj;i2.placeholder='例　焼肉をおごる件';i2.autocomplete='off';i2.style.fontSize='20px';let c2=false;const set2=()=>{S.subj=[...i2.value.trim()].slice(0,18).join('');save()};i2.oncompositionstart=()=>c2=true;i2.oncompositionend=()=>{c2=false;set2()};i2.oninput=()=>c2||set2();i2.onblur=()=>{i2.value=S.subj};$('list').replaceChildren(l,i,l2,i2,q);return}
   $('list').replaceChildren(...items.map(x=>{const b=document.createElement('button');b.className='it';b.id=tab+'-'+x.id;const eq=S[tab]===x.id;b.setAttribute('aria-pressed',eq);const d=document.createElement('span'),n=document.createElement('b'),s=document.createElement('small'),e=document.createElement('em');n.textContent=x.n;s.textContent=x.d;d.append(n,s);e.textContent=eq?'使用中':has(x)?'使う':`朱肉 ${x.p}`;b.append(thumb(tab,x),d,e);
     b.onclick=()=>{audio();if(!has(x)){if(S.pt<x.p){$('msg').textContent=`朱肉があと${x.p-S.pt}足りません。押してください。`;tone(140,.2,{ty:'square',v:.05});return}S.pt-=x.p;S.own.push(x.id);$('msg').textContent=`「${x.n}」を購入。経費では落ちません。`;snd.brass();burst(0,VH*.2,70,.9,S.f==='mu'?'fire':S.f)}else $('msg').textContent='';S[tab]=x.id;save();snd.shing();ward()};return b}),free);$('list').scrollTop=top}
 function home(){show('home');$('pt').textContent=S.pt;$('best').textContent=S.best?`自己最高 ${S.best}点`:'長押しで狙って、離すと押印';mode='home';ps=[];go('home')}
 const openW=()=>{audio();show('ward');$('msg').textContent='';ward();mode='home';go('ward')};
-$('go').onclick=$('again').onclick=()=>start();$('wardB').onclick=$('ptB').onclick=$('toHome').onclick=openW;$('wardX').onclick=()=>{snd.pon();home()};
+$('go').onclick=()=>start();$('again').onclick=()=>start(true);   // 2回目からは変身なし
+$('wardB').onclick=$('ptB').onclick=$('toHome').onclick=openW;$('wardX').onclick=()=>{snd.pon();home()};
 const sl=()=>{$('snd').textContent=S.mute?'音 なし':'音 あり'};$('snd').onclick=()=>{S.mute=!S.mute;save();audio();if(out)out.gain.value=S.mute?0:.8;sl()};sl();
 
 /* 結果画像 1080×1350 */
 let blob;function card(){const q=document.createElement('canvas');q.width=1080;q.height=1350;const vw=VW,vh=VH;VW=432;VH=540;try{on(q.getContext('2d'),()=>{g.scale(2.5,2.5);g.translate(216,0);bgRed(0,200);g.save();g.translate(0,372);g.scale(.98,.98);heroPose(S.c,1);g.restore();
-  g.fillStyle=PAPER;g.fillRect(-196,322,392,198);g.strokeStyle=GOLD;g.lineWidth=3;g.strokeRect(-189,329,378,184);txt(last.ti,0,357,30,INK,{max:350});txt(String(last.av),-112,428,74,SHU);txt('点',-54,446,20,SHU);last.hits.forEach((h,i)=>{g.save();g.translate(6+i*70,418);g.rotate(h.a*Math.PI/180);seal(28);g.restore();txt(Math.abs(h.a).toFixed(1)+'度',6+i*70,464,14,INK,{fn:GO,w:900})});txt('ただハンコをまっすぐ押すだけ',0,494,14,INK,{fn:GO,w:900});
+  g.fillStyle=PAPER;g.fillRect(-196,322,392,198);g.strokeStyle=GOLD;g.lineWidth=3;g.strokeRect(-189,329,378,184);txt(last.ti,0,357,30,INK,{max:350});txt(String(last.av),-112,428,74,SHU);txt('点',-54,446,20,SHU);last.hits.forEach((h,i)=>{g.save();g.translate(6+i*70,418);g.rotate(h.a*Math.PI/180);seal(28);g.restore();txt(Math.abs(h.a).toFixed(1)+'度',6+i*70,464,14,INK,{fn:GO,w:900})});txt(`部長「${last.say}」`,0,493,18,INK,{max:355});
   txt('絶対押印',-200,34,34,PAPER,{al:'left',st:DEEP,sw:7})})}finally{VW=vw;VH=vh}return q}
-const words=()=>`【${last.ti}】ハンコを3回押して${last.av}点でした。ズレは${last.hits.map(h=>Math.abs(h.a).toFixed(1)+'度').join('、')}。 #絶対押印`;
+const words=()=>`【${last.ti}】ハンコを3回押して${last.av}点でした。ズレは${last.hits.map(h=>Math.abs(h.a).toFixed(1)+'度').join('、')}。部長「${last.say}」 #絶対押印`;
 $('share').onclick=()=>{card().toBlob(b=>{blob=new File([b],'zettai-ouin.png',{type:'image/png'});if($('pimg').src)URL.revokeObjectURL($('pimg').src);$('pimg').src=URL.createObjectURL(b);$('copy').textContent='文章をコピー';let ok=false;try{ok=window.top===window&&navigator.canShare?.({files:[blob]})}catch(e){}$('shareN').hidden=!ok;$('pic').hidden=false},'image/png')};
 $('shareN').onclick=()=>navigator.share({files:[blob],text:words()}).catch(()=>{});$('picX').onclick=()=>{$('pic').hidden=true};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(words());$('copy').textContent='コピーしました'}catch(e){$('copy').textContent='コピーできませんでした'}};
