@@ -29,6 +29,7 @@ function card(k,q){const W=VW/2+30;
   fude('上司が',0,VH*.155,112,q,{id:'title'});fude('寝ている',0,VH*.31,98,q-.16,{id:'title',max:384});
   chip('上司5人',-128,VH*.775,112,q-.7);chip('衣装12着',-3,VH*.775,124,q-.82);chip('変顔13種',127,VH*.775,124,q-.94)}}
 window.cover=()=>{const H=VH;T=2;g.setTransform(SC,0,0,SC,cv.width/2,0);stage=3;S.c='space';g.fillStyle=grad(0,0,0,H,'#04030f','#1a1550');g.fillRect(-VW,0,VW*2,H);for(let i=0;i<90;i++)circ((i*137.5%(VW*1.2))-VW*.6,i*71.3%H,i%7?1.3:2.8,'#fff');
+ const Z=${+process.env.COVER_ZOOM||1};g.translate(0,H/2);g.scale(Z,Z);g.translate(0,-H/2);
  g.save();g.translate(0,H*.555);circ(0,0,150,'#7fd0ff44');g.translate(0,14);g.scale(.92,.92);bossHead({id:'kaicho',seals:[],earth:1,big1:1,eye:0,br:1});g.restore();
  fude('上司が',0,H*.145,108,9,{id:'title'});fude('寝ている',0,H*.277,94,9,{id:'title',max:372});
  fude('会長、地球になる',0,H*.782,46,9,{id:'space',max:350});
