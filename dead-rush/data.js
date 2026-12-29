@@ -306,7 +306,8 @@ const DATA = {
     guard: { n: [1, 2, 3], see: 105, leash: 270, speed: 30, z: { hp: 360, r: 6, dmg: 14, atkCd: 1, mass: 3, gunMul: .35, scrap: 8, xp: 8 } } }, // 関門の警備ゾンビ：関門ごとの数、気づく距離、追う距離（持ち場から）
 
   // ---- ステージ。gims は [種類, x, y, 追加の設定]、mix は [開始秒, 種類, 出る割合]
-  stageOrder: ['cross', 'factory', 'subway', 'park', 'snow', 'ship', 'forge', 'final', 'town', 'mall', 'bridge'], // 出撃準備に並べる順。stages の順番は保存に使うので、足すときは最後に足す
+  stageOrder: ['cross', 'factory', 'town', 'park', 'subway', 'mall', 'snow', 'ship', 'bridge', 'forge', 'final'], // 出撃準備に並べる順。やさしい順。stages の順番は保存に使うので、足すときは最後に足す
+  route: { factory: 'cross', town: 'cross', park: 'factory', subway: 'park', mall: 'park', snow: 'subway', ship: 'snow', bridge: 'snow', forge: 'ship', final: 'forge' }, // 開く条件。右のステージをクリア（3分生き残るかボスを倒す）すると、左が開く。書いていないステージは最初から遊べる
   stages: [
     {
       id: 'cross', name: '夜の交差点', desc: 'ドラム缶が多い。ときどきタンクローリーが来る', missions: [['boss', 1, 'ボスを倒す'], ['chain', 5, '5連鎖する'], ['hp', 50, 'HP半分以上でクリア']], level: 1, reward: 1, boss: 'brute', start: [416, 300], night: 'rgba(10,8,38,.62)', rate: 1,
@@ -342,7 +343,7 @@ const DATA = {
       ],
       lamps: [[200, 300], [340, 300], [476, 300], [616, 300], [300, 110], [520, 110], [300, 470], [520, 470]],
     },
-    { // 最終ステージ。final：ほかの全ステージのボスを倒すと開く。time・bossAt はこのステージだけの長さ
+    { // 最終ステージ。final：いちばん最後のステージ。time・bossAt はこのステージだけの長さ
       id: 'final', final: true, name: '感染の巣', hint: '左上の電光板に、次に開く「大口」が出る', desc: '最終ステージ。床の「大口」に群れを食べさせよう', missions: [['boss', 1, 'ボスを倒す'], ['best', 40, '一度に40体倒す'], ['hp', 50, 'HP半分以上でクリア']], level: 4, reward: 2, boss: 'mother', bossPos: [416, 196], time: 240, bossAt: 110, start: [416, 300], night: 'rgba(34,4,34,.60)', rate: .85,
       mix: [[20, 'fast', .18], [80, 'fast', .26], [40, 'giant', .025], [110, 'giant', .035], [30, 'shield', .06]],
       gims: [
@@ -410,8 +411,8 @@ const DATA = {
       ],
       lamps: [150, 390, 630, 860, 1110, 1350, 1590, 1830, 2070, 2310, 2550, 2740].flatMap((x, i) => [[x, i % 2 ? 566 : 90]]),
     },
-    { // extra：最終ステージを開く条件には入れない
-      id: 'park', extra: true, name: '遊園地', thumb: [321, 236], hint: 'メリーゴーランドを起爆すると、群れを集めて回る', desc: 'メリーゴーランドを撃つと、群れを呼んではね飛ばす', missions: [['boss', 1, 'ボスを倒す'], ['merry', 80, 'メリーゴーランドで合計80体倒す'], ['best', 45, '一度に45体倒す']], level: 2, reward: 1.3, boss: 'clown', start: [416, 360], night: 'rgba(34,10,46,.56)', rate: .95,
+    {
+      id: 'park', name: '遊園地', thumb: [321, 236], hint: 'メリーゴーランドを起爆すると、群れを集めて回る', desc: 'メリーゴーランドを撃つと、群れを呼んではね飛ばす', missions: [['boss', 1, 'ボスを倒す'], ['merry', 80, 'メリーゴーランドで合計80体倒す'], ['best', 45, '一度に45体倒す']], level: 2, reward: 1.3, boss: 'clown', start: [416, 360], night: 'rgba(34,10,46,.56)', rate: .95,
       mix: [[20, 'fast', .15], [80, 'fast', .24], [50, 'giant', .02], [120, 'giant', .035], [70, 'puff', .05]],
       gims: [
         ['merry', 416, 270], ['merry', 150, 176], ['merry', 682, 176],
@@ -421,7 +422,7 @@ const DATA = {
       lamps: [[250, 110], [566, 110], [300, 370], [516, 370], [70, 290], [746, 290], [250, 480], [566, 480]],
     },
     {
-      id: 'snow', extra: true, name: '雪山', thumb: [150, 30], hint: '上の「雪のかたまり」を起爆すると、なだれが起きる', desc: '上の雪を起爆すると、下の道をなだれが流れる', missions: [['boss', 1, 'ボスを倒す'], ['slide', 80, 'なだれで合計80体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.5, boss: 'yeti', start: [416, 200], night: 'rgba(14,26,66,.54)', rate: 1.2,
+      id: 'snow', name: '雪山', thumb: [150, 30], hint: '上の「雪のかたまり」を起爆すると、なだれが起きる', desc: '上の雪を起爆すると、下の道をなだれが流れる', missions: [['boss', 1, 'ボスを倒す'], ['slide', 80, 'なだれで合計80体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.5, boss: 'yeti', start: [416, 200], night: 'rgba(14,26,66,.54)', rate: 1.2,
       mix: [[20, 'fast', .14], [80, 'fast', .22], [35, 'giant', .03], [110, 'giant', .045], [50, 'deaf', .06]],
       gims: [
         ['slide', 210, 62], ['slide', 416, 62], ['slide', 622, 62],
@@ -431,7 +432,7 @@ const DATA = {
       lamps: [[120, 140], [300, 150], [506, 150], [700, 140], [120, 340], [300, 400], [506, 400], [700, 340]],
     },
     { // tilt：大波で船がかたむく（stage2.js の tiltStep）
-      id: 'ship', extra: true, tilt: true, name: '豪華客船', thumb: [40, 150], hint: '電光板に出た場所へ群れを集めて、大ダコにたたかせよう', desc: '大ダコの足が落ちる所へ群れをまとめよう。船もときどきかたむく', missions: [['boss', 1, 'ボスを倒す'], ['kraken', 120, '大ダコで合計120体倒す'], ['best', 45, '一度に45体倒す']], level: 3, reward: 1.5, boss: 'captain', start: [416, 330], night: 'rgba(8,18,56,.54)', rate: 1.15,
+      id: 'ship', tilt: true, name: '豪華客船', thumb: [40, 150], hint: '電光板に出た場所へ群れを集めて、大ダコにたたかせよう', desc: '大ダコの足が落ちる所へ群れをまとめよう。船もときどきかたむく', missions: [['boss', 1, 'ボスを倒す'], ['kraken', 120, '大ダコで合計120体倒す'], ['best', 45, '一度に45体倒す']], level: 3, reward: 1.5, boss: 'captain', start: [416, 330], night: 'rgba(8,18,56,.54)', rate: 1.15,
       mix: [[20, 'fast', .16], [80, 'fast', .25], [40, 'giant', .025], [110, 'giant', .04], [60, 'puff', .05], [30, 'shield', .07]],
       gims: [
         ['barrel', 150, 130], ['barrel', 182, 142], ['barrel', 650, 142], ['barrel', 682, 130], ['barrel', 150, 390], ['barrel', 182, 378], ['barrel', 650, 378], ['barrel', 682, 390], ['barrel', 290, 250], ['barrel', 290, 282], ['barrel', 542, 250], ['barrel', 542, 282],
@@ -440,7 +441,7 @@ const DATA = {
       lamps: [[230, 80], [602, 80], [230, 440], [602, 440], [330, 200], [502, 200], [330, 340], [502, 340]],
     },
     {
-      id: 'forge', extra: true, name: '溶鉱炉', thumb: [250, 60], hint: '大なべが群れの上に来たら「起爆」！', desc: '動く大なべを起爆すると、真下に溶けた鉄が流れる', missions: [['boss', 1, 'ボスを倒す'], ['molten', 80, '溶けた鉄で合計80体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.55, boss: 'smith', start: [416, 270], night: 'rgba(38,12,16,.56)', rate: 1.0,
+      id: 'forge', name: '溶鉱炉', thumb: [250, 60], hint: '大なべが群れの上に来たら「起爆」！', desc: '動く大なべを起爆すると、真下に溶けた鉄が流れる', missions: [['boss', 1, 'ボスを倒す'], ['molten', 80, '溶けた鉄で合計80体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.55, boss: 'smith', start: [416, 270], night: 'rgba(38,12,16,.56)', rate: 1.0,
       mix: [[20, 'fast', .14], [80, 'fast', .22], [35, 'giant', .03], [110, 'giant', .045], [60, 'deaf', .05]],
       gims: [
         ['belt', 0, 176, { dir: 1 }], ['belt', 0, 376, { dir: -1 }],

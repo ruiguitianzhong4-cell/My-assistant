@@ -1,10 +1,10 @@
 'use strict';
-// 今日の任務。日付からルールとステージが決まる（通信なし。同じ日はだれでも同じ）。ルールは data.js の daily に足す。
+// 今日の任務。日付からルールとステージが決まる（通信なし。同じ日はだれでも同じ。まだ開いていないステージの日だけ、開いている中から選ぶ）。ルールは data.js の daily に足す。
 let daily = null; // 任務に出ている間だけ { day, stage, rule, back }
 const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function dailyOf(day) { // day は「年-月-日」
   const [y, m, d] = day.split('-').map(Number), n = Date.UTC(y, m - 1, d) / 864e5, R = DATA.daily.rules, S = DATA.stages.map((s, i) => i).filter(i => !DATA.stages[i].final);
-  const rule = R[DATA.daily.holidays[day.slice(5)]] || Object.values(R).filter(r => !r.holiday)[n % DATA.daily.cycle]; return { day, rule, stage: S[(n + floor(n / DATA.daily.cycle)) % S.length] };
+  const rule = R[DATA.daily.holidays[day.slice(5)]] || Object.values(R).filter(r => !r.holiday)[n % DATA.daily.cycle]; const at = n + floor(n / DATA.daily.cycle), st = S[at % S.length], O = S.filter(stageOpen); return { day, rule, stage: stageOpen(st) ? st : O[at % O.length] }; // まだ開いていないステージの日は、開いている中から選ぶ
 }
 const dailyDone = day => SV.daily.d === day;
 const dailyGoal = st => DATA.stages[st].explore ? '生きて脱出する' : `${floor((DATA.stages[st].time || DATA.runTime) / 60)}分生き残るか、ボスを倒す`;

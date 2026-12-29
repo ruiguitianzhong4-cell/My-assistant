@@ -8,7 +8,7 @@ function thumb(c, st, h = 104) {
   for (const [t, x, y] of layGims(st)) { const im = gimPic(t); if (im) g.drawImage(im, x - ox - (im.width >> 1), y - oy - im.height + 4); }
 }
 const bestText = i => {
-  const s = DATA.stages[i], b = SV.best[runKey(i, sel.diff)]; if (!stageOpen(i)) return `${DATA.stages.filter(s => !s.final && !s.explore && !s.extra).map(s => `「${s.name}」`).join('')}のボスを倒すと開く`; if (daily) return s.desc; if (DATA.difficulties[sel.diff].endless) return '倒れるまで続く。時間がたつほど敵が強くなり、ボスも何度も来る';
+  const s = DATA.stages[i], b = SV.best[runKey(i, sel.diff)]; if (!stageOpen(i)) return `「${DATA.stages[needOf(i)].name}」をクリアすると開く（最後まで生き残るか、ボスを倒す）`; if (daily) return s.desc; if (DATA.difficulties[sel.diff].endless) return '倒れるまで続く。時間がたつほど敵が強くなり、ボスも何度も来る';
   return s.desc + (b && s.explore ? `（最高 荷物${b.load}・評価${b.rank}）` : b ? `（最高 ${b.kills}体・評価${b.rank}${b.boss ? '・ボス撃破' : ''}）` : '') + (s.explore ? '\n荷物（資材など）を拾って出口へ運ぶと脱出。時間がたつと大群が来る' : '');
 };
 const charText = k => { const c = DATA.chars[k], l = DATA.places[c.lure]; return `${c.name}：${c.desc}。\n専用の道具「${l.name}」：${l.desc}` + (charOpen(k) ? '' : `\n仲間にするには：拠点の「宿舎」Lv${c.need} と ${RES[c.cost[0]]}${c.cost[1]}`); };
@@ -33,8 +33,9 @@ function paintPrep() {
   $('prep').dataset.step = pstep; const T = $('steps'), st = DATA.stages[sel.stage]; T.textContent = '';
   STEPS_P.forEach((n, i) => { const b = el('button', 'stp' + (i === pstep ? ' on' : i < pstep ? ' done' : ''), null, () => goStep(i)); b.dataset.i = i; b.append(el('i', '', i + 1), n); b.setAttribute('aria-current', i === pstep ? 'step' : 'false'); T.append(b); });
   if (pstep === 0) {
-    const order = daily ? [sel.stage] : DATA.stageOrder.map(id => DATA.stages.findIndex(s => s.id === id));
-    picks($('stages'), order.map(i => { const s = DATA.stages[i]; return [i, daily ? s.name : `${s.name}| ${starText(i, sel.diff)}`, b => { thumb(b.firstChild, s); const t = el('span', 'tag' + (s.explore ? ' ex' : s.final ? ' fi' : ''), s.explore ? '探索' : s.final ? '最終' : '危険度' + s.level); b.append(t); if (!daily && i === goalStage()) b.append(el('span', 'tag nxt', '次の目標')); }, () => bestText(i), stageOpen(i)]; }), k => k === sel.stage, k => { if (daily) return; sel.stage = k; if (!diffOpen(k, sel.diff)) sel.diff = maxDiff(k); });
+    const order = daily ? [sel.stage] : DATA.stageOrder.map(stageAt).filter(i => stageOpen(i) || stageOpen(needOf(i))), more = DATA.stages.length - order.length; // 開いている物と、次に開く物だけを見せる
+    picks($('stages'), order.map(i => { const s = DATA.stages[i]; return [i, daily || !stageOpen(i) ? s.name : `${s.name}| ${starText(i, sel.diff)}`, b => { thumb(b.firstChild, s); const t = el('span', 'tag' + (s.explore ? ' ex' : s.final ? ' fi' : ''), s.explore ? '探索' : s.final ? '最終' : '危険度' + s.level); b.append(t); if (!stageOpen(i)) b.append(el('span', 'tag key', `「${DATA.stages[needOf(i)].name}」を\nクリアで開く`)); else if (!daily && i === goalStage()) b.append(el('span', 'tag nxt', '次の目標')); }, () => bestText(i), stageOpen(i)]; }), k => k === sel.stage, k => { if (daily) return; sel.stage = k; if (!diffOpen(k, sel.diff)) sel.diff = maxDiff(k); });
+    if (!daily && more) $('stages').append(el('span', 'more', `この先に\nあと${more}ステージ`));
     if (daily) $('stages').append(dailyInfo(dailyDone(daily.day)));
     $('diffs').textContent = ''; DATA.difficulties.forEach((d, i) => {
       if (daily && d.endless) return; const open = diffOpen(sel.stage, i), b = el('button', 'dif' + (i === sel.diff ? ' on' : '') + (open ? '' : ' lock'), d.name); b.dataset.id = i; b.setAttribute('aria-pressed', i === sel.diff);

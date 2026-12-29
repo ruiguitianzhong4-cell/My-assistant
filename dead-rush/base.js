@@ -32,7 +32,10 @@ const starTotal = () => Object.values(SV.stars).reduce((a, n) => a + bits(n), 0)
 const campLv = () => DATA.camp.filter(c => starTotal() >= c.star).length, campNow = lv => DATA.camp[lv - 1], CAMP_TOP = DATA.camp.length; // 拠点の段階。★の数で決まる
 if (!SV.camp) SV.camp = campLv();
 const STAR_DIFFS = DATA.difficulties.filter(d => !d.endless).length, starMax = DATA.stages.length * STAR_DIFFS * 3, FINAL = DATA.stages.findIndex(s => s.final);
-const cleared = () => !!(starsOf(FINAL, 0) & 1), stageOpen = i => i !== FINAL || DATA.stages.every((s, j) => s.final || s.explore || s.extra || starsOf(j, 0) & 1); // 最終ステージは、ほかの全ボスを倒すと開く
+const stageAt = id => DATA.stages.findIndex(s => s.id === id), playedAt = i => DATA.difficulties.some((D, d) => SV.best[runKey(i, d)]), cleared = () => !!(starsOf(FINAL, 0) & 1);
+const won = i => DATA.stages[i].final ? cleared() : DATA.difficulties.some((D, d) => { const b = SV.best[runKey(i, d)]; return b && b.win || !D.endless && starsOf(i, d) & 1; }); // クリアしたか。ボスに逃げられても、生き残ればクリア（強いボスで先へ進めなくならないように）
+const needOf = i => stageAt(DATA.route[DATA.stages[i].id]), stageOpen = i => { const n = needOf(i); return n < 0 || playedAt(i) || won(n); }, openList = () => DATA.stages.map((s, i) => i).filter(stageOpen); // 一度でも遊んだステージは閉じない
+const ROUTE = DATA.stageOrder.map(stageAt).filter(i => !DATA.stages[i].explore); // 探索をのぞいた一本道
 const diffOpen = (st, d) => DATA.difficulties[d].endless ? cleared() && !DATA.stages[st].explore : d <= maxDiff(st);
 const maxDiff = st => { let d = 0; while (d < STAR_DIFFS - 1 && starsOf(st, d) & 1) d++; return d; }; // 0ビット目＝ボス撃破
 function missionList(el, st, d, fresh = 0) { el.textContent = ''; if (DATA.difficulties[d].endless) { const b = SV.best[runKey(st, d)], s = document.createElement('span'); s.textContent = b ? `最高記録 ${floor(b.time / 60)}分${b.time % 60}秒・${b.kills}体` : 'まだ記録なし'; if (fresh) s.className = 'got new'; el.append(s, ...(fresh ? [' 新記録！'] : [])); return; }
@@ -51,16 +54,17 @@ function applyBase(s) { for (const k in DATA.facilities) for (const l of DATA.fa
 function reward(result) {
   const R = DATA.rewards, s = G.st, tr = s.by.trap / max(1, s.kills); let p = 0;
   if (result) p += 2; if (result === 'boss') p += 2; if (s.kills >= 350) p++; if (s.kills >= 650) p++; if (tr >= .6) p++; if (s.best >= 40) p++;
-  const E = G.df.endless, T = G.town, time = floor(G.t), rank = T ? result ? ((G.stage.ranks || DATA.town.ranks).find(r => T.load >= r[0]) || [0, 'C'])[1] : 'C' : E ? (G.df.ranks.find(r => time >= r[0]) || [0, 'C'])[1] : p >= 6 ? 'S' : p >= 4 ? 'A' : p >= 2 ? 'B' : 'C', m = R.rank[rank] * G.stage.reward * G.df.reward, key = runKey(sel.stage, sel.diff), was = maxDiff(sel.stage), wasOpen = stageOpen(FINAL), wasClear = cleared(), wasCamp = campLv(); let fresh = E || daily ? 0 : G.star & ~starsOf(sel.stage, sel.diff);
+  const E = G.df.endless, T = G.town, time = floor(G.t), rank = T ? result ? ((G.stage.ranks || DATA.town.ranks).find(r => T.load >= r[0]) || [0, 'C'])[1] : 'C' : E ? (G.df.ranks.find(r => time >= r[0]) || [0, 'C'])[1] : p >= 6 ? 'S' : p >= 4 ? 'A' : p >= 2 ? 'B' : 'C', m = R.rank[rank] * G.stage.reward * G.df.reward, key = runKey(sel.stage, sel.diff), was = maxDiff(sel.stage), wasOpen = openList(), wasClear = cleared(), wasCamp = campLv(); let fresh = E || daily ? 0 : G.star & ~starsOf(sel.stage, sel.diff);
   const got = { mat: s.kills * R.matPerKill, part: s.giants * R.partPerGiant + G.lv * R.partPerLv, data: s.by.trap * R.dataPerTrapKill + s.best * R.dataPerBest };
   if (T) for (const k in got) got[k] = (T.bag[k] * (result ? 1 : .5) + (k === 'mat' ? s.kills * DATA.town.matPerKill : 0)) / R.rank[rank]; // 探索は、持ち帰った荷物がそのまま報酬
   for (const k in R.boss) got[k] += R.boss[k] * (E ? G.bossN : result === 'boss' ? 1 : 0);
   for (const k in got) got[k] = round(got[k] * m + DATA.starGift[k] * bits(fresh) * G.df.reward); if (!result && !T && !daily && SV.runs < DATA.firstRuns) got.mat = max(got.mat, DATA.firstMat); const day = daily ? dailyReward(got, result) : ''; for (const k in got) SV.res[k] += got[k];
   const old = SV.best[key], pb = old && !daily ? { kills: s.kills > old.kills, best: s.best > (old.best || 1e9), load: !!T && !!result && T.load > (old.load || 0) } : {};
-  if (!E && !daily) SV.stars[key] = starsOf(sel.stage, sel.diff) | G.star; const b = SV.best[key] || { kills: 0, rank: 'C', boss: false }, O = 'CBAS'; if (!daily) SV.best[key] = { kills: max(b.kills, s.kills), rank: O.indexOf(rank) > O.indexOf(b.rank) ? rank : b.rank, boss: b.boss || result === 'boss', best: max(b.best || 0, s.best), ...(T && { load: max(b.load || 0, result ? T.load : 0) }), ...(E && { time: max(b.time || 0, time) }) }; const ending = G.stage.final && !E && !!(fresh & 1); if (E) fresh = time > (b.time || 0) ? 1 : 0; // エンドレスでは新記録の印
+  if (!E && !daily) SV.stars[key] = starsOf(sel.stage, sel.diff) | G.star; const b = SV.best[key] || { kills: 0, rank: 'C', boss: false }, O = 'CBAS'; if (!daily) SV.best[key] = { kills: max(b.kills, s.kills), rank: O.indexOf(rank) > O.indexOf(b.rank) ? rank : b.rank, boss: b.boss || result === 'boss', win: b.win || !!result && !E, best: max(b.best || 0, s.best), ...(T && { load: max(b.load || 0, result ? T.load : 0) }), ...(E && { time: max(b.time || 0, time) }) }; const ending = G.stage.final && !E && !!(fresh & 1); if (E) fresh = time > (b.time || 0) ? 1 : 0; // エンドレスでは新記録の印
   const t = SV.tot, add = (k, n) => { t[k] = (t[k] || 0) + n; }; add('kills', s.kills); add('boss', E ? G.bossN : result === 'boss' ? 1 : 0); add('esc', result === 'escape' ? 1 : 0); add('load', T && result ? T.load : 0); add('puff', s.puff); add('train', s.train); t.best = max(t.best || 0, s.best); t.chain = max(t.chain || 0, s.chain); for (const k in s.kt) SV.seen[k] = (SV.seen[k] || 0) + s.kt[k];
   const md = giveMedals(), medals = md.text; if (campLv() > wasCamp) medals.push(`拠点が「${campNow(campLv()).name}」になった！`); for (const k in RES) got[k] += md.gift[k]; SV.runs++; save();
-  const opened = cleared() && !wasClear ? '「エンドレス」が開いた！' : stageOpen(FINAL) && !wasOpen ? `最終ステージ「${DATA.stages[FINAL].name}」が開いた！` : maxDiff(sel.stage) > was ? `難易度「${DATA.difficulties[maxDiff(sel.stage)].name}」が開いた！` : '';
+  const nw = openList().filter(i => !wasOpen.includes(i)), up = maxDiff(sel.stage) > was, stageName = i => (DATA.stages[i].final ? '最終ステージ' : DATA.stages[i].explore ? '探索' : '') + `「${DATA.stages[i].name}」`; if (nw.some(i => !DATA.stages[i].explore)) nextUp = goalStage();
+  const news = [...nw.map(stageName), up ? `難易度「${DATA.difficulties[maxDiff(sel.stage)].name}」` : '', cleared() && !wasClear ? '「エンドレス」' : ''].filter(Boolean), opened = news.length ? news.join('と') + 'が開いた！' : '';
   return { rank, got, fresh, ending, opened, pb, medals, daily: day };
 }
 
@@ -89,16 +93,18 @@ let upNow = {}, picked = null, placing = null, ghost = null, bcam = null, puffs 
 const lineTip = (l, n) => { const at = l.weapon ? TIER_AT : 0; return (at && n < at ? `　${at}段で見た目変化` : '') + (l.tip && !(at && n < at) ? '　' + l.tip : ''); }; // 強化の次の楽しみ
 const cost = (k, lv = facLv(k)) => DATA.facCost[lv], lineCost = l => l.cost[0] + l.cost[1] * (SV.up[l.id] || 0), lineMax = (k, l) => min(l.max, facLv(k) * DATA.linesPerLv);
 const free = (k, x, y) => x >= 0 && y >= 0 && x <= PLOT.c - BW && y <= PLOT.r - BH && !Object.entries(SV.b).some(([q, b]) => q !== k && abs(b.x - x) < BW && abs(b.y - y) < BH);
-function openBase() { lessonOff(); trySkin = {}; dailyOff(); reset(true); picked = placing = ghost = null; bcam = null; show('base'); paintBase(); campGrow(); if (!saveOk) note('この端末では記録を保存できません'); }
+function takeNext() { if (nextUp < 0) return; sel.stage = nextUp; sel.diff = 0; nextUp = -1; save(); }
+function openBase() { lessonOff(); trySkin = {}; dailyOff(); takeNext(); reset(true); picked = placing = ghost = null; bcam = null; show('base'); paintBase(); campGrow(); if (!saveOk) note('この端末では記録を保存できません'); }
 function campGrow() { // ★がたまって段階が上がっていたら、土けむりとともに知らせる
   const lv = campLv(); if (lv <= SV.camp) return; SV.camp = lv; save(); for (let i = 0; i < 70; i++) puffs.push({ x: rnd(266, 566), y: rnd(190, 366), r: rnd(5, 13), t: -rnd(0, .35) }); SND.level(); note(`拠点が「${campNow(lv).name}」になった！`);
 }
 const campNext = () => { const c = DATA.camp[campLv()]; return c ? `あと★${c.star - starTotal()}で、拠点が「${c.name}」になる` : `拠点は最高の「${campNow(CAMP_TOP).name}」`; };
 const FAC_ORDER = ['shop', 'medic', 'barracks', 'lab', 'defense'], nextFac = () => FAC_ORDER.find(k => !SV.b[k] && SV.res.mat >= cost(k)); // おすすめの順。資材が足りる物だけ
-const goalStage = () => DATA.stages.findIndex((s, i) => !s.final && !s.explore && !s.extra && !(starsOf(i, 0) & 1));
+const goalStage = () => { const i = ROUTE.find(i => !won(i)); return i === undefined ? ROUTE.find(i => !(starsOf(i, 0) & 1)) ?? -1 : i; }; // 一本道でまだクリアしていない所。全部すんだら、まだ倒していないボスの所
+let nextUp = -1; // 新しく開いたステージ。拠点か出撃準備にもどると、これを選んだ状態にする
 function goal() { // 次の目標。拠点の上にいつも出す
-  const b = nextFac(); if (b) return `${Object.keys(SV.b).length ? '次は' : 'まず'}「${DATA.facilities[b].name}」を建てよう：${DATA.facilities[b].use}`; const s = DATA.stages.find((s, i) => !s.final && !s.explore && !s.extra && !(starsOf(i, 0) & 1)); if (s) return `目標：「${s.name}」のボスを倒す`;
-  if (!cleared()) return `目標：最終ステージ「${DATA.stages[FINAL].name}」をクリアする`; const e = DATA.stages.find((s, i) => s.extra && !(starsOf(i, 0) & 1)); if (e) return `目標：「${e.name}」のボスを倒す`; return starTotal() < starMax ? '目標：★をぜんぶ集める' : !endlessS() ? '目標：エンドレスでS評価をとる（8分生き残る）' : !SV.daily.n ? '目標：今日の任務を1回達成する' : '完全クリア！ 限定の服を着て出撃しよう';
+  const b = nextFac(); if (b) return `${Object.keys(SV.b).length ? '次は' : 'まず'}「${DATA.facilities[b].name}」を建てよう：${DATA.facilities[b].use}`; const n = goalStage(), s = DATA.stages[n];
+  if (s) return won(n) ? `目標：「${s.name}」のボスを倒す` : `目標：${s.final ? '最終ステージ' : ''}「${s.name}」をクリアする`; return starTotal() < starMax ? '目標：★をぜんぶ集める' : !endlessS() ? '目標：エンドレスでS評価をとる（8分生き残る）' : !SV.daily.n ? '目標：今日の任務を1回達成する' : '完全クリア！ 限定の服を着て出撃しよう';
 }
 const idleNote = () => placing ? '置く場所をタップ' : picked ? '' : goal();
 let noteT; const note = s => { clearTimeout(noteT); $('bnote').textContent = s; noteT = setTimeout(() => { $('bnote').textContent = idleNote(); }, 3500); };
