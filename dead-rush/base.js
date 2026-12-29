@@ -7,10 +7,10 @@ const RES = { mat: '資材', part: '部品', data: '研究データ' };
 const RES_TIP = { mat: ['施設を建てる・強くする', '敵をたくさん倒すともらえる'], part: ['武器を強くする', '巨体やボスを倒すともらえる'], data: ['罠の強化と、仲間をふやす', '罠でまとめて倒すともらえる'] };
 let SV = loadSave(), saveOk = true;
 function loadSave() {
-  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, lay: {}, tot: {}, seen: {}, medal: {}, daily: { d: '', n: 0 }, skins: Object.fromEntries(Object.keys(DATA.skins).map(c => [c, 'normal'])), runs: 0, tut: 0, king: 0, sel: null, opt: { se: 1, bgm: 1 } };
+  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, lay: {}, tot: {}, seen: {}, medal: {}, daily: { d: '', n: 0 }, skins: Object.fromEntries(Object.keys(DATA.skins).map(c => [c, 'normal'])), runs: 0, tut: 0, king: 0, camp: 0, sel: null, opt: { se: 1, bgm: 1 } };
   try {
     const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return s;
-    for (const k in RES) if (o.res && Number.isFinite(o.res[k])) s.res[k] = max(0, floor(o.res[k])); s.runs = o.runs | 0; s.king = o.king ? 1 : 0; s.tut = o.tut || s.runs ? 1 : 0;
+    for (const k in RES) if (o.res && Number.isFinite(o.res[k])) s.res[k] = max(0, floor(o.res[k])); s.runs = o.runs | 0; s.king = o.king ? 1 : 0; s.camp = clamp(o.camp | 0, 0, DATA.camp.length); s.tut = o.tut || s.runs ? 1 : 0;
     for (const k in DATA.facilities) { const b = o.b && o.b[k]; if (b && b.lv > 0) s.b[k] = { x: clamp(b.x | 0, 0, PLOT.c - BW), y: clamp(b.y | 0, 0, PLOT.r - BH), lv: clamp(b.lv | 0, 1, DATA.facMax) }; for (const l of DATA.facilities[k].lines) if (o.up && o.up[l.id] > 0) s.up[l.id] = min(l.max, o.up[l.id] | 0); }
     DATA.stages.forEach((st, i) => DATA.difficulties.forEach((D, d) => { const k = runKey(i, d); if (o.best && o.best[k]) s.best[k] = o.best[k]; if (D.endless) return; if (o.stars && o.stars[k] > 0) s.stars[k] = o.stars[k] & 7; if (s.best[k] && s.best[k].boss) s.stars[k] |= 1; })); // ★を入れる前の記録でも、倒したボスは数える
     for (const k in DATA.chars) if (o.chars && o.chars[k]) s.chars[k] = 1;
@@ -29,6 +29,8 @@ function runKey(st, d) { return DATA.stages[st].id + (d ? '_' + d : ''); }
 const starsOf = (st, d) => SV.stars[runKey(st, d)] || 0, bits = n => (n & 1) + (n >> 1 & 1) + (n >> 2 & 1);
 const starText = (st, d) => '★'.repeat(bits(starsOf(st, d))) + '☆'.repeat(3 - bits(starsOf(st, d)));
 const starTotal = () => Object.values(SV.stars).reduce((a, n) => a + bits(n), 0);
+const campLv = () => DATA.camp.filter(c => starTotal() >= c.star).length, campNow = lv => DATA.camp[lv - 1], CAMP_TOP = DATA.camp.length; // 拠点の段階。★の数で決まる
+if (!SV.camp) SV.camp = campLv();
 const STAR_DIFFS = DATA.difficulties.filter(d => !d.endless).length, starMax = DATA.stages.length * STAR_DIFFS * 3, FINAL = DATA.stages.findIndex(s => s.final);
 const cleared = () => !!(starsOf(FINAL, 0) & 1), stageOpen = i => i !== FINAL || DATA.stages.every((s, j) => s.final || s.explore || s.extra || starsOf(j, 0) & 1); // 最終ステージは、ほかの全ボスを倒すと開く
 const diffOpen = (st, d) => DATA.difficulties[d].endless ? cleared() && !DATA.stages[st].explore : d <= maxDiff(st);
@@ -49,7 +51,7 @@ function applyBase(s) { for (const k in DATA.facilities) for (const l of DATA.fa
 function reward(result) {
   const R = DATA.rewards, s = G.st, tr = s.by.trap / max(1, s.kills); let p = 0;
   if (result) p += 2; if (result === 'boss') p += 2; if (s.kills >= 350) p++; if (s.kills >= 650) p++; if (tr >= .6) p++; if (s.best >= 40) p++;
-  const E = G.df.endless, T = G.town, time = floor(G.t), rank = T ? result ? ((G.stage.ranks || DATA.town.ranks).find(r => T.load >= r[0]) || [0, 'C'])[1] : 'C' : E ? (G.df.ranks.find(r => time >= r[0]) || [0, 'C'])[1] : p >= 6 ? 'S' : p >= 4 ? 'A' : p >= 2 ? 'B' : 'C', m = R.rank[rank] * G.stage.reward * G.df.reward, key = runKey(sel.stage, sel.diff), was = maxDiff(sel.stage), wasOpen = stageOpen(FINAL), wasClear = cleared(); let fresh = E || daily ? 0 : G.star & ~starsOf(sel.stage, sel.diff);
+  const E = G.df.endless, T = G.town, time = floor(G.t), rank = T ? result ? ((G.stage.ranks || DATA.town.ranks).find(r => T.load >= r[0]) || [0, 'C'])[1] : 'C' : E ? (G.df.ranks.find(r => time >= r[0]) || [0, 'C'])[1] : p >= 6 ? 'S' : p >= 4 ? 'A' : p >= 2 ? 'B' : 'C', m = R.rank[rank] * G.stage.reward * G.df.reward, key = runKey(sel.stage, sel.diff), was = maxDiff(sel.stage), wasOpen = stageOpen(FINAL), wasClear = cleared(), wasCamp = campLv(); let fresh = E || daily ? 0 : G.star & ~starsOf(sel.stage, sel.diff);
   const got = { mat: s.kills * R.matPerKill, part: s.giants * R.partPerGiant + G.lv * R.partPerLv, data: s.by.trap * R.dataPerTrapKill + s.best * R.dataPerBest };
   if (T) for (const k in got) got[k] = (T.bag[k] * (result ? 1 : .5) + (k === 'mat' ? s.kills * DATA.town.matPerKill : 0)) / R.rank[rank]; // 探索は、持ち帰った荷物がそのまま報酬
   for (const k in R.boss) got[k] += R.boss[k] * (E ? G.bossN : result === 'boss' ? 1 : 0);
@@ -57,7 +59,7 @@ function reward(result) {
   const old = SV.best[key], pb = old && !daily ? { kills: s.kills > old.kills, best: s.best > (old.best || 1e9), load: !!T && !!result && T.load > (old.load || 0) } : {};
   if (!E && !daily) SV.stars[key] = starsOf(sel.stage, sel.diff) | G.star; const b = SV.best[key] || { kills: 0, rank: 'C', boss: false }, O = 'CBAS'; if (!daily) SV.best[key] = { kills: max(b.kills, s.kills), rank: O.indexOf(rank) > O.indexOf(b.rank) ? rank : b.rank, boss: b.boss || result === 'boss', best: max(b.best || 0, s.best), ...(T && { load: max(b.load || 0, result ? T.load : 0) }), ...(E && { time: max(b.time || 0, time) }) }; const ending = G.stage.final && !E && !!(fresh & 1); if (E) fresh = time > (b.time || 0) ? 1 : 0; // エンドレスでは新記録の印
   const t = SV.tot, add = (k, n) => { t[k] = (t[k] || 0) + n; }; add('kills', s.kills); add('boss', E ? G.bossN : result === 'boss' ? 1 : 0); add('esc', result === 'escape' ? 1 : 0); add('load', T && result ? T.load : 0); add('puff', s.puff); add('train', s.train); t.best = max(t.best || 0, s.best); t.chain = max(t.chain || 0, s.chain); for (const k in s.kt) SV.seen[k] = (SV.seen[k] || 0) + s.kt[k];
-  const md = giveMedals(), medals = md.text; for (const k in RES) got[k] += md.gift[k]; SV.runs++; save();
+  const md = giveMedals(), medals = md.text; if (campLv() > wasCamp) medals.push(`拠点が「${campNow(campLv()).name}」になった！`); for (const k in RES) got[k] += md.gift[k]; SV.runs++; save();
   const opened = cleared() && !wasClear ? '「エンドレス」が開いた！' : stageOpen(FINAL) && !wasOpen ? `最終ステージ「${DATA.stages[FINAL].name}」が開いた！` : maxDiff(sel.stage) > was ? `難易度「${DATA.difficulties[maxDiff(sel.stage)].name}」が開いた！` : '';
   return { rank, got, fresh, ending, opened, pb, medals, daily: day };
 }
@@ -87,7 +89,11 @@ let upNow = {}, picked = null, placing = null, ghost = null, bcam = null, puffs 
 const lineTip = (l, n) => { const at = l.weapon ? TIER_AT : 0; return (at && n < at ? `　${at}段で見た目変化` : '') + (l.tip && !(at && n < at) ? '　' + l.tip : ''); }; // 強化の次の楽しみ
 const cost = (k, lv = facLv(k)) => DATA.facCost[lv], lineCost = l => l.cost[0] + l.cost[1] * (SV.up[l.id] || 0), lineMax = (k, l) => min(l.max, facLv(k) * DATA.linesPerLv);
 const free = (k, x, y) => x >= 0 && y >= 0 && x <= PLOT.c - BW && y <= PLOT.r - BH && !Object.entries(SV.b).some(([q, b]) => q !== k && abs(b.x - x) < BW && abs(b.y - y) < BH);
-function openBase() { lessonOff(); trySkin = {}; dailyOff(); reset(true); picked = placing = ghost = null; bcam = null; show('base'); paintBase(); if (!saveOk) note('この端末では記録を保存できません'); }
+function openBase() { lessonOff(); trySkin = {}; dailyOff(); reset(true); picked = placing = ghost = null; bcam = null; show('base'); paintBase(); campGrow(); if (!saveOk) note('この端末では記録を保存できません'); }
+function campGrow() { // ★がたまって段階が上がっていたら、土けむりとともに知らせる
+  const lv = campLv(); if (lv <= SV.camp) return; SV.camp = lv; save(); for (let i = 0; i < 70; i++) puffs.push({ x: rnd(266, 566), y: rnd(190, 366), r: rnd(5, 13), t: -rnd(0, .35) }); SND.level(); note(`拠点が「${campNow(lv).name}」になった！`);
+}
+const campNext = () => { const c = DATA.camp[campLv()]; return c ? `あと★${c.star - starTotal()}で、拠点が「${c.name}」になる` : `拠点は最高の「${campNow(CAMP_TOP).name}」`; };
 const FAC_ORDER = ['shop', 'medic', 'barracks', 'lab', 'defense'], nextFac = () => FAC_ORDER.find(k => !SV.b[k] && SV.res.mat >= cost(k)); // おすすめの順。資材が足りる物だけ
 const goalStage = () => DATA.stages.findIndex((s, i) => !s.final && !s.explore && !s.extra && !(starsOf(i, 0) & 1));
 function goal() { // 次の目標。拠点の上にいつも出す
@@ -100,7 +106,7 @@ function el(tag, cls, text, on) { const e = document.createElement(tag); if (cls
 function price(b, res, n) { b.classList.toggle('off', SV.res[res] < n); const s = el('small', res, `${RES[res]} ${n}`); b.append(s); }
 function pay(res, n) { if (SV.res[res] < n) { SND.no(); note(`${RES[res]}が足りない（あと${n - SV.res[res]}）\n${RES_TIP[res][1]}`); return false; } SV.res[res] -= n; return true; }
 function paintBase() {
-  upNow = Object.fromEntries(Object.keys(SV.b).map(k => [k, canUp(k)]));  paintDaily();  $('bres').textContent = ''; for (const k in RES) { const d = el('span', k + ' t', null, () => note(`${RES[k]}：${RES_TIP[k].join('。')}`)); const c = el('canvas'); c.width = 16; c.height = 16; c.getContext('2d').drawImage(ART.res[k], 0, 0); d.append(c, `${RES[k]} ${SV.res[k]}`); $('bres').append(d); } $('bres').append(el('span', 't gold', `★ ${starTotal()}/${starMax}`, () => note('★：ステージごとに3つの課題。達成すると資材などがもらえる'))); clearTimeout(noteT); $('bnote').textContent = idleNote();
+  upNow = Object.fromEntries(Object.keys(SV.b).map(k => [k, canUp(k)]));  paintDaily();  $('bres').textContent = ''; for (const k in RES) { const d = el('span', k + ' t', null, () => note(`${RES[k]}：${RES_TIP[k].join('。')}`)); const c = el('canvas'); c.width = 16; c.height = 16; c.getContext('2d').drawImage(ART.res[k], 0, 0); d.append(c, `${RES[k]} ${SV.res[k]}`); $('bres').append(d); } $('bres').append(el('span', 't gold', `★ ${starTotal()}/${starMax}`, () => note(campNext()))); clearTimeout(noteT); $('bnote').textContent = idleNote();
   const bar = $('bbar'), pn = $('bpanel'); if (pn._k && pn._k === picked) pn._top = pn.scrollTop; bar.textContent = ''; pn.textContent = ''; pn.hidden = !picked; if (pn._k !== picked) { pn._k = picked; pn._top = 0; } $('app').classList.toggle('panel', !!picked);
   if (placing) { bar.append(el('button', 'go s', 'やめる', () => { placing = ghost = null; $('bnote').textContent = ''; paintBase(); })); return; }
   if (!picked) { for (const k in DATA.facilities) if (!SV.b[k]) { const b = el('button', 'go s bld', DATA.facilities[k].name, () => { if (SV.res.mat < cost(k)) return pay('mat', cost(k)); beginPlace(k); }); b.append(el('small', '', DATA.facilities[k].use)); price(b, 'mat', cost(k)); b.lastChild.prepend('建てる '); b.classList.toggle('rec1', k === nextFac()); b.dataset.k = k; bar.append(b); } return; }
@@ -144,7 +150,7 @@ function drawBase(now, look) { // look＝着せかえ画面の見本
   const own = SV.b; if (look && Object.keys(own).length < 3) SV.b = DEMO_B; try { paintYard(now, look); } finally { SV.b = own; }
 }
 function paintYard(now, look) {
-  CAMP.use(look || baseSkin()); const t = now / 1000, q = picked && SV.b[picked], mx = PLOT.x + PLOT.c * PLOT.s / 2, tx = look ? mx - VW * .73 : q ? PLOT.x + (q.x + BW / 2) * PLOT.s - VW * .25 : mx - VW / 2, ty = PLOT.y + PLOT.r * PLOT.s / 2 - VH * .5;
+  const full = look && campLv() < CAMP_TOP && floor(now / 2400) % 2; if (look) txt($('skinC'), campLv() === CAMP_TOP ? '' : full ? `★${DATA.camp[CAMP_TOP - 1].star}でこうなる` : `今の姿（★${starTotal()}）`); CAMP.use(look || baseSkin(), full ? CAMP_TOP : campLv()); const t = now / 1000, q = picked && SV.b[picked], mx = PLOT.x + PLOT.c * PLOT.s / 2, tx = look ? mx - VW * .73 : q ? PLOT.x + (q.x + BW / 2) * PLOT.s - VW * .25 : mx - VW / 2, ty = PLOT.y + PLOT.r * PLOT.s / 2 - VH * .5;
   if (!bcam) bcam = { x: tx, y: ty }; bcam.x += (tx - bcam.x) * .15; bcam.y += (ty - bcam.y) * .15; const cx = clamp(round(bcam.x), 0, W - VW), cy = clamp(round(bcam.y), 0, H - VH), ox = PLOT.x - cx, oy = PLOT.y - cy, s = PLOT.s;
   ctx.drawImage(groundOf('base'), cx, cy, VW, VH, 0, 0, VW, VH); CAMP.floorDraw(cx, cy);
   if (placing) { for (let y = 0; y < PLOT.r; y++) for (let x = 0; x < PLOT.c; x++) { ctx.fillStyle = (x + y) % 2 ? 'rgba(160,220,255,.10)' : 'rgba(160,220,255,.18)'; ctx.fillRect(ox + x * s, oy + y * s, s, s); } if (ghost) { ctx.fillStyle = free(placing, ghost.x, ghost.y) ? 'rgba(110,230,130,.45)' : 'rgba(255,70,60,.45)'; ctx.fillRect(ox + ghost.x * s, oy + ghost.y * s, BW * s, BH * s); } }
@@ -157,12 +163,12 @@ function paintYard(now, look) {
     if (!look && !placing && !picked && upNow[k]) { const X = x + 62, Y = y + 34 + round(abs(sin(t * 4)) * 3); for (const [c, o] of [['#0b0a14', 1], ['#7cf0b0', 0]]) { ctx.fillStyle = c; for (let i = 0; i < 6; i++) ctx.fillRect(X - i - o, Y + i - o, i * 2 + 1 + o * 2, 1 + o * 2); ctx.fillRect(X - 2 - o, Y + 6 - o, 5 + o * 2, 5 + o * 2); } } // 強化できる施設の目印
     if (k === 'shop' && !g) for (let i = 0; i < 4; i++) { const a = (t * .5 + i / 4) % 1; ctx.globalAlpha = .5 * (1 - a); ctx.drawImage(ART.puff[5][3 + (a * 5 | 0)], round(x + 55 + a * 9), round(y + 2 - a * 24)); ctx.globalAlpha = 1; }
   }
-  for (const [x, y] of DATA.baseLamps) ctx.drawImage(ART.lamp, x - cx - 5, y - cy - 49);
-  CAMP.top(cx, cy, t); puffs = puffs.filter(o => (o.t += 1 / 60) < .7); for (const o of puffs) ctx.drawImage(ART.puff[5][clamp(round(o.r * (1.3 - o.t)), 1, 16)], round(o.x - cx - o.r), round(o.y - cy - o.r - o.t * 20));
+  const LP = DATA.baseLamps.filter((q, i) => campLv() > 1 || full || i % 3 === 0); for (const [x, y] of LP) ctx.drawImage(ART.lamp, x - cx - 5, y - cy - 49);
+  CAMP.top(cx, cy, t); puffs = puffs.filter(o => (o.t += 1 / 60) < .7); for (const o of puffs) if (o.t > 0) ctx.drawImage(ART.puff[5][clamp(round(o.r * (1.3 - o.t)), 1, 16)], round(o.x - cx - o.r), round(o.y - cy - o.r - o.t * 20));
   dctx.globalCompositeOperation = 'source-over'; dctx.globalAlpha = 1; dctx.clearRect(0, 0, VW, VH); dctx.fillStyle = CAMP.night(); dctx.fillRect(0, 0, VW, VH); dctx.globalCompositeOperation = 'destination-out';
-  const hole = (x, y, r, a) => { dctx.globalAlpha = a; dctx.drawImage(ART.light.hole, x - r, y - r, r * 2, r * 2); }; hole(mx - cx, oy + 60, 210, .75); CAMP.holes(hole, cx, cy); for (const [x, y] of DATA.baseLamps) hole(x - cx + 8, y - cy - 8, 84, .85); for (const k in SV.b) hole(ox + (SV.b[k].x + 1.5) * s, oy + SV.b[k].y * s + 22, 58, .8);
+  const hole = (x, y, r, a) => { dctx.globalAlpha = a; dctx.drawImage(ART.light.hole, x - r, y - r, r * 2, r * 2); }; hole(mx - cx, oy + 60, 210, .75); CAMP.holes(hole, cx, cy); for (const [x, y] of LP) hole(x - cx + 8, y - cy - 8, 84, .85); for (const k in SV.b) hole(ox + (SV.b[k].x + 1.5) * s, oy + SV.b[k].y * s + 22, 58, .8);
   ctx.drawImage(dark, 0, 0, dark.width * 2, dark.height * 2); ctx.globalCompositeOperation = 'lighter'; CAMP.glow(cx, cy, t);
-  for (const [x, y] of DATA.baseLamps) { ctx.globalAlpha = min(.6, .42 * CAMP.power()); ctx.drawImage(ART.light.lamp, x - cx - 25, y - cy - 76, 68, 68); } if (SV.b.defense) { ctx.globalAlpha = .3 + .25 * sin(t * 4); const b = SV.b.defense; ctx.drawImage(ART.light.red, ox + b.x * s + 39, oy + (b.y + BH) * s - 86, 40, 40); }
+  for (const [x, y] of LP) { ctx.globalAlpha = min(.6, .42 * CAMP.power()); ctx.drawImage(ART.light.lamp, x - cx - 25, y - cy - 76, 68, 68); } if (SV.b.defense) { ctx.globalAlpha = .3 + .25 * sin(t * 4); const b = SV.b.defense; ctx.drawImage(ART.light.red, ox + b.x * s + 39, oy + (b.y + BH) * s - 86, 40, 40); }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; CAMP.sky(t);
 }
 

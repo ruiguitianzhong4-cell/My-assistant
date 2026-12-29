@@ -73,7 +73,7 @@ const SKIN_PART = {
 // ---------- 着せかえの画面。右側で、選んだものを実際に見せる ----------
 let skinCat = 'set';
 function openSkin(c = skinCat) { skinCat = c; trySkin = {}; if (!G.peek) { reset(true); G.gim = []; G.put = []; } peek(c === 'set' ? setNow() || 'normal' : skinOn(c)); show('skin'); paintSkin(); }
-function peek(k) { G.peek = { c: skinCat, k, t: 0, n: 0, w: G.peek ? G.peek.w : 0 }; G.zs = []; G.shots = []; G.corpses = []; G.parts = []; G.fin = null; applyLook(); }
+function peek(k) { $('skinC').textContent = ''; G.peek = { c: skinCat, k, t: 0, n: 0, w: G.peek ? G.peek.w : 0 }; G.zs = []; G.shots = []; G.corpses = []; G.parts = []; G.fin = null; applyLook(); }
 const PEEK_GUNS = ['shotgun', 'flame', 'tesla', 'rocket', 'freeze'];
 function peekStep() { // そろいは「ゾンビと爆発・武器・とどめ・拠点」を順番に見せる
   const o = G.peek; if (o.c !== 'set') return peekOne(o.c); o.s = o.s || 1; peekOne(['base', 'zombie', 'gun', 'finish'][o.s % 4]); if (!o.t) { o.s++; o.gun = null; G.zs = []; G.shots = []; }

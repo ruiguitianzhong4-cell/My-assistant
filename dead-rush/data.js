@@ -79,6 +79,10 @@ const DATA = {
   },
 
   // ---- 拠点。施設の建設・強化は資材、中の強化は res で払う。強化は施設Lv×linesPerLv 段階まで
+  camp: [ // 拠点の段階。集めた★がこの数になると育つ（絵は camp.js）
+    { star: 0, name: '荒れ地の野営地' }, { star: 3, name: '小さな集落' }, { star: 8, name: '石だたみの広場' }, { star: 15, name: '花の広場' },
+    { star: 25, name: '灯りの街' }, { star: 40, name: 'お祭りの街' }, { star: 60, name: '黄金の街' },
+  ],
   plot: { x: 284, y: 214, c: 11, r: 5, s: 24 }, baseLamps: [[262, 222], [572, 222], [262, 356], [572, 356]],
   firstMat: 30, firstRuns: 3, startRes: { mat: 40, part: 6, data: 0 }, facMax: 5, linesPerLv: 2, facCost: [30, 80, 170, 300, 480],
   facilities: { // cost は [最初の値段, 1段階ごとに増える値段]、fmt の # に合計の効果が入る
