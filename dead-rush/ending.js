@@ -1,4 +1,11 @@
 'use strict';
+// 始まりのお話。初めて「はじめる」を押したときだけ出る（練習を終えると、もう出ない）
+const STORY = ['街は、ゾンビであふれた。', '元は、どこかにある「感染の巣」。', '武器は少ない。でも、罠ならある。'], STORY_AIM = '集めて、吹き飛ばして、巣をたたけ！';
+function openStory() {
+  const box = $('storyT'); box.textContent = ''; [...STORY, STORY_AIM].forEach((s, i) => { const p = el('p', s === STORY_AIM ? 'gold' : '', s); p.style.animationDelay = .2 + i * .9 + 's'; box.append(p); }); show('story');
+}
+$('storyB').onclick = () => { SND.put(); lessonStart(); };
+
 // エンディング。最終ステージの大ボスを（難易度ごとに）はじめて倒したときに流れる
 const ENDING = ['長い夜が明けた。', '感染の元は断たれ、ゾンビたちは動きを止めた。', 'でも、街のどこかには まだ残っている。', '守る場所があるかぎり、戦いは続く。'];
 let endAt = 0;

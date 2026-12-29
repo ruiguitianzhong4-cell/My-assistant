@@ -35,7 +35,7 @@ function paintPrep() {
   if (pstep === 0) {
     const order = daily ? [sel.stage] : DATA.stageOrder.map(stageAt).filter(i => stageOpen(i) || stageOpen(needOf(i))), more = DATA.stages.length - order.length; // 開いている物と、次に開く物だけを見せる
     picks($('stages'), order.map(i => { const s = DATA.stages[i]; return [i, daily || !stageOpen(i) ? s.name : `${s.name}| ${starText(i, sel.diff)}`, b => { thumb(b.firstChild, s); const t = el('span', 'tag' + (s.explore ? ' ex' : s.final ? ' fi' : ''), s.explore ? '探索' : s.final ? '最終' : '危険度' + s.level); b.append(t); if (!stageOpen(i)) b.append(el('span', 'tag key', `「${DATA.stages[needOf(i)].name}」を\nクリアで開く`)); else if (!daily && i === goalStage()) b.append(el('span', 'tag nxt', '次の目標')); }, () => bestText(i), stageOpen(i)]; }), k => k === sel.stage, k => { if (daily) return; sel.stage = k; if (!diffOpen(k, sel.diff)) sel.diff = maxDiff(k); });
-    if (!daily && more) $('stages').append(el('span', 'more', `この先に\nあと${more}ステージ`));
+    if (!daily && more) $('stages').append(el('span', 'more', stageOpen(FINAL) ? `この先に\nあと${more}ステージ` : `「${DATA.stages[FINAL].name}」まで\nあと${ROUTE.filter(i => i !== FINAL && !won(i)).length}ステージ`));
     if (daily) $('stages').append(dailyInfo(dailyDone(daily.day)));
     $('diffs').textContent = ''; DATA.difficulties.forEach((d, i) => {
       if (daily && d.endless) return; const open = diffOpen(sel.stage, i), b = el('button', 'dif' + (i === sel.diff ? ' on' : '') + (open ? '' : ' lock'), d.name); b.dataset.id = i; b.setAttribute('aria-pressed', i === sel.diff);

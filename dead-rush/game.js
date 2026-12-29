@@ -494,7 +494,7 @@ function finish(win) {
     $('rBar').style.width = tr + '%'; $('rP').textContent = `罠で ${s.by.trap}体（${s.kills ? tr : 0}%）`; $('rG').textContent = `銃で ${s.by.gun}体`; if (rw.ending) openEnding(); else show('result');
   }, 1100);
 }
-$('change').onclick = $('toPrep').onclick = () => { SND.init(); if (!daily) takeNext(); prep(); }; $('go').onclick = () => { SND.init(); if (SV.tut) openBase(); else lessonStart(); }; $('home').onclick = () => { SND.init(); openBase(); }; $('back').onclick = () => { SND.init(); if (pstep) goStep(pstep - 1); else openBase(); }; $('bback').onclick = () => { if (picked) { SND.put(); picked = null; return paintBase(); } reset(true); show('title'); };
+$('change').onclick = $('toPrep').onclick = () => { SND.init(); if (!daily) takeNext(); prep(); }; $('go').onclick = () => { SND.init(); if (SV.tut) openBase(); else openStory(); }; $('home').onclick = () => { SND.init(); openBase(); }; $('back').onclick = () => { SND.init(); if (pstep) goStep(pstep - 1); else openBase(); }; $('bback').onclick = () => { if (picked) { SND.put(); picked = null; return paintBase(); } reset(true); show('title'); };
 $('sortie').onclick = () => { save(); start(); }; $('again').onclick = $('retry').onclick = start; $('pz').onclick = () => pause(true); $('res').onclick = () => { SND.init(); pause(false); };
 $('quit').onclick = () => openBase();
 const paintSound = () => { $('mute').textContent = '効果音：' + (SND.off ? 'なし' : 'あり'); $('bgm').textContent = '曲：' + (BGM.off ? 'なし' : 'あり'); };
