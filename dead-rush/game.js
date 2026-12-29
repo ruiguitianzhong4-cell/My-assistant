@@ -357,7 +357,7 @@ function draw() {
   for (const o of G.flashes) hole(o.x, o.y, o.r, 1 - o.t / o.life);
   ctx.drawImage(dark, 0, 0, dark.width * 2, dark.height * 2);
   if (!G.demo) { const x = round(p.x - cx), y = round(p.y - cy) - 29 + (floor(G.t * 3) & 1); for (const [c, o] of [['#0b0a14', 1], ['#ffb03a', 0]]) for (let i = 0; i < 4; i++) { ctx.fillStyle = c; ctx.fillRect(x - 3 + i - o, y + i - o, 7 - i * 2 + o * 2, 1 + o * 2); } } // 自分の目印
-  if (!G.demo) drawBossTop(cx, cy); if (G.ev) drawEventTop(cx, cy);
+  if (!G.demo) drawBossTop(cx, cy); if (G.ev) drawEventTop(cx, cy); if (G.town && !G.demo) townTop(cx, cy);
   // 爆炎・火花・弾
   for (const o of G.parts) { const k = o.t / o.life, x = o.x - cx, y = o.y - cy; if (!vis(x, y)) continue; if (SKIN_PART[o.k]) { SKIN_PART[o.k](o, k, x, y); continue; }
     if (o.k === 2) { const c = o.cols || ['#ffffff', '#a8ecff', '#5aa8e0']; ctx.fillStyle = c[k < .4 ? 0 : k < .75 ? 1 : 2]; ctx.fillRect(round(x), round(y), o.r, o.r); }
@@ -424,7 +424,7 @@ function drawPlayer(p, x, y) {
 // ---------- 画面の文字とボタン ----------
 let banT, hintT, chT;
 function pop(el, text, cls, ms) { el.textContent = text; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); return setTimeout(() => el.classList.remove(cls), ms); }
-const banner = s => { clearTimeout(banT); banT = pop($('banner'), s, 'on', 2200); };
+const banner = (s, aim) => { clearTimeout(banT); $('banner').classList.toggle('aim', !!aim); banT = pop($('banner'), s, 'on', aim ? 3600 : 2200); }; // aim＝始まりに出す「どうすればクリアか」
 let lastHint = '', hintAt = 0;
 const hint = s => { lastHint = s; hintAt = G.t; clearTimeout(hintT); hintT = pop($('hint'), fit(s), 'on', 4500); };
 function showChain(c) { if (G.demo) return; clearTimeout(chT); finale(c); $('chN').textContent = c.label || (c.n > 1 ? c.n + '連鎖' : ''); $('chK').textContent = c.kills ? c.kills + '体撃破' : ''; $('chain').style.setProperty('--s', min(1.7, 1 + c.kills / 60)); const e = $('chain'); e.classList.toggle('big', !!G.fin); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); chT = setTimeout(() => e.classList.remove('on'), 1700); }
@@ -475,7 +475,7 @@ const pct = v => Math.round(v * 100) + '%';
 function showStats() { const s = G.s, w = DATA.weapons[sel.weapon]; $('stats').innerHTML = [['武器', w.short || w.name], ['威力', pct(s.dmg)], ['連射', pct(s.rate)], ['射程', pct(s.range)], ['罠の威力', pct(s.trap)], ['爆発の範囲', pct(s.blast)], ['罠の待ち時間', pct(s.cdr)], [DATA.places[loadout[0]].name, pct(s.siren)], ['移動', pct(s.speed)], ['最大HP', s.hpMax], ['被ダメージ', pct(s.armor)], ['拾う鉄', pct(s.scrap)]].map(([a, b]) => `<div>${a}<b>${b}</b></div>`).join(''); const sp = DATA.specials.filter(u => G.got[u.id]).map(u => u.name); $('statS').textContent = sp.length ? '特別：' + sp.join('・') : ''; }
 
 // 出撃準備
-function start() { SND.init(); if (lesson) Object.assign(lesson, { i: 0, t: 0, sp: 0 }); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('app').classList.toggle('town', !!G.town); $('chain').classList.remove('on'); $('hint').classList.remove('on'); if (lesson) return lessonShow(); hint(daily ? `今日の任務「${daily.rule.name}」` : { cross: canName() ? lureTo(canName() + 'のそば') : `「${DATA.places[loadout[0]].name}」で群れを罠に集めよう`, factory: G.gim.some(o => o.type === 'gas') ? 'ガスタンクを起爆 → 広がったガスに爆発で引火' : '配管の破裂に気をつけて、群れを罠に集めよう', subway: `電光板を見て、${lureTo('次の線路')}` }[G.stage.id] || G.stage.hint); }
+function start() { SND.init(); if (lesson) Object.assign(lesson, { i: 0, t: 0, sp: 0 }); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('app').classList.toggle('town', !!G.town); $('chain').classList.remove('on'); $('hint').classList.remove('on'); if (lesson) return lessonShow(); banner(G.town ? '荷物を集めて、出口から脱出！' : G.df.endless ? '倒れるまで生き残れ！' : `${floor(G.time / 60)}分生き残るか、ボスを倒せばクリア！`, true); hint(daily ? `今日の任務「${daily.rule.name}」` : { cross: canName() ? lureTo(canName() + 'のそば') : `「${DATA.places[loadout[0]].name}」で群れを罠に集めよう`, factory: G.gim.some(o => o.type === 'gas') ? 'ガスタンクを起爆 → 広がったガスに爆発で引火' : '配管の破裂に気をつけて、群れを罠に集めよう', subway: `電光板を見て、${lureTo('次の線路')}` }[G.stage.id] || G.stage.hint); }
 function pause(v) { if (G.demo || G.over || $('app').dataset.s === 'level') return; if (v) showStats(); G.paused = v; stickEnd(); inp.keys = {}; show(v ? 'pause' : 'play'); }
 const LOSE_TIP = ['囲まれる前に「{lure}」で、群れをよそへ集めよう', '鉄がたまったら、罠をどんどん置こう', '起爆は、缶のまわりに敵が集まるまで待とう', '立ち止まらず、広い所を大きく回ろう', '生き残るか、ボスを倒すと、評価が大きく上がる'];
 function advice(win, rank) { // 結果画面の一言。次に何をすればよいか。今できる強化があれば、拠点のボタンも光らせる

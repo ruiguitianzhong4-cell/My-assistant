@@ -302,7 +302,7 @@ const DATA = {
   hardMix: [[30, 'deaf', .04], [45, 'shield', .04]], // 「むずかしい」以上の戦場にだけ混ざる敵
   // ---- 探索ステージの共通の数値。slow は荷物1つごとに遅くなる割合、alarm は関門が開いたときに起こす範囲と増える数
   // 時間（過ぎると大群が来る）は、ステージごとの time に [ふつう, むずかしい, 地獄] で書く
-  town: { slow: .011, slowMax: .42, exitR: 34, exitWait: 3, surge: 2.4, ranks: [[34, 'S'], [22, 'A'], [10, 'B']], matPerKill: .05, alarm: [260, 8],
+  town: { slow: .011, slowMax: .42, exitR: 34, exitWait: 3, leave: 10 /* 荷物がこれだけたまると、出口への矢印を出す */, surge: 2.4, ranks: [[34, 'S'], [22, 'A'], [10, 'B']], matPerKill: .05, alarm: [260, 8],
     guard: { n: [1, 2, 3], see: 105, leash: 270, speed: 30, z: { hp: 360, r: 6, dmg: 14, atkCd: 1, mass: 3, gunMul: .35, scrap: 8, xp: 8 } } }, // 関門の警備ゾンビ：関門ごとの数、気づく距離、追う距離（持ち場から）
 
   // ---- ステージ。gims は [種類, x, y, 追加の設定]、mix は [開始秒, 種類, 出る割合]

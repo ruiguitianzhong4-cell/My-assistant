@@ -87,7 +87,7 @@ function townStep(dt, lures) {
     const cx = floor(p.x / TC), cy = floor(p.y / TC); for (let j = -5; j <= 5; j++) for (let i = -8; i <= 8; i++) if (cx + i >= 0 && cy + j >= 0 && cx + i < TW && cy + j < TH) T.seen[(cy + j) * TW + cx + i] = 1; drawMap();
   }
   for (const g of T.gates) if (g.boom !== undefined && (g.boom -= dt) <= 0) { g.boom = undefined; const n = max(1, round(max(g.w, g.h) / 48)); for (let i = 0; i < n; i++) explode(g.x + g.w * (i + .5) / n, g.y + g.h * (i + .5) / n, 'gate', g.chain = g.chain || { n: 0, kills: 0, t: 0, label: '関門 突破' }); }
-  for (const o of T.loot) if (hypot(o.x - p.x, o.y - p.y) < 15) { o.got = true; const n = TOWN_LOOT[o.k][o.big]; T.bag[o.k] += n; T.load += o.big ? 3 : 1; SND.put(); hint(`${RES[o.k]} +${n}${T.load >= 6 && !T.heavy ? '　荷物が増えると足が遅くなる' : ''}`); if (T.load >= 6) T.heavy = true; } T.loot = T.loot.filter(o => !o.got);
+  for (const o of T.loot) if (hypot(o.x - p.x, o.y - p.y) < 15) { o.got = true; const n = TOWN_LOOT[o.k][o.big]; T.bag[o.k] += n; T.load += o.big ? 3 : 1; SND.put(); hint(`${RES[o.k]} +${n}${T.load >= 6 && !T.heavy ? '　荷物が増えると足が遅くなる' : ''}`); if (T.load >= 6) T.heavy = true; if (T.load >= D.leave && !T.told) { T.told = true; hint('荷物は十分！ 緑の矢印の出口へ（もっと集めてもいい）'); } } T.loot = T.loot.filter(o => !o.got);
   const e = T.exits.find(o => hypot(o.x - p.x, o.y - p.y) < D.exitR); T.stay = e && (T.load > 0 || T.away) ? T.stay + dt : 0; if (!e) T.away = true;
   if (e && T.away && T.stay < .05) hint(T.load ? 'そのまま待つと脱出する' : '荷物なしで帰る？ そのまま待つと脱出'); if (T.stay >= D.exitWait) return finish('escape');
   if ((T.say -= dt) <= 0) { const g = T.gates.find(g => !g.open && gateDist(g, p.x, p.y) < 100); if (g) { T.say = 5; hint(`鍵を持つ警備ゾンビを倒すと開く（残り${g.guards}体）`); } }
@@ -100,7 +100,17 @@ function drawMap() { // 左上の地図。行った所だけ見える
   const c = $('map'), g = c.getContext('2d'), T = G.town; if (c.width !== TW * 2) { c.width = TW * 2; c.height = TH * 2; const w = min(150, 72 * TW / TH); c.style.width = `calc(${w}px*var(--u))`; c.style.height = `calc(${w * TH / TW}px*var(--u))`; } g.fillStyle = '#0d0b1a'; g.fillRect(0, 0, c.width, c.height);
   for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) if (T.seen[y * TW + x]) { g.fillStyle = block[y * TW + x] ? '#4d4866' : '#8f8aa3'; g.fillRect(x * 2, y * 2, 2, 2); }
   const dot = (x, y, col, s = 4) => { g.fillStyle = '#0b0a14'; g.fillRect(x / TC * 2 - s / 2 - 1 | 0, y / TC * 2 - s / 2 - 1 | 0, s + 2, s + 2); g.fillStyle = col; g.fillRect(x / TC * 2 - s / 2 | 0, y / TC * 2 - s / 2 | 0, s, s); };
-  for (const z of G.zs) if (z.guard) dot(z.x, z.y, '#ffd24a', 4); for (const o of T.gates) if (!o.open) dot(o.x + o.w / 2, o.y + o.h / 2, '#ff5a4a'); for (const o of T.loot) if (T.seen[cellOf(o.x, o.y)]) dot(o.x, o.y, '#ffd24a', o.big ? 3 : 2); for (const o of T.exits) if (T.seen[cellOf(o.x, o.y)]) dot(o.x, o.y, '#7cf0b0'); if (floor(G.t * 3) % 2) dot(G.pl.x, G.pl.y, '#ffffff', 3); else dot(G.pl.x, G.pl.y, '#ff8b2b', 3);
+  for (const z of G.zs) if (z.guard) dot(z.x, z.y, '#ffd24a', 4); for (const o of T.gates) if (!o.open) dot(o.x + o.w / 2, o.y + o.h / 2, '#ff5a4a'); for (const o of T.loot) if (T.seen[cellOf(o.x, o.y)]) dot(o.x, o.y, '#ffd24a', o.big ? 3 : 2); for (const o of T.exits) if (T.seen[cellOf(o.x, o.y)] || o === wayOut()) dot(o.x, o.y, '#7cf0b0'); if (floor(G.t * 3) % 2) dot(G.pl.x, G.pl.y, '#ffffff', 3); else dot(G.pl.x, G.pl.y, '#ff8b2b', 3);
+}
+function wayOut() { // 帰りどき（荷物が十分か、大群が来た）になったら、歩いていちばん近い出口。道がふさがっている出口は後まわし
+  const T = G.town, p = G.pl, f = T.fields.get(p); if (T.load < DATA.town.leave && !T.surge) return null; const far = o => (f ? f[cellOf(o.x, o.y)] : 0) * 1e4 + hypot(o.x - p.x, o.y - p.y); return T.exits.reduce((a, b) => far(b) < far(a) ? b : a);
+}
+let exitWord = null;
+function townTop(cx, cy) { // 出口への矢印と「出口」の文字
+  const o = wayOut(); if (!o || G.over || G.town.stay > 0) return; if (!exitWord) { exitWord = el('canvas'); exitWord.width = 36; exitWord.height = 20; const g = exitWord.getContext('2d'); g.font = '16px ' + getComputedStyle($('app')).fontFamily; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = '#0b0a14'; for (const [i, j] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) g.fillText('出口', 18 + i, 10 + j); g.fillStyle = '#7cf0b0'; g.fillText('出口', 18, 10); }
+  const x = o.x - cx, y = o.y - cy, seen = x > 8 && x < VW - 8 && y > 70 && y < VH - 8, X = round(clamp(x, 16, VW - 16)), Y = seen ? round(y) - 14 - round(abs(sin(G.t * 5)) * 4) : round(clamp(y, 96, VH - 16)), a = seen ? PI / 2 : round(atan2(y - Y, x - X) / (PI / 4)) * PI / 4;
+  ctx.save(); ctx.translate(X, Y); ctx.rotate(a); for (const [c, q] of [['#0b0a14', 2], ['#7cf0b0', 0]]) { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(11 + q * 1.5, 0); ctx.lineTo(-6 - q, -10 - q); ctx.lineTo(-6 - q, 10 + q); ctx.fill(); } ctx.restore();
+  ctx.drawImage(exitWord, round(clamp(X - 18 - (seen ? 0 : cos(a) * 28), 0, VW - 36)), round(Y - 10 - (seen ? 18 : sin(a) * 20)));
 }
 function townFlat(cx, cy) { // 出口の輪
   for (const o of G.town.exits) { const x = round(o.x - cx), y = round(o.y - cy), r = DATA.town.exitR, k = hypot(o.x - G.pl.x, o.y - G.pl.y) < r ? min(1, G.town.stay / DATA.town.exitWait) : 0; if (x < -60 || y < -60 || x > VW + 60 || y > VH + 60) continue;
