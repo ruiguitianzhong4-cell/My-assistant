@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>あと5分。</title>
+<meta name="claude:search" content="あと5分。は、目覚まし時計になって、二度寝したい人間を起こす3Dのホラーコメディゲーム（試作）。画面を押している間だけベルが鳴り、離すと黙る。布団から伸びる巨大な手に気づかれる前に離す。朝は3つ。Alarm clock horror comedy one-button game prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:M;src:url(mincho.woff2) format('woff2');font-display:block}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#050407;color:#f1e6d2;font-family:M,'Hiragino Mincho ProN',serif;touch-action:none;overscroll-behavior:none}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fx{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,#0000 45%,#050407d0 115%)}
+#hud,#cap,#hint,#mult,#black,#title,#res{position:fixed;left:0;right:0;text-align:center;pointer-events:none}
+#hud{top:calc(env(safe-area-inset-top) + 18px);opacity:0;transition:opacity .5s}
+#clk{font-size:52px;line-height:1;letter-spacing:.04em;text-shadow:0 2px 16px #000}
+#bar{width:min(56vw,260px);height:3px;margin:12px auto 6px;background:#f1e6d233}#bar i{display:block;height:100%;width:100%;transform-origin:0 0;transform:scaleX(0);background:#f1e6d2}
+#lab{font-size:14px;letter-spacing:.2em}
+#cap{top:19%;font-size:min(8vw,32px);letter-spacing:.08em;opacity:0;transition:opacity .35s;text-shadow:0 0 14px #000,0 0 4px #000}
+#mult{top:27%;font-size:21px;color:#ffc96b;opacity:0;text-shadow:0 0 10px #000}
+#hint{bottom:calc(env(safe-area-inset-bottom) + 26px);font-size:19px;letter-spacing:.1em;opacity:0;transition:opacity .3s;text-shadow:0 0 10px #000,0 0 3px #000}#hint.hot{color:#ff7a5c;font-size:30px}
+#black{inset:0;background:#000;display:grid;place-content:center;gap:16px;opacity:0;font-size:30px;letter-spacing:.1em}#black small{font-size:17px;opacity:.75}
+.scr{inset:0;display:none;flex-direction:column;align-items:center;padding:0 24px}
+#title{padding-top:calc(env(safe-area-inset-top) + 4vh)}#title h1{writing-mode:vertical-rl;text-orientation:upright;align-self:flex-end;margin:0 2vw 0 0;font-weight:500;font-size:min(14vw,8.6vh,84px);line-height:1;letter-spacing:.06em;text-shadow:0 3px 24px #000}
+#title p{position:absolute;right:calc(2vw + 24px + min(17vw,10.4vh,100px));top:calc(env(safe-area-inset-top) + 4.6vh);writing-mode:vertical-rl;white-space:nowrap;margin:0;font-size:min(17px,3.6vh);letter-spacing:.14em;text-shadow:0 0 10px #000}
+#res{justify-content:center;gap:16px;background:linear-gradient(#000c 60%,#0003)}#res h2{margin:0;font-weight:500;font-size:34px;letter-spacing:.08em}#res p{margin:0;font-size:18px;line-height:2;letter-spacing:.06em}
+button{font:inherit;font-size:20px;letter-spacing:.12em;color:#f1e6d2;background:#7d1f1c;border:1px solid #c9695a;min-width:216px;min-height:56px;padding:8px 24px;pointer-events:auto;cursor:pointer}button:active{background:#9c2b26}button:focus-visible{outline:2px solid #ffc96b;outline-offset:3px}
+button.sub{background:#0006;border-color:#f1e6d255;font-size:16px;min-height:46px}
+#start{margin-top:auto;margin-bottom:calc(env(safe-area-inset-bottom) + 34px)}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas><div id="fx"></div>
+<div id="hud"><div id="clk">7:00</div><div id="bar"><i id="gauge"></i></div><div id="lab">目覚め</div></div>
+<div id="cap" role="status"></div><div id="mult"></div><div id="hint"></div>
+<div id="title" class="scr"><h1>あと5分。</h1><p id="tag">あなたは、目覚まし時計です。</p><button id="start">起こす</button></div>
+<div id="black"></div>
+<div id="res" class="scr"><h2 id="rh"></h2><p id="rp"></p><button id="again">もう一度、鳴る</button><button id="top" class="sub">最初の朝へ</button></div>
+<script src="three.min.js"></script><script src="models.js"></script><script src="sound.js"></script><script src="world.js"></script><script src="game.js"></script>
+</body>
+</html>
