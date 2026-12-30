@@ -1,0 +1,4 @@
+cd /home/user/My-assistant/pizza/store/promo; export OUT=/tmp/claude-0/s/091385167000/scratchpad/vid2
+node mix25.js && ffmpeg -y -loglevel error -framerate 30 -i $OUT/f_%04d.jpg -framerate 30 -i $OUT/c_%04d.png -framerate 30 -i $OUT/e_%04d.png -f s16le -ar 44100 -ac 1 -i $OUT/a.raw -filter_complex "[0][1]overlay[a];[a][2]overlay,format=yuv420p[v]" -map "[v]" -map 3:a -af "loudnorm=I=-15:TP=-1.5:LRA=14,aresample=48000" -ac 2 -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart yakanaide_short_25s_horror.mp4
+ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height -of compact yakanaide_short_25s_horror.mp4
+ffmpeg -nostdin -hide_banner -i yakanaide_short_25s_horror.mp4 -af ebur128=peak=true -f null - 2>&1 | grep -E "I:|Peak:" | tail -2
