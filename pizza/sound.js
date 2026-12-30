@@ -52,10 +52,10 @@ function ahead(i){if(i>5)return;setTimeout(()=>{try{tune(i)}catch(e){return}ahea
 
 window.SND={
   init(){if(A){if(A.state!=='running')A.resume();return}const C=window.AudioContext||window.webkitAudioContext;if(!C)return;try{A=new C()}catch(e){return}
-    out=A.createDynamicsCompressor();out.threshold.value=-10;out.connect(A.destination);mg=A.createGain();mg.gain.value=on?.5:0;mg.connect(out);make();A.resume()},
+    out=A.createDynamicsCompressor();out.threshold.value=-10;out.connect(A.destination);mg=A.createGain();mg.gain.value=on?.85:0;mg.connect(out);make();A.resume()},
   play(n,v=1,r=1){if(!A)return;const s=A.createBufferSource(),g=A.createGain();s.buffer=B[n];s.playbackRate.value=r;g.gain.value=v;s.connect(g);g.connect(out);s.start()},
   music(n){if(!A)return;if(cur){try{cur.stop()}catch(e){}cur=null}if(n){cur=A.createBufferSource();cur.buffer=tune(+n[1]);cur.loop=true;cur.connect(mg);cur.start()}now=n},
   now:()=>now,rate(r,t=.2){if(A&&cur)cur.playbackRate.setTargetAtTime(r,A.currentTime,t)},
-  toggle(){on=!on;if(A)mg.gain.value=on?.5:0;return on},
+  toggle(){on=!on;if(A)mg.gain.value=on?.85:0;return on},
   mute(m){if(A)m?A.suspend():A.resume()}};
 })();
