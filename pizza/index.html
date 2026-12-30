@@ -14,6 +14,7 @@ h1,#cap,#big,#str,#say,#black,#res h2,#pz h2{font-family:K,M,serif!important}h1,
 html,body{margin:0;height:100%;overflow:hidden;background:#120a07;color:#fff3dc;font-family:M,'Hiragino Mincho ProN',serif;touch-action:none;overscroll-behavior:none}
 body{--t:env(safe-area-inset-top);--b:env(safe-area-inset-bottom)}
 #cv{touch-action:none;position:fixed;inset:0;width:100%;height:100%;display:block}
+#pad{position:fixed;inset:0;touch-action:none;background:#0000}
 #fx{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,#0000 50%,#120a07b0 118%)}
 #slip,#cap,#hint,#str,#black,.scr{position:fixed;left:0;right:0;pointer-events:none}
 /* 伝票 */
@@ -42,7 +43,7 @@ button.s{background:#120a07b0;border-color:#fff3dc66;font-size:16px;min-height:4
 </style>
 </head>
 <body>
-<canvas id="cv"></canvas><div id="fx"></div>
+<canvas id="cv"></canvas><div id="fx"></div><div id="pad"></div>
 <div id="slip"><b id="sn"></b><div id="sl"></div><small>押すと、1回だけ使える</small></div>
 <div id="cap" role="status"></div><div id="hint"></div><div id="flour"></div><div id="big"><b></b><small></small></div><div id="say"></div><div id="str">暴れろ！<i></i></div>
 <div id="title" class="scr"><h1>焼かないで。</h1><p>あなたは、焼く前のピザです。<br><small>実況・配信・収益化、ご自由に。</small></p>

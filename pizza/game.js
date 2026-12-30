@@ -285,17 +285,20 @@ let bT=0;function bot(dt,delay=.16){bT-=dt;if(bT>0)return;bT=.05;const L=A.filte
 let pid=null,lx=0,ly=0;const keys={},trail=[];
 const drag=(dx,dy)=>{const q=2.9/Math.min(innerWidth,innerHeight*.62);if(S==='caught')struggle(Math.hypot(dx,dy)*q);if(S!=='play')return;P.tx=clamp(P.tx+dx*q,-BX,BX);P.tz=clamp(P.tz+dy*q*1.35,Z0,Z1);
   const n=performance.now();trail.push([n,dx,dy]);while(trail.length&&n-trail[0][0]>130)trail.shift();let sx=0,sy=0;for(const p of trail){sx+=p[1];sy+=p[2]}const need=Math.min(innerWidth,520)*.085;if(Math.abs(sy)>need&&Math.abs(sy)>Math.abs(sx)*1.4)flick(-1);else if(Math.abs(sx)>need*1.25&&Math.abs(sx)>Math.abs(sy)*1.4)flick(1)};
-// 指は touch、マウスとペンは pointer で受ける。サイトの中（iframe）の iPhone で、指の動きがページのスクロールに横取りされて操作が切れるのを防ぐ
-const TOUCH='ontouchstart' in window,ui=e=>e.target.closest&&e.target.closest('button,#book'),snd=()=>{try{SND.init()}catch(_){}};
+// 指の信号は touch と pointer の両方で受ける（後から来る touch が優先。pointer が横取りで切れても touch で続く）。
+// 受け取るのは画面全体の透明な板 #pad と window の両方。iPhone で window だけだと届かないことがある
+const pad=$('pad'),both=(t,f)=>{for(const o of[pad,window])o.addEventListener(t,f,{passive:false})},ui=e=>e.target.closest&&e.target.closest('button,a,#book'),snd=()=>{try{SND.init()}catch(_){}};
 const press=(id,x,y)=>{pid=id;lx=x;ly=y;hold=true;kb=false;trail.length=0;if(g<GUARD-.3)g=0},slide=(x,y)=>{drag(x-lx,y-ly);lx=x;ly=y},lift=()=>{pid=null;hold=false;guard()};
-addEventListener('touchstart',e=>{if(!ui(e)){if(e.cancelable)e.preventDefault();const t=e.changedTouches[0];press('t'+t.identifier,t.clientX,t.clientY)}snd()},{passive:false});
-addEventListener('touchmove',e=>{if(!e.target.closest('#list')&&e.cancelable)e.preventDefault();for(const t of e.changedTouches)if('t'+t.identifier===pid)slide(t.clientX,t.clientY)},{passive:false});
-const tend=e=>{snd();for(const t of e.changedTouches)if('t'+t.identifier===pid)lift()};addEventListener('touchend',tend);addEventListener('touchcancel',tend);
-const mine=e=>!(TOUCH&&e.pointerType==='touch');
-addEventListener('pointerdown',e=>{if(!mine(e)||ui(e))return;snd();if(e.cancelable)e.preventDefault();try{$('cv').setPointerCapture(e.pointerId)}catch(_){}press(e.pointerId,e.clientX,e.clientY)},{passive:false});
-addEventListener('pointermove',e=>{if(mine(e)&&e.pointerId===pid)slide(e.clientX,e.clientY)});
-const rel=e=>{if(mine(e)&&e.pointerId===pid)lift()};addEventListener('pointerup',rel);addEventListener('pointercancel',rel);addEventListener('contextmenu',e=>e.preventDefault());
-addEventListener('keydown',e=>{if((e.code==='Escape'||e.code==='KeyP')&&!e.repeat&&playing()){pause(!paused);return}if(paused)return;if(/^(Arrow|Space)/.test(e.code)&&S!=='title'&&S!=='res'){e.preventDefault();kb=true;if(!e.repeat&&S==='caught')struggle(1.5);if(!e.repeat&&S==='play'){if(e.code==='Space')guard();else flick(/Up|Down/.test(e.code)?-1:1)}}keys[e.code]=1});addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+both('touchstart',e=>{if(!ui(e)){if(e.cancelable)e.preventDefault();const t=e.changedTouches[0];if(pid!=='t'+t.identifier)press('t'+t.identifier,t.clientX,t.clientY)}snd()});
+both('touchmove',e=>{if(!e.target.closest('#list')&&e.cancelable)e.preventDefault();for(const t of e.changedTouches)if('t'+t.identifier===pid)slide(t.clientX,t.clientY)});
+const tend=e=>{snd();for(const t of e.changedTouches)if('t'+t.identifier===pid)lift()};both('touchend',tend);both('touchcancel',tend);
+both('pointerdown',e=>{if(ui(e)||pid===e.pointerId)return;snd();if(e.cancelable)e.preventDefault();try{pad.setPointerCapture(e.pointerId)}catch(_){}press(e.pointerId,e.clientX,e.clientY)});
+let hx=null,hy=0; // マウスは、押さずに動かすだけでも動く
+both('pointermove',e=>{if(e.pointerId===pid)slide(e.clientX,e.clientY);else if(pid===null&&e.pointerType==='mouse'){if(hx!==null&&!paused){kb=false;drag(e.clientX-hx,e.clientY-hy)}}hx=e.pointerType==='mouse'?e.clientX:null;hy=e.clientY});
+document.addEventListener('mouseleave',()=>{hx=null});
+const rel=e=>{if(e.pointerId===pid)lift()};both('pointerup',rel);both('pointercancel',rel);addEventListener('contextmenu',e=>e.preventDefault());
+const WASD={KeyA:'ArrowLeft',KeyD:'ArrowRight',KeyW:'ArrowUp',KeyS:'ArrowDown'},code=e=>WASD[e.code]||e.code;
+addEventListener('keydown',e=>{const c=code(e);if((e.code==='Escape'||e.code==='KeyP')&&!e.repeat&&playing()){pause(!paused);return}if(paused)return;if(/^(Arrow|Space)/.test(c)&&S!=='title'&&S!=='res'){e.preventDefault();kb=true;if(!e.repeat&&S==='caught')struggle(1.5);if(!e.repeat&&S==='play'){if(c==='Space')guard();else flick(/Up|Down/.test(c)?-1:1)}}keys[c]=1});addEventListener('keyup',e=>{keys[code(e)]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 const keyMove=dt=>{if(!kb)return;const x=(keys.ArrowRight||0)-(keys.ArrowLeft||0),z=(keys.ArrowDown||0)-(keys.ArrowUp||0);P.tx=clamp(P.tx+x*dt*3.8,-BX,BX);P.tz=clamp(P.tz+z*dt*3.8,Z0,Z1)};
 document.addEventListener('visibilitychange',()=>{pid=null;if(document.hidden)pause(true);SND.mute(document.hidden||paused)});
 $('start').onclick=()=>{SND.init();start()};$('how').onclick=()=>{SND.init();start(true)};$('again').onclick=()=>{SND.init();start()};$('top').onclick=title;$('pl').onclick=()=>{kind--;title()};$('pr').onclick=()=>{kind++;title()};
