@@ -409,14 +409,14 @@ function result(){
  txt(`羊 ${G.rank}位 / 最高${G.maxc}連 / はね返し ${G.back}回 / お年玉 ${G.money?'-':''}${G.money.toLocaleString()}円`,200,562,14,'#e0261b',null);
  c=old;$('card').src=o.toDataURL('image/png');$('card').alt=`年賀状。2027年は${yearName(z)}に決まりました。`;
  $('score').textContent=`${nw?'新しい年賀状！':'持っている年賀状'}　${seen.length}/${Z.length}種類`;
- last=`【未、未定。】\n干支レースの結果、2027年は「${yearName(z)}」に決まりました。\n羊は${G.rank}位${G.money?`、お年玉で${G.money.toLocaleString()}円失いました`:''}。最高${G.maxc}連、はね返し${G.back}回。`;
+ last=`【未、未定。】\n干支レースの結果、2027年は「${yearName(z)}」に決まりました。\n羊は${G.rank}位${G.money?`、お年玉で${G.money.toLocaleString()}円失いました`:''}。最高${G.maxc}連、はね返し${G.back}回。\nhttps://jibun-iro.pages.dev/hitsuji/`;
  $('copy').textContent='結果をコピー';G.st='result';$('result').hidden=false}
 
 /* ---------- 操作 ---------- */
 let drag=null;const K={};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(G.st=='grid'&&G.pt>.3&&G.pt<2.9&&seen.length)G.pt=2.9;drag={id:e.pointerId,x:e.clientX,tx:P.tx,sx:e.clientX,sy:e.clientY,far:0,t:e.timeStamp};trail=[];try{cv.setPointerCapture(e.pointerId)}catch(_){}});
-/* 0.13秒のあいだに縦へ34以上、横より大きく動いたら「はじく」。短いタップもジャンプ */
-let trail=[];const flick=e=>{const k=390/cv.clientWidth,now=e.timeStamp;trail.push([now,e.clientX*k,e.clientY*k]);trail=trail.filter(a=>now-a[0]<130);for(const a of trail){const dy=e.clientY*k-a[2],dx=e.clientX*k-a[1];if(Math.abs(dy)>34&&Math.abs(dy)>Math.abs(dx)*1.3){trail=[];dy<0?jump():guard();return}}};
+/* 0.18秒のあいだに縦へ30以上、横より大きく動いたら「はじく」。短いタップもジャンプ */
+let trail=[];const flick=e=>{const k=390/cv.clientWidth,now=e.timeStamp;trail.push([now,e.clientX*k,e.clientY*k]);trail=trail.filter(a=>now-a[0]<180);for(const a of trail){const dy=e.clientY*k-a[2],dx=e.clientX*k-a[1];if(Math.abs(dy)>30&&Math.abs(dy)>Math.abs(dx)*1.3){trail=[];dy<0?jump():guard();return}}};
 cv.addEventListener('pointermove',e=>{if(drag&&e.pointerId==drag.id){for(const q of e.getCoalescedEvents?.()??[])if(q!=e&&q.timeStamp)flick(q);flick(e);drag.far=Math.max(drag.far,Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy));const n=clamp(drag.tx+(e.clientX-drag.x)*390/cv.clientWidth*1.35*(P.rev>0?-1:1),L,R);P.tx=n;drag.tx=n;drag.x=e.clientX}});
 cv.addEventListener('pointerup',e=>{if(drag&&e.pointerId==drag.id&&drag.far<9&&e.timeStamp-drag.t<200)jump()});
 for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(drag&&e.pointerId==drag.id)drag=null});
