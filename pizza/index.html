@@ -33,7 +33,8 @@ h1{margin:0;white-space:nowrap;font-weight:500;font-size:min(13.6vw,10vh,76px);l
 #pick{display:flex;align-items:center;gap:6px;margin-bottom:12px;width:min(100%,360px)}#pick span{flex:1;font-size:21px;text-shadow:0 0 10px #000,0 0 3px #000}
 button{font:inherit;color:#fff3dc;background:#9c2318;border:1px solid #e98c6c;min-height:54px;padding:6px 22px;font-size:20px;letter-spacing:.08em;pointer-events:auto;cursor:pointer}button:active{background:#c23524}button:focus-visible{outline:2px solid #ffc96b;outline-offset:3px}
 button.s{background:#120a07b0;border-color:#fff3dc66;font-size:16px;min-height:46px}.w{width:min(100%,260px)}#pick button{width:54px;padding:0}#sub{display:flex;gap:10px;margin-top:10px;width:min(100%,260px)}#sub button{flex:1;padding:6px 2px;font-size:15px;letter-spacing:.02em}#rt{color:#8beaff;white-space:pre-line}
-#mus{position:fixed;right:12px;top:calc(var(--t) + 12px);width:46px;min-height:46px;padding:0;font-size:20px}#mus.off{opacity:.4;text-decoration:line-through}
+#mus{position:fixed;right:12px;top:calc(var(--t) + 12px);width:46px;min-height:46px;padding:0;font-size:20px}#pb{position:fixed;right:64px;top:calc(var(--t) + 12px);width:46px;min-height:46px;padding:0;display:none;align-items:center;justify-content:center;gap:5px}#pb i{width:4px;height:17px;background:#fff3dc}#pz{background:#120a07d9;pointer-events:auto;justify-content:center;gap:12px}#pz h2{margin:0 0 10px;font-weight:500;font-size:30px}
+#mus.off{opacity:.4;text-decoration:line-through}
 #res{justify-content:flex-end;gap:10px;background:linear-gradient(#0000 52%,#120a07e8 70%)}#res small{font-size:15px;color:#ffc96b;letter-spacing:.12em}#res h2{margin:0;font-weight:500;font-size:min(8vw,34px);letter-spacing:.04em;text-shadow:0 0 12px #000}#res p{margin:0 0 6px;font-size:16px;line-height:1.8}#res div{display:flex;gap:10px;width:min(100%,360px)}#res div button{flex:1;padding:6px 4px;font-size:17px;min-height:54px}
 #book{background:#120a07f4;pointer-events:auto;gap:12px}#book h2{margin:0;font-weight:500;font-size:24px}#list{flex:1;min-height:0;overflow-y:auto;width:min(100%,420px);touch-action:pan-y;margin:0;padding:0;list-style:none;text-align:left}#list li{padding:10px 4px;border-bottom:1px solid #fff3dc2a;font-size:17px}#list small{display:block;font-size:14px;opacity:.72}
 </style>
@@ -46,8 +47,9 @@ button.s{background:#120a07b0;border-color:#fff3dc66;font-size:16px;min-height:4
 <div id="pick"><button id="pl" class="s" aria-label="前のピザ">◀</button><span id="pn"></span><button id="pr" class="s" aria-label="次のピザ">▶</button></div>
 <button id="start" class="w">逃げる</button><div id="sub"><button id="how" class="s">練習から</button><button id="bk" class="s"></button></div></div>
 <div id="black"></div>
-<div id="res" class="scr"><small id="rk"></small><h2 id="rh"></h2><p id="rp"></p><p id="rt"></p><div><button id="again">もう一度</button><button id="top" class="s">ピザを選ぶ</button></div></div>
+<div id="res" class="scr"><small id="rk"></small><h2 id="rh"></h2><p id="rp"></p><p id="rt"></p><div><button id="again">もう一度</button><button id="top" class="s">タイトルへ</button></div></div>
 <div id="book" class="scr"><h2>結末</h2><ul id="list"></ul><button id="cl" class="s w">閉じる</button></div>
+<button id="pb" class="s" aria-label="一時停止"><i></i><i></i></button><div id="pz" class="scr"><h2>一時停止</h2><button id="go" class="w">つづける</button><button id="re" class="s w">はじめから</button><button id="qt" class="s w">タイトルへ</button></div>
 <button id="mus" class="s" aria-label="曲の入り切り">♪</button>
 <script src="three.min.js"></script><script src="models.js"></script><script src="sound.js"></script><script src="actor.js"></script><script src="pizza.js"></script><script src="stage.js"></script><script src="endings.js"></script><script src="game.js"></script>
 </body>
