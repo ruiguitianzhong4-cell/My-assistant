@@ -18,8 +18,10 @@ body{--t:env(safe-area-inset-top);--b:env(safe-area-inset-bottom)}
 #slip{left:14px;right:auto;top:calc(var(--t) + 12px);width:132px;padding:9px 11px 8px;background:#fbf4e2;color:#2a1a14;font-size:14px;line-height:1.5;transform:rotate(-2.5deg);transform-origin:0 0;box-shadow:0 3px 12px #0008;display:none}
 #slip b{display:block;font-weight:500;border-bottom:1px solid #b3261e;margin-bottom:3px;white-space:nowrap;font-size:13px}#slip div{display:flex;justify-content:space-between}#slip.hit{animation:h .3s}@keyframes h{30%{transform:rotate(4deg) scale(1.1);background:#ffc9b8}}
 #cap{top:17%;text-align:center;white-space:nowrap;font-size:min(6.8vw,30px);letter-spacing:.07em;opacity:0;transition:opacity .25s;text-shadow:0 0 14px #000,0 0 4px #000}
-#hint{bottom:calc(var(--b) + 24px);text-align:center;font-size:min(5vw,19px);letter-spacing:.06em;opacity:0;transition:opacity .3s;text-shadow:0 0 10px #000,0 0 3px #000}
+#hint{bottom:calc(var(--b) + 24px);text-align:center;white-space:nowrap;font-size:min(4.1vw,18px);letter-spacing:.02em;opacity:0;transition:opacity .3s;text-shadow:0 0 10px #000,0 0 3px #000}
 #str{top:36%;text-align:center;font-size:min(15vw,64px);letter-spacing:.06em;display:none;text-shadow:0 3px 18px #000,0 0 5px #000}#str i{display:block;width:min(60vw,280px);height:12px;margin:14px auto 0;border:2px solid #fff3dc;background:#0008}#str i::after{content:"";display:block;height:100%;background:#ffb52e;width:calc(var(--p,0)*100%)}
+#big{position:fixed;left:0;right:0;top:27%;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s;text-shadow:0 2px 18px #000,0 0 5px #000}#big b{display:block;font-weight:500;font-size:min(10.5vw,46px);letter-spacing:.04em}#big small{font-size:min(4.8vw,19px)}
+#flour{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 30% 40%,#fffaf0 0 9%,#fffaf000 34%),radial-gradient(circle at 72% 58%,#fffaf0 0 10%,#fffaf000 36%),radial-gradient(circle at 45% 78%,#fffaf0 0 7%,#fffaf000 30%),#fffaf04d}
 #black{top:0;bottom:0;background:#000;display:grid;place-content:center;text-align:center;opacity:0;font-size:min(7vw,30px);letter-spacing:.08em}
 .scr{top:0;bottom:0;display:none;flex-direction:column;align-items:center;padding:calc(var(--t) + 20px) 20px calc(var(--b) + 26px);text-align:center}
 h1{margin:0;white-space:nowrap;font-weight:500;font-size:min(13.6vw,10vh,76px);line-height:1.1;letter-spacing:.03em;text-shadow:0 3px 22px #000}
@@ -35,7 +37,7 @@ button.s{background:#120a07b0;border-color:#fff3dc66;font-size:16px;min-height:4
 <body>
 <canvas id="cv"></canvas><div id="fx"></div>
 <div id="slip"><b id="sn"></b><div><span>具</span><span id="sg"></span></div><div><span>ソース</span><span id="ss"></span></div></div>
-<div id="cap" role="status"></div><div id="hint"></div><div id="str">暴れろ！<i></i></div>
+<div id="cap" role="status"></div><div id="hint"></div><div id="flour"></div><div id="big"><b></b><small></small></div><div id="str">暴れろ！<i></i></div>
 <div id="title" class="scr"><h1>焼かないで。</h1><p>あなたは、焼く前のピザです。</p>
 <div id="pick"><button id="pl" class="s" aria-label="前のピザ">◀</button><span id="pn"></span><button id="pr" class="s" aria-label="次のピザ">▶</button></div>
 <button id="start" class="w">逃げる</button><button id="bk" class="s w"></button></div>

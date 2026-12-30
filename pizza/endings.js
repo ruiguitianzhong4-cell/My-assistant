@@ -4,8 +4,8 @@ const only={mozz:['ただのチーズパン','チーズだけ、守りました�
 // c: how=oven/raw/self/escape f=具の残り(0〜1) s=ソース cut=切られた数 ball=丸まっているか kinds=残った具の種類
 const L=[
  {id:'self',how:'self',n:'セルフで、焼けた',l:'火を、浴びすぎました。',sec:'火が、好きすぎた。'},
- {id:'niku',how:'escape',n:'肉まんとして、生きる',l:'丸まったまま、別の店に並びました。',sec:'出口を、どんな形で通るか。',ok:c=>c.ball},
- {id:'legend',how:'escape',n:'伝説の一枚',l:'ひとつも落とさず。職人が、帽子を置きました。',sec:'何も、失わずに。',ok:c=>c.f===1&&c.s>.9&&!c.cut},
+ {id:'niku',how:'escape',n:'肉まんとして、生きる',l:'丸まったまま、別の店に並びました。',sec:'出口を、丸まって通る。',ok:c=>c.ball},
+ {id:'legend',how:'escape',n:'伝説の一枚',l:'ひとつも落とさず。職人が、帽子を置きました。',sec:'何も、失わずに。',ok:c=>c.f===1&&c.s>.7&&!c.cut},
  {id:'nan',how:'escape',n:'ナンですか？',l:'具もソースも、ありません。もう、ピザではない。',sec:'すべてを、捨てて。',ok:c=>c.f===0&&c.s<.35},
  ...Object.keys(only).map(k=>({id:'only-'+k,how:'escape',n:only[k][0],l:only[k][1],sec:PZ.I[k].n+'だけで、逃げ切る。',ok:c=>c.kinds.length===1&&c.kinds[0]===k})),
  {id:'half2',how:'escape',n:'半分だけ、逃げた',l:'残りの半分は、お客様のもとへ。',ok:c=>c.cut>=4},
