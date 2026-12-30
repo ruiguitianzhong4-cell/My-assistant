@@ -5,19 +5,19 @@ const only={mozz:['ただのチーズパン','チーズだけ、守りました�
 const L=[
  {id:'self',how:'self',n:'セルフで、焼けた',l:'火を、浴びすぎました。',sec:'火が、好きすぎた。'},
  {id:'niku',how:'escape',n:'肉まんとして、生きる',l:'丸まったまま、別の店に並びました。',sec:'出口を、丸まって通る。',ok:c=>c.ball},
- {id:'legend',how:'escape',n:'伝説の一枚',l:'ひとつも落とさず。職人が、帽子を置きました。',sec:'何も、失わずに。',ok:c=>c.f===1&&c.s>.7&&!c.cut},
+ {id:'legend',how:'escape',n:'伝説の一枚',l:'ひとつも落とさず。職人が、帽子を置きました。',sec:'何も、失わずに。',ok:c=>c.f===1&&c.s>.5&&!c.cut},
  {id:'nan',how:'escape',n:'ナンですか？',l:'具もソースも、ありません。もう、ピザではない。',sec:'すべてを、捨てて。',ok:c=>c.f===0&&c.s<.35},
  ...Object.keys(only).map(k=>({id:'only-'+k,how:'escape',n:only[k][0],l:only[k][1],sec:PZ.I[k].n+'だけで、逃げ切る。',ok:c=>c.kinds.length===1&&c.kinds[0]===k})),
- {id:'half2',how:'escape',n:'半分だけ、逃げた',l:'残りの半分は、お客様のもとへ。',ok:c=>c.cut>=4},
- {id:'good',how:'escape',n:'夜に、逃げた',l:'自由です。だんだん、冷めています。',ok:c=>c.f>=.55},
- {id:'bad',how:'escape',n:'身軽に、逃げた',l:'具は、だいたい置いてきました。'},
- {id:'half',how:'oven',n:'ハーフサイズ',l:'半額で、出されました。',ok:c=>c.cut>=4},
- {id:'perf',how:'oven',n:'完璧な一枚',l:c=>c.full,star:5,ok:c=>c.f>=.95},
- {id:'ok',how:'oven',n:'ふつうにおいしい',l:'「まあ、こんなものかな。」',star:4,ok:c=>c.f>=.55},
- {id:'few',how:'oven',n:'具が、迷子',l:'「写真と、ちがう。」',star:2,ok:c=>c.f>0},
- {id:'none',how:'oven',n:'焼いた、まる',l:'「これは、何ですか。」',star:1},
- {id:'raw',how:'raw',n:'生で、いかれた',l:'焼くのが、待てませんでした。',ok:c=>c.f>=.4},
- {id:'raw2',how:'raw',n:'粉の味がした',l:'生地だけ、もちもちと食べられました。'}];
+ {id:'half2',how:'escape',h:'4切れ以上切られて、逃げ切る。',n:'半分だけ、逃げた',l:'残りの半分は、お客様のもとへ。',ok:c=>c.cut>=4},
+ {id:'good',how:'escape',h:'具を半分より多く残して、逃げ切る。',n:'夜に、逃げた',l:'自由です。だんだん、冷めています。',ok:c=>c.f>=.55},
+ {id:'bad',how:'escape',h:'具が半分以下で、逃げ切る。',n:'身軽に、逃げた',l:'具は、だいたい置いてきました。'},
+ {id:'half',how:['oven','raw'],h:'4切れ以上切られて、捕まる。',n:'ハーフサイズ',l:'残りの半分は、まだ見つかっていません。',ok:c=>c.cut>=4},
+ {id:'perf',how:'oven',h:'具がほぼ全部のまま、調理台で焼かれる。',n:'完璧な一枚',l:c=>c.full,star:5,ok:c=>c.f>=.95},
+ {id:'ok',how:'oven',h:'具を少し失って、調理台で焼かれる。',n:'ふつうにおいしい',l:'「まあ、こんなものかな。」',star:4,ok:c=>c.f>=.55},
+ {id:'few',how:'oven',h:'具が半分以下で、調理台で焼かれる。',n:'具が、迷子',l:'「写真と、ちがう。」',star:2,ok:c=>c.f>0},
+ {id:'none',how:'oven',h:'具なしで、調理台で焼かれる。',n:'焼いた、まる',l:'「これは、何ですか。」',star:1},
+ {id:'raw',how:'raw',h:'店の中で、捕まる。',n:'生で、いかれた',l:'焼くのが、待てませんでした。',ok:c=>c.f>=.4},
+ {id:'raw2',how:'raw',h:'具が少ないまま、店の中で捕まる。',n:'粉の味がした',l:'生地だけ、もちもちと食べられました。'}];
 const KEY='pizza.ends';let got={};try{got=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
-return{L,got,pick:c=>L.find(e=>e.how===c.how&&(!e.ok||e.ok(c))),save(id){const nw=!got[id];got[id]=1;try{localStorage.setItem(KEY,JSON.stringify(got))}catch(e){}return nw},n:()=>L.filter(e=>got[e.id]).length}
+return{L,got,pick:c=>L.find(e=>[].concat(e.how).includes(c.how)&&(!e.ok||e.ok(c))),save(id){const nw=!got[id];got[id]=1;try{localStorage.setItem(KEY,JSON.stringify(got))}catch(e){}return nw},n:()=>L.filter(e=>got[e.id]).length}
 })();

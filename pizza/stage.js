@@ -59,6 +59,10 @@ const fire=Pts(260,new T.PointsMaterial({size:.62,map:fireT,transparent:true,dep
 const blur=(f,w=256,h=256)=>tex(w,h,(g)=>{g.filter='blur(7px)';g.fillStyle=g.strokeStyle='#fff';g.lineCap='round';f(g,w,h)});
 const tHand=blur(g=>{g.beginPath();g.ellipse(128,190,62,92,0,0,7);g.fill();g.lineWidth=74;g.beginPath();g.moveTo(128,60);g.lineTo(128,150);g.stroke();g.lineWidth=31;for(const[a,b,c,d]of[[82,240,58,400],[112,250,106,440],[145,250,152,425],[174,235,196,368]]){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke()}g.lineWidth=38;g.beginPath();g.moveTo(180,150);g.lineTo(226,250);g.stroke()},256,512),tBand=blur((g,w,h)=>g.fillRect(20,-20,w-40,h+40)),tBall=blur((g,w,h)=>{g.beginPath();g.ellipse(w/2,h/2,w*.42,h*.42,0,0,7);g.fill()});
 for(const q of[tHand,tBand,tBall])q.wrapS=q.wrapT=T.ClampToEdgeWrapping;
+const edge=(fn,w=128,h=512)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');fn(g,w,h);return new T.CanvasTexture(c)};
+// はじける攻撃の目印：水色に白いふち
+const tBandS=edge((g,w,h)=>{g.fillStyle='#ffffff90';g.fillRect(8,0,w-16,h);g.fillStyle='#fff';g.fillRect(4,0,17,h);g.fillRect(w-21,0,17,h)}),tBallS=edge((g,w,h)=>{g.beginPath();g.arc(w/2,h/2,w*.42,0,7);g.fillStyle='#ffffff90';g.fill();g.lineWidth=w*.1;g.strokeStyle='#fff';g.stroke()},256,256);
+const ring=mesh(new T.RingGeometry(.52,.6,48),new T.MeshBasicMaterial({color:0x35eaff,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false}),sc,0,0);ring.rotation.x=-Math.PI/2;ring.renderOrder=9;ring.visible=false;
 const flat=(m,y)=>{const o=mesh(new T.PlaneGeometry(1,1),m,sc,0,0);o.rotation.x=-Math.PI/2;o.position.y=y;o.visible=false;return o},marks=[],stains=[];
 for(let i=0;i<10;i++)marks.push(flat(new T.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false}),.012+i*.001));
 const tSpl=tex(128,128,g=>{g.fillStyle='#fff';g.beginPath();g.arc(64,64,26,0,7);g.fill();for(let i=0;i<13;i++){const a=i*.483+Math.random()*.3,r=30+Math.random()*26;g.beginPath();g.arc(64+Math.cos(a)*r,64+Math.sin(a)*r,3+Math.random()*8,0,7);g.fill()}});
@@ -71,5 +75,5 @@ function scene(k){s1.visible=k==='counter';s2.visible=k==='shop';s3.visible=k===
  hemi.intensity=q[0];hemi.color.set(q[1]);hemi.groundColor.set(q[2]);key.intensity=q[3];key.color.set(q[4]);rim.intensity=q[5];rim.color.set(q[6]);sc.fog.color.set(q[7]);sc.background.set(q[7]);sc.fog.near=k==='shop'?9:12;sc.fog.far=k==='shop'?19:30;R.toneMappingExposure=q[8];
  if(k==='shop')mods.forEach((q,i)=>{q.m.position.z=4.5-i*ML;q.k.visible=true;q.d.visible=false})}
 function run(dz,dining){scroll+=dz;floor.material=dining?fD:fK;floor.material.map.offset.y=-(scroll/4)%1;for(const q of mods){q.m.position.z-=dz;if(q.m.position.z<-14.5){q.m.position.z+=ML*MN;q.k.visible=!dining;q.d.visible=!!dining}}for(const s of stains)s.position.z-=dz}
-return{scene,run,mods,guests,chef,man,hat,neck,neckT,hands,peel,cutter,pin,crate,can,fork,hatT,beams,fire,dot,marks,tHand,tBand,tBall,stain,stains,plate,door,oven,s1,s2,s3}
+return{scene,run,mods,guests,chef,man,hat,neck,neckT,hands,peel,cutter,pin,crate,can,fork,hatT,beams,fire,dot,marks,tHand,tBand,tBall,tBandS,tBallS,ring,stain,stains,plate,door,oven,s1,s2,s3}
 })();
