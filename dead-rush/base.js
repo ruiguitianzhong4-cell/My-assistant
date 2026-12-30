@@ -7,7 +7,7 @@ const RES = { mat: '資材', part: '部品', data: '研究データ' };
 const RES_TIP = { mat: ['施設を建てる・強くする', '敵をたくさん倒すともらえる'], part: ['武器を強くする', '巨体やボスを倒すともらえる'], data: ['罠の強化と、仲間をふやす', '罠でまとめて倒すともらえる'] };
 let SV = loadSave(), saveOk = true;
 function loadSave() {
-  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, lay: {}, tot: {}, seen: {}, medal: {}, daily: { d: '', n: 0 }, skins: Object.fromEntries(Object.keys(DATA.skins).map(c => [c, 'normal'])), runs: 0, tut: 0, king: 0, camp: 0, sel: null, opt: { se: 1, bgm: 1 } };
+  const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, lay: {}, buy: {}, tot: {}, seen: {}, medal: {}, daily: { d: '', n: 0 }, skins: Object.fromEntries(Object.keys(DATA.skins).map(c => [c, 'normal'])), runs: 0, tut: 0, king: 0, camp: 0, sel: null, opt: { se: 1, bgm: 1 } };
   try {
     const o = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (!o || typeof o !== 'object') return s;
     for (const k in RES) if (o.res && Number.isFinite(o.res[k])) s.res[k] = max(0, floor(o.res[k])); s.runs = o.runs | 0; s.king = o.king ? 1 : 0; s.camp = clamp(o.camp | 0, 0, DATA.camp.length); s.tut = o.tut || s.runs ? 1 : 0;
@@ -17,6 +17,7 @@ function loadSave() {
     for (const m of DATA.medals) { if (o.tot && o.tot[m.of] > 0) s.tot[m.of] = floor(o.tot[m.of]); if (o.medal && o.medal[m.of] > 0) s.medal[m.of] = min(3, o.medal[m.of] | 0); } for (const k in DATA.book) if (o.seen && o.seen[k] > 0) s.seen[k] = floor(o.seen[k]);
     for (const c in DATA.skins) { const k = o.skins ? o.skins[c] : c === 'blast' ? o.skin : ''; if (typeof k === 'string' && Object.keys(DATA.skins[c]).includes(k)) s.skins[c] = k; } // skin は爆発だけだったころの形
     if (o.daily && typeof o.daily.d === 'string' && o.daily.n > 0) s.daily = { d: o.daily.d, n: floor(o.daily.n) };
+    for (const k in DATA.packs) if (o.buy && o.buy[k]) s.buy[k] = 1;
     s.lay = loadLay(o.lay);
     if (o.opt) s.opt = { se: o.opt.se === 0 ? 0 : 1, bgm: o.opt.bgm === 0 ? 0 : 1 };
     if (o.sel && DATA.stages[o.sel.stage] && DATA.weapons[o.sel.weapon] && Array.isArray(o.sel.traps) && o.sel.traps.length === DATA.trapSlots && o.sel.traps.every(t => DATA.places[t] && DATA.places[t].trap)) s.sel = o.sel;

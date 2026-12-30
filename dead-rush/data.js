@@ -214,7 +214,7 @@ const DATA = {
     },
   },
 
-  // ---- 着せかえ（見た目と音だけ。強さは変わらない）。何も書かなければ最初から使える。medal＝勲章の合計（銅銀金を1つずつ数える）、gold＝金の勲章の数で手に入る。all＝完全クリアした人だけ（skins.js の allClear）。sale＝アプリ版で売る予定（今はお試しだけ）。動きは skins.js、絵は themes.js
+  // ---- 着せかえ（見た目と音だけ。強さは変わらない）。何も書かなければ最初から使える。medal＝勲章の合計（銅銀金を1つずつ数える）、gold＝金の勲章の数で手に入る。all＝完全クリアした人だけ（skins.js の allClear）。pack＝お店のセットに入っている（medal もあれば、どちらでも手に入る）。動きは skins.js、絵は themes.js
   // そろい。1回でまとめて着せかえる組み合わせ。書いていない種類は「ふつう」になる
   sets: {
     normal: { name: 'ふつう', desc: '全部もとにもどす', on: {} },
@@ -226,29 +226,34 @@ const DATA = {
     game: { name: 'レトロゲーム', desc: 'ロボットと金貨の世界', on: { wear: 'space', gun: 'retro', zombie: 'robo', boss: 'ou', trap: 'toy', blast: 'coin', chain: 'neon', finish: 'coin', base: 'neon' } },
     umi: { name: '海の冒険', desc: '海賊と海の生き物とおすし', on: { wear: 'pirate', gun: 'water', zombie: 'sushi', boss: 'summer', trap: 'umi', blast: 'bubble', chain: 'pop', finish: 'coin', base: 'umi' } },
   },
+  // ---- お店のセット（買い切り・見た目だけ）。中身は下の skins の pack で決まる。同じ物を2つのセットに入れない。名前（zd_…）は App Store の商品IDなので、登録した後は変えない。yen はブラウザ版で見せる目安
+  packs: {
+    zd_wafu: { name: '和風セット', yen: 480 }, zd_natsu: { name: '夏と海セット', yen: 480 }, zd_animal: { name: 'どうぶつとおかしセット', yen: 480 },
+    zd_game: { name: 'ゲームとアイドルセット', yen: 480 }, zd_xmas: { name: 'クリスマスセット', yen: 480, first: [11, 12] /* この月は一番上に出す */ }, zd_all: { name: '全部入り', yen: 1480, all: true },
+  },
   skins: {
     wear: {
       normal: { name: 'ふつう', desc: 'いつもの服' }, santa: { name: 'サンタ', desc: '赤い服と白い袋' }, chef: { name: 'コック', desc: '白い帽子とフライパン' }, knight: { name: '騎士', desc: '銀のよろいとマント', medal: 7 },
-      space: { name: '宇宙服', desc: '丸いヘルメット', medal: 12 }, pirate: { name: '海賊', desc: '三角帽子としま模様', gold: 2 }, neko: { name: 'ねこ着ぐるみ', sale: true }, ninja: { name: '忍者', sale: true }, yukata: { name: '浴衣', sale: true }, dino: { name: '恐竜着ぐるみ', sale: true }, panda: { name: 'パンダ着ぐるみ', sale: true }, samurai: { name: '侍', sale: true }, mage: { name: '魔法使い', sale: true }, idol: { name: 'アイドル', sale: true },
+      space: { name: '宇宙服', desc: '丸いヘルメット', medal: 12 }, pirate: { name: '海賊', desc: '三角帽子としま模様', gold: 2 }, neko: { name: 'ねこ着ぐるみ', pack: 'zd_animal' }, ninja: { name: '忍者', pack: 'zd_wafu' }, yukata: { name: '浴衣', pack: 'zd_natsu' }, dino: { name: '恐竜着ぐるみ', pack: 'zd_animal' }, panda: { name: 'パンダ着ぐるみ', pack: 'zd_animal' }, samurai: { name: '侍', pack: 'zd_wafu' }, mage: { name: '魔法使い', pack: 'zd_game' }, idol: { name: 'アイドル', pack: 'zd_game' },
       legend: { name: '伝説のゾンドカン王', desc: '完全クリアのあかし。黄金の冠と光の翼', all: true },
     },
     gun: {
-      normal: { name: 'ふつう', desc: 'いつもの武器' }, snow: { name: '雪あそび', desc: '白い弾と雪の結晶' }, water: { name: '水でっぽう', desc: '水しぶきと泡', medal: 3 }, neon: { name: 'ネオン', desc: 'ピンクと水色に光る', medal: 8 },
-      gold: { name: '黄金', desc: '金色にかがやく', gold: 3 }, dark: { name: '闇', desc: '紫の炎とコウモリ', gold: 4 }, heart: { name: 'ハート', sale: true }, candy: { name: 'キャンディ', sale: true }, retro: { name: 'レトロゲーム', sale: true },
+      normal: { name: 'ふつう', desc: 'いつもの武器' }, snow: { name: '雪あそび', desc: '白い弾と雪の結晶', pack: 'zd_xmas' }, water: { name: '水でっぽう', desc: '水しぶきと泡', medal: 3 }, neon: { name: 'ネオン', desc: 'ピンクと水色に光る', medal: 8 },
+      gold: { name: '黄金', desc: '金色にかがやく', gold: 3 }, dark: { name: '闇', desc: '紫の炎とコウモリ', gold: 4 }, heart: { name: 'ハート', pack: 'zd_game' }, candy: { name: 'キャンディ', pack: 'zd_animal' }, retro: { name: 'レトロゲーム', pack: 'zd_game' },
     },
     zombie: {
-      normal: { name: 'ふつう', desc: 'いつものゾンビ' }, xmas: { name: 'クリスマス', desc: 'サンタとトナカイ' }, halloween: { name: 'ハロウィン', desc: 'かぼちゃと魔女', medal: 15 }, robo: { name: 'ロボット', desc: 'アンテナと歯車', medal: 20 },
-      summer: { name: '夏休み', sale: true }, kyonshi: { name: 'キョンシー', sale: true }, animal: { name: 'どうぶつ', sale: true }, sushi: { name: 'おすし', sale: true },
+      normal: { name: 'ふつう', desc: 'いつものゾンビ' }, xmas: { name: 'クリスマス', desc: 'サンタとトナカイ', pack: 'zd_xmas' }, halloween: { name: 'ハロウィン', desc: 'かぼちゃと魔女', medal: 15 }, robo: { name: 'ロボット', desc: 'アンテナと歯車', medal: 20 },
+      summer: { name: '夏休み', pack: 'zd_natsu' }, kyonshi: { name: 'キョンシー', pack: 'zd_wafu' }, animal: { name: 'どうぶつ', pack: 'zd_animal' }, sushi: { name: 'おすし', pack: 'zd_natsu' },
     },
-    boss: { normal: { name: 'ふつう', desc: 'いつものボス' }, xmas: { name: 'クリスマス', desc: 'サンタ帽とマフラー' }, halloween: { name: 'ハロウィン', desc: 'かぼちゃ頭と吸血鬼', medal: 13 }, summer: { name: '夏休み', sale: true }, musha: { name: '武者', sale: true }, ou: { name: '王様', sale: true } },
-    trap: { normal: { name: 'ふつう', desc: 'いつもの罠' }, xmas: { name: 'クリスマス', desc: 'プレゼントとツリー' }, halloween: { name: 'ハロウィン', desc: 'かぼちゃと大なべ', medal: 10 }, matsuri: { name: '夏祭り', desc: '招き猫と酒だる', medal: 18 }, toy: { name: 'おもちゃ箱', sale: true }, umi: { name: '海の中', sale: true } },
+    boss: { normal: { name: 'ふつう', desc: 'いつものボス' }, xmas: { name: 'クリスマス', desc: 'サンタ帽とマフラー', pack: 'zd_xmas' }, halloween: { name: 'ハロウィン', desc: 'かぼちゃ頭と吸血鬼', medal: 13 }, summer: { name: '夏休み', pack: 'zd_natsu' }, musha: { name: '武者', pack: 'zd_wafu' }, ou: { name: '王様', pack: 'zd_game' } },
+    trap: { normal: { name: 'ふつう', desc: 'いつもの罠' }, xmas: { name: 'クリスマス', desc: 'プレゼントとツリー', pack: 'zd_xmas' }, halloween: { name: 'ハロウィン', desc: 'かぼちゃと大なべ', medal: 10 }, matsuri: { name: '夏祭り', desc: '招き猫と酒だる', medal: 18 }, toy: { name: 'おもちゃ箱', pack: 'zd_animal' }, umi: { name: '海の中', pack: 'zd_natsu' } },
     blast: {
-      normal: { name: 'ふつう', desc: 'いつもの爆発' }, xmas: { name: 'クリスマス', desc: '雪とかざりが舞う' }, aoi: { name: '青い炎', desc: '青く燃え上がる', medal: 5 }, kabocha: { name: 'ハロウィン', desc: 'コウモリが飛び出す', medal: 9 }, note: { name: '音符', desc: '音楽がはじける', medal: 16 },
-      hanabi: { name: '花火', desc: '色とりどりに開く', gold: 1 }, rainbow: { name: '虹', desc: '七色の輪が広がる', gold: 5 }, sakura: { name: '桜吹雪', sale: true }, dokan: { name: 'ドカーン！', sale: true }, coin: { name: '金貨ざくざく', sale: true }, bubble: { name: 'シャボン玉', sale: true },
+      normal: { name: 'ふつう', desc: 'いつもの爆発' }, xmas: { name: 'クリスマス', desc: '雪とかざりが舞う', pack: 'zd_xmas' }, aoi: { name: '青い炎', desc: '青く燃え上がる', medal: 5 }, kabocha: { name: 'ハロウィン', desc: 'コウモリが飛び出す', medal: 9 }, note: { name: '音符', desc: '音楽がはじける', medal: 16 },
+      hanabi: { name: '花火', desc: '色とりどりに開く', gold: 1 }, rainbow: { name: '虹', desc: '七色の輪が広がる', gold: 5 }, sakura: { name: '桜吹雪', pack: 'zd_wafu' }, dokan: { name: 'ドカーン！', pack: 'zd_game' }, coin: { name: '金貨ざくざく', pack: 'zd_game' }, bubble: { name: 'シャボン玉', pack: 'zd_animal' },
     },
-    base: { normal: { name: 'ふつう', desc: 'いつもの拠点' }, xmas: { name: '雪のクリスマス', desc: 'ツリーと雪だるま' }, halloween: { name: 'かぼちゃの夜', desc: '墓場とコウモリ', medal: 2 }, sakura: { name: '桜の庭', desc: '花びらと鳥居', medal: 17 }, natsu: { name: '夏祭り', sale: true }, okashi: { name: 'おかしの国', sale: true }, neon: { name: 'ネオン街', sale: true }, umi: { name: '南の島', sale: true } },
-    chain: { normal: { name: 'ふつう', desc: '金色の決め文字' }, fude: { name: '筆文字', desc: '墨と赤の和風' }, neon: { name: 'ネオン', desc: '光る文字', medal: 4 }, xmas: { name: 'クリスマス', desc: '緑と赤に雪', medal: 6 }, pop: { name: 'ポップ', sale: true } },
-    finish: { normal: { name: 'ふつう', desc: '光の輪と火花' }, kami: { name: '紙吹雪', desc: '両わきから飛び出す' }, hanabi: { name: '花火大会', desc: '夜空いっぱいの花火', medal: 11 }, xmas: { name: '聖夜', desc: '雪が降りそそぐ', medal: 14 }, coin: { name: '大当たり', sale: true }, sakura: { name: '桜の嵐', sale: true } },
+    base: { normal: { name: 'ふつう', desc: 'いつもの拠点' }, xmas: { name: '雪のクリスマス', desc: 'ツリーと雪だるま', pack: 'zd_xmas' }, halloween: { name: 'かぼちゃの夜', desc: '墓場とコウモリ', medal: 2 }, sakura: { name: '桜の庭', desc: '花びらと鳥居', medal: 17 }, natsu: { name: '夏祭り', pack: 'zd_natsu' }, okashi: { name: 'おかしの国', pack: 'zd_animal' }, neon: { name: 'ネオン街', pack: 'zd_game' }, umi: { name: '南の島', pack: 'zd_natsu' } },
+    chain: { normal: { name: 'ふつう', desc: '金色の決め文字' }, fude: { name: '筆文字', desc: '墨と赤の和風' }, neon: { name: 'ネオン', desc: '光る文字', medal: 4 }, xmas: { name: 'クリスマス', desc: '緑と赤に雪', medal: 6, pack: 'zd_xmas' }, pop: { name: 'ポップ', pack: 'zd_game' } },
+    finish: { normal: { name: 'ふつう', desc: '光の輪と火花' }, kami: { name: '紙吹雪', desc: '両わきから飛び出す' }, hanabi: { name: '花火大会', desc: '夜空いっぱいの花火', medal: 11 }, xmas: { name: '聖夜', desc: '雪が降りそそぐ', medal: 14, pack: 'zd_xmas' }, coin: { name: '大当たり', pack: 'zd_game' }, sakura: { name: '桜の嵐', pack: 'zd_wafu' } },
   },
 
   // ---- 勲章。of は base.js の MEDAL_VALUE の名前、to は [銅, 銀, 金]。gift は1つ取るごとの報酬
