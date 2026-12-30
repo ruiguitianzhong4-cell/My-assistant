@@ -187,6 +187,9 @@ const DRAW={
  cam(){for(const q of[-16,0,16])line([[0,0],[q,26]],INK,5);rect(-20,-22,40,26,'#4a5c8c',INK,5,4);el(0,-9,9,9,'#fff',INK,4)},
  soul(){const w=Math.sin(G.t*9)*5;c.globalAlpha=.9;c.beginPath();c.moveTo(-18,2);c.quadraticCurveTo(-14+w,-22,-4+w,-40);c.quadraticCurveTo(22,-14,18,4);c.arc(0,4,18,0,3.14);c.closePath();fill('#8fd8ff',INK,4);eyes('open',7,3,.35);c.globalAlpha=1},
  rope(o){c.translate(-o.x,0);for(const x of[40,350])rect(x-7,-34,14,58,'#c98a2c',INK,4,3);line([[40,-10],[350,-10]],INK,17);line([[40,-10],[350,-10]],'#f0d68a',9);for(let x=70;x<340;x+=50)poly([[x-8,-4],[x+8,-4],[x+3,8],[x+13,8],[x-5,28],[x,14],[x-10,14]],'#fff',INK,3)},
+ mikan(o){c.rotate(G.t*9+o.x);el(0,0,21,19,'#ff9d1e',INK,5);el(0,-16,7,4,'#2f9e58',INK,3)},
+ milk(){c.rotate(Math.sin(G.t*10)*.4);poly([[-12,-8],[-7,-24],[7,-24],[12,-8],[12,22],[-12,22]],'#fff',INK,4);rect(-9,-30,18,8,'#2f86e8',INK,3);rect(-12,0,24,12,'#2f86e8',null)},
+ tama(){el(0,0,17,17,'#ffd23c',INK,5);line([[-11,-6],[0,0],[11,-6]],'#fff',3)},
  kid(){kids(0,0)},
  mochi(){const b=Math.sin(G.t*7)*2;el(0,8,27,15,'#fff',INK,5);el(0,-8+b,19,12,'#fff',INK,5);el(0,-22+b,9,9,'#ff9d1e',INK,4)}};
 
@@ -196,7 +199,7 @@ function say(s){G.say=s;G.sayT=2.4}
 function pop(s,x,y,col='#ffd23c',z=38){FX.push({s,x,y,col,z,t:0})}
 function start(){audio();
  Object.assign(P,{pos:0,v:0,x:195,tx:195,boost:0,stun:0,inv:0,slow:0,card:0,up:0,rev:0,air:0,jcd:0,guard:0,gcd:0,dash:0,rat:0,shook:0,done:0});
- Object.assign(G,{st:'grid',t:0,pt:0,shake:0,say:'',sayT:0,cut:null,money:0,hits:0,row:1500,fin:[],zone:0,sun:0,ink:0,flash:0,rank:12,flung:0,combo:0,maxc:0,back:0,rope:0,src:null,chase:0,beepN:-1,over:0,ratGone:null});
+ Object.assign(G,{st:'grid',t:0,pt:0,shake:0,say:'',sayT:0,cut:null,money:0,hits:0,row:1500,fin:[],zone:0,sun:0,ink:0,flash:0,rank:12,flung:0,combo:0,maxc:0,back:0,rope:0,wall:0,par:0,src:null,chase:0,beepN:-1,over:0,ratGone:null});
  O=[];FX=[];
  const slots=shuffle(Z.slice(0,10).map(z=>z.k));
  RV=slots.map((k,i)=>{const T=5+i*5;return{k,z:by(k).z,x:rnd(L+20,R-20),pos:k=='卯'?T*RUN:(RUN-RIVAL)*T+200,v:RIVAL,t:rnd(0,3),cd:1,st:'',beh:0,hurt:0,passed:0}});
@@ -211,6 +214,7 @@ function row(){ /* 道の障害物を1列置く */
  const pos=G.row,z=G.zone,hard=P.pos/GOAL,xs=shuffle([80,150,240,310]);
  if(P.rat==1){if(Math.random()<.85)haz('rock',xs[0],pos,{vx:pick([-45,0,45])});if(Math.random()<.22)haz('mochi',xs[2],pos,{good:1,r:30});G.row+=400;return}
  if(G.rope<1||Math.random()<.17){G.rope=(G.rope||0)+1;haz('rope',195,pos,{r:0});if(Math.random()<.2)haz('mochi',xs[2],pos+10,{good:1,r:30});G.row+=rnd(380,440);return}
+ if((G.rope>0&&G.wall<1)||Math.random()<.17){G.wall++;for(let i=0;i<5;i++)haz('mikan',75+i*60,pos+60+(i%2)*14,{vp:-70,src:{crowd:1},word:'べちゃ'});say(pick(['沿道から みかんの差し入れ！','観客、みかんを投げる','みかんが余っているらしい']));G.row+=rnd(470,520);return}
  const n=Math.random()<.3+hard*.35?2:1;
  for(let i=0;i<n;i++){const q=Math.random(),x=xs[i];
   if(z==0)q<.65?haz('kado',x,pos):haz('bell',x,pos,{vx:pick([-70,70])});
@@ -254,6 +258,7 @@ function mind(r,dt){
  case'部':sway(80,1.1);if(near&&r.cd<0){haz('card',r.x,r.pos-30,{r:22,card:1,vx:(P.x-r.x)*.55,vp:-130});r.cd=1.15}break;
  case'宇':sway(100,.9);if(r.st=='lock'){if(r.cd<0){if(Math.abs(P.x-r.bx)<44&&crash('さらわれた',420,1))P.up=.85;r.st='';r.cd=1.4}}else if(r.st=='aim'){r.bx+=clamp((P.x-r.bx)*9,-190,190)*dt;if(r.cd<0){r.st='lock';r.cd=.5;SE.warn()}}else if(near&&r.cd<0){r.st='aim';r.cd=1.3;r.bx=r.x}break;
  case'恐':sway(80,.7);if(near&&r.cd<0){r.cd=.75;haz('meteor',clamp(P.x+rnd(-70,70),L,R),P.pos+P.v*1.05+rnd(0,120),{r:44,fall:1.05})}break;}
+ const own={丑:'milk',酉:'egg',戌:'tama'}[r.k];if(own&&!r.chase&&near&&(r.c2=(r.c2??.3)-dt)<0){r.c2=1.25;haz(own,r.x,r.pos-30,{r:21,vx:(P.x-r.x)*.55,vp:-120,word:{milk:'びしゃ',egg:'ぐしゃ',tama:'ごつん'}[own]})}
  switch(r.chase?'':r.k){
  case'亀':v=RIVAL+8;if(d<-130&&r.cd<0&&(r.n||0)<1&&P.pos<GOAL*.75){r.n=(r.n||0)+1;r.pos=P.pos+430;r.x=rnd(L+20,R-20);r.cd=1;r.passed=0;say('カメ、いつのまにか前にいる');tone(300,.25,'triangle',.3,600);return}break;
  case'聖':sway(110,1.2);if(near&&r.cd<0){haz('gift',r.x,r.pos-30,{r:23,gift:1,vx:(P.x-r.x)*.5,vp:-90});r.cd=1.05}break;
@@ -281,7 +286,7 @@ function update(real){
  if(G.st=='grid'){const o=G.pt;G.pt+=dt;for(const[a,f]of[[.5,'beep'],[1.2,'beep'],[1.9,'go']])if(o<a&&G.pt>=a)SE[f]();if(o<1.9&&G.pt>=1.9)say('各馬いっせいに…羊が寝ている！');if(G.pt>3.5){G.st='race';G.t0=G.t;P.inv=.8}}
  if(G.st=='race'||G.st=='end'){
   if(G.cut){G.cut.t+=real;if(G.cut.t<1.35)dt*=.18;if(G.cut.t>1.6)G.cut=null}
-  for(const k of['boost','stun','inv','slow','card','up','rev','jcd','guard','gcd','dash'])P[k]=Math.max(0,P[k]-dt);if(P.air>0){P.air-=dt;if(P.air<=0){P.air=0;P.jcd=.42}}if(P.boost<=0&&P.air<=0&&P.jcd<=0)G.combo=0;for(const k of['sun','ink','flash'])G[k]=Math.max(0,G[k]-dt);
+  for(const k of['boost','stun','inv','slow','card','up','rev','jcd','guard','gcd','dash'])P[k]=Math.max(0,P[k]-dt);if(P.air>0){P.air-=dt;if(P.air<=0){P.air=0;P.jcd=.42}}if(P.guard<=0)G.par=0;if(P.boost<=0&&P.air<=0&&P.jcd<=0)G.combo=0;for(const k of['sun','ink','flash'])G[k]=Math.max(0,G[k]-dt);
   const goal=G.st=='end'?250:P.stun>0||P.card>0?0:P.boost>0||P.dash>0?DASH:P.guard>0?330:P.air>0?300:P.jcd>.12?330:P.slow>0?210:RUN;P.v+=(goal-P.v)*Math.min(1,dt*(P.stun>0?7:4.5));P.pos+=P.v*dt;
   const ox=P.x;if(P.stun<=0)P.x+=(P.tx-P.x)*Math.min(1,dt*17);
   if(P.rat==1&&!P.done){P.shook+=Math.abs(P.x-ox);if(P.shook>SHAKE){P.rat=2;G.ratGone=0;say('猫が子をくわえて去った');SE.boom();pop('ぽーん',P.x,py()-120)}}
@@ -300,7 +305,9 @@ function update(real){
    if(o.ref){const q=o.src;if(q.hurt>0||d>py()+80){o.dead=1;continue}o.x+=(q.x-o.x)*Math.min(1,dt*9);if(o.pos>=q.pos-20){o.dead=1;fling(q,'お返し');P.dash=.6}continue}
    if(o.kind=='rope'){if(!P.done&&Math.abs(d)<16){if(P.air>0){if(!o.ok){o.ok=1;learn('jump');SE.pass()}}else if(P.boost>0){o.dead=1;pop('ぶちっ',P.x,sy(o.pos),'#fff',28)}else if(crash('ずてん'))o.dead=1}continue}
    if(P.done||Math.hypot(o.x-P.x,d)>o.r+15+(P.guard>0?14:0))continue;
-   if(P.guard>0&&thrown(o)){o.ref=1;o.vx=0;o.vp=1000;G.back++;pop('カキーン',P.x,py()-90,'#fff',28);tone(1300,.18,'square',.2,1900);learn('guard');continue}
+   if(P.guard>0&&thrown(o)){o.ref=1;o.vx=0;o.vp=1000;G.back++;G.par++;P.guard=Math.max(P.guard,.4);P.gcd=0;
+    if(o.src.crowd){const q=RV.filter(r=>r.hurt<=0&&r.pos>P.pos&&r.pos-P.pos<900).sort((a,b)=>a.pos-b.pos)[0];o.src=q||{x:o.x,pos:P.pos+3e3,hurt:0};P.dash=.5}
+    pop(G.par>1?G.par+'連カキーン':'カキーン',P.x,py()-90,'#fff',28+Math.min(4,G.par)*4);tone(1200+G.par*120,.18,'square',.2,1800+G.par*150);learn('guard');continue}
    if(P.guard>0&&o.kid){o.dead=1;pop('るすです',P.x,py()-90,'#fff',28);continue}
    if(P.air>0&&!o.good&&!TALL.includes(o.kind)&&!(thrown(o)&&o.kind!='banana'))continue;
    if(o.good&&(P.stun>0||P.card>0))continue;
