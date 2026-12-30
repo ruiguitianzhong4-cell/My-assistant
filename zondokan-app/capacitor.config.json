@@ -1,0 +1,8 @@
+{
+  "appId": "com.zondokan.game",
+  "appName": "ZONDOKAN",
+  "webDir": "www",
+  "ios": {
+    "backgroundColor": "#0d0b1a"
+  }
+}
