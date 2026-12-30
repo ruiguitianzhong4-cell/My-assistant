@@ -20,7 +20,7 @@ const slip=()=>{$('sn').textContent=Z.kind.n;const l=PZ.left(),ks=Object.keys(Z.
 /* 具の技。slip=すべって転ぶ blind=顔に貼りつき狙いが外れる hit=ぶつけて攻撃を消す */
 const POW={mozz:'slip',chicken:'slip',squid:'slip',basil:'blind',nori:'blind',tomato:'hit',corn:'hit',olive:'hit',shrimp:'hit',sauce:'fast'},PN={slip:'すべる',blind:'目つぶし',hit:'ぶつける',fast:'身軽'};
 // 職人の見えない体力。普通に避けると3〜9発、狙うと20発以上はじける。調理台で減るのは半分まで
-let HP=14,hp=HP,dizzy=0,blind=0,fast=0,TH=[];
+let HP=16,hp=HP,dizzy=0,blind=0,fast=0,TH=[];
 const wipe=()=>{H.forEach(h=>{if(h.s==='atk')back(h)});clearA()};
 function hurt(n){if(S!=='play')return;hp-=n;if(!ST.s2.visible)hp=Math.max(hp,HP/2);const u=hp/HP;ST.plasters[0].visible=u<=.67;ST.plasters[1].visible=u<=.34;if(u<=.67)once('p1',()=>cap('痛くないです。',1.8));if(u<=.34)once('p2',()=>cap('少し、痛いです。',1.8));if(hp<=0)finish('eat')}
 function throwAt(k,l){const w=POW[k];l.forEach((o,i)=>TH.push({o,p:o.position.clone(),t:-i*.035,w,last:i===l.length-1,x:rand(-.55,.55),y:rand(-.25,.45)}))}
@@ -33,14 +33,14 @@ function thrown(dt){for(const q of TH){q.t+=dt;if(q.stuck){if((q.stuck-=dt)<=0){
 const shed=k=>{if((S!=='play'&&S!=='rage')||tut)return;used=1;$('slip').classList.remove('new');const safe=()=>{if(S==='play'){slow=1.1;inv=Math.max(inv,1.3)}};if(k==='sauce'){if(Z.sauce>0){spill(0,rand(-1,1),.5,1);safe();if(S==='play')fast=6;cap('ソース、抜き。',1.3)}}else{const f0=PZ.fly.length,n=PZ.fling(99,rand(-1,1),.6,null,k);if(n){if(S==='play')throwAt(k,PZ.fly.splice(f0).map(q=>q.o));safe();SND.play('splat',.8,1.1);cap(PZ.I[k].n+'、抜き。',1.3);Z.wob=1.2;slip()}}};
 function clearA(){A.forEach(a=>{if(a.o)a.o.visible=false});A=[];marks.forEach(m=>m.visible=false);for(const k of['peel','cutter','pin','crate','can','fork','dome','hatT'])ST[k].clear();ST.beams.forEach(b=>b.visible=false);big('')}
 const big=(a,b='')=>{const e=$('big');e.style.opacity=a?1:0;if(a){e.firstChild.textContent=a;e.lastChild.textContent=b}};
-const done0=()=>{try{return localStorage.getItem('pizza.tut')}catch(e){return 1}};
+
 function setHome(k){H.forEach((h,i)=>{h.home.set(...HOME[k][i]);h.o.S.copy(h.home);h.s='hid';h.a=null;h.o.show(false)})}
 function base(){clearA();C=null;shake=slow=inv=drop=jump=g=gcd=eH=ouch=flour=0;TH.forEach(q=>q.o.removeFromParent());TH=[];hp=HP;dizzy=blind=fast=0;Z.slim=1;ST.plasters.forEach(p=>p.visible=false);chef.g.scale.setScalar(1);chef.g.visible=true;man.scale.setScalar(1);ST.hat.rotation.z=0;$('flour').style.opacity=0;$('fx').className='';ST.ring.visible=false;Object.assign(P,{x:0,z:.2,tx:0,tz:.2,vx:0,vz:0});hold=true;ST.fire.clear();ST.dot.clear();chef.mouth(false);chef.wide=0;chef.open=1;ST.hat.visible=true;$('str').style.display='none';txt('hint','',0);txt('cap','',0);capT=0}
 function title(){base();$('say').style.display='none';kind=(kind+3)%3;PZ.reset(kind);ST.scene('counter');setHome('counter');show('title',1);show('res',0);show('book',0);$('slip').style.display='none';$('pn').textContent=PZ.KIND[kind].n;$('bk').textContent=`結末 ${ENDS.n()}/${ENDS.L.length}`;black(0);SND.music(null);setS('title')}
 // 最初の10秒は、変な攻撃を続けて見せる
 const OPEN=['peel','slap','fire','rain','beam'];// 負けるたびに予告を1割ずつ長くする（3回まで）。逃げ切るか倒すと元に戻る
-const TELE0={...TELE};let loss=0,opening=[],said={},killer='',used=0;
-function start(practice){base();opening=OPEN.slice();$('slip').style.display='none';for(const k in TELE)TELE[k]=TELE0[k]*(1+.1*Math.min(3,loss));said={};killer=last='';used=0;$('slip').classList.remove('new');seen={};burnt=caught=nHit=nDef=combo=0;lvl=0;pt=0;zone='counter';atkT=.7;goal=false;flourAt=-99;tut=practice===true||Q.has('tut')||!done0()&&!Q.has('test')&&!auto?1:0;tutT=0;PZ.reset(kind);ST.scene('counter');setHome('counter');show('title',0);show('res',0);slip();black(0);chef.open=0;chef.wide=0;SND.music(null);setS('intro')}
+const TELE0={...TELE};let loss=0,opening=[],said={},killer='',used=0,guide=false; // guide: 「練習から」で始めたときだけ案内を出す
+function start(practice){base();opening=OPEN.slice();$('slip').style.display='none';for(const k in TELE)TELE[k]=TELE0[k]*(1+.1*Math.min(3,loss));said={};killer=last='';used=0;$('slip').classList.remove('new');seen={};burnt=caught=nHit=nDef=combo=0;lvl=0;pt=0;zone='counter';atkT=.7;goal=false;flourAt=-99;guide=practice===true||Q.has('tut');tut=guide?1:0;tutT=0;PZ.reset(kind);ST.scene('counter');setHome('counter');show('title',0);show('res',0);slip();black(0);chef.open=0;chef.wide=0;SND.music(null);setS('intro')}
 function shop(){clearA();ST.scene('shop');setHome('shop');pt=0;zone='kitchen';atkT=1.3;P.x=P.tx=0;P.z=P.tz=.2;Z.wob=1;black(0);txt('hint','',0);SND.music('m2');lvl=2;cap('お客様が、お待ちです。',2.6);setS('play')}
 
 /* ---- 攻撃 ----
@@ -131,7 +131,7 @@ function struggle(d){if(!C)return;C.got+=d;const k=Math.floor(C.got/2.6);if(k>C.
 function free(){const a=C.a;a.done=1;if(a.o)a.o.visible=false;if(a.h)back(a.h);A=[];C=null;$('str').style.display='none';txt('hint','',0);inv=1.3;atkT=1;jump=.5;P.tz=.5;SND.play('boing',1);cap(['逃げた。','また、逃げた。','まだ、逃げる。'][Math.min(2,caught-1)],1.3);H.forEach(h=>{if(h.s==='atk')back(h)});setS('play')}
 /* 終わり */
 function finish(how){
-  const l=PZ.left(),c={how,f:PZ.num()/Z.total,s:Z.sauce,cut:Z.cut.length,ball:Z.b>.5||gcd>0,kinds:Object.keys(l).filter(k=>l[k]>0),full:Z.kind.full};end=ENDS.pick(c);end.c=c;end.new=ENDS.save(end.id);$('str').style.display='none';txt('hint','',0);txt('cap',null,0);SND.music(null);$('fx').className='';clearA();H.forEach(h=>{if(h.s!=='hid')back(h)});setS('end');end.how2=how;
+  const l=PZ.left(),c={how,lost:Z.total-PZ.num(),f:PZ.num()/Z.total,s:Z.sauce,cut:Z.cut.length,ball:Z.b>.5||gcd>0,kinds:Object.keys(l).filter(k=>l[k]>0),full:Z.kind.full};end=ENDS.pick(c);end.c=c;end.new=ENDS.save(end.id);$('str').style.display='none';txt('hint','',0);txt('cap',null,0);SND.music(null);$('fx').className='';clearA();H.forEach(h=>{if(h.s!=='hid')back(h)});setS('end');end.how2=how;
   if(how==='self'){Z.bake=1.75;Z.sauce*=.6;PZ.paint();SND.play('fire',1);for(let i=0;i<70;i++)ST.fire.add(P.x+rand(-.4,.4),.1,P.z+rand(-.4,.4),rand(-.5,.5),rand(1,3),rand(-.5,.5),rand(.4,1))}
   if(how==='escape'){black(1);SND.play('slam',.7,.8)}}
 function result(){const c=end.c,e=end;$('slip').style.display='none';$('rk').textContent=(e.new?'新しい':'')+(e.sec?'隠し結末':'結末')+`　${ENDS.n()}/${ENDS.L.length}`;$('rh').textContent=e.t?e.t(c):e.n;const where=c.how==='eat'?'職人を、完食':c.how==='escape'?'逃げ切った':zone==='counter'?'調理台で終了':zone==='kitchen'?'厨房で終了':'客席で終了';$('rp').innerHTML='';const add=s=>{const d=document.createElement('span');d.style.display='block';d.textContent=s;$('rp').append(d)};if(e.star)add('★'.repeat(e.star)+'☆'.repeat(5-e.star));add(typeof e.l==='function'?e.l(c):e.l);add(`${Z.kind.n}　具 ${PZ.num()}/${Z.total}　${where}`);const left=Math.ceil(zone==='counter'?LEN1-pt+LEN2+LEN3:zone==='kitchen'?LEN2-pt+LEN3:Math.max(0,LEN3-pt)),lost=['oven','raw','self'].includes(c.how);loss=lost?loss+1:0;
@@ -182,7 +182,7 @@ function stepA(a,dt){a.t+=dt;const L=a.T*a.lock,v=clamp((a.t-L)/(a.T-L));if(a.do
   else if(go&&!a.done){SND.play(a.k==='bite'||a.k==='dome'?'slam':a.k==='fork'?'shing':'pat',.9,a.k==='can'?1.3:1);shake=Math.max(shake,.12);judge(a)}
   if(!a.mv&&a.done&&a.dt>.45)a.over=1}
 /* 必要な瞬間だけ、ピザの上に、やることを出す（1プレイで各3回まで） */
-const sp=V();function say(){let w='',e=9,key=null;if(S==='play'&&!tut)for(const a of A){if(a.done||a.ref)continue;const q=a.T-a.t;if(a.def){if(ST.ring.visible&&over(a,P.x,P.z,...PZ.radii())<.08&&!w){w='離す！';key=a}continue}
+const sp=V();function say(){let w='',e=9,key=null;if(guide&&S==='play'&&!tut)for(const a of A){if(a.done||a.ref)continue;const q=a.T-a.t;if(a.def){if(ST.ring.visible&&over(a,P.x,P.z,...PZ.radii())<.08&&!w){w='離す！';key=a}continue}
     if(a.k!=='suck'&&(over(a,P.x,P.z,.46,.46)>.02||q<-.6))continue;if(q<e){e=q;w=a.k==='suck'?'↓ さがる！':a.gap?(a.gap==='z'?'↕ はらう！':'↔ はらう！'):a.lock&&a.t<a.T*a.lock*.8?'':'よける！';key=a}}
   if(w&&!key.s1){const n=said[w]||0;if(n>=3&&key.s1!==0)key.s1=2;else{said[w]=n+1;key.s1=1}if(key.gap)for(const b of A)if(b.gap&&b!==key&&!b.s1)b.s1=key.s1}
   const el=$('say');if(!w||key.s1!==1){el.style.display='none';return}if(el.textContent!==w)el.textContent=w;el.style.display='block';el.style.color=w==='離す！'?'#6cf0ff':w==='よける！'||w==='↓ さがる！'?'#ff8a70':'#ffe08a';
@@ -210,7 +210,7 @@ function step(dt0){
   if(S==='caught'){C.t+=dt;if(auto&&Q.get('auto')!=='die')struggle(dt*9.5);if(C.got>=C.need)free();else if(C.t>2.4)finish(C.oven?'oven':'raw')}
   if(S==='end')ending(dt);
   if(S==='play'||S==='caught'||S==='rage'){A.forEach(a=>S==='play'&&stepA(a,dt));if(S==='play')A=A.filter(a=>{if(a.over&&a.done){if(a.o&&!(a.h&&a.h.s==='atk'&&a.k==='peel'))a.o.visible=false;if(a.mk){a.mk.visible=false;a.mk=null}if(a.h&&a.h.a===a)back(a.h);if(a.o)a.o.visible=false;return false}return true})}
-  body(dt,sc);beamView();cue();say();thrown(dt0);if(S==='play'&&zone==='counter'&&!tut&&!used&&pt>11)once('nw',()=>{$('slip').classList.add('new');txt('hint','ピンチなら、左上の具を押す')});ST.hat.rotation.z=(1-Math.max(0,hp)/HP)*.32;ouch=Math.max(0,ouch-dt);ST.hat.visible=!A.some(a=>a.k==='hat'&&!a.over)&&!(end&&end.id==='legend'&&ST.s3.visible);H.forEach(h=>upHand(h,dt));PZ.flyStep(dt,sc);ST.fire.step(dt,-1.5,1.2,0);ST.dot.step(dt,10,.8,0);camera(dt)}
+  body(dt,sc);beamView();cue();say();thrown(dt0);if(guide&&S==='play'&&zone==='counter'&&!tut&&!used&&pt>11)once('nw',()=>{$('slip').classList.add('new');txt('hint','ピンチなら、左上の具を押す')});ST.hat.rotation.z=(1-Math.max(0,hp)/HP)*.32;ouch=Math.max(0,ouch-dt);ST.hat.visible=!A.some(a=>a.k==='hat'&&!a.over)&&!(end&&end.id==='legend'&&ST.s3.visible);H.forEach(h=>upHand(h,dt));PZ.flyStep(dt,sc);ST.fire.step(dt,-1.5,1.2,0);ST.dot.step(dt,10,.8,0);camera(dt)}
 /* 曲：進むほど壊れる */
 let lvl=0;function tune(){const u=pt/(zone==='counter'?LEN1:zone==='kitchen'?LEN2:LEN3),w=zone==='counter'?(u<.45?0:1):zone==='kitchen'?(u<.7?2:3):(u<.35?3:u<.6?4:5);if(w!==lvl){lvl=w;if(w===5){$('fx').className='last';cap('ラストオーダーです。',2)}SND.music('m'+w)}SND.rate(1+(w===5?.32*clamp((u-.6)/.5)+.07*Math.sin(t*9):w===1?.1*Math.sin(t*2.2)*u:w>=3?.05*Math.sin(t*5)+.08*u:.04*u),.08)}
 let eh=null;const eating=()=>(S==='end'||S==='res')&&end.how2==='eat',eT0=()=>S==='res'?9:st;
@@ -224,12 +224,12 @@ function ending(dt){const w=end.how2;
 /* はらう → のびる。離す → 丸まって、はじく */
 const flick=d=>{if(eH<.75)Z.wob=Math.max(Z.wob,.9);if(eT!==d||eH<=0)SND.play('boing',.3,d>0?1:1.25);eT=d;eH=.95};
 const guard=()=>{if(S!=='play'||g>0||gcd>0)return;g=GUARD;eH=0;SND.play('flop',.8,.8);if(Z.sauce>0){Z.sauce=Math.max(0,Z.sauce-.01);PZ.paint();slip();ST.stain(P.x,P.z,Z.kind.s,.22)}};
-/* 初回だけの練習。正しい動きをするまで、時間がゆっくりになる */
+/* 「練習から」の練習。正しい動きをするまで、時間がゆっくりになる */
 function teach(dt){tutT+=dt;const a=A.find(q=>!q.done);
   if(tut===1&&tutT>.4){put(mk('peel',{x:P.x,lock:0,T:1.1}));big('ずらして、よける','赤い影は、捕まる');tut=2;tutT=0}
   else if(tut===2&&!a&&tutT>1){const c=clamp(P.x,-.3,.3);P.tx=c;[-1,1].forEach(s=>put(mk('peel',{x:c+s*.73,lock:0,T:1.1,free:s>0})));big('上下に、はらう','細くなって、すき間を抜ける');tut=3;tutT=0}
   else if(tut===3&&!a&&tutT>1){put(mk('slap',{x:P.x,z:P.z,lock:0,T:1.1}));big('指を、離す','水色の影は、丸まってはじける');tut=4;tutT=0}
-  else if(tut===4&&!a&&tutT>1){big('');tut=0;atkT=.6;cap('では、焼きます。',1.6);try{localStorage.setItem('pizza.tut',1)}catch(e){}}}
+  else if(tut===4&&!a&&tutT>1){big('');tut=0;atkT=.6;cap('では、焼きます。',1.6);}}
 const wait=()=>{const a=A.find(q=>!q.done);if(!tut||!a||a.T-a.t>.42||tutT>7)return 1;return tut===2?(over(a,P.x,P.z,...PZ.radii())>.02?1:.04):tut===3?(Z.e<-.55||Z.b>.5?1:.04):tut===4?(g>.1?1:.04):1};
 /* 指の動き → 位置と形 */
 function move(dt){
