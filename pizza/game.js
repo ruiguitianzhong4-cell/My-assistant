@@ -14,10 +14,10 @@ const H=hands.map((o,i)=>({o,i,a:null,s:'hid',t:0,from:V(),fd:V(),home:V()}));
 const HOME={counter:[[1.2,1.75,-3.1],[-1.2,1.75,-3.1],[1.1,1.4,-3.2],[-1.1,1.4,-3.2],[0,1.9,-3.4]],shop:[[1.1,1.5,-4.4],[-1.1,1.5,-4.4],[1.2,1.9,-4.6],[-1.2,1.9,-4.6],[.2,2.3,-4.8]]};
 const txt=(e,s,on=1)=>{if(s!=null)$(e).textContent=s;$(e).style.opacity=on?1:0};let capT=0,hintT=0;const cap=(s,d=2)=>{txt('cap',s);capT=d};
 const show=(i,v)=>$(i).style.display=v?'flex':'none',black=(a,h='')=>{$('black').style.opacity=a;$('black').textContent=h},once=(k,f)=>{if(!seen[k]){seen[k]=1;f()}},setS=s=>{S=s;st=0};
-// 伝票。具の行を押すと、その具を捨てる（1回に3個）。ソースも捨てられる
+// 伝票。具の行を押すと、その具を捨てる（1回で全部）。ソースも同じ。押した直後は少し守られる
 const slip=()=>{$('sn').textContent=Z.kind.n;const l=PZ.left(),ks=Object.keys(Z.kind.top),box=$('sl');if(box.dataset.k!==Z.kind.n){box.dataset.k=Z.kind.n;box.textContent='';for(const k of[...ks,'sauce']){const b=document.createElement('button'),n=document.createElement('span'),v=document.createElement('span');n.textContent=k==='sauce'?'ソース':PZ.I[k].n;b.append(n,v);b.dataset.t=k;b.addEventListener('pointerdown',e=>{e.preventDefault();shed(k)});box.append(b)}}
   for(const b of box.children){const k=b.dataset.t;b.lastChild.textContent=k==='sauce'?Math.round(Z.sauce*100)+'%':l[k]||0}};
-const shed=k=>{if(S!=='play'||tut)return;if(k==='sauce')spill(0,rand(-1,1),.5,.25);else{const n=PZ.fling(3,rand(-1,1),.6,null,k);if(n){SND.play('splat',.5,1.2);Z.wob=1.2;slip()}}};
+const shed=k=>{if((S!=='play'&&S!=='rage')||tut)return;const safe=()=>{if(S==='play'){slow=1.1;inv=Math.max(inv,1.3)}};if(k==='sauce'){if(Z.sauce>0){spill(0,rand(-1,1),.5,1);safe()}}else{const n=PZ.fling(99,rand(-1,1),.6,null,k);if(n){safe();SND.play('splat',.8,1.1);cap(PZ.I[k].n+'、抜き。',1.3);Z.wob=1.2;slip()}}};
 function clearA(){A.forEach(a=>{if(a.o)a.o.visible=false});A=[];marks.forEach(m=>m.visible=false);for(const k of['peel','cutter','pin','crate','can','fork','hatT'])ST[k].clear();ST.beams.forEach(b=>b.visible=false);big('')}
 const big=(a,b='')=>{const e=$('big');e.style.opacity=a?1:0;if(a){e.firstChild.textContent=a;e.lastChild.textContent=b}};
 const done0=()=>{try{return localStorage.getItem('pizza.tut')}catch(e){return 1}};
@@ -25,7 +25,7 @@ function setHome(k){H.forEach((h,i)=>{h.home.set(...HOME[k][i]);h.o.S.copy(h.hom
 function base(){clearA();C=null;shake=slow=inv=drop=jump=g=gcd=eH=ouch=flour=0;$('flour').style.opacity=0;$('fx').className='';ST.ring.visible=false;Object.assign(P,{x:0,z:.2,tx:0,tz:.2,vx:0,vz:0});hold=true;ST.fire.clear();ST.dot.clear();chef.mouth(false);chef.wide=0;chef.open=1;ST.hat.visible=true;$('str').style.display='none';txt('hint','',0);txt('cap','',0);capT=0}
 function title(){base();kind=(kind+4)%4;PZ.reset(kind);ST.scene('counter');setHome('counter');show('title',1);show('res',0);show('book',0);$('slip').style.display='none';$('pn').textContent=PZ.KIND[kind].n;$('bk').textContent=`結末 ${ENDS.n()}/${ENDS.L.length}`;black(0);SND.music(null);setS('title')}
 function start(){base();seen={};burnt=caught=nHit=nDef=combo=0;lvl=0;pt=0;zone='counter';atkT=.7;goal=false;flourAt=-99;tut=Q.has('tut')||!done0()&&!Q.has('test')&&!auto?1:0;tutT=0;PZ.reset(kind);ST.scene('counter');setHome('counter');show('title',0);show('res',0);$('slip').style.display='block';slip();black(1,'ご注文、入りました。');SND.play('ding',.7);SND.music(null);setS('intro')}
-function shop(){clearA();ST.scene('shop');setHome('shop');pt=0;zone='kitchen';atkT=1.3;P.x=P.tx=0;P.z=P.tz=.2;Z.wob=1;black(0);SND.music('m2');lvl=2;cap('お客様が、お待ちです。',2.6);setS('play')}
+function shop(){clearA();ST.scene('shop');setHome('shop');pt=0;zone='kitchen';atkT=1.3;P.x=P.tx=0;P.z=P.tz=.2;Z.wob=1;black(0);txt('hint','',0);SND.music('m2');lvl=2;cap('お客様が、お待ちです。',2.6);setS('play')}
 
 /* ---- 攻撃 ----
  T:動き出す秒 mv:動く向き(z/x) f,to:始点と終点 d:かかる秒 hw,hl:幅の半分 fx:当たったとき(catch/hit/cut/fire/flat) */
@@ -89,7 +89,7 @@ function spill(n,dx,dz,s,sec){const k=PZ.fling(n,dx,dz,sec),c=Z.kind.s;if(Z.sauc
   if(k||s)SND.play('splat',.45+.1*k,rand(.9,1.2));slip();$('slip').classList.remove('hit');void $('slip').offsetWidth;$('slip').classList.add('hit');return k}
 function hit(a){
   const dx=a.mv==='x'?a.dir:Math.sign(P.x-a.x)||1,dz=a.mv==='z'?Math.sign(a.to-a.f):0;combo=0;nHit++;hits[a.k]=(hits[a.k]||0)+1;Z.wob=1.6;shake=.22;
-  if(a.fx==='catch'||(PZ.num()===0&&a.fx==='hit'))return grab(a);
+  if(a.fx==='catch')return grab(a);
   inv=1;SND.play('pat',1);jump=.35;
   if(a.fx==='hit'){spill(1,dx,dz,.06);P.tx=clamp(P.tx+dx*.4,-BX,BX)}
   if(a.fx==='cut'){const th=Math.atan2(rand(-.4,1),a.x-P.x||.1),k=Math.floor(((th%6.2832)+6.2832)%6.2832/6.2832*8),c=[k,(k+1)%8,(k+7)%8,(k+4)%8,(k+3)%8].find(q=>!Z.cut.includes(q));if(c!=null&&Z.cut.length<5){Z.cut.push(c);spill(9,dx,.5,.05,c)}SND.play('shing',.9,1.3);cap(['ひと切れ、減りました。','ふた切れ、減りました。','まだ、丸いつもり。','もう、半分です。','ほぼ、耳です。'][Z.cut.length-1],1.4)}
@@ -167,7 +167,7 @@ function step(dt0){
       else{atkT-=dt;if(atkT<=0&&!(zone==='dining'&&pt>LEN3-2))attack()}
       flopT-=dt;if(flopT<0){flopT=.19;SND.play('flop',.4,rand(.85,1.2))}}
     flour=Math.max(0,flour-dt/2.4);$('flour').style.opacity=Math.min(.8,flour*1.2)}
-  if(S==='rage'){chef.wide=1;chef.open=1;if(st>.9)once('r1',()=>cap('……。',1.6));if(st>2.7)once('r2',()=>{SND.play('sting',.9);SND.play('slam',1);shake=.4});if(st>3.5)once('r3',()=>black(1));if(st>3.9)shop()}
+  if(S==='rage'){chef.wide=1;chef.open=1;if(st>.3)once('r0',()=>txt('hint','いまのうちに、左上の具を押すと捨てられる'));if(st>.9)once('r1',()=>cap('……。',1.6));if(st>2.7)once('r2',()=>{SND.play('sting',.9);SND.play('slam',1);shake=.4});if(st>3.5)once('r3',()=>black(1));if(st>3.9)shop()}
   if(S==='caught'){C.t+=dt;if(auto&&Q.get('auto')!=='die')struggle(dt*9.5);if(C.got>=C.need)free();else if(C.t>2.4)finish(C.oven?'oven':'raw')}
   if(S==='end')ending(dt);
   if(S==='play'||S==='caught'||S==='rage'){A.forEach(a=>S==='play'&&stepA(a,dt));if(S==='play')A=A.filter(a=>{if(a.over&&a.done){if(a.o&&!(a.h&&a.h.s==='atk'&&a.k==='peel'))a.o.visible=false;if(a.mk){a.mk.visible=false;a.mk=null}if(a.h&&a.h.a===a)back(a.h);if(a.o)a.o.visible=false;return false}return true})}
