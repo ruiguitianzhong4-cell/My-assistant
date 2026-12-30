@@ -23,7 +23,7 @@ window.SND={
     out=A.createDynamicsCompressor();out.threshold.value=-10;lo=A.createGain();lo.gain.value=.9;out.connect(lo);lo.connect(A.destination);make();
     [bell,bellG]=loop(B.bell,0);[br,brG]=loop(B.breath,0);[dr,drG]=loop(B.drone,0);A.resume()},
   play(n,v=1,r=1){if(!A)return;const s=A.createBufferSource(),g=A.createGain();s.buffer=B[n];s.playbackRate.value=r;g.gain.value=v;s.connect(g);g.connect(out);s.start()},
-  ring(on){if(!A)return;to(bellG.gain,on?.85:0,on?.008:.012);if(!on)this.play('tail',.5)},
+  ring(v){if(A)to(bellG.gain,v,.012)},
   breath(v,r=1){if(A){to(brG.gain,v,.08);to(br.playbackRate,r,.1)}},
   drone(v,r=1){if(A){to(drG.gain,v,.4);to(dr.playbackRate,r,.4)}},
   mute(m){if(A)m?A.suspend():A.resume()}

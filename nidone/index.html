@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>あと5分。</title>
-<meta name="claude:search" content="あと5分。は、目覚まし時計になって、二度寝したい人間を起こす3Dのホラーコメディゲーム（試作）。画面を押している間だけベルが鳴り、離すと黙る。布団から伸びる巨大な手に気づかれる前に離す。朝は3つ。Alarm clock horror comedy one-button game prototype.">
+<meta name="claude:search" content="あと5分。は、目覚まし時計になって、二度寝したい人間から逃げる3Dのホラーコメディゲーム（試作）。鳴りつづけながら指でずらして、叩きに来る巨大な手や頭突きをよける。枕に近いほど早く起きる。朝は3つ。Alarm clock dodge horror comedy game prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <style>
@@ -17,8 +17,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#050407;color:#f1e6d2;
 #clk{font-size:52px;line-height:1;letter-spacing:.04em;text-shadow:0 2px 16px #000}
 #bar{width:min(56vw,260px);height:3px;margin:12px auto 6px;background:#f1e6d233}#bar i{display:block;height:100%;width:100%;transform-origin:0 0;transform:scaleX(0);background:#f1e6d2}
 #lab{font-size:14px;letter-spacing:.2em}
-#cap{top:19%;font-size:min(8vw,32px);letter-spacing:.08em;opacity:0;transition:opacity .35s;text-shadow:0 0 14px #000,0 0 4px #000}
-#mult{top:27%;font-size:21px;color:#ffc96b;opacity:0;text-shadow:0 0 10px #000}
+#cap{top:15%;white-space:nowrap;font-size:min(6.8vw,30px);letter-spacing:.08em;opacity:0;transition:opacity .35s;text-shadow:0 0 14px #000,0 0 4px #000}
+#mult{top:21%;font-size:21px;color:#ffc96b;opacity:0;text-shadow:0 0 10px #000}
 #hint{bottom:calc(env(safe-area-inset-bottom) + 26px);font-size:19px;letter-spacing:.1em;opacity:0;transition:opacity .3s;text-shadow:0 0 10px #000,0 0 3px #000}#hint.hot{color:#ff7a5c;font-size:30px}
 #black{inset:0;background:#000;display:grid;place-content:center;gap:16px;opacity:0;font-size:30px;letter-spacing:.1em}#black small{font-size:17px;opacity:.75}
 .scr{inset:0;display:none;flex-direction:column;align-items:center;padding:0 24px}
@@ -32,7 +32,7 @@ button.sub{background:#0006;border-color:#f1e6d255;font-size:16px;min-height:46p
 </head>
 <body>
 <canvas id="cv"></canvas><div id="fx"></div>
-<div id="hud"><div id="clk">7:00</div><div id="bar"><i id="gauge"></i></div><div id="lab">目覚め</div></div>
+<div id="hud"><div id="clk">7:00</div><div id="bar"><i id="gauge"></i></div><div id="lab">起床</div></div>
 <div id="cap" role="status"></div><div id="mult"></div><div id="hint"></div>
 <div id="title" class="scr"><h1>あと5分。</h1><p id="tag">あなたは、目覚まし時計です。</p><button id="start">起こす</button></div>
 <div id="black"></div>
