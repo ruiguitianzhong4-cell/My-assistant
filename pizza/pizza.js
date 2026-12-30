@@ -15,15 +15,12 @@ const I={ // 具
  chicken:{n:'チキン',g:blob(.1,.065,.075,.3),m:m(0x9a4f1f,.25)},
  corn:{n:'コーン',g:blob(.038,.034,.03,.05,10),m:m(0xf7c52b,.3)},
  nori:{n:'のり',g:new T.BoxGeometry(.03,.008,.2,1,1,6).translate(0,.03,0),m:m(0x16231a,.6)},
- pine:{n:'パイナップル',g:new T.CylinderGeometry(.13,.13,.045,12,1,false,0,1.25).translate(0,.025,-.07),m:m(0xf6d23c,.35)},
- ham:{n:'ハム',g:disc(.1,.018),m:m(0xe58d8c,.45)},
  shrimp:{n:'エビ',g:arc(.062,.034,4.1).translate(0,.034,0),m:std({map:tex(64,16,g=>{g.fillStyle='#f6b79a';g.fillRect(0,0,64,16);g.fillStyle='#e2653c';for(let i=0;i<6;i++)g.fillRect(i*11,0,5,16)}),roughness:.35})},
  squid:{n:'イカ',g:arc(.062,.021,TAU).translate(0,.022,0),m:m(0xf5efe6,.35)},
  olive:{n:'オリーブ',g:arc(.03,.018,TAU).translate(0,.02,0),m:m(0x23202a,.3)}};
 const KIND=[
  {id:'marg',n:'マルゲリータ',s:[.68,.09,.045],top:{mozz:6,basil:5,tomato:6},full:'文句なし。王道でした。'},
  {id:'teri',n:'照り焼きチキン',s:[.3,.12,.035],top:{chicken:6,corn:8,nori:5},full:'白いごはんが、欲しくなりました。'},
- {id:'hawa',n:'ハワイアン',s:[.72,.13,.05],top:{pine:6,ham:6,corn:6},full:'パイナップルで、店内が二つに割れました。'},
  {id:'sea',n:'シーフード',s:[.76,.24,.1],top:{shrimp:6,squid:5,olive:7},full:'潮の香りが、しました。'}];
 /* 生地 */
 const NR=18,NA=64,cnt=(NR+1)*NA,g=new T.BufferGeometry(),P=new Float32Array(cnt*2*3),C=new Float32Array(cnt*2*3),idx=[];
