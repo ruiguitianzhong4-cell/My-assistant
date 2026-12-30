@@ -15,7 +15,7 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 12
         && request.resource.data.score is int
         && request.resource.data.score >= 0
-        && request.resource.data.score <= 5000000
+        && request.resource.data.score <= 999999999
         && request.resource.data.at is timestamp
         && (!('title' in request.resource.data) || (request.resource.data.title is string && request.resource.data.title.size() <= 20))
         && (resource == null || request.resource.data.score >= resource.data.score);
