@@ -1,0 +1,4 @@
+// 題字入りのサムネを書き出す。FONT=@fontsource/yuji-boku の場所 node thumb.js（wide.png と tall.png が元の絵）
+const{chromium}=require('playwright'),fs=require('fs'),F=process.env.FONT;(async()=>{const css=fs.readFileSync(F+'/index.css','utf8').replace(/url\(\.\/(files\/[^)]+\.woff2)\)/g,(m,x)=>`url(data:font/woff2;base64,${fs.readFileSync(F+'/'+x).toString('base64')})`);
+const t=__dirname+'/_t.html';fs.writeFileSync(t,fs.readFileSync(__dirname+'/thumb.html','utf8').replace('FONTCSS',css));const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:2700}});await p.goto('file://'+t);await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(500);
+await p.locator('#wide').screenshot({path:__dirname+'/thumb_1280x720.jpg',type:'jpeg',quality:90});await p.locator('#tall').screenshot({path:__dirname+'/thumb_1080x1920.jpg',type:'jpeg',quality:92});await b.close();fs.unlinkSync(t)})()
