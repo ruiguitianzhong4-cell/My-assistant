@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>未、未定。</title>
+<meta name="claude:search" content="2027年の干支の座をかけて、羊が十二支とレースするおバカなブラウザゲーム。指を左右に動かして障害物をよけ、もちで加速する。宇宙人、猫、部長、恐竜が干支の座を狙って乱入する。1着の生き物が今年の干支になり年賀状が出る。Chinese zodiac race, New Year kusoge.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#12a5a0">
+<style>
+@font-face{font-family:Dela;src:url(dela.woff2) format("woff2");font-display:block}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{color-scheme:light;background:#0b6f6c;color:#1a0d08;font:16px/1.6 Dela,"Hiragino Sans",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#box{position:relative;height:100%;max-width:calc(100dvh*.62);margin:auto;overflow:hidden;background:#12a5a0}
+canvas{display:block;width:100%;height:100%;touch-action:none;-webkit-touch-callout:none}
+section{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff;padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+#title{justify-content:space-between;pointer-events:none}
+#title button{pointer-events:auto}
+h1{font-size:clamp(50px,17vmin,84px);line-height:1.2;font-weight:400;margin-top:2vh;text-shadow:0 5px 0 #1a0d08;white-space:nowrap}
+rt{font-size:.2em}
+#title p{font-size:16px;margin-bottom:12px}
+button{font:inherit;font-size:20px;min-height:58px;padding:8px 26px;border:4px solid #1a0d08;border-radius:16px;background:#ffd23c;color:#1a0d08;box-shadow:0 6px 0 #1a0d08;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(5px);box-shadow:0 1px 0 #1a0d08}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+button.w{background:#fff}
+#result{background:#12a5a0;justify-content:center;gap:12px;overflow-y:auto}
+#card{height:min(62%,540px);max-width:100%;aspect-ratio:100/148;border:4px solid #1a0d08;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default;animation:in .5s cubic-bezier(.2,1.6,.5,1)}
+@keyframes in{from{transform:translateY(-60%) rotate(-18deg)}to{transform:none}}
+#result p{font-size:15px;line-height:1.5}
+.row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+#result button{font-size:17px;min-height:52px;padding:6px 20px}
+@media(prefers-reduced-motion:reduce){#card{animation:none}}
+</style>
+</head>
+<body>
+<div id="box">
+<canvas id="cv" aria-label="ゲーム画面"></canvas>
+<section id="title">
+<h1><ruby>未<rt>ひつじ</rt></ruby>、<ruby>未定<rt>みてい</rt></ruby>。</h1>
+<div>
+<p>2027年の干支は、レースで決めます。<br>関係ない人も来ます。</p>
+<p>指を左右に動かして、よける。<br>もちを食べて、はねとばす。</p>
+<button id="go">出走する</button>
+</div>
+</section>
+<section id="result" hidden>
+<img id="card" alt="">
+<p id="score"></p>
+<div class="row"><button id="again">もう一回</button><button id="copy" class="w">結果をコピー</button></div>
+<p>年賀状は長押しで保存できます</p>
+</section>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),INK='#1a0d08';
+let c=cv.getContext('2d');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- 出場者 ----------  luck=優勝したときの年賀状 pass=抜かれたときの実況 */
+const Z=[
+{k:'丑',col:'#ffffff',z:.82,luck:'丑年に決定。前がつまる一年。',pass:'丑、でかいだけだった'},
+{k:'寅',col:'#ff9d1e',z:.56,luck:'寅年に決定。急に飛びかかられる年。',pass:'寅、ただの大きい猫だった'},
+{k:'卯',col:'#ffffff',z:.52,luck:'卯年に決定。寝ていたのに優勝した。',pass:'卯、寝ている'},
+{k:'辰',col:'#2f9e58',z:.6,luck:'辰年に決定。火のもとに注意。',pass:'辰、自分の火で熱がる'},
+{k:'巳',col:'#f4f0df',z:.5,luck:'巳年に決定。どこがゴールした体かは不明。',pass:'巳、まだ胴体が通過中'},
+{k:'午',col:'#a8602f',z:.56,luck:'午年に決定。連覇。もう羊の出番はない。',pass:'午、去年で燃えつきていた'},
+{k:'申',col:'#8c5a3c',z:.54,luck:'申年に決定。すべる一年。',pass:'申、自分のバナナですべる'},
+{k:'酉',col:'#ffffff',z:.5,luck:'酉年に決定。毎朝4時に起こされる。',pass:'酉、三歩でレースを忘れる'},
+{k:'戌',col:'#e8a04c',z:.54,luck:'戌年に決定。ボールを追っていたら1着。',pass:'戌、ボールに夢中'},
+{k:'亥',col:'#7a5238',z:.6,luck:'亥年に決定。まだ止まれていない。',pass:'亥、曲がれない'},
+{k:'猫',col:'#6b6f80',z:.52,in:1,nm:'猫',say:'日にちをウソつかれた',luck:'猫年に決定。千年ごしの復讐が完了。',pass:'猫、急にあきる'},
+{k:'宇',col:'#9be15d',z:.56,in:1,nm:'宇宙人',say:'ワレワレガ エトダ',luck:'宇宙人年に決定。年賀状は脳に直接届く。',pass:'宇宙人、星に帰りたがる'},
+{k:'部',col:'#4a5c8c',z:.52,in:1,nm:'部長',say:'わたしも年男だ',luck:'部長年に決定。仕事始めは元日です。',pass:'部長、息切れ'},
+{k:'恐',col:'#b05ad0',z:.95,in:1,nm:'恐竜',say:'6600万年ぶりに来た',luck:'恐竜年に決定。12年後まで絶滅しないこと。',pass:'恐竜、また滅びる'},
+{k:'子',col:'#9aa0ad',z:.4,luck:'子年に決定。羊の頭の上でゴールした。'},
+{k:'未',col:'#fff6e0',z:.56,luck:'未年に決定。未定だった未が、決定。'}];
+const by=k=>Z.find(z=>z.k==k),yearName=z=>(z.nm||z.k)+'年';
+
+/* ---------- 難しさ ---------- */
+const GOAL=25500,RUN=400,DASH=680,RIVAL=335,RATAT=.85,SHAKE=1250;
+const ZONES=[['神社','#ffe2a3','#e23b2a','#f5cf82'],['商店街','#e9d9ff','#5a34a8','#d5bdf7'],['雪山','#ffffff','#2f86e8','#d9ecff'],['海','#5fd8d0','#0a6f7d','#48c4bd'],['天界','#ffd0e4','#3a1c66','#ffb4d3']];
+const W=390,L=58,R=332;
+let H=780;
+
+/* ---------- 状態 ---------- */
+const G=self.G={st:'title',t:0},P={};let RV=[],O=[],FX=[];
+const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,pick=a=>a[Math.random()*a.length|0];
+let seen=[];try{seen=JSON.parse(localStorage.getItem('etorace-seen'))||[]}catch(e){}
+const shuffle=a=>{for(let i=a.length;i--;){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- 音（曲は「天国と地獄」オッフェンバック、著作権切れ） ---------- */
+let A,master,nn=0,step=0;
+function audio(){if(A){A.resume();return}try{A=new (self.AudioContext||self.webkitAudioContext)();master=A.createGain();master.gain.value=.45;master.connect(A.destination)}catch(e){A=null}}
+function tone(f,d,type='triangle',vol=.3,to=f,when=0){if(!A)return;const s=A.currentTime+when,o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.setValueAtTime(f,s);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),s+d);g.gain.setValueAtTime(vol,s);g.gain.exponentialRampToValueAtTime(.001,s+d);o.connect(g).connect(master);o.start(s);o.stop(s+d+.02)}
+const SE={hit(){tone(170,.3,'sawtooth',.45,40);tone(700,.12,'square',.2,90)},mochi(){tone(500,.12,'square',.2,900);tone(900,.18,'square',.2,1500,.08)},boom(){tone(120,.4,'square',.4,30);tone(1200,.3,'triangle',.3,200)},pass(){tone(880,.07,'triangle',.3);tone(1175,.1,'triangle',.3,1175,.07)},cut(){[392,392,392,311].forEach((f,i)=>tone(f,i==3?.5:.1,'sawtooth',.22,f,i*.12))},warn(){tone(990,.08,'square',.18);tone(990,.08,'square',.18,990,.13)},beep(){tone(440,.15,'square',.25)},go(){tone(880,.5,'square',.25)},gong(){[82,123,165,219].forEach((f,i)=>tone(f,3,'sine',.5/(i+1)))}};
+const TUNE=[0,null,null,null,2,5,4,2,7,null,7,null,7,9,4,5,2,null,2,null,2,5,4,2,0,12,11,9,7,5,4,2];
+function music(){if(!A||G.st!='race')return;if(nn<A.currentTime)nn=A.currentTime+.03;const b=P.boost>0?.095:P.pos>GOAL*RATAT?.105:.125;
+ while(nn<A.currentTime+.1){const w=nn-A.currentTime,n=TUNE[step%32];if(n!=null)tone(523*2**(n/12),.16,'square',.09,undefined,w);const bar=(step>>2)%8,rt=[0,7,0,7,7,7,0,7][bar];if(step%4==0)tone(131*2**(rt/12),.13,'triangle',.32,undefined,w);if(step%2==1)tone(262*2**((rt+4)/12),.07,'triangle',.12,undefined,w);step++;nn+=b}}
+
+/* ---------- 絵の部品 ---------- */
+const fill=(f,s=INK,w=4)=>{if(f){c.fillStyle=f;c.fill()}if(s){c.strokeStyle=s;c.lineWidth=w;c.stroke()}};
+const el=(x,y,rx,ry,f,s,w,r=0)=>{c.beginPath();c.ellipse(x,y,rx,ry,r,0,7);fill(f,s,w)};
+const poly=(p,f,s,w)=>{c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();fill(f,s,w)};
+const rect=(x,y,w,h,f,s=INK,lw=4,r=0)=>{c.beginPath();c.roundRect(x,y,w,h,r);fill(f,s,lw)};
+const line=(p,s=INK,w=4)=>{c.beginPath();p.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=s;c.lineWidth=w;c.stroke()};
+function txt(s,x,y,z,f='#fff',o=INK,ow=z*.22,al='center'){c.font=`${z}px Dela,"Hiragino Sans",sans-serif`;c.textAlign=al;c.textBaseline='middle';if(o){c.strokeStyle=o;c.lineWidth=ow;c.strokeText(s,x,y)}c.fillStyle=f;c.fillText(s,x,y)}
+const wool=(x,y,rx,ry,f,n=9)=>{c.beginPath();for(let i=0;i<n;i++){const a=i/n*6.283,b=(i+1)/n*6.283,m=(a+b)/2;if(!i)c.moveTo(x+rx,y);c.quadraticCurveTo(x+Math.cos(m)*rx*1.35,y+Math.sin(m)*ry*1.35,x+Math.cos(b)*rx,y+Math.sin(b)*ry)}c.closePath();fill(f)};
+
+function eyes(m,x,y,z=1){for(const s of[-1,1]){const X=s*x;
+ if(m=='calm')line([[X-10*z,y],[X+10*z,y+2]],INK,5);
+ else if(m=='warn'){el(X,y,11*z,7*z,'#fff',INK,4);el(X-5*z,y,4*z,5*z,INK,null);line([[X-13*z,y-6*z],[X+13*z,y-6*z]],INK,5)}
+ else if(m=='hurt')line([[X-9*s*z,y-8*z],[X+6*s*z,y],[X-9*s*z,y+8*z]],INK,5);
+ else{el(X,y,17*z,18*z,'#fff',INK,4);line([[X+s*15*z,y+6],[X+s*7*z,y+3]],'#e0261b',2);line([[X+s*14*z,y-7],[X+s*7*z,y-3]],'#e0261b',2);el(X-3,y,4*z,4*z,INK,null)}}}
+
+/* 顔は原点が中心、半径およそ60 */
+function face(k,m){
+ c.lineJoin=c.lineCap='round';
+ const z=Z.find(a=>a.k==k),F=z.col;
+ if(k=='午'){for(const s of[-1,1])poly([[s*20,-50],[s*40,-90],[s*48,-42]],F);el(0,0,46,64,F);poly([[-20,-62],[4,-84],[24,-60],[12,-20],[0,-36],[-10,-18]],INK);eyes(m,25,-10);el(0,42,40,28,'#e8c19a');el(-15,40,5,7,INK,null);el(15,40,5,7,INK,null);line([[-14,57],[14,57]])}
+ if(k=='巳'){line([[0,46],[0,72],[-9,84]],'#e0261b',6);line([[0,72],[9,84]],'#e0261b',6);el(0,6,66,48,F);eyes(m,34,-10);el(-8,20,3,4,INK,null);el(8,20,3,4,INK,null);line([[-40,30],[-14,38],[14,38],[40,30]])}
+ if(k=='辰'){for(const s of[-1,1]){line([[s*22,-44],[s*36,-80],[s*30,-98]],INK,17);line([[s*36,-80],[s*56,-88]],INK,15);line([[s*22,-44],[s*36,-80],[s*30,-98]],'#ffd23c',9);line([[s*36,-80],[s*56,-88]],'#ffd23c',7);poly([[s*46,-34],[s*86,-30],[s*62,-8],[s*84,10],[s*48,20]],'#ffd23c')}el(0,0,56,56,F);eyes(m,26,-14);el(0,34,46,26,'#7ed08f');el(-16,28,6,5,INK,null);el(16,28,6,5,INK,null);line([[-30,44],[-10,48],[10,48],[30,44]]);for(const s of[-1,1]){c.beginPath();c.moveTo(s*40,30);c.quadraticCurveTo(s*80,20,s*88,56);c.strokeStyle=INK;c.lineWidth=5;c.stroke()}}
+ if(k=='卯'){for(const s of[-1,1]){el(s*24,-80,15,46,F,INK,4,s*.12);el(s*24,-78,7,32,'#ffb3c4',null,0,s*.12)}el(0,0,58,52,F);eyes(m,26,-8);el(0,14,7,5,'#ff7d9a');rect(-9,24,18,16,'#fff',INK,3);line([[0,24],[0,40]],INK,3);el(-40,16,9,6,'#ffb3c4',null);el(40,16,9,6,'#ffb3c4',null)}
+ if(k=='寅'){for(const s of[-1,1]){el(s*42,-44,20,20,F);el(s*42,-44,9,9,'#fff',null)}el(0,0,64,56,F);for(const s of[-1,1])for(const y of[-6,12,28])poly([[s*62,y-4],[s*42,y+3],[s*60,y+7]],INK,null);line([[-14,-44],[14,-44]],INK,6);line([[-11,-34],[11,-34]],INK,6);line([[0,-46],[0,-24]],INK,6);eyes(m,25,-6);el(0,28,28,20,'#fff');poly([[-9,14],[9,14],[0,25]],'#e0261b');line([[-12,34],[0,28],[12,34]])}
+ if(k=='丑'){for(const s of[-1,1]){poly([[s*24,-44],[s*62,-58],[s*56,-88],[s*42,-66],[s*14,-54]],'#ffe9b0');el(s*68,-22,22,12,F,INK,4,s*.35)}el(0,0,54,60,F);c.save();c.beginPath();c.ellipse(0,0,52,58,0,0,7);c.clip();el(34,-28,32,36,INK,null);c.restore();el(27,-10,19,19,'#fff',null);eyes(m,27,-10);el(0,36,46,26,'#ffb3b3');el(-17,34,7,8,INK,null);el(17,34,7,8,INK,null);el(0,58,10,8,null,'#ffd23c',5)}
+ if(k=='子'){for(const s of[-1,1]){el(s*48,-46,32,32,F);el(s*48,-46,19,19,'#ffb3c4',null)}el(0,0,54,50,F);eyes(m,24,-6);for(const s of[-1,1]){line([[s*20,22],[s*68,14]],INK,3);line([[s*20,27],[s*66,34]],INK,3)}el(0,20,9,7,'#ff7d9a');rect(-8,30,16,15,'#fff',INK,3);line([[0,30],[0,45]],INK,3)}
+ if(k=='亥'){for(const s of[-1,1])poly([[s*20,-46],[s*52,-82],[s*56,-26]],F);el(0,0,62,56,F);poly([[-26,-50],[-14,-76],[-4,-56],[6,-80],[14,-54],[28,-68],[26,-44]],INK);eyes(m,30,-12);el(0,26,32,24,'#d99a7a');el(-12,26,6,9,INK,null);el(12,26,6,9,INK,null);for(const s of[-1,1])poly([[s*30,42],[s*46,16],[s*44,46]],'#fff')}
+ if(k=='戌'){for(const s of[-1,1]){poly([[s*18,-46],[s*50,-88],[s*60,-20]],F);poly([[s*32,-50],[s*47,-70],[s*50,-34]],'#ffd9b8',null)}el(0,0,62,54,F);el(-34,20,24,22,'#fff',null);el(34,20,24,22,'#fff',null);el(0,26,28,22,'#fff',null);el(-24,-30,7,5,'#fff',null);el(24,-30,7,5,'#fff',null);eyes(m,26,-8);el(0,14,11,8,INK,null);line([[-14,32],[0,24],[14,32]]);poly([[-7,33],[7,33],[5,48],[-5,48]],'#ff7d9a',INK,3)}
+ if(k=='酉'){el(-18,-58,15,18,'#e0261b');el(2,-66,15,20,'#e0261b');el(22,-58,15,18,'#e0261b');el(0,0,54,56,F);eyes(m,28,-10);el(0,44,10,16,'#e0261b');poly([[-20,10],[20,10],[0,38]],'#ffb01e');line([[-14,18],[14,18]],INK,3)}
+ if(k=='申'){for(const s of[-1,1]){el(s*60,-4,19,21,F);el(s*60,-4,10,12,'#ffc9a8',null)}el(0,0,58,58,F);el(-20,-12,24,24,'#ffc9a8',null);el(20,-12,24,24,'#ffc9a8',null);el(0,24,40,28,'#ffc9a8',null);eyes(m,22,-10);el(-5,12,3,4,INK,null);el(5,12,3,4,INK,null);line([[-22,28],[0,36],[22,28]])}
+ if(k=='未'){wool(0,-14,54,48,F);for(const s of[-1,1]){c.beginPath();c.arc(s*56,-6,20,0,5,s<0);c.strokeStyle=INK;c.lineWidth=19;c.stroke();c.strokeStyle='#c98a2c';c.lineWidth=11;c.stroke()}el(0,10,38,44,'#ffd9b8');wool(0,-36,26,13,F,6);eyes(m,18,2,.85);el(0,26,6,4,INK,null);line([[-10,38],[0,34],[10,38]])}
+ if(k=='猫'){for(const s of[-1,1]){poly([[s*14,-46],[s*52,-84],[s*58,-18]],F);poly([[s*30,-50],[s*47,-66],[s*49,-34]],'#ffb3c4',null)}el(0,0,60,52,F);el(0,24,28,20,'#fff',null);eyes(m,26,-8);poly([[-7,12],[7,12],[0,20]],'#ff7d9a',INK,3);line([[-14,30],[0,22],[14,30]]);for(const s of[-1,1]){line([[s*34,16],[s*74,8]],INK,3);line([[s*34,23],[s*74,28]],INK,3)}}
+ if(k=='宇'){for(const s of[-1,1]){line([[s*20,-46],[s*32,-80]],INK,5);el(s*32,-84,9,9,'#ff7db0')}c.beginPath();c.moveTo(0,66);c.bezierCurveTo(-34,56,-84,-20,-50,-48);c.bezierCurveTo(-26,-68,26,-68,50,-48);c.bezierCurveTo(84,-20,34,56,0,66);fill(F);for(const s of[-1,1]){el(s*26,-4,16,25,INK,null,0,s*.45);el(s*22,-14,5,7,'#fff',null)}line([[-9,42],[9,42]])}
+ if(k=='部'){for(const s of[-1,1])el(s*50,4,11,14,'#ffd0a8');el(0,2,50,56,'#ffd0a8');for(const q of[-1,0,1]){c.beginPath();c.moveTo(-50,-14+q*3);c.quadraticCurveTo(-6,-78+q*8,44,-34+q*7);c.strokeStyle=INK;c.lineWidth=4;c.stroke()}eyes(m,22,-4,.8);for(const s of[-1,1])rect(s*22-18,-20,36,32,null,INK,4,5);line([[-4,-4],[4,-4]]);el(0,16,8,7,'#ffb08a',INK,3);poly([[-22,30],[0,24],[22,30],[14,38],[-14,38]],INK,null);line([[-10,46],[10,46]])}
+ if(k=='恐'){for(const q of[-1,0,1])poly([[q*26-14,-44],[q*26,-76+Math.abs(q)*10],[q*26+14,-44]],'#ffd23c');el(0,-10,56,46,F);eyes(m,30,-22);el(0,26,64,34,F);el(-14,10,4,5,INK,null);el(14,10,4,5,INK,null);c.beginPath();c.ellipse(0,30,50,20,0,0,7);fill('#7a1020');for(let i=-3;i<4;i++){poly([[i*13-6,14],[i*13+6,14],[i*13,26]],'#fff',INK,2);poly([[i*13-6,47],[i*13+6,47],[i*13,36]],'#fff',INK,2)}}
+}
+
+/* ---------- 走る姿 ---------- */
+function runner(k,x,y,z,m,o={}){
+ const f=by(k),t=G.t*(o.sp??16)+x,b=o.sp===0?0:Math.abs(Math.sin(t))*7;c.save();c.translate(x,y);
+ el(0,40*z+4,48*z,13*z,'#0003',null);c.scale(z,z);if(o.rot){c.rotate(o.rot)}c.translate(0,-b);
+ if(k!='巳'||o.short){for(const s of[-1,1])line([[s*18,34],[s*20,70+(o.sp===0?0:Math.sin(t+s*1.5)*16)]],INK,15);
+  if(k=='未')wool(0,34,42,32,'#fff');else if(k=='部'){poly([[-34,18],[34,18],[40,64],[-40,64]],f.col,INK,5);poly([[-12,18],[12,18],[0,40]],'#fff',INK,3);poly([[-5,24],[5,24],[7,52],[0,60],[-7,52]],'#e0261b',INK,3)}else el(0,34,40,32,f.col,INK,5)}
+ c.translate(0,-26);if(k!='宇'&&k!='恐')c.scale(.95,.95);face(k,m);
+ if(o.band){rect(-37,-34,74,17,'#e0261b',INK,5,4)}c.restore()}
+function kids(x,y,z=1){c.save();c.translate(x,y);c.scale(z,z);const b=Math.sin(G.t*18+x)*3;line([[-8,14],[-8,30+b]],INK,8);line([[8,14],[8,30-b]],INK,8);poly([[-15,0],[15,0],[19,22],[-19,22]],'#ff5a5a');line([[-14,4],[-26,-12]],INK,9);line([[14,4],[26,-12]],INK,9);el(0,-12,18,17,'#ffd9b8');c.beginPath();c.arc(0,-15,18,3.1,6.3);fill(INK,null);el(-6,-10,2,3,INK,null);el(6,-10,2,3,INK,null);el(0,-2,5,4,'#e0261b',null);c.restore()}
+
+/* 障害物の絵 */
+const DRAW={
+ kado(){for(const[a,h]of[[-14,44],[14,40],[0,62]]){poly([[a-9,-h],[a+9,-h-13],[a+9,16],[a-9,16]],'#3fae66')}rect(-27,2,54,22,'#c98a2c',INK,4,4);line([[-27,13],[27,13]],INK,3)},
+ bell(o){c.rotate(o.a||0);poly([[-28,24],[-22,-16],[-10,-30],[10,-30],[22,-16],[28,24]],'#d9a62c',INK,5);line([[-26,10],[26,10]]);txt('108',0,-6,17,INK,null)},
+ bag(){poly([[-26,24],[-30,-12],[30,-12],[26,24]],'#e0261b',INK,5);poly([[-20,-12],[-10,-30],[10,-30],[20,-12]],'#e0261b',INK,5);txt('福',0,7,26)},
+ snow(){el(0,10,27,22,'#fff',INK,5);el(0,-20,19,18,'#fff',INK,5);el(-6,-22,2.5,3,INK,null);el(6,-22,2.5,3,INK,null);poly([[0,-18],[16,-13],[0,-12]],'#ff8a1e',INK,2);rect(-15,-46,30,14,'#e0261b',INK,4,3)},
+ ball(o){c.rotate(o.a||0);el(0,0,28,28,'#cfe6ff',INK,5);line([[-12,-8],[-2,-14]],'#fff',6);line([[4,14],[14,6]],'#2f86e8',4)},
+ tuna(o){c.scale(o.vx>0?-1:1,1);poly([[34,0],[56,-20],[52,0],[56,20]],'#2f5fa8',INK,5);el(0,0,40,19,'#2f5fa8',INK,5);c.save();c.beginPath();c.ellipse(0,0,37,16,0,0,7);c.clip();c.fillStyle='#e6eef8';c.fillRect(-50,3,100,30);c.restore();el(-24,-4,6,6,'#fff',INK,3);el(-25,-4,2,2,INK,null)},
+ ice(){poly([[-34,14],[-24,-16],[6,-24],[32,-6],[28,18]],'#e8fbff',INK,5);line([[-10,-8],[2,2]],'#5fd8d0',5)},
+ rock(){el(0,0,29,27,'#8a78a8',INK,5);el(-9,-7,7,6,'#5b4a78',null);el(10,6,9,7,'#5b4a78',null)},
+ banana(){for(const[col,w]of[[INK,18],['#ffd23c',10]])for(const[x,y]of[[-24,14],[2,22],[24,12]]){c.beginPath();c.moveTo(0,-12);c.quadraticCurveTo(x,-10,x,y);c.strokeStyle=col;c.lineWidth=w;c.stroke()}rect(-4,-26,8,12,'#7a5238',INK,3)},
+ yarn(o){c.rotate(o.a||0);el(0,0,22,22,'#ff7db0',INK,5);line([[-16,-6],[14,-12]],INK,3);line([[-19,3],[18,2]],INK,3);line([[-12,14],[15,11]],INK,3)},
+ card(){c.rotate(Math.sin(G.t*8)*.3);rect(-24,-15,48,30,'#fff',INK,4);txt('部長',0,-3,14,INK,null);line([[-14,8],[14,8]],INK,2)},
+ egg(){el(0,0,15,19,'#fff',INK,4)},
+ kid(){kids(0,0)},
+ mochi(){const b=Math.sin(G.t*7)*2;el(0,8,27,15,'#fff',INK,5);el(0,-8+b,19,12,'#fff',INK,5);el(0,-22+b,9,9,'#ff9d1e',INK,4)}};
+
+/* ---------- 進行の準備 ---------- */
+let H0=0;const py=()=>H*.74,sy=p=>py()-(p-P.pos);
+function say(s){G.say=s;G.sayT=2.4}
+function pop(s,x,y,col='#ffd23c',z=38){FX.push({s,x,y,col,z,t:0})}
+function start(){audio();
+ Object.assign(P,{pos:0,v:0,x:195,tx:195,boost:0,stun:0,inv:0,slow:0,card:0,up:0,rat:0,shook:0,done:0});
+ Object.assign(G,{st:'grid',t:0,pt:0,shake:0,say:'',sayT:0,cut:null,money:0,hits:0,row:1500,fin:[],zone:0,sun:0,rank:12,flung:0,beepN:-1,over:0,ratGone:null});
+ O=[];FX=[];
+ const slots=shuffle(Z.slice(0,10).map(z=>z.k));
+ RV=slots.map((k,i)=>{const T=5+i*5;return{k,z:by(k).z,x:rnd(L+20,R-20),pos:k=='卯'?T*RUN:(RUN-RIVAL)*T+200,v:RIVAL,t:rnd(0,3),cd:1,st:'',beh:0,hurt:0,passed:0}});
+ G.ent=shuffle(['猫','宇','部','恐']).map((k,i)=>({k,at:[.13,.32,.52,.7][i]*GOAL}));
+ $('title').hidden=$('result').hidden=true;step=nn=0}
+
+function haz(kind,x,pos,o={}){O.push({kind,x,pos,r:24,vx:0,vp:0,a:0,...o})}
+function row(){ /* 道の障害物を1列置く */
+ const pos=G.row,z=G.zone,hard=P.pos/GOAL,xs=shuffle([80,150,240,310]);
+ if(P.rat==1){if(Math.random()<.4)haz('rock',xs[0],pos);G.row+=520;return}
+ const n=Math.random()<.3+hard*.35?2:1;
+ for(let i=0;i<n;i++){const q=Math.random(),x=xs[i];
+  if(z==0)q<.65?haz('kado',x,pos):haz('bell',x,pos,{vx:pick([-70,70])});
+  if(z==1)q<.5?haz('bag',x,pos):haz('kid',x,pos,{r:20,kid:1});
+  if(z==2)q<.55?haz('snow',x,pos):haz('ball',x,pos,{vx:pick([-110,110]),r:27});
+  if(z==3)q<.5?haz('ice',x,pos,{r:27}):haz('tuna',x,pos,{vx:pick([-170,170]),r:26});
+  if(z==4)q<.7?haz('rock',x,pos,{r:26}):haz('kado',x,pos)}
+ if(Math.random()<.34)haz('mochi',xs[2],pos+rnd(-30,30),{good:1,r:30});
+ G.row+=rnd(330,430)-hard*50}
+
+/* ---------- 当たり ---------- */
+function crash(word='ぐえっ',back=0){if(P.inv>0||P.boost>0||P.stun>0||P.done)return false;P.stun=.85;P.inv=1.9;P.v=back?-back:0;G.hits++;G.shake=1;SE.hit();pop(word,P.x,py()-90);return true}
+function fling(r){r.hurt=1;r.st='';r.cd=2;G.flung++;SE.boom();G.shake=.6;pop('どーん',r.x,sy(r.pos)-30)}
+
+/* ---------- 干支ごとの邪魔 ---------- */
+function mind(r,dt){
+ const d=r.pos-P.pos,on=d>40&&d<py()+20,near=d>90&&d<py()-40;r.t+=dt;r.cd-=dt;let v=d>0?RIVAL:372;
+ if(r.hurt>0){r.hurt-=dt;r.pos-=520*dt;return}
+ if(d<-900)r.pos=P.pos-900;
+ if(r.pos>=GOAL){if(!G.fin.includes(r.k)){G.fin.push(r.k);say(`${by(r.k).nm||r.k}、ゴール！`)}r.pos+=RIVAL*dt;return}
+ const sway=(a,s)=>r.x=clamp(195+Math.sin(r.t*s)*a,L+10,R-10);
+ switch(r.k){
+ case'丑':sway(70,.8);break;
+ case'戌':sway(125,2.4);break;
+ case'卯':if(r.st=='run'){v=640;if(d>750){r.st='';r.n=(r.n||0)+1}}else{v=0;if(d<-420&&(r.n||0)<1){r.st='run';say('卯、起きた！');r.x=rnd(L+20,R-20)}}break;
+ case'申':sway(110,1.3);if(near&&r.cd<0){haz('banana',r.x,r.pos-30,{r:20,word:'つるっ'});r.cd=.95}break;
+ case'巳':sway(105,1);break;
+ case'寅':if(r.st=='jump'){r.x+=(r.gx-r.x)*dt*7;v=120;if(r.cd<0){r.st='';r.cd=1.3}}else if(r.st=='aim'){if(r.cd<0){r.st='jump';r.gx=P.x;r.cd=.6}}else if(near&&d<420&&r.cd<0){r.st='aim';r.cd=.55;pop('がおー',r.x,sy(r.pos)-50);SE.warn()}break;
+ case'酉':sway(60,1.8);if(near&&r.cd<0){G.sun=1.9;r.cd=6;say('酉「初日の出だー！」');tone(700,.5,'sawtooth',.2,1300)}break;
+ case'午':v=d>0?345:378;r.x+=clamp(P.x-r.x,-60,60)*dt;if(d>30&&d<125&&Math.abs(r.x-P.x)<38&&r.cd<0){r.cd=1.5;crash('げしっ',250)}break;
+ case'辰':if(r.st=='warn'){if(r.cd<0){r.st='fire';r.cd=.7;tone(200,.6,'sawtooth',.25,60)}}else if(r.st=='fire'){if(d>0&&Math.abs(P.x-r.x)<36)crash('あちち');if(r.cd<0){r.st='';r.cd=1.1}}else{r.x+=clamp(P.x-r.x,-150,150)*dt*1.4;if(near&&r.cd<0){r.st='warn';r.cd=.75;SE.warn()}}break;
+ case'亥':if(r.st=='warn'){r.pos=P.pos-380;v=P.v;if(r.cd<0){r.st='rush'}}else if(r.st=='rush'){v=1050;if(d>650){r.st='';r.cd=8;r.n=(r.n||0)+1}}else if(d<-250&&r.cd<0&&(r.n||0)<2&&P.pos<GOAL*.82){r.st='warn';r.x=clamp(P.x,L+10,R-10);r.cd=1;SE.warn()}break;
+ case'猫':sway(90,1.6);if(near&&r.cd<0){haz('yarn',r.x,r.pos-20,{r:20,vx:pick([-130,130]),vp:-60});r.cd=1.2}break;
+ case'部':sway(80,1.1);if(near&&r.cd<0){haz('card',r.x,r.pos-30,{r:22,card:1,vx:(P.x-r.x)*.55,vp:-130});r.cd=1.15}break;
+ case'宇':sway(100,.9);if(r.st=='lock'){if(r.cd<0){if(Math.abs(P.x-r.bx)<44&&crash('さらわれた',420))P.up=.85;r.st='';r.cd=1.4}}else if(r.st=='aim'){r.bx+=clamp((P.x-r.bx)*9,-190,190)*dt;if(r.cd<0){r.st='lock';r.cd=.5;SE.warn()}}else if(near&&r.cd<0){r.st='aim';r.cd=1.3;r.bx=r.x}break;
+ case'恐':sway(80,.7);if(near&&r.cd<0){r.cd=.75;haz('meteor',clamp(P.x+rnd(-70,70),L,R),P.pos+P.v*1.05+rnd(0,120),{r:44,fall:1.05})}break;}
+ r.pos+=v*dt;
+ /* からだの当たり */
+ const e=r.pos-P.pos,zz=r.z*52,hit=r.k=='巳'?Math.abs(e)<30&&(r.t%14<7?P.x<r.x+22:P.x>r.x-22):Math.hypot(r.x-P.x,e)<zz+18;
+ if(hit&&!P.done){if(P.boost>0)fling(r);else if(r.k=='寅'&&r.st=='jump')crash('がぶっ');else if(r.k=='亥'&&r.st=='rush')crash('猛進');else if(r.k=='巳')crash('にょろっ');else if(P.inv<=0&&P.stun<=0){P.inv=.5;P.v*=.45;P.tx=P.x=clamp(P.x+(P.x<r.x?-34:34),L,R);if(e>0)r.pos+=40;tone(200,.12,'square',.3,90);pop('むぎゅ',P.x,py()-90,'#fff',28)}}
+ if(e<-30&&!r.passed){r.passed=1;SE.pass();say(by(r.k).pass)}if(e>30)r.passed=0;
+}
+
+/* ---------- 毎コマ ---------- */
+function update(real){
+ G.t+=real;G.shake=Math.max(0,(G.shake||0)-real*3);if(G.sayT>0)G.sayT-=real;FX=FX.filter(f=>(f.t+=real)<.9);
+ let dt=real;
+ if(G.st=='grid'){const o=G.pt;G.pt+=dt;for(const[a,f]of[[.5,'beep'],[1.2,'beep'],[1.9,'go']])if(o<a&&G.pt>=a)SE[f]();if(o<1.9&&G.pt>=1.9)say('各馬いっせいに…羊が寝ている！');if(G.pt>3.5){G.st='race';G.t0=G.t;P.inv=.8}}
+ if(G.st=='race'||G.st=='end'){
+  if(G.cut){G.cut.t+=real;if(G.cut.t<1.35)dt*=.18;if(G.cut.t>1.6)G.cut=null}
+  for(const k of['boost','stun','inv','slow','card','up'])P[k]=Math.max(0,P[k]-dt);G.sun=Math.max(0,G.sun-dt);
+  const goal=G.st=='end'?250:P.stun>0||P.card>0?0:P.boost>0?DASH:P.slow>0?210:RUN;P.v+=(goal-P.v)*Math.min(1,dt*(P.stun>0?7:4.5));P.pos+=P.v*dt;
+  const ox=P.x;if(P.stun<=0)P.x+=(P.tx-P.x)*Math.min(1,dt*17);
+  if(P.rat==1&&!P.done){P.shook+=Math.abs(P.x-ox);if(P.shook>SHAKE){P.rat=2;G.ratGone=0;say('猫が子をくわえて去った');SE.boom();pop('ぽーん',P.x,py()-120)}}
+  if(G.ratGone!=null)G.ratGone+=real;
+  if(G.st=='race'){
+   const z=Math.min(4,P.pos/GOAL*5|0);if(z>G.zone){G.zone=z;say(['','商店街だ！福袋に注意','雪山だ！羊だけあったかい','海だ！走ればしずまない','天界だ！神様はもうすぐ'][z])}
+   while(G.row<P.pos+py()+60&&G.row<GOAL-500)row();
+   if(G.ent[0]&&P.pos>G.ent[0].at&&!G.cut){const k=G.ent.shift().k;RV.push({k,z:by(k).z,x:195,pos:P.pos+py()*.78,v:RIVAL,t:0,cd:1.2,st:'',hurt:0,passed:0});G.cut={k,t:0};SE.cut()}
+   if(P.rat==0&&P.pos>GOAL*RATAT&&!G.cut){P.rat=1;P.shook=0;G.cut={k:'子',t:0};SE.cut()}
+  }
+  RV.forEach(r=>mind(r,dt));
+  for(const o of O){o.pos+=o.vp*dt;o.x+=o.vx*dt;o.a+=o.vx*dt*.04;if(o.kind!='tuna'&&(o.x<L&&o.vx<0||o.x>R&&o.vx>0))o.vx*=-1;if(o.kind=='tuna'&&(o.x<20&&o.vx<0||o.x>370&&o.vx>0))o.vx*=-1;
+   const d=o.pos-P.pos;if(o.kid&&d<330&&d>0)o.x+=clamp(P.x-o.x,-55,55)*dt;
+   if(o.kind=='meteor'){o.fall-=dt;if(o.fall<=0){o.dead=1;tone(90,.3,'square',.3,30);pop('ずどん',o.x,sy(o.pos),'#ff8a1e',30);if(Math.hypot(o.x-P.x,d)<54)crash('絶滅')}continue}
+   if(P.done||Math.hypot(o.x-P.x,d)>o.r+15)continue;
+   if(o.good){o.dead=1;P.boost=1.5;P.slow=0;P.v=DASH;SE.mochi();pop('もち！',P.x,py()-100,'#fff')}
+   else if(P.boost>0){o.dead=1;tone(300,.12,'square',.25,80);pop('ばきっ',o.x,sy(o.pos),'#fff',26)}
+   else if(P.inv>0)continue;
+   else if(o.kid){o.dead=1;P.slow=1.5;G.money+=1000;pop('お年玉〜',P.x,py()-95,'#ffd23c',30);tone(600,.2,'triangle',.3,900)}
+   else if(o.card){o.dead=1;P.card=.8;P.inv=1.5;pop('頂戴します',P.x,py()-95,'#fff',30);tone(400,.2,'triangle',.3,300)}
+   else{crash(o.word);o.dead=1}}
+  O=O.filter(o=>!o.dead&&o.pos>P.pos-260);
+  G.rank=P.done?G.rank:1+RV.filter(r=>r.pos>P.pos).length+0;
+  if(G.st=='race'&&P.pos>=GOAL){if(P.rat==1){G.fin.push('子');G.ratJump=1}else G.ratJump=0;G.rank=G.fin.length+1;G.fin.push('未');P.done=1;P.boost=0;G.st='end';G.pt=0;SE.gong();G.shake=1}
+  else if(G.st=='end'){G.pt+=real;if(G.pt>2.6)result()}
+ }
+ music()}
+
+/* ---------- 画面 ---------- */
+let D=1;function size(){D=Math.min(2.5,devicePixelRatio||1);const w=cv.clientWidth,h=cv.clientHeight;cv.width=w*D;cv.height=h*D;H=390*h/w}
+function side(z,i,s,y){const x=s<0?16:374; /* 道の外のかざり */
+ if(z==0){rect(x-9,y-60,18,60,'#8f1c12',INK,4);rect(x-17,y-90,34,34,'#fff4d6',INK,4,8);txt(i%2?'迎':'春',x,y-72,18,'#e0261b',null)}
+ if(z==1){rect(x-30,y-90,60,90,['#ff7db0','#ffd23c','#2fc4b2'][i%3],INK,5);rect(x-30,y-60,60,18,i%2?'#fff':'#e0261b',INK,4)}
+ if(z==2){for(const q of[0,1,2])poly([[x-30+q*6,y-q*24],[x+30-q*6,y-q*24],[x,y-46-q*24]],q==2?'#fff':'#2f9e58')}
+ if(z==3){c.beginPath();c.arc(x,y,24,3.14,6.28);c.strokeStyle='#fff';c.lineWidth=6;c.stroke();c.beginPath();c.arc(x+s*8,y+22,16,3.14,6.28);c.stroke()}
+ if(z==4){i%2?el(x,y-20,20,20,'#ffd23c',INK,5):wool(x,y-20,28,15,'#fff',7)}}
+function road(){
+ const z=G.zone||0,Q=ZONES[z];c.fillStyle=Q[2];c.fillRect(0,0,W,H);c.fillStyle=Q[1];c.fillRect(34,0,322,H);
+ const o=P.pos%160;c.fillStyle=Q[3];for(let y=o-160;y<H+160;y+=160)for(let i=0;i<2;i++)c.fillRect(i?201:40,y+i*80,149,72);
+ line([[34,-5],[34,H+5]],INK,6);line([[356,-5],[356,H+5]],INK,6);
+ for(let n=Math.floor((P.pos-300)/190),y;(y=sy(n*190))>-40;n++){if(n>=0||1)side(z,((n%6)+6)%6,-1,y),side(z,((n+1)%6+6)%6,1,y-70)}
+ const gy=sy(GOAL);if(gy>-200&&gy<H+100){for(let i=0;i<16;i++)for(let j=0;j<2;j++){c.fillStyle=(i+j)%2?'#fff':INK;c.fillRect(35+i*20,gy-j*20,20,20)}}}
+function gate(){const gy=sy(GOAL);if(gy<-260||gy>H+260)return;rect(24,gy-190,24,190,'#e0261b',INK,5);rect(342,gy-190,24,190,'#e0261b',INK,5);rect(10,gy-215,370,44,'#e0261b',INK,5,6);txt('干支 決定',195,gy-192,28);wool(195,gy-262,70,26,'#fff',9);el(195,gy-280,30,32,'#ffd9b8',INK,5);line([[180,gy-284],[190,gy-284]],INK,4);line([[200,gy-284],[210,gy-284]],INK,4);poly([[172,gy-268],[218,gy-268],[195,gy-226]],'#fff',INK,4)}
+function rival(r){const y=sy(r.pos),d=r.pos-P.pos;if(y<-140||y>H+140)return;const m=r.hurt>0?'hurt':r.k=='卯'&&r.st!='run'?'calm':r.st?'look':d<230&&d>0?'warn':'calm';
+ if(r.k=='辰'&&r.st){c.fillStyle=r.st=='warn'?(Math.sin(G.t*40)>0?'#e0261b66':'#e0261b22'):'#ff8a1e';c.fillRect(r.x-32,y+10,64,H-y);if(r.st=='fire'){c.fillStyle='#ffd23c';c.fillRect(r.x-18+Math.sin(G.t*60)*4,y+10,36,H-y)}}
+ if(r.k=='巳'){const left=r.t%14<7,e=left?20:370,p=[];for(let i=0;i<=16;i++)p.push([lerp(r.x,e,i/16),y+Math.sin(i*.9+G.t*8)*9*Math.min(1,i/3)]);line(p,INK,44);line(p,'#f4f0df',34);c.setLineDash([4,18]);line(p,'#c9bb84',22);c.setLineDash([])}
+ if(r.k=='宇'){el(r.x,y+18,58,18,'#c9d3e6',INK,5);for(const q of[-32,0,32])el(r.x+q,y+22,6,6,'#ffd23c',INK,3);c.save();c.translate(r.x,y-18);c.scale(.6,.6);face('宇',m);c.restore();c.beginPath();c.arc(r.x,y-8,46,3.3,6.12);c.strokeStyle='#ffffffaa';c.lineWidth=5;c.stroke();
+  if(r.st){const Y=py();poly([[r.x-16,y+34],[r.x+16,y+34],[r.bx+46,Y+20],[r.bx-46,Y+20]],r.st=='lock'?'#fff59dcc':'#fff59d55',null);el(r.bx,Y+20,46,16,null,r.st=='lock'?'#e0261b':'#fff',5)}}
+ else runner(r.k,r.x,y,r.z,m,{sp:r.k=='卯'&&r.st!='run'?0:16,rot:r.hurt>0?r.hurt*14:r.k=='卯'&&r.st!='run'?1.2:0});
+ if(r.k=='卯'&&r.st!='run'&&r.hurt<=0)txt('Zzz',r.x+34,y-46,24);
+ if(r.k=='戌'){const q=r.x+Math.cos(r.t*2.4)*62;el(q,y+22-Math.abs(Math.sin(r.t*9))*30,11,11,'#ffd23c',INK,4)}
+ if(r.k=='寅'&&r.st=='aim')txt('！',r.x,y-66,40,'#ffd23c')}
+function player(){const y=py();let up=P.up>0?Math.sin(P.up/.85*3.14)*160:0;if(P.boost>0)for(let i=1;i<4;i++){c.globalAlpha=.3-i*.07;runner('未',P.x,y+i*22,.56,'look');c.globalAlpha=1}
+ if(P.inv>0&&P.stun<=0&&P.card<=0&&Math.sin(G.t*45)>.2)c.globalAlpha=.5;
+ if(!(P.rat==2)){const q=Math.sin(G.t*9)*6;c.beginPath();c.moveTo(P.x+14,y-34-up);c.quadraticCurveTo(P.x+38,y-46+q-up,P.x+34,y-62+q-up);c.strokeStyle=INK;c.lineWidth=7;c.stroke();c.strokeStyle='#ffb3c4';c.lineWidth=3;c.stroke()}
+ runner('未',P.x,y-up,P.boost>0?.66:.56,P.stun>0?'hurt':P.boost>0?'look':'open',{band:1,rot:P.stun>0?(.85-P.stun)*14.8:P.card>0?.5:0,sp:P.stun>0||P.card>0?0:P.boost>0?26:16});
+ if(P.slow>0)kids(P.x+30,y+16,.8);
+ if(P.rat==1&&!(G.ratJump)){c.save();c.translate(P.x+Math.sin(G.t*30)*2,y-66-up);c.rotate(clamp((P.x-P.tx)*.01,-.6,.6));c.scale(.42,.42);face('子','look');c.restore()}
+ c.globalAlpha=1;
+ if(G.ratGone!=null&&G.ratGone<1.5){const q=G.ratGone;runner('猫',lerp(-60,460,q/1.5),y-190-Math.sin(q*2)*50,.6,'look');c.save();c.translate(q<.7?lerp(P.x,205,q/.7):lerp(-60,460,q/1.5)+22,q<.7?y-80-Math.sin(q*4)*150:y-196-Math.sin(q*2)*50);c.rotate(q*9);c.scale(.36,.36);face('子','hurt');c.restore()}}
+function draw(){
+ const s=cv.width/390;c.setTransform(s,0,0,s,0,0);c.lineJoin=c.lineCap='round';c.globalAlpha=1;
+ if(G.st=='title')return title();
+ if(G.shake>0&&!still)c.translate(rnd(-8,8)*G.shake,rnd(-8,8)*G.shake);
+ road();
+ if(G.st=='grid'){const y=py(),q=Math.max(0,G.pt-1.9);RV.forEach((r,i)=>{const Y=y-96-(i/4|0)*104-q*q*(620+i%3*60)-(i%4%2)*16;if(Y>-90)runner(r.k,74+i%4*81-(i>7?-80:0),Y,Math.min(.6,r.z),q?'look':'calm',{sp:q?20:0})});
+  if(G.pt>2.9)pl('open');else{runner('未',195,y,.56,'calm',{band:1,sp:0,rot:1.3});txt('Zzz',250,y-40,30)}
+  const n=G.pt<.5?'':G.pt<1.2?'よーい':G.pt<1.9?'……':G.pt<2.6?'ドン！':G.pt>2.9?'はっ':'';if(n)txt(n,195,H*.3,70,'#ffd23c');hud();return}
+ const ents=[...RV.map(r=>[r.pos,()=>rival(r)]),...O.map(o=>[o.kind=='meteor'?1e9:o.pos,()=>{const y=sy(o.pos);if(y<-80||y>H+60)return;if(o.kind=='meteor'){el(o.x,y,44,26,'#e0261b55','#e0261b',5);c.save();c.translate(o.x-o.fall*160,y-o.fall*560);c.scale(1.2,1.2);DRAW.rock();c.restore();return}c.save();c.translate(o.x,y);el(0,24,28,8,'#0002',null);DRAW[o.kind](o);c.restore()}]),[P.pos,player]].sort((a,b)=>b[0]-a[0]);
+ ents.forEach(e=>e[1]());gate();
+ for(const r of RV)if(r.k=='亥'&&r.st=='warn'){c.fillStyle=Math.sin(G.t*40)>0?'#e0261b66':'#e0261b22';c.fillRect(r.x-32,0,64,H);txt('猛進注意',clamp(r.x,80,310),H-34,28,'#ffd23c')}
+ if(G.sun>0){const q=Math.sin(Math.min(1,G.sun/1.9)*3.14);el(195,-60,400*q,(H*.5+60)*q,'#ffd23cee',INK,6);if(q>.7)txt('あけたぞー！',195,H*.26,46,'#e0261b','#fff')}
+ for(const f of FX){c.globalAlpha=clamp((.9-f.t)*4,0,1);txt(f.s,clamp(f.x,80,310),f.y-f.t*50,f.z*(1+Math.max(0,.15-f.t)*4),f.col)}c.globalAlpha=1;
+ hud();
+ if(P.rat==1&&G.st=='race'&&!G.cut){txt('左右にふって ふり落とせ',195,H*.86,26,'#ffd23c');rect(75,H*.9,240,22,'#fff',INK,4,11);rect(75,H*.9,Math.max(22,240*clamp(P.shook/SHAKE,0,1)),22,'#e0261b',INK,4,11)}
+ if(G.cut)cutin();
+ if(G.st=='end'){if(G.ratJump){const q=clamp(G.pt*1.6,0,1);c.save();c.translate(lerp(P.x,195,q),py()-66-q*130-Math.sin(q*3.14)*90);c.scale(.42+q*.9,.42+q*.9);face('子','look');c.restore();if(G.pt>.6)txt(G.fin[0]=='子'?'子、ごぼう抜き':'子、ちゃっかり先着',195,H*.68,34,'#ffd23c')}
+  txt(`${G.rank}位`,195,H*.24,90*(1+Math.max(0,.2-G.pt)*4),G.rank==1?'#ffd23c':'#fff')}}
+function pl(m){runner('未',195,py(),.56,m,{band:1})}
+function cutin(){const t=G.cut.t,z=by(G.cut.k),x=t<.18?lerp(420,0,t/.18):t>1.4?lerp(0,-430,(t-1.4)/.2):0,y=H*.36;c.save();c.translate(x,0);poly([[-30,y-74],[430,y-104],[430,y+76],[-30,y+104]],'#e0261b',INK,6);
+ c.save();c.translate(78,y+8);c.scale(1.02,1.02);face(z.k,'look');c.restore();txt(z.k=='子'?'のってた！':'乱入！',262,y-48,44,'#ffd23c');txt(z.nm||'子',262,y+2,z.nm&&z.nm.length>2?42:46);txt(z.k=='子'?'最初から頭の上にいた':z.say,262,y+48,z.say&&z.say.length>9?17:18,'#fff',null);c.restore()}
+function hud(){const top=H<700?14:Math.max(20,H*.06);rect(12,top,366,36,'#1a0d08',null,0,10);c.font='16px Dela,"Hiragino Sans",sans-serif';txt(G.sayT>0?G.say:G.st=='grid'?'実況：干支レース2027、まもなく発走':`神様まで あと${Math.max(0,(GOAL-P.pos)/10|0)}m`,195,top+19,16,'#fff',null);
+ if(G.st=='race'){txt(G.rank,22,top+76,60,'#ffd23c',INK,13,'left');c.font='60px Dela';const w=c.measureText(G.rank).width;txt('位',30+w,top+86,26,'#fff',INK,7,'left')}
+ const y=top+44;rect(140,y+8,226,10,'#fff',INK,3,5);const X=p=>140+226*clamp(p/GOAL,0,1);RV.forEach(r=>{if(G.st!='grid'&&r.pos>P.pos)el(X(r.pos),y+13,5,5,by(r.k).in?'#b05ad0':'#e0261b',INK,2)});el(X(P.pos),y+13,9,9,'#fff',INK,4)}
+function title(){const g=Math.min(H*.53,$('go').parentElement.offsetTop*390/cv.clientWidth-155);c.fillStyle='#12a5a0';c.fillRect(0,0,W,H);c.fillStyle='#25bdb4';const a0=still?0:G.t*.04;for(let i=0;i<12;i++){const a=a0+i*.5236;c.beginPath();c.moveTo(195,g);c.arc(195,g,900,a,a+.2618);c.fill()}
+ c.fillStyle='#ffd23c';c.beginPath();c.moveTo(120,g-150);c.lineTo(270,g-150);c.lineTo(460,H);c.lineTo(-70,H);c.fill();line([[120,g-150],[-70,H]],INK,6);line([[270,g-150],[460,H]],INK,6);
+ [['恐',300,-128,.8],['宇',96,-150,.62],['部',200,-128,.5],['辰',38,-70,.52],['午',112,-62,.52],['寅',190,-52,.54],['猫',270,-50,.5],['丑',346,-44,.6]].forEach(([k,x,y,z])=>runner(k,x,g+y,z,'look',{sp:13}));
+ runner('未',195,g+62,1.02,G.t%4>3.7?'calm':'open',{band:1,sp:15});c.fillStyle='#0b6f6c';c.fillRect(0,g+142,W,H);line([[-5,g+142],[W+5,g+142]],INK,6)}
+
+/* ---------- 結果の年賀状 ---------- */
+let last='';
+function result(){
+ const k=G.fin[0],z=by(k),win=k=='未',nw=!seen.includes(k);if(nw){seen.push(k);try{localStorage.setItem('etorace-seen',JSON.stringify(seen))}catch(e){}}
+ const o=document.createElement('canvas'),old=c;o.width=800;o.height=1184;c=o.getContext('2d');c.scale(2,2);c.lineJoin=c.lineCap='round';
+ c.fillStyle='#fff';c.fillRect(0,0,400,592);c.fillStyle=win?'#e0261b':'#12a5a0';c.fillRect(0,196,400,232);c.save();c.beginPath();c.rect(0,196,400,232);c.clip();el(200,330,122,122,'#ffd23c',null);c.translate(200,k=='卯'||k=='辰'||k=='恐'?350:330);c.scale(1.4,1.4);face(k,win?'open':'look');c.restore();
+ if(!win){c.save();c.translate(348,392);c.scale(.42,.42);face('未','hurt');c.restore()}
+ txt('謹賀新年',200,50,60,'#e0261b',null);txt('2027年は',200,108,24,INK,null);txt(yearName(z),200,158,54,INK,null);txt('に決まりました',200,456,26,INK,null);
+ const i=z.luck.indexOf('。')+1;[z.luck.slice(0,i),z.luck.slice(i)].filter(Boolean).forEach((s,j)=>txt(s,200,492+j*26,17,INK,null));
+ txt(`羊 ${G.rank}位 / はねとばした数 ${G.flung} / お年玉 ${G.money?'-':''}${G.money.toLocaleString()}円`,200,562,14,'#e0261b',null);
+ c=old;$('card').src=o.toDataURL('image/png');$('card').alt=`年賀状。2027年は${yearName(z)}に決まりました。`;
+ $('score').textContent=`${nw?'新しい年賀状！':'持っている年賀状'}　${seen.length}/${Z.length}種類`;
+ last=`【未、未定。】\n干支レースの結果、2027年は「${yearName(z)}」に決まりました。\n羊は${G.rank}位、お年玉で${G.money.toLocaleString()}円失いました。`;
+ $('copy').textContent='結果をコピー';G.st='result';$('result').hidden=false}
+
+/* ---------- 操作 ---------- */
+let drag=null;const K={};
+cv.addEventListener('pointerdown',e=>{e.preventDefault();audio();if(G.st=='grid'&&G.pt>.3&&G.pt<2.9&&seen.length)G.pt=2.9;drag={id:e.pointerId,x:e.clientX,tx:P.tx};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
+cv.addEventListener('pointermove',e=>{if(drag&&e.pointerId==drag.id){const n=clamp(drag.tx+(e.clientX-drag.x)*390/cv.clientWidth*1.35,L,R);P.tx=n;drag.tx=n;drag.x=e.clientX}});
+for(const n of['pointerup','pointercancel'])cv.addEventListener(n,()=>drag=null);
+cv.addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
+addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')){K[e.key]=1;if(G.st!='result')e.preventDefault()}});addEventListener('keyup',e=>{delete K[e.key]});
+$('go').onclick=$('again').onclick=start;
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(last);$('copy').textContent='コピーした'}catch(e){$('copy').textContent='コピーできず'}};
+document.addEventListener('visibilitychange',()=>{drag=null;if(A)document.hidden?A.suspend():A.resume()});
+Object.assign(G,{P,step:update,dbg:()=>({RV,O})});
+Object.assign(P,{pos:0,x:195,tx:195});
+const ro=new ResizeObserver(size);ro.observe(cv);size();
+let prev=0;const loop=n=>{const dt=Math.min(.04,(n-prev)/1000||0);prev=n;const q=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0);if(q)P.tx=clamp(P.tx+q*430*dt,L,R);if(!G.manual&&G.st!='result')update(dt);if(G.st!='result')draw();requestAnimationFrame(loop)};
+document.fonts.load('20px Dela','未').finally(()=>requestAnimationFrame(loop));
+}
+</script>
+</body>
+</html>
