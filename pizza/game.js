@@ -15,14 +15,27 @@ const HOME={counter:[[1.2,1.75,-3.1],[-1.2,1.75,-3.1],[1.1,1.4,-3.2],[-1.1,1.4,-
 const txt=(e,s,on=1)=>{if(s!=null)$(e).textContent=s;$(e).style.opacity=on?1:0};let capT=0,hintT=0;const cap=(s,d=2)=>{txt('cap',s);capT=d};
 const show=(i,v)=>$(i).style.display=v?'flex':'none',black=(a,h='')=>{$('black').style.opacity=a;$('black').textContent=h},once=(k,f)=>{if(!seen[k]){seen[k]=1;f()}},setS=s=>{S=s;st=0};
 // 伝票。具の行を押すと、その具を捨てる（1回で全部）。ソースも同じ。押した直後は少し守られる
-const slip=()=>{$('sn').textContent=Z.kind.n;const l=PZ.left(),ks=Object.keys(Z.kind.top),box=$('sl');if(box.dataset.k!==Z.kind.n){box.dataset.k=Z.kind.n;box.textContent='';for(const k of[...ks,'sauce']){const b=document.createElement('button'),n=document.createElement('span'),v=document.createElement('span');n.textContent=k==='sauce'?'ソース':PZ.I[k].n;b.append(n,v);b.dataset.t=k;b.addEventListener('pointerdown',e=>{e.preventDefault();shed(k)});box.append(b)}}
+const slip=()=>{$('sn').textContent=Z.kind.n;const l=PZ.left(),ks=Object.keys(Z.kind.top),box=$('sl');if(box.dataset.k!==Z.kind.n){box.dataset.k=Z.kind.n;box.textContent='';for(const k of[...ks,'sauce']){const b=document.createElement('button'),n=document.createElement('span'),v=document.createElement('span'),w=document.createElement('i');w.textContent=PN[POW[k]];n.textContent=k==='sauce'?'ソース':PZ.I[k].n;b.append(n,w,v);b.dataset.t=k;b.addEventListener('pointerdown',e=>{e.preventDefault();shed(k)});box.append(b)}}
   for(const b of box.children){const k=b.dataset.t;b.lastChild.textContent=k==='sauce'?Math.round(Z.sauce*100)+'%':l[k]||0}};
-const shed=k=>{if((S!=='play'&&S!=='rage')||tut)return;const safe=()=>{if(S==='play'){slow=1.1;inv=Math.max(inv,1.3)}};if(k==='sauce'){if(Z.sauce>0){spill(0,rand(-1,1),.5,1);safe()}}else{const n=PZ.fling(99,rand(-1,1),.6,null,k);if(n){safe();SND.play('splat',.8,1.1);cap(PZ.I[k].n+'、抜き。',1.3);Z.wob=1.2;slip()}}};
+/* 具の技。slip=すべって転ぶ blind=顔に貼りつき狙いが外れる hit=ぶつけて攻撃を消す */
+const POW={mozz:'slip',chicken:'slip',squid:'slip',basil:'blind',nori:'blind',ham:'blind',tomato:'hit',corn:'hit',pine:'hit',olive:'hit',shrimp:'hit',sauce:'fast'},PN={slip:'すべる',blind:'目つぶし',hit:'ぶつける',fast:'身軽'};
+// 職人の見えない体力。普通に避けると3〜9発、狙うと20発以上はじける。調理台で減るのは半分まで
+let HP=14,hp=HP,dizzy=0,blind=0,fast=0,TH=[];
+const wipe=()=>{H.forEach(h=>{if(h.s==='atk')back(h)});clearA()};
+function hurt(n){if(S!=='play')return;hp-=n;if(!ST.s2.visible)hp=Math.max(hp,HP/2);const u=hp/HP;ST.plasters[0].visible=u<=.67;ST.plasters[1].visible=u<=.34;if(u<=.67)once('p1',()=>cap('痛くないです。',1.8));if(u<=.34)once('p2',()=>cap('少し、痛いです。',1.8));if(hp<=0)finish('eat')}
+function throwAt(k,l){const w=POW[k];l.forEach((o,i)=>TH.push({o,p:o.position.clone(),t:-i*.035,w,last:i===l.length-1,x:rand(-.55,.55),y:rand(-.25,.45)}))}
+function thrown(dt){for(const q of TH){q.t+=dt;if(q.stuck){if((q.stuck-=dt)<=0){q.o.removeFromParent();q.dead=1}continue}
+    const u=clamp(q.t/.4);if(q.w==='slip')v3.set(q.x*2,.06,-1.9+q.y);else v3.set(q.x,q.y,1.0).applyMatrix4(chef.g.matrixWorld);q.o.position.lerpVectors(q.p,v3,u);q.o.position.y+=Math.sin(u*3.14)*.8;q.o.rotation.x+=dt*14;
+    if(u>=1){if(q.w==='blind'){const n=TH.indexOf(q);q.o.position.set((n%2?.43:-.43)+q.x*.35,.12+q.y*.5,1.2);q.o.rotation.set(1.4,0,q.x*5);q.o.scale.multiplyScalar(2);chef.g.add(q.o);q.stuck=4}else{q.dead=q.w==='hit';if(q.dead)q.o.removeFromParent();else q.stuck=2.4}
+      if(q.last&&S==='play'){SND.play(q.w==='hit'?'pat':'splat',1,.9);shake=.2;wipe();
+        if(q.w==='hit'){ouch=.9;atkT=Math.max(atkT,1.2);hurt(1)}if(q.w==='slip'){dizzy=2.4;atkT=2.5;SND.play('slam',1)}if(q.w==='blind'){blind=4;atkT=.7}}}}
+  TH=TH.filter(q=>!q.dead)}
+const shed=k=>{if((S!=='play'&&S!=='rage')||tut)return;const safe=()=>{if(S==='play'){slow=1.1;inv=Math.max(inv,1.3)}};if(k==='sauce'){if(Z.sauce>0){spill(0,rand(-1,1),.5,1);safe();if(S==='play')fast=6;cap('ソース、抜き。',1.3)}}else{const f0=PZ.fly.length,n=PZ.fling(99,rand(-1,1),.6,null,k);if(n){if(S==='play')throwAt(k,PZ.fly.splice(f0).map(q=>q.o));safe();SND.play('splat',.8,1.1);cap(PZ.I[k].n+'、抜き。',1.3);Z.wob=1.2;slip()}}};
 function clearA(){A.forEach(a=>{if(a.o)a.o.visible=false});A=[];marks.forEach(m=>m.visible=false);for(const k of['peel','cutter','pin','crate','can','fork','hatT'])ST[k].clear();ST.beams.forEach(b=>b.visible=false);big('')}
 const big=(a,b='')=>{const e=$('big');e.style.opacity=a?1:0;if(a){e.firstChild.textContent=a;e.lastChild.textContent=b}};
 const done0=()=>{try{return localStorage.getItem('pizza.tut')}catch(e){return 1}};
 function setHome(k){H.forEach((h,i)=>{h.home.set(...HOME[k][i]);h.o.S.copy(h.home);h.s='hid';h.a=null;h.o.show(false)})}
-function base(){clearA();C=null;shake=slow=inv=drop=jump=g=gcd=eH=ouch=flour=0;$('flour').style.opacity=0;$('fx').className='';ST.ring.visible=false;Object.assign(P,{x:0,z:.2,tx:0,tz:.2,vx:0,vz:0});hold=true;ST.fire.clear();ST.dot.clear();chef.mouth(false);chef.wide=0;chef.open=1;ST.hat.visible=true;$('str').style.display='none';txt('hint','',0);txt('cap','',0);capT=0}
+function base(){clearA();C=null;shake=slow=inv=drop=jump=g=gcd=eH=ouch=flour=0;TH.forEach(q=>q.o.removeFromParent());TH=[];hp=HP;dizzy=blind=fast=0;Z.slim=1;ST.plasters.forEach(p=>p.visible=false);chef.g.scale.setScalar(1);chef.g.visible=true;man.scale.setScalar(1);ST.hat.rotation.z=0;$('flour').style.opacity=0;$('fx').className='';ST.ring.visible=false;Object.assign(P,{x:0,z:.2,tx:0,tz:.2,vx:0,vz:0});hold=true;ST.fire.clear();ST.dot.clear();chef.mouth(false);chef.wide=0;chef.open=1;ST.hat.visible=true;$('str').style.display='none';txt('hint','',0);txt('cap','',0);capT=0}
 function title(){base();kind=(kind+4)%4;PZ.reset(kind);ST.scene('counter');setHome('counter');show('title',1);show('res',0);show('book',0);$('slip').style.display='none';$('pn').textContent=PZ.KIND[kind].n;$('bk').textContent=`結末 ${ENDS.n()}/${ENDS.L.length}`;black(0);SND.music(null);setS('title')}
 function start(){base();seen={};burnt=caught=nHit=nDef=combo=0;lvl=0;pt=0;zone='counter';atkT=.7;goal=false;flourAt=-99;tut=Q.has('tut')||!done0()&&!Q.has('test')&&!auto?1:0;tutT=0;PZ.reset(kind);ST.scene('counter');setHome('counter');show('title',0);show('res',0);$('slip').style.display='block';slip();black(1,'ご注文、入りました。');SND.play('ding',.7);SND.music(null);setS('intro')}
 function shop(){clearA();ST.scene('shop');setHome('shop');pt=0;zone='kitchen';atkT=1.3;P.x=P.tx=0;P.z=P.tz=.2;Z.wob=1;black(0);txt('hint','',0);SND.music('m2');lvl=2;cap('お客様が、お待ちです。',2.6);setS('play')}
@@ -65,7 +78,7 @@ function put(a){
   a.t=0;a.tn=tut;A.push(a);return true}
 function attack(){
   const u=clamp(pt/(zone==='counter'?LEN1:zone==='kitchen'?LEN2:LEN3)),busy=A.some(a=>a.head),pool=POOL[zone].filter(q=>u>=q[2]&&q[0]!==(['peel','grab'].includes(last)?'':last)&&!(busy&&['fire','bite','beam'].includes(q[0]))&&!(q[0]==='flour'&&t-flourAt<14)&&!(['beam','rush','bite'].includes(q[0])&&live().length)&&!(q[0]==='hat'&&A.some(a=>a.k==='hat'))),wt=q=>q[0]==='cut'?q[1]*(1+Z.cut.length*1.6):q[1],sum=pool.reduce((s,q)=>s+wt(q),0);let r=Math.random()*sum,k=pool[0][0];for(const q of pool){r-=wt(q);if(r<=0){k=q[0];break}}
-  const x=clamp(P.x+P.vx*.1+rand(-.1,.1),-BX,BX),z=clamp(P.z+rand(-.1,.1),Z0,Z1),dir=Math.random()<.5?1:-1;let L;
+  const x=blind>0?rand(-BX,BX):clamp(P.x+P.vx*.1+rand(-.1,.1),-BX,BX),z=clamp(P.z+rand(-.1,.1),Z0,Z1),dir=Math.random()<.5?1:-1;let L;
   if(k==='twin'){const c=clamp(P.x*.6+rand(-.2,.2),-.4,.4);L=[-1,1].map(s=>mk('peel',{x:c+s*.73,lock:0,T:TELE.counter+.25,free:s>0}))}
   else if(k==='twinx'){const c=clamp(P.z*.5,-.2,.25);L=[-1,1].map(s=>mk('peelx',{dir:s,z:c+s*.71,lock:0,T:TELE.counter+.25}))}
   else if(k==='rain'){L=Array.from({length:5},(_,i)=>mk('can',{x:i?rand(-BX,BX):x,z:i?rand(-.8,.8):z,T:TELE[zone]-.1+i*.17}))}
@@ -85,7 +98,8 @@ function attack(){
     if(k==='cut')once('c1',()=>cap('切るだけです。',1.8));if(k==='fire')once('f1',()=>cap('厨房ですから。',1.8));if(k==='twin'||k==='gate')once('t1',()=>txt('hint','上下にはらうと、細くなって抜けられる'));if(k==='twinx')once('t2',()=>txt('hint','左右にはらうと、平たくなって抜けられる'));if(k==='beam')once('b1',()=>txt('hint','水色は、指を離して丸まると、はじける'));if(k==='hat')once('ha',()=>cap('帽子です。',1.4));if(k==='rain')once('ra',()=>cap('トマト缶です。',1.4))
   }else atkT=.12}
 /* 具とソースを飛ばす */
-function spill(n,dx,dz,s,sec){const k=PZ.fling(n,dx,dz,sec),c=Z.kind.s;if(Z.sauce>0){Z.sauce=Math.max(0,Z.sauce-s);if(Z.sauce<.03)Z.sauce=0;PZ.paint();for(let i=0;i<10+s*70;i++)ST.dot.add(P.x,.25,P.z,rand(-2.2,2.2)+dx*2,rand(1.5,4),rand(-1.6,2)+dz*2,1.6,c[0]**2.2*1.4,c[1]**2.2*1.4,c[2]**2.2*1.4);ST.stain(P.x+dx*.5+rand(-.3,.3),P.z+.25,c,.4+s*2.2)}
+function spill(n,dx,dz,s,sec){n=Math.max(0,Math.min(n,PZ.num()-1)); // 最後の1個は、攻撃では落ちない
+  const k=PZ.fling(n,dx,dz,sec),c=Z.kind.s;if(Z.sauce>0){Z.sauce=Math.max(0,Z.sauce-s);if(Z.sauce<.03)Z.sauce=0;PZ.paint();for(let i=0;i<10+s*70;i++)ST.dot.add(P.x,.25,P.z,rand(-2.2,2.2)+dx*2,rand(1.5,4),rand(-1.6,2)+dz*2,1.6,c[0]**2.2*1.4,c[1]**2.2*1.4,c[2]**2.2*1.4);ST.stain(P.x+dx*.5+rand(-.3,.3),P.z+.25,c,.4+s*2.2)}
   if(k||s)SND.play('splat',.45+.1*k,rand(.9,1.2));slip();$('slip').classList.remove('hit');void $('slip').offsetWidth;$('slip').classList.add('hit');return k}
 function hit(a){
   const dx=a.mv==='x'?a.dir:Math.sign(P.x-a.x)||1,dz=a.mv==='z'?Math.sign(a.to-a.f):0;combo=0;nHit++;hits[a.k]=(hits[a.k]||0)+1;Z.wob=1.6;shake=.22;
@@ -96,10 +110,10 @@ function hit(a){
   if(a.fx==='flat'){spill(1,0,1,.05);Z.flat=1;SND.play('boing',.8,.7);cap('のびました。',1.2)}
   if(a.fx==='fire'){burnt++;spill(0,0,.4,.05);Z.bake=burnt*.26;PZ.paint();SND.play('fire',.5,1.4);if(burnt>=3)return finish('self');cap(burnt===1?'耳が、焼けました。':'次で、焼き上がります。',1.6)}}
 function pass(a,m){combo++;if(m<.12&&Math.abs(Z.e)>.7&&t-roughT>1.6){roughT=t;spill(0,Math.sign(P.x-a.x)||1,.4,.02);SND.play('boing',.7,rand(.9,1.3));slow=.18;Z.wob=1;cap('むにっ',.7)}else if(m<.12){slow=.16;cap('紙一重',.7)}
-  if(combo===3)once('hh',()=>txt('hint','水色は、指を離して丸まると、はじける'));if(combo===12)once('h3',()=>txt('hint','',0))}
+  if(combo===3)once('hh',()=>txt('hint','水色は、指を離して丸まると、はじける'));if(combo===8)once('h3',()=>txt('hint','左上の具は、押すと1回だけ武器になる'))}
 /* 丸まってはじく：飛び道具は職人に返る */
 function repel(a){combo++;nDef++;Z.wob=1.5;slow=.14;shake=.12;g=Math.max(g,.35);SND.play('clang',1,rand(.9,1.15));cap(['はじいた','もちっ','返品です。'][nDef%3],.7);for(let i=0;i<14;i++)ST.dot.add(P.x,.3,P.z,rand(-3,3),rand(1,4),rand(-3,1),.6,1,.93,.75);
-  if(a.k==='beam'){ouch=.7;a.over=1;ST.beams.forEach(b=>b.visible=false)}else if(a.o&&a.k!=='pin'){a.ref=.001;a.rf=a.o.position.clone()}else if(a.o)a.to=a.f;if(a.h)back(a.h);atkT=Math.max(atkT,.45)}
+  if(a.k==='beam'){ouch=.7;a.over=1;ST.beams.forEach(b=>b.visible=false);hurt(1)}else if(a.o&&a.k!=='pin'){a.ref=.001;a.rf=a.o.position.clone()}else if(a.o)a.to=a.f;if(a.h)back(a.h);atkT=Math.max(atkT,.45)}
 function judge(a){if(a.done)return;a.done=1;const[rx,rz]=PZ.radii(),m=over(a,P.x,P.z,rx,rz);if(a.def&&g>0&&m<.12)return repel(a);if(tut&&m<0){if(tut!==a.tn){tut=a.tn;tutT=0;big('もう一度','');Z.wob=1.4;SND.play('boing',.6,.7)}return}if(m<0&&!noHit&&inv<=0)hit(a);else if(m>=0&&m<9)pass(a,m)}
 /* 捕まる → 暴れる */
 function grab(a){caught++;C={a,t:0,need:[7,12,18,27,40][Math.min(4,caught-1)],got:0,n:0,oven:zone==='counter',o:null};A.forEach(q=>{if(q!==a){q.done=1;if(q.mk){q.mk.visible=false;q.mk=null}if(q.o)q.o.visible=false}});A=A.filter(q=>q===a);if(a.mk){a.mk.visible=false;a.mk=null}SND.play('slam',.8);$('str').style.display='block';$('str').style.setProperty('--p',0);txt('hint','指を、はげしく振る');txt('cap',null,0);setS('caught')}
@@ -110,13 +124,13 @@ function finish(how){
   const l=PZ.left(),c={how,f:PZ.num()/Z.total,s:Z.sauce,cut:Z.cut.length,ball:Z.b>.5||gcd>0,kinds:Object.keys(l).filter(k=>l[k]>0),full:Z.kind.full};end=ENDS.pick(c);end.c=c;end.new=ENDS.save(end.id);$('str').style.display='none';txt('hint','',0);txt('cap',null,0);SND.music(null);$('fx').className='';clearA();H.forEach(h=>{if(h.s!=='hid')back(h)});setS('end');end.how2=how;
   if(how==='self'){Z.bake=1.75;Z.sauce*=.6;PZ.paint();SND.play('fire',1);for(let i=0;i<70;i++)ST.fire.add(P.x+rand(-.4,.4),.1,P.z+rand(-.4,.4),rand(-.5,.5),rand(1,3),rand(-.5,.5),rand(.4,1))}
   if(how==='escape'){black(1);SND.play('slam',.7,.8)}}
-function result(){const c=end.c,e=end;$('slip').style.display='none';$('rk').textContent=(e.new?'新しい':'')+(e.sec?'隠し結末':'結末')+`　${ENDS.n()}/${ENDS.L.length}`;$('rh').textContent=e.n;const where=c.how==='escape'?'逃げ切った':zone==='counter'?'調理台で終了':zone==='kitchen'?'厨房で終了':'客席で終了';$('rp').innerHTML='';const add=s=>{const d=document.createElement('span');d.style.display='block';d.textContent=s;$('rp').append(d)};if(e.star)add('★'.repeat(e.star)+'☆'.repeat(5-e.star));add(typeof e.l==='function'?e.l(c):e.l);add(`${Z.kind.n}　具 ${PZ.num()}/${Z.total}　${where}`);show('res',1)}
+function result(){const c=end.c,e=end;$('slip').style.display='none';$('rk').textContent=(e.new?'新しい':'')+(e.sec?'隠し結末':'結末')+`　${ENDS.n()}/${ENDS.L.length}`;$('rh').textContent=e.n;const where=c.how==='eat'?'職人を、完食':c.how==='escape'?'逃げ切った':zone==='counter'?'調理台で終了':zone==='kitchen'?'厨房で終了':'客席で終了';$('rp').innerHTML='';const add=s=>{const d=document.createElement('span');d.style.display='block';d.textContent=s;$('rp').append(d)};if(e.star)add('★'.repeat(e.star)+'☆'.repeat(5-e.star));add(typeof e.l==='function'?e.l(c):e.l);add(`${Z.kind.n}　具 ${PZ.num()}/${Z.total}　${where}`);show('res',1)}
 
 /* ---- 手 ---- */
 const v1=V(),v2=V(),v3=V();
 function back(h){if(h.s==='hid')return;h.s='back';h.t=0;h.a=null;h.from.copy(h.o.tip);h.fd.copy(h.o.dir)}
 function upHand(h,dt){
-  const o=h.o,a=h.a;h.t+=dt;let curl=.4,spr=.09;const rest=h.i<2&&S!=='res'&&!(S==='end'&&st>1&&end.c.how!=='raw'),sg=h.i%2?-1:1;
+  const o=h.o,a=h.a;h.t+=dt;if(eating()&&h.i===0&&st>1.2){const u=eT0(),q=ez(clamp((u-2.7)/.3))*(1-ez(clamp((u-4.6)/.45)));o.show(u>2.7&&u<5.05);h.s='hid';o.S.set(0,.7,.1);o.tip.set(.16*Math.sin(u*9),lerp(1.0,3.1,q),.1);o.dir.set(.3*Math.sin(u*9+1),1,.12).normalize();o.curl=.35+.35*Math.sin(u*13);o.spread=.2;o.pose(t);o.place();return}let curl=.4,spr=.09;const rest=h.i<2&&!(eating()&&st>1)&&S!=='res'&&!(S==='end'&&st>1&&end.c.how!=='raw'),sg=h.i%2?-1:1;
   if(h.s==='hid'){if(!rest)return;h.s='gait';o.show(true);o.tip.copy(h.home);o.dir.copy(o.out)}
   if(h.s==='gait'){if(!rest){h.s='hid';o.show(false);return}
     if(ST.s2.visible){const q=t*9+h.i*3.14;v1.set(sg*1.3,.16+Math.max(0,Math.sin(q))*.8,-1.9+Math.cos(q)*.75);v2.set(-sg*.1,-.12+Math.max(0,Math.cos(q))*.4,1).normalize();curl=.12;spr=.16;if(S==='play'&&Math.sin(q)<0&&!h.dn){h.dn=1;SND.play('pat',.28,rand(.7,.9));shake=Math.max(shake,.025)}if(Math.sin(q)>0)h.dn=0}
@@ -136,10 +150,10 @@ const clampS=a=>lerp(a.f,a.to,clamp((a.t-a.T)/a.d));
 /* ---- 攻撃を進める ---- */
 const mo=V();
 function stepA(a,dt){a.t+=dt;const L=a.T*a.lock,v=clamp((a.t-L)/(a.T-L));if(a.done)a.dt=(a.dt||0)+dt;
-  if(a.lock&&a.t<L&&!a.done){const f=Math.min(1,dt*9);if(a.mv!=='x')a.x+=(clamp(P.x,-BX,BX)-a.x)*f;if(a.mv==='x'||a.hl<2)a.z+=(clamp(P.z,-.65,.65)-a.z)*f}
+  if(a.lock&&a.t<L&&!a.done&&blind<=0){const f=Math.min(1,dt*9);if(a.mv!=='x')a.x+=(clamp(P.x,-BX,BX)-a.x)*f;if(a.mv==='x'||a.hl<2)a.z+=(clamp(P.z,-.65,.65)-a.z)*f}
   if(a.mk){const m=a.mk;m.position.x=a.mv==='x'?0:a.x;m.position.z=a.mv==='x'||a.hl<2?a.z:.4;m.material.color.setHex(a.t<L&&!a.def?0x140604:a.col);m.material.opacity=(a.done?Math.max(0,1-(a.dt||0)*6):.2+.55*v)}
   const go=a.t>=a.T;
-  if(a.ref){a.ref+=dt;const u=clamp(a.ref/.34),o=a.o;v3.copy(chef.g.position);v3.y+=.1;v3.z+=.9;o.position.lerpVectors(a.rf,v3,u);o.position.y+=Math.sin(u*3.14)*.9;o.rotation.x-=dt*21;if(u>=1){o.rotation.set(0,0,0);ouch=.7;a.over=1;SND.play(a.k==='cut'?'shing':'pat',1,.8);shake=.15}return}
+  if(a.ref){a.ref+=dt;const u=clamp(a.ref/.34),o=a.o;v3.copy(chef.g.position);v3.y+=.1;v3.z+=.9;o.position.lerpVectors(a.rf,v3,u);o.position.y+=Math.sin(u*3.14)*.9;o.rotation.x-=dt*21;if(u>=1){o.rotation.set(0,0,0);ouch=.7;a.over=1;SND.play(a.k==='cut'?'shing':'pat',1,.8);shake=.15;hurt(1)}return}
   if((a.k==='can'||a.k==='fork')&&a.o){const r=a.T-a.t,o=a.o;o.position.set(a.x,r>0?Math.min(7,r*r*26+(a.k==='can'?r*4:0)):a.k==='can'?Math.max(0,Math.sin(clamp((a.dt||0)/.3)*3.14))*.35:0,a.z);if(a.k==='can')o.rotation.set(r>0?r*9:(a.dt||0)*4,0,r>0?r*4:0);else{o.rotation.set(.16,.1,0);if(a.dt>.22)o.position.y=(a.dt-.22)*22}}
   if(a.mv){const s=clampS(a),u=clamp((a.t-a.T)/a.d);if(a.o){const o=a.o;if(a.mv==='z'){o.position.x=a.x;o.position.z=go?s:a.f+(a.k==='crate'?0:.15*Math.sin(a.t*22)+.45*v)}else{o.position.z=a.z;o.position.x=go?s:a.f+a.dir*.5*v}
       o.position.y=a.k==='hat'?.42:a.k==='cut'?.42:a.k==='pin'?.2:a.k==='crate'?(a.fly?(a.fly+=dt,Math.max(0,a.fly*4.5-a.fly*a.fly*9)):0):go?.0:.25*(1-v)+.05;if(a.k==='cut')o.rotation.x+=dt*17;if(a.k==='hat'){o.rotation.y+=dt*16;o.visible=go&&u<1}if(a.k==='pin')o.rotation.x+=dt*(go?13:3);if(a.k==='crate'&&a.fly){o.rotation.y+=dt*6;}else if(a.k==='crate')o.rotation.y=0}
@@ -167,17 +181,20 @@ function step(dt0){
       else{atkT-=dt;if(atkT<=0&&!(zone==='dining'&&pt>LEN3-2))attack()}
       flopT-=dt;if(flopT<0){flopT=.19;SND.play('flop',.4,rand(.85,1.2))}}
     flour=Math.max(0,flour-dt/2.4);$('flour').style.opacity=Math.min(.8,flour*1.2)}
-  if(S==='rage'){chef.wide=1;chef.open=1;if(st>.3)once('r0',()=>txt('hint','いまのうちに、左上の具を押すと捨てられる'));if(st>.9)once('r1',()=>cap('……。',1.6));if(st>2.7)once('r2',()=>{SND.play('sting',.9);SND.play('slam',1);shake=.4});if(st>3.5)once('r3',()=>black(1));if(st>3.9)shop()}
+  if(S==='rage'){chef.wide=1;chef.open=1;if(st>.3)once('r0',()=>txt('hint','いまなら、左上の具を静かに捨てられる'));if(st>.9)once('r1',()=>cap('……。',1.6));if(st>2.7)once('r2',()=>{SND.play('sting',.9);SND.play('slam',1);shake=.4});if(st>3.5)once('r3',()=>black(1));if(st>3.9)shop()}
   if(S==='caught'){C.t+=dt;if(auto&&Q.get('auto')!=='die')struggle(dt*9.5);if(C.got>=C.need)free();else if(C.t>2.4)finish(C.oven?'oven':'raw')}
   if(S==='end')ending(dt);
   if(S==='play'||S==='caught'||S==='rage'){A.forEach(a=>S==='play'&&stepA(a,dt));if(S==='play')A=A.filter(a=>{if(a.over&&a.done){if(a.o&&!(a.h&&a.h.s==='atk'&&a.k==='peel'))a.o.visible=false;if(a.mk){a.mk.visible=false;a.mk=null}if(a.h&&a.h.a===a)back(a.h);if(a.o)a.o.visible=false;return false}return true})}
-  body(dt,sc);beamView();cue();ouch=Math.max(0,ouch-dt);ST.hat.visible=!A.some(a=>a.k==='hat'&&!a.over)&&!(end&&end.id==='legend'&&ST.s3.visible);H.forEach(h=>upHand(h,dt));PZ.flyStep(dt,sc);ST.fire.step(dt,-1.5,1.2,0);ST.dot.step(dt,10,.8,0);camera(dt)}
+  body(dt,sc);beamView();cue();thrown(dt0);ST.hat.rotation.z=(1-Math.max(0,hp)/HP)*.32;ouch=Math.max(0,ouch-dt);ST.hat.visible=!A.some(a=>a.k==='hat'&&!a.over)&&!(end&&end.id==='legend'&&ST.s3.visible);H.forEach(h=>upHand(h,dt));PZ.flyStep(dt,sc);ST.fire.step(dt,-1.5,1.2,0);ST.dot.step(dt,10,.8,0);camera(dt)}
 /* 曲：進むほど壊れる */
 let lvl=0;function tune(){const u=pt/(zone==='counter'?LEN1:zone==='kitchen'?LEN2:LEN3),w=zone==='counter'?(u<.45?0:1):zone==='kitchen'?(u<.7?2:3):(u<.35?3:u<.6?4:5);if(w!==lvl){lvl=w;if(w===5){$('fx').className='last';cap('ラストオーダーです。',2)}SND.music('m'+w)}SND.rate(1+(w===5?.32*clamp((u-.6)/.5)+.07*Math.sin(t*9):w===1?.1*Math.sin(t*2.2)*u:w>=3?.05*Math.sin(t*5)+.08*u:.04*u),.08)}
+let eh=null;const eating=()=>(S==='end'||S==='res')&&end.how2==='eat',eT0=()=>S==='res'?9:st;
 function ending(dt){const w=end.how2;
   if(w==='oven'){if(st>.5)once('e1',()=>black(1));if(st>.9)once('e2',()=>SND.play('fire',.7,.7));if(st>2.3)once('e3',()=>{SND.play('ding',1);Z.bake=1;Z.b=Z.e=Z.wob=Z.flat=0;PZ.paint();ST.scene('counter');ST.plate.visible=true;P.x=P.z=0});if(st>2.7)once('e4',()=>{black(0);cap('焼き上がりました。',2)});if(st>4.4)once('e5',()=>{result();setS('res')})}
   if(w==='raw'){for(let i=0;i<4;i++)if(st>.5+i*.42)once('c'+i,()=>{SND.play('chew',1,rand(.85,1.1))});chef.mouth(st<.35||(st>.5&&st<2.2&&Math.floor(st/.21)%2===0));if(st>2.6)once('w1',()=>{chef.mouth(false);cap('……。',1.2)});if(st>3.6)once('w2',()=>{result();setS('res')})}
   if(w==='self'){if(st<1.6&&Math.random()<.5)ST.fire.add(P.x+rand(-.3,.3),.15,P.z+rand(-.3,.3),0,rand(.6,1.4),0,.5,.5,.5,.5);if(st>.6)once('s1',()=>{cap('……焼けました。',2);SND.play('ding',.9)});if(st>3)once('s2',()=>{result();setS('res')})}
+  if(w==='eat'){$('slip').style.display='none';if(st>.2)once('q1',()=>cap('……。',1));if(st>1)once('q2',()=>{cap('いただきます。',1.6);SND.play('sting',.9,.6)});if(st>1.1)once('q3',()=>SND.play('boing',1,.5));if(st>2.5)once('q4',()=>{SND.play('slam',1);shake=.35});
+    for(let i=0;i<4;i++)if(st>3.1+i*.4)once('m'+i,()=>{SND.play('chew',1,rand(.7,.9));Z.wob=1.3;shake=.06});if(st>5)once('q5',()=>{SND.play('splat',1,.6);SND.play('boing',.8,.6);Z.wob=1.5});if(st>5.9)once('q6',()=>{const h=ST.hatT.get();if(h){h.visible=true;h.rotation.set(0,0,.18);eh=h}SND.play('flop',1);cap('ごちそうさまでした。',1.8)});if(st>7.6)once('q7',()=>{result();setS('res')})}
   if(w==='escape'){if(st>.7)once('n1',()=>{ST.scene('night');P.x=P.z=0;H.forEach(h=>{h.s='hid';h.o.show(false)});black(0);if(end.id==='legend')ST.hat.visible=false});if(st>3.2)once('n2',()=>{result();setS('res')})}}
 /* はらう → のびる。離す → 丸まって、はじく */
 const flick=d=>{if(eH<.75)Z.wob=Math.max(Z.wob,.9);if(eT!==d||eH<=0)SND.play('boing',.3,d>0?1:1.25);eT=d;eH=.95};
@@ -191,20 +208,21 @@ function teach(dt){tutT+=dt;const a=A.find(q=>!q.done);
 const wait=()=>{const a=A.find(q=>!q.done);if(!tut||!a||a.T-a.t>.42||tutT>7)return 1;return tut===2?(over(a,P.x,P.z,...PZ.radii())>.02?1:.04):tut===3?(Z.e<-.55||Z.b>.5?1:.04):tut===4?(g>.1?1:.04):1};
 /* 指の動き → 位置と形 */
 function move(dt){
-  if(auto&&Q.get('auto')!=='die')bot(dt);const ox=P.x,oz=P.z,k=1-Math.exp(-dt*(Z.b>.6?9:16)),mx=dt*7;let dx=(P.tx-P.x)*k,dz=(P.tz-P.z)*k;const l=Math.hypot(dx,dz);if(l>mx){dx*=mx/l;dz*=mx/l}P.x+=dx;P.z+=dz;P.vx=lerp(P.vx,(P.x-ox)/dt,.35);P.vz=lerp(P.vz,(P.z-oz)/dt,.35);
+  if(auto&&Q.get('auto')!=='die')bot(dt);const ox=P.x,oz=P.z,k=1-Math.exp(-dt*(Z.b>.6?9:fast>0?28:16)),mx=dt*(fast>0?12:7);fast=Math.max(0,fast-dt);blind=Math.max(0,blind-dt);dizzy=Math.max(0,dizzy-dt);Z.slim=fast>0?.8:1;let dx=(P.tx-P.x)*k,dz=(P.tz-P.z)*k;const l=Math.hypot(dx,dz);if(l>mx){dx*=mx/l;dz*=mx/l}P.x+=dx;P.z+=dz;P.vx=lerp(P.vx,(P.x-ox)/dt,.35);P.vz=lerp(P.vz,(P.z-oz)/dt,.35);
   eH=Math.max(0,eH-dt);Z.e+=((eH>0?eT:0)-Z.e)*Math.min(1,dt*(eH>0?26:9));
   const g0=g;g=Math.max(0,g-dt);if(g0>0&&!g)gcd=.25;gcd=Math.max(0,gcd-dt);Z.b+=((g>0?1:0)-Z.b)*Math.min(1,dt*(g>0?28:18))}
 function body(dt,sc){
   const g=PZ.root;Z.wob*=Math.exp(-dt*2.6);Z.wob=Math.max(Z.wob,.12+(sc?.25:0));Z.flat=Math.max(0,Z.flat-dt/5);jump=Math.max(0,jump-dt*(S==='caught'?0:1.6));
-  if(S!=='play'&&S!=='caught'){Z.e*=Math.exp(-dt*4);if(S==='title'||S==='rage'||S==='intro'||S==='res'||S==='end'&&end.how2!=='escape')Z.b*=Math.exp(-dt*6)}
+  if(S!=='play'&&S!=='caught'){Z.e*=Math.exp(-dt*4);if(!eating()&&(S==='title'||S==='rage'||S==='intro'||S==='res'||S==='end'&&end.how2!=='escape'))Z.b*=Math.exp(-dt*6)}
   let y=Math.sin(clamp(jump/.35)*3.14)*.35,tl=S==='title'?.5:.16;
   if(sc){y+=Math.abs(Math.sin(t*13))*.13*(1-Z.b);tl=.5}
   if(S==='caught'){const a=C.a,u=ez(clamp(C.t/2.4)),w=Math.sin(t*41)*.07*(1+C.got/C.need);if(C.oven&&a.o){a.o.position.y=.1+u*.5;a.o.position.z=lerp(P.z,-1.6,u);a.o.position.x=P.x;g.position.set(P.x+w,.24+u*.5+Math.abs(w),lerp(P.z,-1.6,u))}else{jump=lerp(.1,1.75,u);g.position.set(lerp(P.x,chef.g.position.x,u)+w,.1+jump,lerp(P.z,-1.3,u));P.gx=g.position.x}g.rotation.set(.3+w*2,w*3,w*4)}
   else if(S==='end'&&end.how2==='raw'){g.visible=st<1.4;const k=clamp(1-st/1.5,.05,1);g.scale.setScalar(k);chefMouth(mo);g.position.lerp(mo,Math.min(1,dt*9))}
   else if((S==='end'||S==='res')&&end.how2==='escape'&&ST.s3.visible){g.position.set(0,.02+Math.abs(Math.sin(t*3))*.03,.2);g.rotation.set(.45,Math.sin(t*.5)*.1,0);if(end.c.ball)Z.b=1}
+  else if(eating()){const u=eT0(),q=ez(clamp((u-1)/1)),z=ez(clamp((u-5)/.5)),s=lerp(lerp(1,4.1,q),2.3,z);Z.e=0;Z.b=ez(clamp((u-2.1)/.5));g.visible=true;g.scale.setScalar(s*(1+(u>3&&u<5?.05*Math.sin(u*15.7):0)));g.position.set(lerp(P.x,0,q),.05,lerp(P.z,.1,q));g.rotation.set(0,0,u>3&&u<5?.07*Math.sin(u*7.8):0);if(eh){eh.scale.setScalar(.72);eh.position.set(.05,1.35+Math.max(0,.9-(u-5.9)*3),.1)}}
   else if(ST.plate.visible){g.position.set(0,.12,0);g.rotation.set(0,.4,0);g.scale.setScalar(1.55)}
   else{g.position.set(P.x,.015+y,S==='title'?.15:P.z);g.rotation.set(tl*(1-Z.b)+clamp(P.vz*.05,-.25,.25),sc&&Z.b>.5?0:Math.sin(t*.8)*.08,-clamp(P.vx*.07,-.35,.35));if(Z.b>.5&&sc)g.rotation.x=-t*11;if(tl>.3&&Z.b<.5)g.position.y+=.18}
-  if(S!=='end'&&!ST.plate.visible){g.scale.setScalar(S==='title'?1.25:1);g.visible=true}if(S==='res'&&end.how2==='raw')g.visible=false;if(inv>0&&S==='play')g.visible=Math.floor(t*16)%4!==0;
+  if(S!=='end'&&!eating()&&!ST.plate.visible){g.scale.setScalar(S==='title'?1.25:Z.slim||1);g.visible=true}if(S==='res'&&end.how2==='raw')g.visible=false;if(inv>0&&S==='play')g.visible=Math.floor(t*16)%4!==0;
   PZ.shape();
   /* 職人 */
   const ha=A.find(a=>a.head),shopp=ST.s2.visible,c=chef.g;let hx,hy,hz,rx=.22,rz=0,k=6;
@@ -216,9 +234,11 @@ function body(dt,sc){
   if((S==='end'||S==='res')&&end.how2==='raw'){hx=0;hy=2.6;hz=-1.6;rx=.12;rz=S==='res'?.12:0}
   if(ST.plate.visible){hx=0;hy=2.05;hz=-1.9;rx=.42;rz=.1}
   if(ST.s3.visible){hx=-.05;hy=2.75;hz=-4.7;rx=.12;rz=.25;k=99}
+  if(dizzy>0&&S==='play'){hy-=1.0*Math.sin(clamp(dizzy/2.4)*3.14);rx=.9;rz=.9*Math.sin(clamp(dizzy/2.4)*3.14);k=11}
   if(ouch>0&&S==='play'){hz-=.9;hy+=.25;rx=-.5;rz=.35*Math.sin(ouch*30);k=14}
+  if(eating()){const u=eT0(),q=clamp((u-1.5)/1),s=lerp(1,.42,ez(q));hx=u<1.5?.25*Math.sin(u*5):0;hy=u<1.5?2.3:lerp(3.1,.9,ez(clamp((u-2)/.55)));hz=u<1.5?-2.2:0;rx=.1;rz=u<1.5?.4*Math.sin(u*5):.15*Math.sin(u*30);k=16;c.scale.setScalar(s);man.scale.setScalar(Math.max(.01,1-q*1.2));c.visible=u<2.62;man.visible=u<2.2}
   c.position.lerp(v1.set(hx,hy,hz),Math.min(1,dt*k));c.rotation.x+=(rx-c.rotation.x)*Math.min(1,dt*k*1.3);c.rotation.z+=(rz-c.rotation.z)*Math.min(1,dt*k);mouthT-=dt;if(!(S==='end'&&end.how2==='raw'))chef.mouth(mouthT>0);
-  const far=shopp||S==='rage'||ha||S==='caught';if(S==='play'||S==='caught')chef.wide=shopp||pt/LEN1>.45||ouch>0?1:0;if(ST.plate.visible||S==='res')chef.wide=1;chef.tgt=v2.copy(g.position);if(ST.s3.visible)chef.tgt=v2.set(0,1.5,5);chef.set(dt);c.updateMatrixWorld();ST.neck();
+  const far=shopp||S==='rage'||ha||S==='caught';if(S==='play'||S==='caught')chef.wide=shopp||pt/LEN1>.45||ouch>0?1:0;if(ST.plate.visible||S==='res')chef.wide=1;chef.tgt=v2.copy(g.position);if(ST.s3.visible)chef.tgt=v2.set(0,1.5,5);chef.set(dt);c.updateMatrixWorld();{ST.neckT.o.visible=!(eating()&&eT0()>1.6);if(ST.neckT.o.visible)ST.neck()}
   if(shopp)for(const q of guests){if(!ST.mods[q.i].d.visible)continue;const h=q.h;h.g.lookAt(g.position.x,1.1,g.position.z+1);h.g.rotateZ(q.s*.2+Math.sin(t*2+q.i)*.06);h.open=1;h.wide=1;h.tgt=g.position;h.set(dt)}
   ST.oven.intensity=26+6*Math.sin(t*13)+4*Math.sin(t*31)}
 const cp=V(),cl=V(),cs=V(0,2.4,4.6),ls=V(0,1.2,-1.4);let snap='';
@@ -228,6 +248,7 @@ function camera(dt){
   if(S==='caught'){cp.z-=.6;cp.y-=.4;if(sp==='shop')cl.y+=.5}if(S==='rage'){cp.set(0,2.6,4.6);cl.set(0,1.5,-1.4)}
   if((S==='end'||S==='res')&&end.how2==='raw'){cp.set(0,2.7,3.4);cl.set(0,1.7,-1.6)}
   if((S==='end'||S==='res')&&end.how2==='self'){cp.set(P.x*.6,2.5,P.z+2.9);cl.set(P.x,-.35,P.z)}
+  if(eating()){cp.set(0,3.5,6.3);cl.set(0,.75,-.3)}
   if(ST.plate.visible){cp.set(0,2.9,3.5);cl.set(0,-.45,-.45)}if(sp==='night'){cp.set(0,2.6,4.4);cl.set(0,-.15,-1.2)}
   const key=sp+(ST.plate.visible?1:0),k=key!==snap||S==='intro'?1:Math.min(1,dt*4.5);snap=key;cs.lerp(cp,k);ls.lerp(cl,k);shake*=Math.exp(-dt*7);const q=shake;cam.position.copy(cs);cam.position.x+=(Math.random()-.5)*q;cam.position.y+=(Math.random()-.5)*q;cam.lookAt(ls);if(S==='play'&&lvl===5&&zone==='dining')cam.rotateZ(.06*Math.sin(t*3.1))}
 
@@ -251,6 +272,6 @@ $('bk').onclick=()=>{const l=$('list');l.textContent='';for(const e of ENDS.L){c
 /* ---- 回す ---- */
 let lt=0,sl=0,cn=0;function loop(n){requestAnimationFrame(loop);const d=(n-lt)/1000;lt=n;const q=clamp(d,0,.05);if(S==='play')keyMove(q);step(q);AC.draw();cn++;sl+=d;if(cn===60){if(sl/60>.024)AC.slower();cn=sl=0}}
 kind=Math.floor(Math.random()*4);title();
-if(Q.has('test'))window.G5={A:()=>A,shed,run(s,dt=1/60){for(let i=0;i<s/dt-.01;i++)step(dt)},draw(){AC.draw()},st:()=>({S,zone,pt,hits,nDef,tut,g,num:PZ.num(),total:Z.total,sauce:Z.sauce,b:Z.b,e:Z.e,caught,nHit,burnt,cut:Z.cut.length,end:end&&end.id,A:A.map(a=>a.k),x:P.x,z:P.z}),to(x,z,h=true){P.tx=x;P.tz=z;hold=h},bot,start,shop,title,add(k,o){return put(mk(k,o))},quiet(){atkT=1e9},pt(v){pt=v},zone(z){zone=z},no(v){noHit=v},struggle,spill,finish,guard,flick,atk(k){const p=POOL[zone];POOL[zone]=[[k,1,0]];attack();POOL[zone]=p},kind(k){kind=k},Z,fair:()=>fair(live())};
+if(Q.has('test'))window.G5={hp(v){if(v){HP=hp=v}return HP-hp},A:()=>A,shed,run(s,dt=1/60){for(let i=0;i<s/dt-.01;i++)step(dt)},draw(){AC.draw()},st:()=>({S,zone,pt,hits,nDef,tut,g,num:PZ.num(),total:Z.total,sauce:Z.sauce,b:Z.b,e:Z.e,caught,nHit,burnt,cut:Z.cut.length,end:end&&end.id,A:A.map(a=>a.k),x:P.x,z:P.z}),to(x,z,h=true){P.tx=x;P.tz=z;hold=h},bot,start,shop,title,add(k,o){return put(mk(k,o))},quiet(){atkT=1e9},pt(v){pt=v},zone(z){zone=z},no(v){noHit=v},struggle,spill,finish,guard,flick,atk(k){const p=POOL[zone];POOL[zone]=[[k,1,0]];attack();POOL[zone]=p},kind(k){kind=k},Z,fair:()=>fair(live())};
 else requestAnimationFrame(loop);
 })();

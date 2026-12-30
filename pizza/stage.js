@@ -63,6 +63,8 @@ const edge=(fn,w=128,h=512)=>{const c=document.createElement('canvas');c.width=w
 // はじける攻撃の目印：水色に白いふち
 const tBandS=edge((g,w,h)=>{g.fillStyle='#ffffff90';g.fillRect(8,0,w-16,h);g.fillStyle='#fff';g.fillRect(4,0,17,h);g.fillRect(w-21,0,17,h)}),tBallS=edge((g,w,h)=>{g.beginPath();g.arc(w/2,h/2,w*.42,0,7);g.fillStyle='#ffffff90';g.fill();g.lineWidth=w*.1;g.strokeStyle='#fff';g.stroke()},256,256);
 const ring=mesh(new T.RingGeometry(.52,.6,48),new T.MeshBasicMaterial({color:0x35eaff,transparent:true,depthTest:false,depthWrite:false,fog:false,toneMapped:false}),sc,0,0);ring.rotation.x=-Math.PI/2;ring.renderOrder=9;ring.visible=false;
+// 絆創膏（弱ってくると、職人の顔に増える）
+const plasters=[[-.5,-.42,.35,-.4],[.42,.42,-.5,.3]].map(([x,y,r,ry])=>{const g=new T.Group();for(const s of[1,-1]){const o=mesh(new T.BoxGeometry(.42,.13,.05),std({color:0xffe2b8,roughness:.7}),g);o.rotation.z=s*.75}const p=mesh(new T.BoxGeometry(.12,.12,.06),std({color:0xfaf3e4,roughness:.8}),g);p.position.z=.01;chef.g.updateMatrixWorld(true);const c=chef.g.localToWorld(V(x,y,4)),d=chef.g.localToWorld(V(x,y,0)).sub(c).normalize(),h=new T.Raycaster(c,d).intersectObject(chef.g,true)[0];g.position.set(x,y,h?chef.g.worldToLocal(h.point.clone()).z+.07:1);g.rotation.set(0,ry,r);g.scale.setScalar(1.45);g.visible=false;chef.g.add(g);return g});
 const flat=(m,y)=>{const o=mesh(new T.PlaneGeometry(1,1),m,sc,0,0);o.rotation.x=-Math.PI/2;o.position.y=y;o.visible=false;return o},marks=[],stains=[];
 for(let i=0;i<10;i++)marks.push(flat(new T.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false}),.012+i*.001));
 const tSpl=tex(128,128,g=>{g.fillStyle='#fff';g.beginPath();g.arc(64,64,26,0,7);g.fill();for(let i=0;i<13;i++){const a=i*.483+Math.random()*.3,r=30+Math.random()*26;g.beginPath();g.arc(64+Math.cos(a)*r,64+Math.sin(a)*r,3+Math.random()*8,0,7);g.fill()}});
@@ -75,5 +77,5 @@ function scene(k){s1.visible=k==='counter';s2.visible=k==='shop';s3.visible=k===
  hemi.intensity=q[0];hemi.color.set(q[1]);hemi.groundColor.set(q[2]);key.intensity=q[3];key.color.set(q[4]);rim.intensity=q[5];rim.color.set(q[6]);sc.fog.color.set(q[7]);sc.background.set(q[7]);sc.fog.near=k==='shop'?9:12;sc.fog.far=k==='shop'?19:30;R.toneMappingExposure=q[8];
  if(k==='shop')mods.forEach((q,i)=>{q.m.position.z=4.5-i*ML;q.k.visible=true;q.d.visible=false})}
 function run(dz,dining){scroll+=dz;floor.material=dining?fD:fK;floor.material.map.offset.y=-(scroll/4)%1;for(const q of mods){q.m.position.z-=dz;if(q.m.position.z<-14.5){q.m.position.z+=ML*MN;q.k.visible=!dining;q.d.visible=!!dining}}for(const s of stains)s.position.z-=dz}
-return{scene,run,mods,guests,chef,man,hat,neck,neckT,hands,peel,cutter,pin,crate,can,fork,hatT,beams,fire,dot,marks,tHand,tBand,tBall,tBandS,tBallS,ring,stain,stains,plate,door,oven,s1,s2,s3}
+return{scene,run,mods,guests,chef,man,hat,neck,neckT,hands,peel,cutter,pin,crate,can,fork,hatT,beams,fire,dot,marks,tHand,tBand,tBall,tBandS,tBallS,ring,plasters,stain,stains,plate,door,oven,s1,s2,s3}
 })();
