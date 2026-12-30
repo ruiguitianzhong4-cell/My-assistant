@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>焼かないで。</title>
+<meta name="claude:search" content="焼かないで。は、焼かれる前のピザになって、真顔のピザ職人から逃げる3Dのホラーコメディゲーム（試作）。指でずらして、伸びたり丸まったりしながら、ピールや巨大な手、火、ピザカッターをよける。残った具で結末が変わる。Pizza escape dodge horror comedy game prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+@font-face{font-family:M;src:url(mincho.woff2) format('woff2');font-display:block}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#120a07;color:#fff3dc;font-family:M,'Hiragino Mincho ProN',serif;touch-action:none;overscroll-behavior:none}
+body{--t:env(safe-area-inset-top);--b:env(safe-area-inset-bottom)}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fx{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,#0000 50%,#120a07b0 118%)}
+#slip,#cap,#hint,#str,#black,.scr{position:fixed;left:0;right:0;pointer-events:none}
+/* 伝票 */
+#slip{left:14px;right:auto;top:calc(var(--t) + 12px);width:132px;padding:9px 11px 8px;background:#fbf4e2;color:#2a1a14;font-size:14px;line-height:1.5;transform:rotate(-2.5deg);transform-origin:0 0;box-shadow:0 3px 12px #0008;display:none}
+#slip b{display:block;font-weight:500;border-bottom:1px solid #b3261e;margin-bottom:3px;white-space:nowrap;font-size:13px}#slip div{display:flex;justify-content:space-between}#slip.hit{animation:h .3s}@keyframes h{30%{transform:rotate(4deg) scale(1.1);background:#ffc9b8}}
+#cap{top:17%;text-align:center;white-space:nowrap;font-size:min(6.8vw,30px);letter-spacing:.07em;opacity:0;transition:opacity .25s;text-shadow:0 0 14px #000,0 0 4px #000}
+#hint{bottom:calc(var(--b) + 24px);text-align:center;font-size:min(5vw,19px);letter-spacing:.06em;opacity:0;transition:opacity .3s;text-shadow:0 0 10px #000,0 0 3px #000}
+#str{top:36%;text-align:center;font-size:min(15vw,64px);letter-spacing:.06em;display:none;text-shadow:0 3px 18px #000,0 0 5px #000}#str i{display:block;width:min(60vw,280px);height:12px;margin:14px auto 0;border:2px solid #fff3dc;background:#0008}#str i::after{content:"";display:block;height:100%;background:#ffb52e;width:calc(var(--p,0)*100%)}
+#black{top:0;bottom:0;background:#000;display:grid;place-content:center;text-align:center;opacity:0;font-size:min(7vw,30px);letter-spacing:.08em}
+.scr{top:0;bottom:0;display:none;flex-direction:column;align-items:center;padding:calc(var(--t) + 20px) 20px calc(var(--b) + 26px);text-align:center}
+h1{margin:0;white-space:nowrap;font-weight:500;font-size:min(13.6vw,10vh,76px);line-height:1.1;letter-spacing:.03em;text-shadow:0 3px 22px #000}
+#title p{margin:6px 0 auto;font-size:16px;letter-spacing:.06em;text-shadow:0 0 8px #000}
+#pick{display:flex;align-items:center;gap:6px;margin-bottom:12px;width:min(100%,360px)}#pick span{flex:1;font-size:21px;text-shadow:0 0 10px #000,0 0 3px #000}
+button{font:inherit;color:#fff3dc;background:#9c2318;border:1px solid #e98c6c;min-height:54px;padding:6px 22px;font-size:20px;letter-spacing:.08em;pointer-events:auto;cursor:pointer}button:active{background:#c23524}button:focus-visible{outline:2px solid #ffc96b;outline-offset:3px}
+button.s{background:#120a07b0;border-color:#fff3dc66;font-size:16px;min-height:46px}.w{width:min(100%,260px)}#pick button{width:54px;padding:0}#title .s.w{margin-top:10px}
+#mus{position:fixed;right:12px;top:calc(var(--t) + 12px);width:46px;min-height:46px;padding:0;font-size:20px}#mus.off{opacity:.4;text-decoration:line-through}
+#res{justify-content:flex-end;gap:10px;background:linear-gradient(#0000 52%,#120a07e8 70%)}#res small{font-size:15px;color:#ffc96b;letter-spacing:.12em}#res h2{margin:0;font-weight:500;font-size:min(8vw,34px);letter-spacing:.04em;text-shadow:0 0 12px #000}#res p{margin:0 0 6px;font-size:16px;line-height:1.8}#res div{display:flex;gap:10px;width:min(100%,360px)}#res div button{flex:1;padding:6px 4px;font-size:17px;min-height:54px}
+#book{background:#120a07f4;pointer-events:auto;gap:12px}#book h2{margin:0;font-weight:500;font-size:24px}#list{flex:1;min-height:0;overflow-y:auto;width:min(100%,420px);touch-action:pan-y;margin:0;padding:0;list-style:none;text-align:left}#list li{padding:10px 4px;border-bottom:1px solid #fff3dc2a;font-size:17px}#list small{display:block;font-size:14px;opacity:.72}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas><div id="fx"></div>
+<div id="slip"><b id="sn"></b><div><span>具</span><span id="sg"></span></div><div><span>ソース</span><span id="ss"></span></div></div>
+<div id="cap" role="status"></div><div id="hint"></div><div id="str">暴れろ！<i></i></div>
+<div id="title" class="scr"><h1>焼かないで。</h1><p>あなたは、焼く前のピザです。</p>
+<div id="pick"><button id="pl" class="s" aria-label="前のピザ">◀</button><span id="pn"></span><button id="pr" class="s" aria-label="次のピザ">▶</button></div>
+<button id="start" class="w">逃げる</button><button id="bk" class="s w"></button></div>
+<div id="black"></div>
+<div id="res" class="scr"><small id="rk"></small><h2 id="rh"></h2><p id="rp"></p><div><button id="again">もう一度</button><button id="top" class="s">ピザを選ぶ</button></div></div>
+<div id="book" class="scr"><h2>結末</h2><ul id="list"></ul><button id="cl" class="s w">閉じる</button></div>
+<button id="mus" class="s" aria-label="曲の入り切り">♪</button>
+<script src="three.min.js"></script><script src="models.js"></script><script src="sound.js"></script><script src="actor.js"></script><script src="pizza.js"></script><script src="stage.js"></script><script src="endings.js"></script><script src="game.js"></script>
+</body>
+</html>
