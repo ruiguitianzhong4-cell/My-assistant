@@ -121,14 +121,14 @@ function paintSkin() {
   }
 }
 function mark() { for (const r of $('skinL').children) { const on = r.dataset.k === G.peek.k; r.classList.toggle('on', on); r.firstChild.setAttribute('aria-pressed', on); } }
-function paintSets(L) { // そろい。持っていない物があれば、お試しか「ある分だけ」を選べる
+function paintSets(L) { // そろい。持っていない物があれば、お試しか「持ち物を着る」を選べる
   const now = setNow();
   for (const k in DATA.sets) {
     const d = DATA.sets[k], has = setHas(k), all = setAll(k), row = el('div', 'line skin' + (G.peek.k === k ? ' on' : '')), t = el('button', 'sk'), tx = el('span', 'tx'); tx.append(el('b', '', d.name), el('span', '', d.desc)); if (has < all) tx.append(el('span', 'gold', `持っている物 ${has}/${all}`)); t.append(skinIcon('wear', setOn(k, 'wear')), tx); t.setAttribute('aria-pressed', G.peek.k === k);
     t.onclick = () => { SND.init(); peek(k); SND.put(); mark(); }; row.append(t); row.dataset.k = k; const B = el('div', 'sb');
     const put = () => { for (const c in DATA.skins) SV.skins[c] = skinOwned(c, setOn(k, c)) ? setOn(k, c) : has < all ? skinOn(c) : 'normal'; save(); peek(k); SND.level(); const y = L.scrollTop; paintSkin(); L.scrollTop = y; };
     if (now === k) B.append(el('span', 'max', '使用中')); else if (has === all) B.append(el('button', 'buy', 'つける', put));
-    else { B.append(el('button', 'buy', '1回試す', () => { SND.init(); trySkin = {}; for (const c in DATA.skins) trySkin[c] = setOn(k, c); prep(); $('desc').textContent = `お試し：次の1回だけ、全部が「${d.name}」のそろいになる`; })); if (has) B.append(el('button', 'buy', 'ある分だけ', put)); }
+    else { B.append(el('button', 'buy', '1回試す', () => { SND.init(); trySkin = {}; for (const c in DATA.skins) trySkin[c] = setOn(k, c); prep(); $('desc').textContent = `お試し：次の1回だけ、全部が「${d.name}」のそろいになる`; })); if (has) B.append(el('button', 'buy', '持ち物を着る', put)); }
     row.append(B); L.append(row);
   }
 }

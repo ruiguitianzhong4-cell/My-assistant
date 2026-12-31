@@ -14,7 +14,7 @@ function paintShop(L) {
   for (const k of packList()) { // 中身の名前と「1回試す」は、選んだセットだけに出る（.full）
     const d = DATA.packs[k], has = packHas(k), row = el('div', 'line skin' + (G.peek.k === k ? ' on' : '')), t = el('button', 'sk'), tx = el('span', 'tx'), [c, q] = packItems(k).find(p => p[0] === 'wear' || p[0] === 'zombie');
     tx.append(el('b', '', d.name), el('span', '', d.all ? packText(k) : `${packItems(k).length}種`)); if (!d.all) tx.append(el('span', 'full', packText(k))); if (d.all && !has && PACKS.some(packHas)) tx.append(el('span', 'gold', '持っているセットのぶんも含んだ値段です')); t.append(skinIcon(c, q), tx); t.setAttribute('aria-pressed', G.peek.k === k); t.onclick = () => { SND.init(); peek(k); SND.put(); mark(); row.scrollIntoView({ block: 'nearest' }); }; row.append(t); row.dataset.k = k;
-    if (!has) { const b = el('button', 'buy', IAP ? shopPrice[k] || '買う' : `¥${d.yen.toLocaleString()}`, () => buyPack(k)); b.disabled = shopBusy; const B = el('div', 'sb'); B.append(b, el('button', 'buy full', '1回試す', () => { trySkin = {}; for (const [c, q] of packItems(k)) trySkin[c] = trySkin[c] || q; prep(); $('desc').textContent = `お試し：次の1回だけ「${d.name}」の見た目になる`; })); row.append(B); }
+    if (!has) { const b = el('button', 'buy', IAP ? shopPrice[k] || '準備中' : `¥${d.yen.toLocaleString()}`, () => buyPack(k)); b.disabled = shopBusy; const B = el('div', 'sb'); B.append(b, el('button', 'buy full', '1回試す', () => { trySkin = {}; for (const [c, q] of packItems(k)) trySkin[c] = trySkin[c] || q; prep(); $('desc').textContent = `お試し：次の1回だけ「${d.name}」の見た目になる`; })); row.append(B); }
     else if (d.all) row.append(el('span', 'max', '購入ずみ')); else {
       const on = {}; for (const [c, q] of packItems(k)) if (!on[c] || skinOn(c) === q) on[c] = q; const now = Object.keys(on).every(c => skinOn(c) === on[c]);
       row.append(now ? el('span', 'max', '使用中') : el('button', 'buy', 'つける', () => { Object.assign(SV.skins, on); save(); peek(k); SND.level(); shopSay(`「${d.name}」をつけた。1つずつは「着せかえ」で変えられる`); repaintShop(); }));
@@ -33,6 +33,9 @@ async function shopSync() { // 今も有効な購入を読む。戻り値は、�
 }
 async function buyPack(k) {
   SND.init(); if (shopBusy) return; if (!IAP) { SND.no(); return shopSay('ここでは買えない。アプリ版（iPhone）で買える'); }
+  if (!shopPrice[k]) { // App Store から商品の情報がまだ来ていない。もう一度聞いて、来ていたら値段を出す
+    shopBusy = true; shopSay('App Store に確かめている…'); repaintShop(); await shopLoad(); shopBusy = false; shopSay(shopPrice[k] ? '準備ができた。もう一度押すと買える' : 'App Store で準備中。あとで試してほしい'); if (!shopPrice[k]) SND.no(); return repaintShop();
+  }
   shopBusy = true; shopSay('App Store につないでいる…'); repaintShop(); let got = false, say = '';
   try { const tx = await IAP.purchaseProduct({ productIdentifier: k, productType: 'inapp', quantity: 1, autoAcknowledgePurchases: false }); shopGrant(tx); got = !!SV.buy[k]; await shopFinish(tx); if (!got) say = '購入を確かめられなかった。「購入を復元」を試してほしい'; }
   catch (e) { const t = String(e && (e.message || e.code) || e); say = /cancel/i.test(t) ? '' : /pending/i.test(t) ? '承認待ち。承認されると、ひとりでに使えるようになる' : '購入できなかった。通信を確かめて、もう一度試してほしい'; }
@@ -42,7 +45,7 @@ $('shopR').onclick = async () => {
   SND.init(); if (shopBusy) return; if (!IAP) { SND.no(); return shopSay('購入の復元は、アプリ版で使える'); } shopBusy = true; shopSay('購入の記録を確かめている…'); repaintShop();
   try { await IAP.restorePurchases(); } catch (e) { } const n = await shopSync(); shopBusy = false; shopSay(n < 0 ? '記録を読めなかった。通信を確かめてほしい' : n ? '購入したセットを戻した！' : Object.keys(SV.buy).length ? '購入したセットは、もう全部使える' : '戻せる購入はなかった'); repaintShop();
 };
-$('toShop').onclick = () => { SND.init(); SND.put(); if (skinCat === 'shop') return openSkin('set'); openSkin('shop'); if (IAP && !Object.keys(shopPrice).length) shopLoad(); };
+$('toShop').onclick = () => { SND.init(); SND.put(); if (skinCat === 'shop') return openSkin('set'); openSkin('shop'); if (IAP && Object.keys(DATA.packs).some(k => !shopPrice[k])) shopLoad(); };
 async function shopInit() {
   if (!IAP) return; try { await IAP.configure({ autoFinishTransactions: false }); } catch (e) { }
   const take = async tx => { const n = shopGrant(tx); await shopFinish(tx); if (n) shopGot(tx.productIdentifier); };
