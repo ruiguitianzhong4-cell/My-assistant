@@ -1,5 +1,5 @@
 # 本人の実況動画に、字幕・効果音を付け、録音の「ピコーン」を消す
-# 使い方: KIRE=kire_sfx.pyの場所 python3 jimaku.py 元.mp4 フォントのフォルダ 紹介カード.mp4 完成.mp4 [1min|ippon|ato]
+# 使い方: KIRE=kire_sfx.pyの場所 NENGA=部長年の年賀状.png python3 jimaku.py 元.mp4 フォントのフォルダ 紹介カード.mp4 完成.mp4 [1min|ippon|ato]
 import sys,tempfile,subprocess,re,os,numpy as np
 src,fonts,card,out=sys.argv[1:5];SHORT=len(sys.argv)>5;SR=48000;TMP=tempfile.mkdtemp()
 # (出る秒, 消える秒, 文字, 種類) 種類: n=ふつう y=強調 r=痛い b=大きく
@@ -29,8 +29,13 @@ ts=lambda t:f"{int(t//3600)}:{int(t%3600//60):02d}:{t%60:05.2f}"
 C={'n':('&HFFFFFF&',100),'y':('&H3CD2FF&',104),'r':('&H7A7AFF&',108),'b':('&H3CD2FF&',124)}
 ev=''
 for a,b,s,k in [(max(a,p)-p+o,min(b,q)-p+o,s,k) for a,b,s,k in S for (p,q),o in zip(SEG,OFF) if min(b,q)-max(a,p)>.12]:
-    c,z=C[k];w=sum(.62 if ch in '！、…「」。？' else 1 for ch in s);z=int(min(z,930/w));o=max(14,z//5)
-    ev+=f"Dialogue: 0,{ts(a)},{ts(b)},D,,0,0,0,,{{\\an5\\pos(540,1515)\\fs{int(z*1.448)}\\1c{c}\\bord{o}\\fscx125\\fscy125\\t(0,110,\\fscx100\\fscy100)}}{s}\n"
+    c,z=C[k];yell=k!='n'
+    if yell and s[-1]!='！' and s!='ちゃんちゃん' and not s.endswith('？'):s+='！！'
+    w=sum(.62 if ch in '！、…「」。？' else 1 for ch in s);z=int(min(z*1.08,910/w));o=max(9,z//9)
+    pop=int(min(150 if yell else 120,104000/(z*w+40)))
+    shake=''.join(f"\\t({110+n*45},{155+n*45},\\frz{(-1)**n*(2.6 if k in 'rb' else 1.6)*(1-n/8):.1f})" for n in range(8)) if yell else ''
+    for lay,col,bd in((0,'&HFFFFFF&',o+7),(1,'&H080D1A&',o)):
+        ev+=f"Dialogue: {lay},{ts(a)},{ts(b)},T,,0,0,0,,{{\\an5\\pos(540,1500)\\fs{int(z*1.448)}\\1c{c}\\3c{col}\\bord{bd}\\fscx{pop}\\fscy{pop}\\t(0,100,\\fscx100\\fscy100){shake}}}{s}\n"
 if MODE=='1min':   # 最初の3秒、プレイ画面に重ねるゲームの紹介
     for y,z,c,t in((975,64,'&HFFFFFF&','2027年の干支を'),(1088,80,'&H3CD2FF&','レースで決めるゲーム')):ev+=f"Dialogue: 1,{ts(0)},{ts(2.9)},D,,0,0,0,,{{\\an5\\pos(540,{y})\\fs{int(z*1.448)}\\1c{c}\\bord13}}{t}\n"
 if GAP:
@@ -44,6 +49,7 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding
 Style: D,Dela Gothic One,120,&HFFFFFF,&HFFFFFF,&H080D1A,&H080D1A,0,0,0,0,100,100,0,0,3,14,0,5,0,0,0,1
+Style: T,Dela Gothic One,120,&HFFFFFF,&HFFFFFF,&H080D1A,&H080D1A,0,0,0,0,100,100,0,0,1,10,0,5,0,0,0,1
 [Events]
 Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text
 {ev}""")
@@ -53,10 +59,25 @@ v=np.frombuffer(raw,np.float32).reshape(-1,2).copy()
 # ピコーン（3.56〜3.86秒・声もゲームの音も鳴っていない）を、直前の無音の部屋の音で置きかえる
 a,b=int(3.545*SR),int(3.862*SR);p=v[int(3.36*SR):int(3.53*SR)];n=b-a;fill=np.concatenate([p,p[::-1],p])[:n];f=240;r=np.linspace(0,1,f)[:,None]
 old=v[a:b].copy();new=fill.copy();new[:f]=old[:f]*(1-r)+fill[:f]*r;new[-f:]=fill[-f:]*(1-r)+old[-f:]*r;v[a:b]=new
+# 声を張った音に：しゃべっている間だけ、高い成分を足し、音量をそろえて歪ませ、短い響きを付ける（ゲームの音も一緒に混ざっているので、やりすぎない）
+def shout(x):
+    n=len(x);f=np.fft.rfftfreq(n,1/SR);X=np.fft.rfft(x)
+    X*=(f**2/(f**2+140**2))*10**((-3*np.exp(-(np.log2(np.maximum(f,1)/220))**2/.5)+8*np.exp(-(np.log2(np.maximum(f,1)/2600))**2/1.1)+3*np.exp(-(np.log2(np.maximum(f,1)/1100))**2/.8))/20)
+    X*=1/(1+(f/9500)**6);y=np.fft.irfft(X,n)
+    h=int(.02*SR);e=np.sqrt(np.convolve(y**2,np.ones(h)/h,'same'))+1e-4;gain=np.minimum((.16/e)**.6,3.2)*np.clip((e-.006)/.02,.25,1);gain=np.convolve(gain,np.ones(h)/h,'same')
+    y=np.tanh(y*gain*3.2)/1.9
+    r=np.random.default_rng(3);L=int(.28*SR);t=np.arange(L)/SR;ir=r.standard_normal(L)*np.exp(-t/.06);ir[:int(.012*SR)]=0;ir/=np.sqrt((ir**2).sum());ir[int(.09*SR)]+=.35
+    m=1<<int(np.ceil(np.log2(n+L)));w=np.fft.irfft(np.fft.rfft(y,m)*np.fft.rfft(ir,m),m)[:n]
+    return y+.2*w
+mono=v[:,0].astype(float);loud=shout(mono);env=np.zeros(len(v))
+for a,b,_,k in S:
+    i,j=int((a-.06)*SR),int(min(b,a+6)*SR);env[i:j]=np.maximum(env[i:j],.72 if k=='n' else 1)
+h=int(.05*SR);env=np.convolve(env,np.ones(h)/h,'same');v=((mono*(1-env)+loud*env)[:,None]*np.ones((1,2))).astype(np.float32)
+print('張った所の大きさ',round(float(20*np.log10(np.sqrt((v[env>.9]**2).mean())/np.sqrt((mono[env>.9]**2).mean()))),1),'dB')
 # 効果音は「見切り」の動画で自作したもの（kire_sfx.py）から借りる
 K=open(os.environ['KIRE']).read();head=K[:K.index('# 効果音：')].replace('src, card, out = sys.argv[1:4]; END = 3.2','')
 g={'__file__':os.environ['KIRE']};exec(compile(head,'k','exec'),g)
-E=[(.05,g['dodon'](),.30),(5.62,g['kira'](),.16),(27.15,g['hate'](),.20),(37.15,g['rin'](),.22),(46.12,g['moku'](),.30),(48.05,g['moku'](),.30),(57.35,g['don'](.3),.40),(62.85,g['gaan'](),.26),(70.3,g['dodon'](),.42),(78.6,g['rin'](),.22),(83.75,g['gaan'](),.26),(88.1,g['dodon'](),.42),(90.35,g['ki'](),.35),(90.62,g['ki'](),.40)]
+E=[(.05,g['dodon'](),.30),(5.62,g['kira'](),.16),(27.15,g['hate'](),.20),(37.15,g['rin'](),.22),(46.12,g['moku'](),.30),(48.05,g['moku'](),.30),(57.35,g['don'](.3),.40),(62.85,g['gaan'](),.26),(64.62,g['don'](.3),.5),(70.3,g['dodon'](),.42),(78.6,g['rin'](),.22),(83.75,g['gaan'](),.26),(88.1,g['dodon'](),.42),(90.35,g['ki'](),.35),(90.62,g['ki'](),.40)]
 parts=[]
 for p,q in SEG:
     x=v[int(p*SR):int(p*SR)+round((q-p)*SR)].copy();f=int(.012*SR);x[:f]*=np.linspace(0,1,f)[:,None];x[-f:]*=np.linspace(1,0,f)[:,None];parts.append(x)
@@ -83,8 +104,8 @@ for f in(262,330,392,523):tone(t,f,.8,'sq',.11)
 v.astype(np.float32).tofile(TMP+'/mix.f32')
 R=['-f','f32le','-ar',str(SR),'-ac','2','-i',TMP+'/mix.f32']
 m=subprocess.run(['ffmpeg','-hide_banner',*R,'-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr;I=float(re.findall(r'I:\s+(-[\d.]+)',m)[-1])
-n=len(SEG);fc=(f"[0:v]fps=30,split={n}"+''.join(f'[s{i}]' for i in range(n))+';' if n>1 else '[0:v]fps=30[s0];')
+w0,w1=where(64.6) or 999,where(66.6) or 999;n=len(SEG);fc=(f"[0:v]fps=30,split={n}"+''.join(f'[s{i}]' for i in range(n))+';' if n>1 else '[0:v]fps=30[s0];')
 fc+=''.join(f"[s{i}]trim={p-.001:.4f}:{q-.001:.4f},setpts=PTS-STARTPTS,scale=1080:1920:flags=lanczos,setsar=1,format=yuv420p[v{i}];" for i,(p,q) in enumerate(SEG))
-fc+=f"[1:v]trim=0:{CARD},setpts=PTS-STARTPTS,setsar=1,format=yuv420p[vc];"+(f'color=0x0b6f6c:s=1080x1920:r=30:d={GAP},setsar=1,format=yuv420p[vg];' if GAP else '')+''.join(f'[v{i}]'+('[vg]' if GAP and i==0 else '') for i in range(n))+f"[vc]concat=n={n+1+bool(GAP)}:v=1:a=0[c];[c]ass={TMP}/j.ass:fontsdir={fonts}[o]"
-subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-i',card,*R,'-filter_complex',fc,'-map','[o]','-map','2:a','-af',f'volume={-15-I}dB,alimiter=limit=.84:level=0,aresample={SR}','-c:v','libx264','-preset','faster','-crf','21' if SHORT else '23','-pix_fmt','yuv420p','-r','30','-c:a','aac','-b:a','192k','-movflags','+faststart',out],check=True)
+fc+=f"[1:v]trim=0:{CARD},setpts=PTS-STARTPTS,setsar=1,format=yuv420p[vc];"+(f'color=0x0b6f6c:s=1080x1920:r=30:d={GAP},setsar=1,format=yuv420p[vg];' if GAP else '')+''.join(f'[v{i}]'+('[vg]' if GAP and i==0 else '') for i in range(n))+f"[vc]concat=n={n+1+bool(GAP)}:v=1:a=0[c0];[2:v]crop=800:850:0:0,scale=316:-1,pad=iw+16:ih+16:8:8:color=0x1a0d08,format=rgba,rotate=-0.07:ow=rotw(-0.07):oh=roth(-0.07):c=none[ny];[c0][ny]overlay=x='18-400*pow(max(0\\,1-(t-{w0:.3f})/0.16)\\,2)':y=880:enable='between(t\\,{w0:.3f}\\,{w1:.3f})'[c];[c]ass={TMP}/j.ass:fontsdir={fonts}[o]"
+subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-i',card,'-loop','1','-framerate','30','-t',str(END+CARD),'-i',os.environ['NENGA'],*R,'-filter_complex',fc,'-map','[o]','-map','3:a','-af',f'volume={-15-I}dB,alimiter=limit=.84:level=0,aresample={SR}','-c:v','libx264','-preset','faster','-crf','21' if SHORT else '23','-pix_fmt','yuv420p','-r','30','-c:a','aac','-b:a','192k','-movflags','+faststart',out],check=True)
 print('長さ',END+CARD,'つなぎ目',[round(o,2) for o in OFF],'カード',round(END,2))
