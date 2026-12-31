@@ -9,7 +9,7 @@ const CFG = {
   zone: { head: 1.35, tail: 1.05, leg: .9, body: .65 },// 部位ごとの通りやすさ
   hit: { bite: 16, charge: 27, tail: 18, slam: 25 },
   combo: [{ d: 13, a: .2, b: .34, e: .56 }, { d: 14, a: .2, b: .36, e: .6 }, { d: 27, a: .34, b: .48, e: .95 }], // a〜b秒が当たる時間、e秒で終わり
-  amber: { max: 3, bite: 75, tail: 70, charge: 120, slam: 95, chain: 1.35 },             // 琥珀から返した技の威力。chain は連鎖1つごとの倍率
+  amber: { max: 3, bite: 75, tail: 70, charge: 120, slam: 95, chain: 1.7, link: 10, feed: 4, grow: [6, 14], pow: 2 }, // 琥珀から返した技の威力。chain=連鎖1つごとの倍率、link=共鳴する距離、feed=3つあるときの吸収で育つ量、grow=「あと少し」「満ちる」までに獣を斬る量（満ちるまで割れない）、pow=全体の倍率
   charge: [0, 26, 50, 88], chargeT: .6,                // ためた段階ごとの威力、1段階の秒数
 };
 const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -146,6 +146,8 @@ function dir() { let x = I.x + (I.keys.KeyD || I.keys.ArrowRight ? 1 : 0) - (I.k
 
 // ===== 琥珀：ぎりぎりでよけた技を吸収して塊にし、斬ると撃ち返す =====
 const AN = { bite: '噛みつき', tail: '尾', charge: '突進', slam: '飛びかかり' }, ambers = [], shots = []; let chain = 0;
+const stage = a => a.g >= CFG.amber.grow[1] ? 2 : a.g >= CFG.amber.grow[0] ? 1 : 0;
+const fullM = new THREE.MeshLambertMaterial({ color: 0xffd76a, emissive: 0xff9a10, emissiveIntensity: .9, transparent: true, opacity: .8, flatShading: true, depthWrite: false });
 const amM = new THREE.MeshLambertMaterial({ color: 0xffa526, emissive: 0xff7a00, emissiveIntensity: .35, transparent: true, opacity: .55, flatShading: true, depthWrite: false }), coreM = new THREE.MeshBasicMaterial({ color: 0xfff0b8 }), ghM = new THREE.MeshBasicMaterial({ color: 0xffb740, transparent: true, opacity: .62, depthWrite: false, blending: THREE.AdditiveBlending, side: 2 });
 // 技の形（塊の中身と、撃ち返すときの幻の両方に使う）
 function shape(k, m) {
@@ -157,31 +159,42 @@ function shape(k, m) {
   o.traverse(x => x.castShadow = false); return o;
 }
 function dropAmber(a) { sc.remove(a.o); const i = ambers.indexOf(a); if (i >= 0) ambers.splice(i, 1); }
-const clearAmber = () => { while (ambers.length) dropAmber(ambers[0]); while (shots.length) sc.remove(shots.pop().o); };
+const clearAmber = () => { links.forEach(l => l.visible = false); while (ambers.length) dropAmber(ambers[0]); while (shots.length) sc.remove(shots.pop().o); };
 function absorb(k) {
-  if (ambers.length >= CFG.amber.max) dropAmber(ambers[0]);
+  if (ambers.length >= CFG.amber.max) { if (ambers.every(a => stage(a) === 2)) say('琥珀がいっぱい！ 割って撃ち返せ', 1.2); else { say(`${AN[k]}の力を琥珀に注いだ！`, 1.2); grow(CFG.amber.feed); } return; } // 3つあるときは、置いてある琥珀が育つ
   const o = gr(sc, P.x, 1.25, P.z); [[0, 0, 0, .85, 1.35], [.6, -.6, .1, .4, .7], [-.55, -.7, -.2, .36, .6]].forEach(c => me(G.oct, amM, o, c.slice(0, 3), [c[3], c[4], c[3]], [0, c[0], -c[0] * .4]));
-  const i = shape(k, coreM); i.scale.setScalar(k === 'tail' ? .2 : .36); if (k === 'tail') i.position.z = -.3; o.add(i); o.scale.setScalar(.01); ambers.push({ k, o, x: P.x, z: P.z, t: 0 }); M.drain = 1.3; P.took = (P.took || 0) + 1;
+  const i = shape(k, coreM); i.scale.setScalar(k === 'tail' ? .2 : .36); if (k === 'tail') i.position.z = -.3; o.add(i); o.scale.setScalar(.01); ambers.push({ k, o, x: P.x, z: P.z, t: 0, g: 0, sz: .65 }); M.drain = 1.3; P.took = (P.took || 0) + 1;
   // 獣から光を吸い取る
   const h = M.zones[k === 'tail' && !M.brk.tail ? 9 : 0].p; for (let j = 0; j < 16; j++) { const q = parts[pi], c = pi; burst(h, 0xffc45a, 1, 0, .16); q.p.x += rnd(-.6, .6); q.p.y += rnd(-.5, .5); q.v.set((P.x - q.p.x) * 2.4, (1.6 - q.p.y) * 2.4 + 2.9, (P.z - q.p.z) * 2.4); q.l = q.L = .42; }
+  say(`${AN[k]}を吸収した！`, 1.2);
 }
-const ahead = a => { const dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz); return a.t > .25 && d < 2.9 && (d < .9 || Math.abs(ang(Math.atan2(dx, dz) - P.yaw)) < .95); };
-function shatter(a, yaw, mul) { // yaw の向きへ撃ち返す。獣がだいたいその方向にいれば、少しだけ狙いを助ける
+const ahead = a => { const dx = a.x - P.x, dz = a.z - P.z, d = Math.hypot(dx, dz); return stage(a) === 2 && d < 2.9 && (d < .9 || Math.abs(ang(Math.atan2(dx, dz) - P.yaw)) < .95); };
+function grow(n) { // 獣を斬ると、置いてある琥珀が全部育つ
+  let full = 0; ambers.forEach(a => { const b = stage(a); a.g += n; const c = stage(a); burst(V(a.x, 1.4, a.z), 0xffd27a, 2 + (c > b ? 16 : 0), c > b ? 4 : 1.5, .1); if (c > b) { a.t = Math.min(a.t, .12); if (c === 2) { full = a; a.o.children.forEach(m => { if (m.material === amM) m.material = fullM; }); } else SFX.up(1); } });
+  if (full) { SFX.just(); const f = ambers.filter(a => stage(a) === 2).length; say(f > 1 ? `満ちた琥珀が${f}つ！` : `${AN[full.k]}の琥珀が満ちた！`, 1.2); }
+}
+const links = [0, 1, 2].map(() => { const l = me(G.box, ghM, sc); l.castShadow = false; l.visible = false; return l; }), linked = (a, b) => stage(a) === 2 && stage(b) === 2 && Math.hypot(a.x - b.x, a.z - b.z) < CFG.amber.link;
+function linkUp() { [[0, 1], [1, 2], [0, 2]].forEach(([i, j], n) => { const a = ambers[i], b = ambers[j], l = links[n]; l.visible = !!(a && b && linked(a, b)); if (l.visible) { l.position.set((a.x + b.x) / 2, .5, (a.z + b.z) / 2); l.scale.set(.1 + Math.sin(T * 6) * .03, .1, Math.hypot(a.x - b.x, a.z - b.z)); l.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); } }); }
+function shatter(a, yaw, more) { // yaw の向きへ撃ち返す。獣がだいたいその方向にいれば、少しだけ狙いを助ける
+  chain = more ? chain + 1 : 1; const ch = CFG.amber.chain ** (chain - 1), gap = b => Math.hypot(a.x - b.x, a.z - b.z), nx = ambers.filter(b => b !== a && !b.res && linked(a, b)).sort((p, q) => gap(p) - gap(q))[0]; if (nx) nx.res = .32; // 満ちた琥珀が近くにあれば共鳴
   dropAmber(a); const to = Math.atan2(M.x - a.x, M.z - a.z); if (Math.abs(ang(to - yaw)) < .8) yaw = to;
-  const o = shape(a.k, ghM); o.position.set(a.x, 1.5, a.z); o.rotation.y = yaw; sc.add(o); shots.push({ k: a.k, o, x: a.x, z: a.z, x0: a.x, z0: a.z, yaw, t: 0, mul, hit: 0 });
-  burst(V(a.x, 1.2, a.z), 0xffc04d, 26, 6, .2); SFX.crack(); shake = Math.max(shake, .25); if (a.k !== 'slam') SFX.swing(); if (mul > 1) say(`${++chain}連鎖！`, 1.1); else { chain = 1; say(`${AN[a.k]}を撃ち返す！`, .9); }
+  if (more) { const l = clamp(Math.hypot(M.x - a.x, M.z - a.z) - 3.5, 0, 9); burst(V(a.x, 1.2, a.z), 0xffc04d, 16, 6, .2); a.x += Math.sin(to) * l; a.z += Math.cos(to) * l; yaw = to; } // 共鳴した技は獣に向かって飛び込む
+  const o = shape(a.k, ghM); o.position.set(a.x, 1.5, a.z); o.rotation.y = yaw; sc.add(o); shots.push({ k: a.k, o, x: a.x, z: a.z, x0: a.x, z0: a.z, yaw, t: 0, mul: ch * CFG.amber.pow, hit: 0 });
+  burst(V(a.x, 1.2, a.z), 0xffc04d, 26, 6, .2); SFX.crack(); shake = Math.max(shake, .25); if (a.k !== 'slam') SFX.swing(); if (more) say(`${chain}連鎖！`, 1.1); else { say(`${AN[a.k]}を撃ち返す！`, .9); }
 }
 function shotHit(s, r, all) { // 当たったら獣に、または別の琥珀に連鎖
-  for (const a of [...ambers]) if (a.t > .25 && Math.hypot(a.x - s.x, a.z - s.z) < r + .6) shatter(a, s.k === 'charge' || s.k === 'bite' ? s.yaw : Math.atan2(M.x - a.x, M.z - a.z), s.mul * CFG.amber.chain);
+  for (const a of [...ambers]) if (stage(a) === 2 && !a.res && Math.hypot(a.x - s.x, a.z - s.z) < r + 1.6) shatter(a, s.k === 'charge' || s.k === 'bite' ? s.yaw : Math.atan2(M.x - a.x, M.z - a.z), true);
   if (s.hit || won) return; let b = null; for (const z of M.zones) { if (z.gone) continue; const d = Math.hypot(z.p.x - s.x, z.p.z - s.z) - z.r; if (d < r) { const e = d + (z.k === 'body' ? 1.2 : 0); if (!b || e < b.e) b = { e, z }; } } if (!b) return;
-  s.hit = 1; const d = Math.round(CFG.amber[s.k] * s.mul * CFG.wUp ** (S.w - 1) * (b.z.k === 'body' ? .85 : 1)); burst(b.z.p, 0xffc04d, 30, 8, .2); pop(d, b.z.p, '#fff3c4', 40); SFX.hit(1.6); SFX.slam(); stop = .14; shake = .55; M.flash = .12; damage(b.z.k, d); if (s.k === 'charge' && !won && grounded() && M.s !== 'down') topple(2.4);
+  s.hit = 1; P.ad = (P.ad || 0) + 1; const d = Math.round(CFG.amber[s.k] * s.mul * CFG.wUp ** (S.w - 1) * (b.z.k === 'body' ? .85 : 1)); burst(b.z.p, 0xffc04d, 30, 8, .2); pop(d, b.z.p, '#fff3c4', 40); SFX.hit(1.6); SFX.slam(); stop = .14; shake = .55; M.flash = .12; P.asum = (P.asum || 0) + d; damage(b.z.k, d); if (s.k === 'charge' && !won && grounded() && M.s !== 'down') topple(2.4);
 }
 function amberUp(dt) {
   M.drain = (M.drain || 0) - dt; amM.emissiveIntensity = .35 + Math.sin(T * 3) * .12;
-  ambers.forEach(a => { a.t += dt; a.o.scale.setScalar(Math.min(1, a.t * 4) * (1 + Math.max(0, .3 - a.t) * .8)); a.o.rotation.y = Math.sin(a.t * .8) * .25; a.o.position.y = 1.25 + Math.sin(a.t * 2) * .05; });
+  ambers.forEach(a => { a.t += dt; a.o.scale.setScalar((a.sz = damp(a.sz, [.65, 1, 1.35][stage(a)], 5, dt)) * Math.min(1, a.t * 4 + (a.g ? .5 : 0)) * (1 + Math.max(0, .3 - a.t) * .8)); a.o.rotation.y = Math.sin(a.t * .8) * .25; a.o.position.y = 1.25 + Math.sin(a.t * 2) * .05; });
+  for (const a of [...ambers]) if (a.res && (a.res -= dt) <= 0) shatter(a, Math.atan2(M.x - a.x, M.z - a.z), true);
+  linkUp();
   for (const s of [...shots]) { s.t += dt; const t = s.t; let end = .5;
     if (s.k === 'charge') { end = 1.05; s.x += Math.sin(s.yaw) * 23 * dt; s.z += Math.cos(s.yaw) * 23 * dt; s.o.scale.setScalar(2.1); shotHit(s, 1.5); if (Math.random() < dt * 40) burst(V(s.x, .4, s.z), 0xffc04d, 2, 2); }
-    else if (s.k === 'bite') { const e = Math.min(1, t / .3); s.x = s.x0 + Math.sin(s.yaw) * e * 3.6; s.z = s.z0 + Math.cos(s.yaw) * e * 3.6; s.o.scale.setScalar(2.4); s.o.children.forEach(j => j.rotation.x = -j.name * .75 * (1 - e)); if (e > .5) shotHit(s, 1.7); }
+    else if (s.k === 'bite') { const e = Math.min(1, t / .34); s.x = s.x0 + Math.sin(s.yaw) * e * 5; s.z = s.z0 + Math.cos(s.yaw) * e * 5; s.o.scale.setScalar(2.4); s.o.children.forEach(j => j.rotation.x = -j.name * .75 * (1 - e)); if (e > .5) shotHit(s, 1.7); }
     else if (s.k === 'tail') { end = .6; s.o.rotation.y = s.yaw - 3.14 + t / end * 6.283; s.o.scale.setScalar(1.75); s.o.position.y = 1.2; if (t > .12) shotHit(s, 5.6); }
     else { end = .55; s.o.scale.setScalar(2.6); s.o.position.y = Math.max(.6, 5 - t * 16); if (t > .28 && !s.sn) { s.sn = 1; SFX.slam(); shock(s.x, s.z, 6); shake = .5; burst(V(s.x, .2, s.z), 0xffc04d, 30, 8, .2); } if (s.sn) shotHit(s, 6); }
     if (s.k !== 'slam' && s.k !== 'tail') s.o.position.set(s.x, 1.5, s.z); if (t > end) { sc.remove(s.o); shots.splice(shots.indexOf(s), 1); } }
@@ -189,8 +202,8 @@ function amberUp(dt) {
 
 // ===== 狩人の動き =====
 const free = () => P.s === 'move' || (P.s === 'atk' && P.t > P.mv.b + .06);
-function aim() { const d = dir(); let best = null, bd = 5.5; M.zones.forEach(z => { if (z.gone) return; const q = Math.hypot(z.p.x - P.x, z.p.z - P.z) - z.r; if (q < bd) { const a = Math.atan2(z.p.x - P.x, z.p.z - P.z), off = Math.abs(ang(a - (d ? d.a : P.yaw))); const s = q + off * (d ? 2.2 : .8); if (!best || s < best.s) best = { s, a, off }; } }); ambers.forEach(q => { const dx = q.x - P.x, dz = q.z - P.z, l = Math.hypot(dx, dz), a = Math.atan2(dx, dz), off = Math.abs(ang(a - (d ? d.a : P.yaw))); if (q.t > .25 && l > .5 && l < 2.9 && off < 1.1) { const s = l - .8 + off * (d ? 2.2 : .8); if (!best || s < best.s) best = { s, a, off }; } }); if (best && (!d || best.off < 1.1)) P.yaw = best.a; else if (d) P.yaw = d.a; }
-function swing(mv, i) { aim(); P.s = 'atk'; P.t = 0; P.mv = mv; P.kind = i; P.hit = 0; P.brk = 0; P.snd = 0; P.chg = 0; }
+function aim(big) { const d = dir(); let best = null, bd = 5.5; M.zones.forEach(z => { if (z.gone) return; const q = Math.hypot(z.p.x - P.x, z.p.z - P.z) - z.r; if (q < bd) { const a = Math.atan2(z.p.x - P.x, z.p.z - P.z), off = Math.abs(ang(a - (d ? d.a : P.yaw))); const s = q + off * (d ? 2.2 : .8); if (!best || s < best.s) best = { s, a, off, q }; } }); const by = !big && best && best.q < 2.4; ambers.forEach(q => { if (by || stage(q) < 2) return; const dx = q.x - P.x, dz = q.z - P.z, l = Math.hypot(dx, dz), a = Math.atan2(dx, dz), off = Math.abs(ang(a - (d ? d.a : P.yaw))); if (l > .5 && l < 2.9 && off < 1.1) { const s = l - .8 + off * (d ? 2.2 : .8); if (!best || s < best.s) best = { s, a, off }; } }); if (best && (!d || best.off < 1.1)) P.yaw = best.a; else if (d) P.yaw = d.a; }
+function swing(mv, i) { aim(mv.big); P.s = 'atk'; P.t = 0; P.mv = mv; P.kind = i; P.hit = 0; P.brk = 0; P.snd = 0; P.chg = 0; }
 function atkDown() { I.atk = 1; if (P.s === 'move') { P.s = 'chg'; P.t = 0; P.chg = 0; } else P.q = .35; }
 function atkUp() { I.atk = 0; if (P.s === 'chg' && mode === 'hunt') { const l = Math.min(3, Math.floor(P.t / CFG.chargeT)); if (l) swing({ d: CFG.charge[l], a: .16, b: .32, e: .85, big: l }, 2); else nextCombo(); } }
 function nextCombo() { const i = P.comboT > 0 ? P.combo : 0; swing(CFG.combo[i], i); P.combo = (i + 1) % 3; P.comboT = 1.3; }
@@ -198,18 +211,22 @@ function dodge() { if (!(free() || P.s === 'chg') || P.st < 18) return; const d 
 function drink() { if (P.s !== 'move' || P.pot < 1 || P.hp >= 100) return; P.s = 'drink'; P.t = 0; P.dk = 0; }
 function hurt(kind, fx, fz, mul = 1) {
   if (P.s === 'down' || mode !== 'hunt' || won) return false;
-  if (P.s === 'dodge' && P.inv > 0) { if (P.jd) { P.jd = 0; P.st = Math.min(100, P.st + 30); slow = .4; absorb(kind); say(`${AN[kind]}を吸収した！`, 1.2); SFX.just(); } return false; }
+  if (P.s === 'dodge' && P.inv > 0) { if (P.jd) { P.jd = 0; P.st = Math.min(100, P.st + 30); slow = .4; absorb(kind); SFX.just(); } return false; }
   if (P.inv > 0) return false;
   P.hp -= CFG.hit[kind] * mul * M.atk * CFG.aUp ** (S.a - 1) * (M.rage > 0 ? 1.15 : 1); P.s = 'down'; P.t = 0; P.inv = 2; P.chg = 0; const a = Math.atan2(P.x - fx, P.z - fz); P.kx = Math.sin(a) * 9; P.kz = Math.cos(a) * 9; P.yaw = a + Math.PI; SFX.hurt(); shake = .5; stop = .08; $('red').style.opacity = .8;
   burst(V(P.x, 1.1, P.z), 0xff6a4a, 10); if (P.hp <= 0) { P.hp = 0; P.s = 'faint'; faint++; if (faint >= CFG.faints) finish(0, '力尽きた'); else say(`力尽きた… あと${CFG.faints - faint}回`, 2.2); }
   return true;
 }
+function reach() {
+  let best = null; for (const z of M.zones) { if (z.gone) continue; const dx = z.p.x - P.x, dz = z.p.z - P.z, d = Math.hypot(dx, dz) - z.r, off = Math.abs(ang(Math.atan2(dx, dz) - P.yaw)); if (d > 2.5 || (off > 1.2 && d > .3) || z.p.y - z.r > 3.4) continue; const s = d * .8 + off * 1.3; if (!best || s < best.s) best = { s, z }; } return best;
+}
 function strike() {
-  if (!P.brk) { const a = ambers.filter(ahead).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; if (a) { P.brk = 1; shatter(a, P.yaw, 1); } }
-  let best = null; for (const z of M.zones) { if (z.gone) continue; const dx = z.p.x - P.x, dz = z.p.z - P.z, d = Math.hypot(dx, dz) - z.r, off = Math.abs(ang(Math.atan2(dx, dz) - P.yaw)); if (d > 2.5 || (off > 1.2 && d > .3) || z.p.y - z.r > 3.4) continue; const s = d * .8 + off * 1.3; if (!best || s < best.s) best = { s, z }; }
+  const best = reach();
+  // 琥珀を割るのは、獣に届かないとき。ため斬りなら獣が近くにいても割れる
+  if (!P.brk && (P.mv.big || !best)) { const a = ambers.filter(ahead).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z))[0]; if (a) { P.brk = 1; shatter(a, P.yaw, false); } }
   if (!best) return; P.hit = 1; const z = best.z, big = P.mv.big || 0; let k = z.k, d = P.mv.d * CFG.zone[k] * CFG.wUp ** (S.w - 1) * rnd(.95, 1.05); if (M.s === 'down' || M.s === 'stuck') d *= 1.15; d = Math.round(d);
   const at = z.p.clone().lerp(V(P.x, 1.2, P.z), .35); burst(at, k === 'body' ? 0xb7c4c4 : 0xffb63d, 8 + big * 6, 4 + big); pop(d, at, k === 'body' ? '#d5dfdd' : '#ffc04d', 18 + Math.min(d, 90) * .22);
-  k === 'body' ? SFX.clang() : SFX.hit(1 + big * .3); stop = .05 + big * .035 + (P.kind === 2 ? .03 : 0); shake = Math.max(shake, .1 + big * .1); M.flash = .1; damage(k, d);
+  k === 'body' ? SFX.clang() : SFX.hit(1 + big * .3); stop = .05 + big * .035 + (P.kind === 2 ? .03 : 0); shake = Math.max(shake, .1 + big * .1); M.flash = .1; damage(k, d); if (!won) grow(big ? 2 + big : P.kind === 2 ? 2 : 1);
 }
 function damage(k, d) {
   if (won) return; M.hp -= d; if (M.s === 'idle' && M.calm) wake();
@@ -295,16 +312,16 @@ let msgT = 0; function say(t, d = 1.4) { $('msg').textContent = t; $('msg').styl
 const dms = Array.from({ length: 10 }, () => { const e = document.createElement('div'); e.className = 'dm'; $('hud').appendChild(e); return { e, t: 1, p: V() }; }); let di = 0;
 function pop(n, p, c, s) { const d = dms[di++ % 10]; d.t = 0; d.p.copy(p); d.p.x += rnd(-.4, .4); d.e.textContent = n; d.e.style.color = c; d.e.style.fontSize = s + 'px'; }
 const tags = [0, 1, 2].map(() => { const e = document.createElement('div'); e.className = 'tag'; e.hidden = true; $('hud').prepend(e); return e; });
-const HINTS = [[1, '左側をなぞって歩く（PCはWASD）'], [7, '「斬る」を続けて押すと3連撃、長押しでため斬り'], [14, '角や尾が光ったら合図。当たる瞬間によけると、技を吸収できる'], [23, '吸収した技は琥珀になって残る。獣に向けて斬ると撃ち返せる'], [32, '琥珀は3つまで。撃ち返した技を別の琥珀に当てると連鎖する'], [41, '突進を大岩に誘うと、目を回して動けなくなる']];
+const HINTS = [[1, '左側をなぞって歩く（PCはWASD）'], [7, '「斬る」を続けて押すと3連撃、長押しでため斬り'], [14, '角や尾が光ったら合図。当たる瞬間によけると、技を吸収できる'], [23, '獣を斬るほど、置いた琥珀が全部まとめて育つ'], [32, '満ちた琥珀は斬ると割れる。光の線でつながると、続けて割れて威力が上がる'], [41, '獣が近いときは、ため斬りで琥珀を割れる'], [50, '突進を大岩に誘うと、目を回して動けなくなる']];
 let last = {}; const put = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
 function hud(dt) {
   $('hp').children[1].style.transform = `scaleX(${P.hp / 100})`; $('hp').children[0].style.transform = `scaleX(${P.lag / 100})`; $('st').firstChild.style.transform = `scaleX(${clamp(P.st / 100, 0, 1)})`;
   put('info', `★${M.star}　残り${CFG.faints - faint}回`); const s = Math.max(0, Math.ceil(left)); put('clock', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); put('pot', `回復 ${P.pot}`); $('pot').style.opacity = P.pot ? 1 : .4; $('dod').style.opacity = P.st < 18 ? .4 : 1;
   const c = P.s === 'chg' ? clamp(P.t / CFG.chargeT / 3, 0, 1) : 0; $('chg').style.background = c > .08 ? `conic-gradient(${['#fff', '#ffe08a', '#ffc04d', '#ff7a59'][P.chg]} ${c * 360}deg,#0004 0)` : 'none';
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').style.opacity = 0; $('red').style.opacity = Math.max(P.hp < 30 && P.hp > 0 ? .35 + Math.sin(T * 5) * .12 : 0, $('red').style.opacity - dt * 1.6);
-  const el = CFG.time - left, h = S.n < 1 ? HINTS.filter(x => el > x[0] && el < x[0] + 6)[0] : null; $('hint').hidden = !h; if (h) put('hint', h[1]);
-  $('atk').lastChild.data = P.s !== 'chg' && ambers.some(ahead) ? '割る' : '斬る';
-  tags.forEach((e, i) => { const a = ambers[i]; e.hidden = !a; if (!a) return; const v = V(a.x, 3, a.z).applyMatrix4(cam.matrixWorldInverse), back = v.z > -.5; let x, y, off = back; if (!back) { v.applyMatrix4(cam.projectionMatrix); x = (v.x + 1) * W / 2; y = (1 - v.y) * H / 2; off = x < 40 || x > W - 40 || y > H; } else { x = v.x > 0 ? W : 0; y = H * .5; } const L = x < W / 2; if (off) { x = L ? 70 : W - 70; y = clamp(y, H * .34, H * .46); } if (e.t !== a.k + off + L) { e.t = a.k + off + L; e.textContent = (off && L ? '◀ ' : '') + AN[a.k] + (off && !L ? ' ▶' : ''); } e.style.transform = `translate(${x}px,${Math.max(y, 70)}px) translate(-50%,-50%)`; });
+  const el = CFG.time - left, h = S.hv !== 2 ? HINTS.filter(x => el > x[0] && el < x[0] + 6)[0] : null; $('hint').hidden = !h; if (h) put('hint', h[1]);
+  $('atk').lastChild.data = ambers.some(ahead) && (P.s === 'chg' && P.chg || !reach()) ? '割る' : '斬る';
+  tags.forEach((e, i) => { const a = ambers[i]; e.hidden = !a; if (!a) return; const v = V(a.x, 3, a.z).applyMatrix4(cam.matrixWorldInverse), back = v.z > -.5; let x, y, off = back; if (!back) { v.applyMatrix4(cam.projectionMatrix); x = (v.x + 1) * W / 2; y = (1 - v.y) * H / 2; off = x < 40 || x > W - 40 || y > H; } else { x = v.x > 0 ? W : 0; y = H * .5; } const L = x < W / 2; if (off) { x = L ? 70 : W - 70; y = clamp(y, H * .34, H * .46); } const g = stage(a); if (e.t !== a.k + off + L + g) { e.t = a.k + off + L + g; e.classList.toggle('full', g === 2); e.textContent = (off && L ? '◀ ' : '') + AN[a.k] + ['　育て中', '　あと少し', '　割れる'][g] + (off && !L ? ' ▶' : ''); } e.style.transform = `translate(${x}px,${Math.max(y, 70)}px) translate(-50%,-50%)`; });
   dms.forEach(d => { if (d.t > .9) { d.e.style.opacity = 0; return; } d.t += dt; const v = d.p.clone(); v.y += .4 + d.t * 1.4; v.project(cam); d.e.style.opacity = v.z < 1 ? clamp((.9 - d.t) * 4, 0, 1) : 0; d.e.style.transform = `translate(${(v.x + 1) * W / 2}px,${(1 - v.y) * H / 2}px) translate(-50%,-50%) scale(${d.t < .08 ? 1.5 : 1})`; });
 }
 function camera(dt) {
@@ -317,11 +334,11 @@ function camera(dt) {
 
 // ===== 進行 =====
 const SCR = ['title', 'camp', 'res', 'pz', 'hud']; const show = (...a) => SCR.forEach(i => $(i).hidden = !a.includes(i));
-function startHunt() { clearAmber(); buildBeast(S.star); setRocks(); M.calm = 1; Object.assign(P, { x: 0, z: 13, yaw: Math.PI, s: 'move', t: 0, hp: 100, lag: 100, st: 100, pot: CFG.potions, inv: 0, q: 0, chg: 0, took: 0, combo: 0 }); M.z = -3; M.yaw = 2.2; left = CFG.time; faint = 0; won = 0; endT = 0; slow = stop = shake = 0; ring.visible = false; camYaw = Math.PI; camera.cut = 1; last = {}; dropStick(); I.atk = 0; mode = 'hunt'; show('hud'); say('コハクヅノを狩れ', 2); }
+function startHunt() { clearAmber(); buildBeast(S.star); setRocks(); M.calm = 1; Object.assign(P, { x: 0, z: 13, yaw: Math.PI, s: 'move', t: 0, hp: 100, lag: 100, st: 100, pot: CFG.potions, inv: 0, q: 0, chg: 0, took: 0, ad: 0, asum: 0, combo: 0 }); M.z = -3; M.yaw = 2.2; left = CFG.time; faint = 0; won = 0; endT = 0; slow = stop = shake = 0; ring.visible = false; camYaw = Math.PI; camera.cut = 1; last = {}; dropStick(); I.atk = 0; mode = 'hunt'; show('hud'); say('コハクヅノを狩れ', 2); }
 function finish(w, why) { endT = w ? 4.6 : 2.6; finish.r = { w, why }; }
 function result() {
   mode = 'res'; dropStick(); ring.visible = false; $('red').style.opacity = 0; $('msg').style.opacity = 0; const { w, why } = finish.r, got = [], add = (k, n, r) => { S.m[k] += n; got.push([MAT[k], n, r]); };
-  if (w) { S.n++; add('scale', 3 + M.star, '狩猟の報酬'); if (M.brk.head) add('horn', M.star > 2 ? 2 : 1, '角を折った'); if (M.brk.tail) add('tail', M.star > 2 ? 2 : 1, '尾を切った'); if (M.star > 1) add('core', M.star - 1, '★2以上の主から'); if (S.open === M.star && S.open < 5) { S.open++; } } else if (M.mhp - M.hp > M.mhp * .3) add('scale', 2, '落ちていた鱗');
+  S.hv = 2; if (w) { S.n++; add('scale', 3 + M.star, '狩猟の報酬'); if (M.brk.head) add('horn', M.star > 2 ? 2 : 1, '角を折った'); if (M.brk.tail) add('tail', M.star > 2 ? 2 : 1, '尾を切った'); if (M.star > 1) add('core', M.star - 1, '★2以上の主から'); if (S.open === M.star && S.open < 5) { S.open++; } } else if (M.mhp - M.hp > M.mhp * .3) add('scale', 2, '落ちていた鱗');
   save(); const s = Math.round(CFG.time - left); $('resT').textContent = w ? '狩猟成功' : '狩猟失敗'; $('resP').textContent = w ? `かかった時間 ${Math.floor(s / 60)}分${s % 60}秒${M.star < 5 && S.open === M.star + 1 ? `。★${S.open}の獣に挑めるようになった` : ''}` : `${why}。獣の体力は残り${Math.ceil(M.hp / M.mhp * 100)}%だった`;
   $('loot').innerHTML = got.map(g => `<li><span>${g[0]}<small>${g[2]}</small></span><b>+${g[1]}</b></li>`).join(''); show('res');
 }
@@ -345,5 +362,5 @@ function step(rd) {
 let lt = 0; function loop(n) { requestAnimationFrame(loop); const rd = Math.min(.05, (n - lt) / 1000 || .016); lt = n; if (!loop.off) step(rd); camera(rd); const cx = mode === 'hunt' || mode === 'pause' ? (P.x + M.x) / 2 : M.x, cz = mode === 'hunt' || mode === 'pause' ? (P.z + M.z) / 2 : M.z; sun.target.position.set(cx, 0, cz); sun.position.set(cx - 12, 16, cz - 14); R.render(sc, cam); }
 buildBeast(1); M.calm = 1; setRocks(); $('start').disabled = false; $('start').textContent = S.n ? 'すぐに狩る' : '狩りに出る'; $('toCamp').hidden = !S.n;
 requestAnimationFrame(loop);
-window.HUNT = { P, get M() { return M; }, I, S, CFG, step, loop, atkDown, atkUp, dodge, drink, damage, start, ambers, shots, absorb, get mode() { return mode; }, get left() { return left; }, get faint() { return faint; }, cam: a => { camYaw = a; } }; // 動作確認用
+window.HUNT = { P, get M() { return M; }, I, S, CFG, step, loop, atkDown, atkUp, dodge, drink, damage, start, ambers, shots, absorb, stage, grow, get mode() { return mode; }, get left() { return left; }, get faint() { return faint; }, cam: a => { camYaw = a; } }; // 動作確認用
 }
