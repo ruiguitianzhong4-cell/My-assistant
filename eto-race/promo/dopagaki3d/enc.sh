@@ -1,0 +1,6 @@
+ffmpeg -v error -y -framerate 30 -i o/%05d.jpg -i mix.wav -preset veryfast -af loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000 -ac 2 -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -shortest dopagaki_youtube_v2.mp4 &
+ffmpeg -v error -y -framerate 30 -i o/%05d.jpg -i mix.wav -filter_complex "[0]split[a][b];[a]scale=108:192,gblur=8,scale=1080:1920:flags=bicubic,eq=brightness=-0.08[g];[b]scale=904:1608:flags=lanczos[f];[g][f]overlay=88:100[v]" -map "[v]" -map 1:a -preset veryfast -af loudnorm=I=-15:TP=-1.5:LRA=11,aresample=48000 -ac 2 -c:v libx264 -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k -movflags +faststart -shortest dopagaki_insta_v2.mp4 & wait
+for k in youtube insta; do (f=dopagaki_${k}_v2.mp4; ffmpeg -v error -i $f -f null - && echo $k $(ffprobe -v error -show_entries format=duration,size -of csv=p=0 $f) $(ffmpeg -hide_banner -i $f -vn -af ebur128=peak=true -f null - 2>&1 | grep -E '^ +(I|Peak):')) & done; wait
+ffmpeg -v error -y -ss 52.5 -i dopagaki_youtube_v2.mp4 -frames:v 1 -vf scale=450:800 e1.png
+for t in 1 22 52.5; do ffmpeg -v error -y -ss $t -i dopagaki_insta_v2.mp4 -frames:v 1 -vf scale=450:800 e_$t.png; done
+ffmpeg -v error -y -i e1.png -i e_1.png -i e_22.png -i e_52.5.png -filter_complex hstack=4 e.png; echo OK

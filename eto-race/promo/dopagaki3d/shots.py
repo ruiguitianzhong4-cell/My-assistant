@@ -1,7 +1,7 @@
 import sys,time;sys.path.insert(0,'.');import kit;from kit import *
 D='/tmp/claude-0/s/743052662874/scratchpad/d3/'
 WALL={'d':'#8a5ad8','j':'#8cc9a4'}
-NOSH=[0]
+NOSH=[0];CHS=[]
 def room(k,tm='day',back=False):
     w={'day':('#cfe2ff',.55),'eve':('#ffc9a0',.42),'night':('#5a6ad0',.16)}[tm];world(*w)
     box('#c98a4e' if k!='d' else '#5a3f86',(0,0,-.1),(14,12,.2),bev=0);box(WALL.get(k,'#ffb24a'),(0,1.75,3),(14,.2,8),bev=0);box('#fff3df' if k!='d' else '#ffcf4a',(0,1.62,.12),(14,.08,.24),bev=.01)
@@ -35,7 +35,7 @@ def over(kind,scr,two=False,tm='day'):
     return Char(k,(.0,-.7,-1.12),180)
 W=lambda p,n=1,o=0:sin(2*pi*(p*n+o))
 def hook(end=False):
-    world('#cfe2ff',.55);box('#e8a04a',(0,0,-.1),(14,12,.2),bev=0);box('#8a5ad8',(-3.5,2.2,3),(7,.2,8),bev=0);box('#4fb58a',(3.5,2.2,3),(7,.2,8),bev=0);d=Char('d',(-.8,0,0),8,True);j=Char('j',(.8,0,0),-8,True);lights('','day')
+    world('#cfe2ff',.55);box('#e8a04a',(0,0,-.1),(14,12,.2),bev=0);box('#8a5ad8',(-3.5,2.2,3),(7,.2,8),bev=0);box('#4fb58a',(3.5,2.2,3),(7,.2,8),bev=0);d=Char('d',(-.8,0,0),8,True);j=Char('j',(.8,0,0),-8,True);CHS[:]=[d,j];lights('','day')
     cam((0,-10.6,2.15),(0,0,2.0),62);c=controller(d.body,(0,-.66,1.06),(50,0,0))
     def f(p):
         if end:
@@ -105,7 +105,13 @@ def p2():
 def p3():
     NOSH[0]=1;s=front('j','night');NOSH[0]=0;area((-2.5,-5,3),(0,0,1.8),90,2,'#fff0dc');box('#fffaf0',(.98,1.42,2.72),(.98,.03,1.42),bev=0);plane(D+'scr_bucho.png',(.98,1.39,2.72),.92,1.36,em=.45)
     return lambda p:s.pose(hands=((-.3,-.62,.92),(.13,-.66,1.42)),look=(.75,.35),lid=.1,mouth='flat',brow=-.5+.5*W(p),head=(0,7+2*W(p),0))
-SH=dict(hook=(hook,10),j1=(j1,8),d1=(d1,8),j2=(j2,6),d2=(d2,8),d2b=(d2b,6),j3=(j3,8),d3=(d3,8),d3b=(d3b,6),j4=(j4,8),d4=(d4,8),j5=(j5,10),d5=(d5,8),j6=(j6,8),d6=(d6,8),p1=(p1,8),p2=(p2,8),p3=(p3,8),end=(lambda:hook(True),10))
+def thumb(): # サムネ用のポーズ
+    f=hook()
+    def g(p):
+        f(.02);d,j=CHS
+        d.pose(hands=((-.2,-.66,1.06),(.2,-.66,1.06)),mouth='yell',brow=1.3,look=(.1,-.1),head=(0,0,-6),pup=.75);j.pose(hands=((-.5,-.25,.72),(.6,-.5,1.62)),mouth='flat',lid=.5,brow=-.2,look=(-.8,0),head=(0,0,4))
+    return g
+SH=dict(thumb=(thumb,1),hook=(hook,10),j1=(j1,8),d1=(d1,8),j2=(j2,6),d2=(d2,8),d2b=(d2b,6),j3=(j3,8),d3=(d3,8),d3b=(d3b,6),j4=(j4,8),d4=(d4,8),j5=(j5,10),d5=(d5,8),j6=(j6,8),d6=(d6,8),p1=(p1,8),p2=(p2,8),p3=(p3,8),end=(lambda:hook(True),10))
 if __name__=='__main__':
     import os;w,h,spp,out=int(sys.argv[1]),int(sys.argv[2]),int(sys.argv[3]),sys.argv[4];one=sys.argv[5]=='1'
     for k in sys.argv[6:]:
