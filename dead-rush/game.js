@@ -309,6 +309,7 @@ function demoStep() { // タイトルの背景
 }
 
 // ---------- 描く ----------
+const glow = o => o.hold ? .6 * min(1, (o.life - o.t) / .2) : 1 - o.t / o.life; // 光の強さ。hold は撃ち続ける武器の、点滅しない光
 const shadow = (x, y, r) => { ctx.fillStyle = 'rgba(8,6,20,.45)'; ctx.fillRect(x - r, y - 1, r * 2, 3); ctx.fillRect(x - r + 2, y - 2, r * 2 - 4, 5); };
 function reticle(x, y) { const s = 11 + round(sin(G.t * 9) * 1.4); for (const [c, o] of [['#0b0a14', 1], ['#ffe66b', 0]]) { ctx.fillStyle = c; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.fillRect(x + a * s - (a > 0 ? 5 : 0) - o, y + b * s - o, 6 + o * 2, 2 + o * 2); ctx.fillRect(x + a * s - (a > 0 ? 1 : 0) - o, y + b * s - (b > 0 ? 4 : 0) - o, 2 + o * 2, 6 + o * 2); } const Y = y - s - 12 + round(sin(G.t * 9)); for (let i = 0; i < 5; i++) ctx.fillRect(x - 4 + i - o, Y + i - o, 9 - i * 2 + o * 2, 1 + o * 2); } }
 function draw() {
@@ -346,7 +347,7 @@ function draw() {
     const left = DATA.clouds[o.type].life - o.t; ctx.globalAlpha = min(.34, left * .3); for (let i = 0; i < 13; i++) { const a = i * 2.4 + G.t * (i % 2 ? .25 : -.2), q = o.r * sqrt(i / 13) * .86, im = ART.fog[i % 3]; ctx.drawImage(im, round(o.x - cx + cos(a) * q - im.width / 2), round(o.y - cy + sin(a) * q * .85 - im.height / 2)); } ctx.globalAlpha = 1;
   }
   // 夜の暗さ。光のまわりだけくり抜く
-  dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, VW, VH); if (G.stage.sight) dctx.globalAlpha = 1; dctx.fillStyle = G.stage.night; dctx.fillRect(0, 0, VW, VH); dctx.globalCompositeOperation = 'destination-out';
+  dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0, 0, VW, VH); dctx.globalAlpha = G.stage.sight ? 1 : DATA.nightDim[G.stage.id] || .85; /* 毎回決めないと、前のコマの光の濃さが残って画面全体がちらつく */ dctx.fillStyle = G.stage.night; dctx.fillRect(0, 0, VW, VH); dctx.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, a = 1) => { x -= cx; y -= cy; if (x < -r || y < -r || x > VW + r || y > VH + r) return; dctx.globalAlpha = a; dctx.drawImage(ART.light.hole, x - r, y - r, r * 2, r * 2); };
   if (!G.demo) hole(p.x, p.y - 6, 118 * (G.stage.sight || 1), .9);
   for (const [x, y] of G.stage.lamps) hole(x + 8, y - 8, 84, .85);
@@ -354,7 +355,7 @@ function draw() {
   for (const o of G.put) hole(o.x, o.y, DATA.places[o.type].lure ? 110 : 16, .8);
   for (const o of G.clouds) hole(o.x, o.y, o.r * 1.3, .5);
   for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type]; if (L.light) L.light(o, null, hole, DATA.gimmicks[o.type]); }
-  for (const o of G.flashes) hole(o.x, o.y, o.r, 1 - o.t / o.life);
+  for (const o of G.flashes) hole(o.x, o.y, o.r, glow(o));
   ctx.drawImage(dark, 0, 0, dark.width * 2, dark.height * 2);
   if (!G.demo) { const x = round(p.x - cx), y = round(p.y - cy) - 29 + (floor(G.t * 3) & 1); for (const [c, o] of [['#0b0a14', 1], ['#ffb03a', 0]]) for (let i = 0; i < 4; i++) { ctx.fillStyle = c; ctx.fillRect(x - 3 + i - o, y + i - o, 7 - i * 2 + o * 2, 1 + o * 2); } } // 自分の目印
   if (!G.demo) drawBossTop(cx, cy); if (G.ev) drawEventTop(cx, cy); if (G.town && !G.demo) townTop(cx, cy);
@@ -370,7 +371,7 @@ function draw() {
   const lit = (im, x, y, r, a) => { x -= cx; y -= cy; if (x < -r || y < -r || x > VW + r || y > VH + r) return; ctx.globalAlpha = a; ctx.drawImage(im, x - r, y - r, r * 2, r * 2); };
   for (const [x, y] of G.stage.lamps) lit(ART.light.lamp, x + 9, y - 42, 34, .42);
   for (const o of G.put) if (DATA.places[o.type].lure) lit(ART.light[o.type === 'beacon' ? 'blue' : o.type === 'rcar' ? 'warm' : 'red'], o.x, o.y - 16, 60, o.hi ? .55 : .25);
-  for (const o of G.flashes) lit(ART.light[o.c || 'warm'], o.x, o.y, o.r * .8, .75 * (1 - o.t / o.life));
+  for (const o of G.flashes) lit(ART.light[o.c || 'warm'], o.x, o.y, o.r * .8, .75 * glow(o));
   for (const o of G.gim) { const L = GIMMICK_LOGIC[o.type]; if (L.light) L.light(o, lit, null, DATA.gimmicks[o.type]); }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   if (G.boss && !G.boss.dead && G.boss.phase) { ctx.globalCompositeOperation = 'lighter'; lit(ART.light[BOSS_FORM.aura[G.boss.phase][1]], G.boss.x, G.boss.y - 40, 110, .35 + sin(G.t * 5) * .1); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
@@ -417,7 +418,7 @@ const isLegend = () => !G.peek && G.look && G.look.legend;
 function drawPlayer(p, x, y) {
   if (isLegend()) { legendBack(x, y); if (p.moving && random() < .5 && G.parts.length < 400) G.parts.push({ k: 'star', x: p.x + rnd(-6, 6), y: p.y + rnd(-3, 3), vx: 0, vy: -14, g: 0, c: random() < .5 ? '#ffd24a' : '#fff6c8', t: 0, life: .7 }); }
   shadow(x, y, 6); const a = G.look.p[sel.char][p.moving ? floor(p.walk) & 3 : 0], back = sin(p.aim) < -.3, wp = G.peek ? G.peek.gun : sel.weapon;
-  const gun = () => { ctx.save(); ctx.translate(x, y - 8); ctx.rotate(p.aim); if (p.face < 0) ctx.scale(1, -1); drawTier(G.look.gun[wp], p.muzzle > 0 ? -3 : -1, -3, gunKind(wp), !G.peek && tierGun(wp)); if (p.muzzle > 0 && !['tesla', 'magnet', 'freeze'].includes(wp)) ctx.drawImage((G.look.w ? G.look.w.pal : ART.puff)[1][4], 13, -6); ctx.restore(); };
+  const gun = () => { ctx.save(); ctx.translate(x, y - 8); ctx.rotate(p.aim); if (p.face < 0) ctx.scale(1, -1); drawTier(G.look.gun[wp], p.muzzle > 0 ? -3 : -1, -3, gunKind(wp), !G.peek && tierGun(wp)); if (p.muzzle > 0 && !['tesla', 'magnet', 'freeze', 'flame'].includes(wp)) ctx.drawImage((G.look.w ? G.look.w.pal : ART.puff)[1][4], 13, -6); ctx.restore(); };
   if (back) gun(); ctx.drawImage(p.flash > 0 ? (p.face > 0 ? a.wr : a.wl) : p.face > 0 ? a.r : a.l, x - 10, y - a.r.height + 3); if (isLegend()) twinkle(x - 9, y - 27, 18, 20); if (!back) gun();
 }
 

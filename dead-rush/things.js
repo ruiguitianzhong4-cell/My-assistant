@@ -29,6 +29,9 @@ function paintAims() {
 // fire(p, t, d, w) : p=主人公 t=狙う敵 d=距離 w=数値（射程は強化ずみ）
 const inCone = (p, w, fn) => near(p.x, p.y, w.range, (z, d, dx, dy) => { let e = abs(atan2(dy, dx) - p.aim); if (e > PI) e = TAU - e; if (e < w.arc || d < 12) fn(z, d, dx, dy); });
 const muzzle = (p, r = 46) => { p.muzzle = .07; G.flashes.push({ x: p.x + cos(p.aim) * 14, y: p.y - 6 + sin(p.aim) * 14, r, t: 0, life: .1 }); };
+const muzzleOn = (p, r) => { // 火炎放射器・冷凍銃用。撃っている間は同じ光を続ける（1発ごとに光らせるとチカチカする）
+  p.muzzle = .07; let o = G.flashes.find(o => o.hold); if (!o) G.flashes.push(o = { hold: true, life: .3 }); Object.assign(o, { x: p.x + cos(p.aim) * 14, y: p.y - 6 + sin(p.aim) * 14, r, t: 0 });
+};
 function ignite(z, t, dps, spread, src = 'gun') { z.burnSrc = src; if (z.dead) return; z.burn = max(z.burn, t); z.burnDps = dps; z.spread = spread; }
 function zap(x, y, x2, y2) { // 稲妻のギザギザ
   const n = max(2, round(hypot(x2 - x, y2 - y) / 9)), pts = [[x, y]]; for (let i = 1; i < n; i++) pts.push([x + (x2 - x) * i / n + rnd(-4, 4), y + (y2 - y) * i / n + rnd(-4, 4)]); pts.push([x2, y2]); G.bolts.push({ pts, t: 0, life: .16 });
@@ -41,7 +44,7 @@ const WEAPON_LOGIC = {
     G.shake = max(G.shake, 1.2); SND.shot();
   },
   flame(p, t, d, w) {
-    muzzle(p, 60); const hit = []; inCone(p, w, (z, d) => hit.push([d, z]));
+    muzzleOn(p, 60); const hit = []; inCone(p, w, (z, d) => hit.push([d, z]));
     hit.sort((m, n) => m[0] - n[0]).slice(0, w.maxHit).forEach(([, z]) => { ignite(z, w.burn, w.burnDps * G.s.dmg, w.spread); dot(z, w.dmg * G.s.dmg, 'gun'); });
     if ((p.trail = (p.trail || 0) - w.cd) <= 0 && G.clouds.length < 24) { p.trail = w.trail; const r = min(d + 6, w.range * .9), b = p.aim + rnd(-.2, .2); addCloud('flame', p.x + cos(b) * r, p.y + sin(b) * r); } // 地面に火が残る
     for (let i = 0; i < 3; i++) { const b = p.aim + rnd(-w.arc, w.arc) * .7, s = w.range * rnd(2.6, 3.4); G.parts.push({ k: 0, x: p.x + cos(p.aim) * 14, y: p.y - 7 + sin(p.aim) * 14, vx: cos(b) * s, vy: sin(b) * s, r: rnd(3, 6), t: .05, life: rnd(.3, .48) }); }
@@ -67,7 +70,7 @@ Object.assign(WEAPON_LOGIC, {
     G.rings.push({ x, y, r: w.pull, to: 5, t: 0, life: .32, c: '#c79bff' }); G.flashes.push({ x, y, r: 40, t: 0, life: .2, c: 'blue' }); SND.zap(.7);
   },
   freeze(p, t, d, w) {
-    muzzle(p, 40); const hit = []; inCone(p, w, (z, e) => hit.push([e, z]));
+    muzzleOn(p, 40); const hit = []; inCone(p, w, (z, e) => hit.push([e, z]));
     hit.sort((m, n) => m[0] - n[0]).slice(0, w.maxHit).forEach(([, z]) => {
       z.chill = .5; z.burn = 0; if (!z.boss && !(z.ice > G.t)) { z.cold = (z.cold || 0) + w.cold / sqrt(z.d.mass); if (z.cold >= 1) { z.cold = 0; z.ice = G.t + w.hold; z.hold = max(z.hold, w.hold); z.weakT = z.ice; z.weak = w.weak; } } dot(z, w.dmg * G.s.dmg, 'gun');
     });
