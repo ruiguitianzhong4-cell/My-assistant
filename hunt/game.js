@@ -27,7 +27,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ===== 保存 =====
 const KEY = 'hunt_proto_v1';
-let S = { w: 1, w2: 1, wp: 'gs', a: 1, bs: 'horn', bgm: true, se: true, star: 1, open: 1, open2: 1, tech: [], bring: '', n: 0, m: { scale: 0, horn: 0, tail: 0, feather: 0, crest: 0, wing: 0, core: 0 } };
+let S = { w: 1, w2: 1, wp: 'gs', a: 1, bs: 'horn', bgm: true, se: true, star: 1, open: 1, open2: 1, tech: [], bring: '', n: 0, tut: 0, m: { scale: 0, horn: 0, tail: 0, feather: 0, crest: 0, wing: 0, core: 0 } };
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) S = { ...S, ...o, m: { ...S.m, ...o.m } }; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const MAT = { scale: '琥珀の鱗', horn: '折れた角', tail: '尾の結晶', feather: '瑠璃の羽', crest: '割れた冠', wing: '翼の結晶', core: '主の結晶' };
@@ -115,12 +115,12 @@ const poseL = { rx: -.5, ry: -.4 }, pose = { rx: -.75, ry: .5, rz: 0, tx: 0, ty:
 
 // ===== 獣：コハクヅノ =====
 let M;
-function buildBeast(star) {
+function buildBeast(star, baby) {
   if (M) { sc.remove(M.g); if (M.cutO) sc.remove(M.cutO); }
-  const sp = BEAST[S.bs] ? S.bs : 'horn', hp = Math.round((sp === 'bird' ? .85 : 1) * CFG.mhp * CFG.mhpUp ** (star - 1));
+  const sp = !baby && BEAST[S.bs] ? S.bs : 'horn', hp = Math.round((sp === 'bird' ? .85 : 1) * CFG.mhp * CFG.mhpUp ** (star - 1));
   clearFoes(); M = { sp, by: sp === 'bird' ? 1.95 : 2.15, x: 0, z: -4, yaw: 0, y: 0, s: 'idle', t: 0, star, hp, mhp: hp, atk: CFG.matk + CFG.matkUp * (star - 1), pt: { head: CFG.part.head * 1.25 ** (star - 1), tail: CFG.part.tail * 1.25 ** (star - 1), leg: CFG.part.leg * 1.25 ** (star - 1) }, brk: {}, rage: 0, rageAt: .72, weak: 0, cd: 1.2, walk: 0, last: '', q: { neck: 0, ny: 0, pitch: 0, roll: 0, h: 0, tail: 0, tu: 0, jaw: 0, wing: 0, flap: 0 }, glow: 0 };
   (sp === 'bird' ? buildBird : buildHorn)();
-  M.zones.forEach(z => z.p = V());
+  M.k = baby ? .6 : 1; M.g.scale.setScalar(M.k); M.zones.forEach(z => { z.p = V(); if (baby) z.r *= .72; });
 }
 function buildHorn() {
   const hide = mat(0x4b5f66), dark = mat(0x33434d), belly = mat(0xb59a86), claw = mat(0xe8d9bd);
@@ -252,7 +252,7 @@ function hurt(kind, fx, fz, mul = 1) {
   if (P.s === 'down' || mode !== 'hunt' || won) return false;
   if (P.s === 'dodge' && P.inv > 0) { if (P.jd) { P.jd = 0; P.st = Math.min(100, P.st + 30); slow = .4; absorb(kind); } return false; }
   if (P.inv > 0) return false;
-  if (P.wear) { P.wear = null; aura.visible = false; } P.slot = null; P.hp -= CFG.hit[kind] * mul * M.atk * CFG.aUp ** (S.a - 1) * (M.rage > 0 ? 1.15 : 1); P.s = 'down'; P.t = 0; P.inv = 2; P.chg = 0; const a = Math.atan2(P.x - fx, P.z - fz); P.kx = Math.sin(a) * 9; P.kz = Math.cos(a) * 9; P.yaw = a + Math.PI; SFX.hurt(); shake = .5; stop = .08; $('red').style.opacity = .8;
+  if (P.wear) { P.wear = null; aura.visible = false; } P.slot = null; P.hp -= tut ? 0 : CFG.hit[kind] * mul * M.atk * CFG.aUp ** (S.a - 1) * (M.rage > 0 ? 1.15 : 1); P.s = 'down'; P.t = 0; P.inv = 2; P.chg = 0; const a = Math.atan2(P.x - fx, P.z - fz); P.kx = Math.sin(a) * 9; P.kz = Math.cos(a) * 9; P.yaw = a + Math.PI; SFX.hurt(); shake = .5; stop = .08; $('red').style.opacity = .8;
   burst(V(P.x, 1.1, P.z), 0xff6a4a, 10); if (P.hp <= 0) { P.hp = 0; P.s = 'faint'; faint++; if (faint >= CFG.faints) finish(0, '力尽きた'); else say(`力尽きた… あと${CFG.faints - faint}回`, 2.2); }
   return true;
 }
@@ -261,7 +261,7 @@ function reach() {
 }
 function strike() {
   const best = reach();
-  if (!best) return; P.hit = 1; P.lz = best.z; const z = best.z, big = P.mv.big || 0; let k = z.k, d = P.mv.d * CFG.zone[k] * POW() * rnd(.95, 1.05); if (M.s === 'down' || M.s === 'stuck') d *= 1.15; d = Math.round(d);
+  if (!best) return; P.hit = 1; P.hits++; P.lz = best.z; const z = best.z, big = P.mv.big || 0; let k = z.k, d = P.mv.d * CFG.zone[k] * POW() * rnd(.95, 1.05); if (M.s === 'down' || M.s === 'stuck') d *= 1.15; d = Math.round(d);
   const at = z.p.clone().lerp(V(P.x, 1.2, P.z), .35); burst(at, k === 'body' ? 0xb7c4c4 : 0xffb63d, 8 + big * 6, 4 + big); pop(d, at, k === 'body' ? '#d5dfdd' : '#ffc04d', 18 + Math.min(d, 90) * .22);
   k === 'body' ? SFX.clang() : SFX.hit(1 + big * .3, S.wp); stop = .05 + big * .035 + (P.kind === 2 ? .03 : 0); shake = Math.max(shake, .1 + big * .1); M.flash = .1; damage(k, d);
   const e = P.wear; if (e && !won) { const x = Math.round(CFG.tech[e.k] * CFG.tech.wear * WP().wear * [1, 1, 1.5][P.kind] * (1 + big * .5) * POW()); burst(at, TC[e.k], 14, 6, .16); pop(x, at.clone().setY(at.y + .7), css(e.k), 26); if (TR[e.k] === 'trip') shock(at.x, at.z, 2.6); P.log.wear += x; damage(k, x); if (TR[e.k] === 'part' && !won && k in M.pt && M.pt[k] > 1) M.pt[k] = Math.max(1, M.pt[k] - x); } // 纏い：噛む=部位を壊しやすい、尾=遠くまで届く、突進=踏み込みが伸びる、飛び=転ばせやすい
@@ -269,7 +269,7 @@ function strike() {
   if (P.slots[P.ready] && !won) syncHit(take(P.ready));
 }
 function damage(k, d) {
-  if (won) return; M.hp -= d; if (M.s === 'idle' && M.calm) wake();
+  if (won || tut) return; M.hp -= d; if (M.s === 'idle' && M.calm) wake();
   if (M.hp <= 0) return die();
   if (k in M.pt) { M.pt[k] -= d; if (M.pt[k] <= 0) {
     if (k === 'leg') { M.pt.leg = CFG.part.leg * 1.25 ** (M.star - 1) * 1.6; if (grounded()) { topple(3.6); say('転倒！ 今が狙い目', 1.5); } }
@@ -302,7 +302,7 @@ function playerUp(dt) {
   else if (P.s === 'faint') { lean = -1.5 * Math.min(1, P.t * 4); crouch = .7 * Math.min(1, P.t * 4); if (P.t > 2.4 && mode === 'hunt' && !endT) { Object.assign(P, { s: 'move', t: 0, hp: 100, lag: 100, st: 100, inv: 3, pot: Math.max(P.pot, 1) }); const a = Math.atan2(-M.x, -M.z); P.x = Math.sin(a) * 21; P.z = Math.cos(a) * 21; P.yaw = a + Math.PI; camYaw = P.yaw; M.cd = 1.5; } }
   P.x += Math.sin(P.yaw) * sp * dt; P.z += Math.cos(P.yaw) * sp * dt;
   // ぶつかり
-  if (P.s !== 'dodge' && !(P.s === 'atk' && ds && P.mv.big) && M.y < 1) M.zones.forEach((z, i) => { if (i === 1 || i === 2) push(z.p.x, z.p.z, 1.45); }); rocks.forEach(r => push(r.x, r.z, r.r + .35)); const rr = Math.hypot(P.x, P.z); if (rr > AR) { P.x *= AR / rr; P.z *= AR / rr; }
+  if (P.s !== 'dodge' && !(P.s === 'atk' && ds && P.mv.big) && M.y < 1) M.zones.forEach((z, i) => { if (i === 1 || i === 2) push(z.p.x, z.p.z, 1.45 * M.k); }); rocks.forEach(r => push(r.x, r.z, r.r + .35)); const rr = Math.hypot(P.x, P.z); if (rr > AR) { P.x *= AR / rr; P.z *= AR / rr; }
   // 体の動き
   if (ds && P.s !== 'atk' && P.s !== 'chg') { tg.rx = 2.25; tg.ry = .5; } for (const n in tl) poseL[n] = damp(poseL[n], tl[n], k, dt); P.wl.rotation.set(poseL.rx, poseL.ry, 0); if (P.s !== 'atk' && pose.ty > 3.2) pose.ty -= 6.283;
   for (const n in tg) pose[n] = damp(pose[n], tg[n], k, dt); P.w.rotation.set(pose.rx + (P.s === 'chg' && P.chg ? rnd(-.02, .02) * P.chg : 0), pose.ry, pose.rz * 0); P.torso.rotation.set(pose.tx, pose.ty, 0);
@@ -335,6 +335,7 @@ function beastUp(dt0) {
     case 'dive': q.wing = 1; if (t < 1.35) { k = 14; q.flap = Math.sin(t * 16) * .55; q.pitch = -.15; turn = clamp(df * 5, -3, 3); glow = 1.4; M.y = ease(clamp((t - .15) / .7, 0, 1)) * 4.6; const d = Math.min(Math.hypot(P.x - M.x, P.z - M.z), 16); M.tx = M.x + Math.sin(to) * d; M.tz = M.z + Math.cos(to) * d; M.sx = M.x; M.sz = M.z; ring.visible = t > .4; ring.position.set(M.tx, .06, M.tz); ring.scale.setScalar(2.4); } else if (t < 1.8) { k = 20; if (!M.did) { M.did = 1; hiss(400, 1500, .45, .6); } const e = (t - 1.35) / .45; M.x = lerp(M.sx, M.tx, e); M.z = lerp(M.sz, M.tz, e); M.y = 4.6 * (1 - e * e); q.pitch = .75; q.wing = .35; q.neck = .2; if (e > .6) touch('dive', [0, 1], .5); } else { if (M.did === 1) { M.did = 2; M.y = 0; ring.visible = false; SFX.slam(); shake = .4; shock(M.x, M.z, 3); } q.h = -.55; q.neck = .7; q.wing = .5; if (t > (M.brk.tail ? 3.8 : 3.1)) end(.6); } break;
     // --- コハクヅノと、共通の動き ---
     case 'idle':
+      if (tut) { q.ny = clamp(df, -.7, .7); if (tut.s === 6) { turn = clamp(ang(to + Math.PI - M.yaw) * 5, -5, 5); sp = 8; break; } if (!tut.s) { q.neck = .75; break; } if (Math.abs(df) > .2) turn = Math.sign(df) * 2.4; if (!near(3.6)) sp = 3.4; else if (near(2.7)) sp = -3; M.cd -= dt; if (tut.s === 2 && !tut.ok && M.cd <= 0 && near(4) && Math.abs(df) < .35 && !['down', 'dodge'].includes(P.s)) start('bite'); break; }
       if (M.calm) { q.neck = .75 + Math.sin(T * 2) * .06; if (mode === 'hunt' && near(8.5)) wake(); break; }
       M.cd -= dt; if (M.hp < M.mhp * M.rageAt && !M.weak && M.rage <= 0) { M.rageAt -= .28; M.rage = 24; M.s = 'roar'; M.t = 0; SFX.roar(M.sp); shake = .5; say('獣が怒った！', 1.6); break; }
       q.ny = clamp(df, -.7, .7); if (Math.abs(df) > .25) { turn = Math.sign(df) * 1.7; sp = 1.1; } if (!near(5) && Math.abs(df) < .9) sp = 3.1; if (M.cd <= 0 && !['faint', 'down'].includes(P.s) && !won) { const c = choose(); if (c) start(c); } break;
@@ -370,10 +371,11 @@ const HINTS = [[1, '左側をなぞって歩く（PCはWASD）'], [7, '「斬る
 let last = {}; const put = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
 function hud(dt) {
   $('hp').children[1].style.transform = `scaleX(${P.hp / 100})`; $('hp').children[0].style.transform = `scaleX(${P.lag / 100})`; $('st').firstChild.style.transform = `scaleX(${clamp(P.st / 100, 0, 1)})`;
-  put('info', `★${M.star}　残り${CFG.faints - faint}回`); const s = Math.max(0, Math.ceil(left)); put('clock', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); put('pot', `回復 ${P.pot}`); $('pot').style.opacity = P.pot ? 1 : .4; $('dod').style.opacity = P.st < 12 ? .4 : 1;
+  put('info', tut ? '' : `★${M.star}　残り${CFG.faints - faint}回`); const s = Math.max(0, Math.ceil(left)); put('clock', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); put('pot', `回復 ${P.pot}`); $('pot').style.opacity = P.pot ? 1 : .4; $('dod').style.opacity = P.st < 12 ? .4 : 1;
   const c = P.s === 'chg' ? clamp(P.t / WP().chargeT / (WP().charge.length - 1), 0, 1) : 0; $('chg').style.background = c > .08 ? `conic-gradient(${['#fff', '#ffe08a', '#ffc04d', '#ff7a59'][P.chg]} ${c * 360}deg,#0004 0)` : 'none';
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').style.opacity = 0; $('red').style.opacity = Math.max(P.hp < 30 && P.hp > 0 ? .35 + Math.sin(T * 5) * .12 : 0, $('red').style.opacity - dt * 1.6);
-  const el = CFG.time - left, h = S.hv !== 4 ? HINTS.filter(x => el > x[0] && el < x[0] + 6)[0] : null; $('hint').hidden = !h; if (h) put('hint', h[1]);
+  tutHud(); const el = CFG.time - left, sh = S.tut === 1 ? 42 : 0, h = tut ? (TUT[tut.s] ? [0, tut.ok ? 'いいぞ！' : TUT[tut.s].say()] : null) : S.hv !== 4 ? HINTS.filter(x => el > x[0] - sh && el < x[0] - sh + 6 && x[0] > sh)[0] : null; // 練習を終えた人には、まだ教えていないことだけ出す
+  $('hint').hidden = !h; if (h) put('hint', h[1]);
   slotB.forEach((b, i) => { const k = P.slots[i] || '', own = i === 0 && P.own, key = k + own + (own && !k ? P.oc : ''); if (b.key !== key) { b.key = key; b.textContent = k ? SN[k] : own ? `${SN[own]}\nあと${CFG.tech.back - P.oc}` : ''; b.classList.toggle('own', !!own); b.classList.toggle('has', !!k); b.classList.remove('rdy'); b.style.setProperty('--c', k || own ? css(k || own) : '#fff'); b.setAttribute('aria-label', k ? AN[k] : own ? `${AN[own]} あと${CFG.tech.back - P.oc}回吸収で戻る` : `技の空き${i + 1}`); } });
   slotB.forEach((b, i) => b.classList.toggle('rdy', P.ready === i)); const rk = P.slots[P.ready] || ''; if (last.rk !== rk) { last.rk = rk; $('atk').lastChild.data = rk ? `${SN[rk]}斬り` : '斬る'; $('atk').style.background = rk ? css(rk) : ''; $('atk').style.color = rk ? '#241208' : ''; }
   $('wear').hidden = !P.wear; if (P.wear) { $('wear').style.color = css(P.wear.k); put('wearN', `剣に${AN[P.wear.k]}`); $('wearB').style.transform = `scaleX(${P.wear.t / CFG.tech.wearT})`; }
@@ -381,18 +383,43 @@ function hud(dt) {
 }
 function camera(dt) {
   if (mode === 'title' || mode === 'camp' || mode === 'res') { const a = T * .06 + .7, r = 9; cam.position.set(M.x + Math.sin(a) * r, 2.3, M.z + Math.cos(a) * r); cam.lookAt(M.x, 2, M.z); return; }
-  camT -= dt; const dx = M.x - P.x, dz = M.z - P.z, d = Math.hypot(dx, dz); if (camT < 0 && d > 1.5) { const a = ang(Math.atan2(dx, dz) - camYaw); if (Math.abs(a) > .12) camYaw += clamp(a * 2.6, -2.3, 2.3) * dt * clamp((d - 1.5) / 4, .15, 1); }
+  camT -= dt; const dx = M.x - P.x, dz = M.z - P.z, d = Math.hypot(dx, dz); if (camT < 0 && d > 1.5) { const a = ang(Math.atan2(dx, dz) - camYaw); if (Math.abs(a) > .12) camYaw += clamp(a * 2.6, -2.3, 2.3) * dt * (tut ? 1.4 : clamp((d - 1.5) / 4, .15, 1)); }
   const r = 7.4 + clamp(d - 6, 0, 8) * .12, f = clamp(d * .28, 0, 2.6); const p = V(P.x - Math.sin(camYaw) * r, 3.9, P.z - Math.cos(camYaw) * r), l = V(P.x + Math.sin(camYaw) * f, 1.5, P.z + Math.cos(camYaw) * f);
   const mx = M.x - P.x, mz = M.z - P.z, back = -(mx * Math.sin(camYaw) + mz * Math.cos(camYaw)), side = Math.abs(mx * Math.cos(camYaw) - mz * Math.sin(camYaw)); camera.up = damp(camera.up || 0, back > .4 && side < 3.4 ? 5.5 : d < 3 ? 1.6 : 0, 5, dt); p.y += .4 + camera.up; camera.air = damp(camera.air || 0, M.y, 6, dt); l.y += camera.air * .55; p.x -= Math.sin(camYaw) * camera.air * .7; p.z -= Math.cos(camYaw) * camera.air * .7; // 獣が飛んだら、引いて見上げる
   if (camera.cut) { cam.position.copy(p); camera.l = l; camera.cut = 0; } const e = 1 - Math.exp(-9 * dt); cam.position.lerp(p, e); camera.l.lerp(l, e); cam.lookAt(camera.l); shake = Math.max(0, shake - dt * 1.3); if (shake && !calm) { cam.position.x += rnd(-1, 1) * shake * .3; cam.position.y += rnd(-1, 1) * shake * .3; }
 }
 
+// ===== 練習：子どもの獣を相手に、歩く→斬る→よけて吸収→合わせ技→撃つ→纏う を1つずつ（約1分） =====
+let tut = null; // s=何番目か、hold=時間を止めて「よける」を待っている、ok=できたあとの一呼吸
+const slotAt = () => P.slots.findIndex(k => k), TUT = [
+  { say: () => '左側をなぞって、獣に近づこう', at: () => 'stick', ok: () => near(5) },
+  { say: () => `「斬る」を続けて押そう（${Math.min(3, P.hits)}/3）`, at: () => 'atk', ok: () => P.hits > 2 },
+  { say: () => tut.hold ? '今だ！「よける」を押そう' : P.took ? 'もう一度。かみつかれる瞬間に「よける」' : '獣が頭を引いたら、かみつく合図。よく見て…', at: () => tut.hold || (P.took === 1 && M.s === 'bite' && M.t > .5) ? 'dod' : '', ok: () => P.took > 1 },
+  { say: () => P.ready < 0 ? '吸収した技のボタンを押して、構えよう' : '獣に向かって、そのまま斬ろう', at: () => P.ready < 0 ? 't' + slotAt() : 'atk', ok: () => P.log.syncN > 0 },
+  { say: () => P.ready < 0 ? '次は撃つ。技のボタンを押して構えよう' : '同じボタンをもう一度押すと、撃てる', at: () => 't' + slotAt(), ok: () => shots.some(s => !s.fx) },
+  { say: () => P.wear ? '纏っている間は、斬るたびに技の力が乗る。斬ろう' : '最後は纏う。技のボタンを長押ししよう', at: () => P.wear ? 'atk' : 't' + slotAt(), ok: () => P.log.wear > 0 },
+];
+function practice() { startHunt(1); while (rocks.length) sc.remove(rocks.pop().o); tut = { s: 0, hold: 0, ok: 0, t: 0 }; M.z = 0; P.z = 10; say('練習', 1.4); $('hud').dataset.s = 0; }
+function tutUp(rd) { // 返り値＝時間の進む速さ
+  if (!tut) return 1; left = CFG.time; tut.t += rd; P.st = Math.max(P.st, 60); if (tut.s === 6) { if ((tut.ok -= rd) <= 0) tutEnd(); return 1; }
+  if (tut.ok) { if ((tut.ok -= rd) <= 0) { tut.ok = 0; tut.s++; P.ready = -1; P.slot = null; P.q = 0; M.cd = 1; $('hud').dataset.s = tut.s; if (tut.s === 5) P.wear = null; if (tut.s === 6) { S.tut = 1; save(); tut.ok = 2.6; say('見事！ これで狩りに出られる', 2.6); SFX.just(); } } return 1; }
+  if (tut.s > 2 && !P.wear && !shots.length && slotAt() < 0) { P.slots.push('bite'); SFX.ready(); } // 技を使い切ったら補う
+  if (TUT[tut.s].ok()) { tut.ok = tut.s ? 1.1 : .3; SFX.up(tut.s ? 3 : 1); return 1; }
+  if (tut.s === 2 && P.s === 'down') tut.miss = 1; const bite = tut.s === 2 && M.s === 'bite' && !M.tc && M.t < .98;
+  if (tut.hold) { if (P.s !== 'dodge') return 0; tut.hold = 0; } else if (bite && (!P.took || tut.miss) && M.t > .66 && near(4.6) && !['down', 'dodge'].includes(P.s)) { tut.hold = 1; return 0; } // 1回目と、失敗した次は、時間を止めて待つ
+  if (bite && M.t > .5 && P.s === 'dodge' && P.jd && P.inv > 0 && near(6)) { hurt('bite', M.x, M.z); M.tc = 1; } // 練習では少し早めでも吸収できる
+  return bite && P.took === 1 && M.t > .4 ? .35 : 1; // 2回目はゆっくり
+}
+function tutEnd() { tut = null; mode = 'res'; resT = 0; dropStick(); $('msg').style.opacity = 0; $('resT').textContent = '練習おわり'; $('resP').textContent = '技は3つまで持てる。大きな獣は、突進や尾も使ってくる。どの技も、当たる瞬間によければ自分のものになる。'; $('loot').innerHTML = $('pick').innerHTML = $('pickT').textContent = ''; $('resHunt').hidden = false; show('res'); }
+const TIPS = ['stick', 'atk', 'dod', 't0', 't1', 't2'];
+function tutHud() { const at = tut && !tut.ok && TUT[tut.s] ? TUT[tut.s].at() : ''; TIPS.forEach(i => $(i).classList.toggle('tip', i === at)); $('hud').classList.toggle('tut', !!tut); $('tSkip').hidden = !tut; }
+
 // ===== 進行 =====
 const SCR = ['title', 'camp', 'res', 'pz', 'hud']; const show = (...a) => SCR.forEach(i => $(i).hidden = !a.includes(i));
-function startHunt() { clearTech(); if (S.tech.includes(S.bring)) { P.own = S.bring; P.slots = [P.own]; } equip(); buildBeast(S.star); setRocks(); M.calm = 1; Object.assign(P, { x: 0, z: 13, yaw: Math.PI, s: 'move', t: 0, hp: 100, lag: 100, st: 100, pot: CFG.potions, inv: 0, q: 0, chg: 0, took: 0, got: [], log: { cast: 0, sync: 0, wear: 0, just: 0, syncN: 0 }, combo: 0 }); M.z = -3; M.yaw = 2.2; left = CFG.time; faint = 0; won = 0; endT = 0; slow = stop = shake = 0; ring.visible = false; camYaw = Math.PI; camera.cut = 1; last = {}; dropStick(); I.atk = 0; mode = 'hunt'; show('hud'); say(`${BS().name}を狩れ`, 2); }
+function startHunt(baby) { tut = null; clearTech(); if (!baby && S.tech.includes(S.bring)) { P.own = S.bring; P.slots = [P.own]; } equip(); buildBeast(baby ? 1 : S.star, baby); setRocks(); M.calm = 1; Object.assign(P, { hits: 0, x: 0, z: 13, yaw: Math.PI, s: 'move', t: 0, hp: 100, lag: 100, st: 100, pot: CFG.potions, inv: 0, q: 0, chg: 0, took: 0, got: [], log: { cast: 0, sync: 0, wear: 0, just: 0, syncN: 0 }, combo: 0 }); M.z = -3; M.yaw = 2.2; left = CFG.time; faint = 0; won = 0; endT = 0; slow = stop = shake = 0; ring.visible = false; camYaw = Math.PI; camera.cut = 1; last = {}; dropStick(); I.atk = 0; mode = 'hunt'; show('hud'); say(`${BS().name}を狩れ`, 2); }
 function finish(w, why) { endT = w ? 4.6 : 2.6; finish.r = { w, why }; }
 function result() {
-  mode = 'res'; dropStick(); resT = finish.r.w ? 0 : 3.4; if (!finish.r.w) SFX.lose(); ring.visible = false; $('red').style.opacity = 0; $('msg').style.opacity = 0; let fresh = 0; const { w, why } = finish.r, got = [], add = (k, n, r) => { S.m[k] += n; got.push([MAT[k], n, r]); };
+  mode = 'res'; dropStick(); $('resHunt').hidden = true; resT = finish.r.w ? 2.4 : 5; if (!finish.r.w) SFX.lose(); ring.visible = false; $('red').style.opacity = 0; $('msg').style.opacity = 0; let fresh = 0; const { w, why } = finish.r, got = [], add = (k, n, r) => { S.m[k] += n; got.push([MAT[k], n, r]); };
   S.hv = 4; if (w) { S.n++; const [m0, m1, m2] = BS().mats, op = BS().open; add(m0, 3 + M.star, '狩猟の報酬'); if (M.brk.head) add(m1, M.star > 2 ? 2 : 1, BS().got[0]); if (M.brk.tail) add(m2, M.star > 2 ? 2 : 1, BS().got[1]); if (M.star > 1) add('core', M.star - 1, '★2以上の主から'); if (S[op] === M.star && S[op] < 5) { S[op]++; fresh = S[op]; } } else if (M.mhp - M.hp > M.mhp * .3) add(BS().mats[0], 2, '落ちていたもの');
   save(); const s = Math.round(CFG.time - left); $('resT').textContent = w ? '狩猟成功' : '狩猟失敗'; $('resP').textContent = w ? `かかった時間 ${Math.floor(s / 60)}分${s % 60}秒${fresh ? `。★${fresh}の${BS().name}に挑めるようになった` : ''}` : `${why}。獣の体力は残り${Math.ceil(M.hp / M.mhp * 100)}%だった`;
   $('loot').innerHTML = got.map(g => `<li><span>${g[0]}<small>${g[2]}</small></span><b>+${g[1]}</b></li>`).join('');
@@ -409,26 +436,27 @@ function campDraw() {
   $('prey').innerHTML = Object.keys(BEAST).map(b => `<button id="b-${b}" data-b="${b}" class="${S.bs === b ? 'on' : ''}">${BEAST[b].name}<small>${BEAST[b].note}</small></button>`).join('');
   const op = S[BEAST[S.bs].open]; if (S.star > op) S.star = op; $('star').innerHTML = Array.from({ length: op }, (_, i) => `<button id="s-${i + 1}" data-s="${i + 1}" class="${S.star === i + 1 ? 'on' : ''}">★${i + 1}</button>`).join('');
 }
-function camp() { clearTech(); mode = 'camp'; campDraw(); show('camp'); }
+function camp() { if (tut && !S.tut) { S.tut = 2; save(); } tut = null; clearTech(); mode = 'camp'; campDraw(); show('camp'); }
 $('prey').onclick = e => { const b = e.target.closest('button'); if (b) { S.bs = b.dataset.b; save(); campDraw(); } };
 $('forge').onclick = e => { const w = e.target.dataset.e; if (w) { audio(); S.wp = w; save(); SFX.up(2); return campDraw(); } const k = e.target.dataset.k; if (!k) return; audio(); const c = need[k](S[k]); if (Object.keys(c).some(m => S.m[m] < c[m])) return; for (const m in c) S.m[m] -= c[m]; S[k]++; save(); SFX.forge(); campDraw(); };
 $('star').onclick = e => { const s = +e.target.dataset.s; if (s) { S.star = s; save(); campDraw(); } };
 const sndDraw = () => { SND.set({ bgm: S.bgm, se: S.se }); document.querySelectorAll('[data-snd]').forEach(b => { const k = b.dataset.snd; b.textContent = `${k === 'bgm' ? '曲' : '効果音'}：${S[k] ? 'オン' : 'オフ'}`; b.setAttribute('aria-pressed', S[k]); }); };
 document.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { S[b.dataset.snd] = !S[b.dataset.snd]; save(); sndDraw(); SFX.ready(); });
 function pause() { mode = 'pause'; dropStick(); I.atk = 0; if (P.s === 'chg') P.s = 'move'; show('hud', 'pz'); } function resume() { mode = 'hunt'; show('hud'); }
-$('pause').onclick = () => { if (mode === 'hunt' && !endT) pause(); }; $('resume').onclick = resume; $('quit').onclick = () => { ring.visible = false; $('red').style.opacity = 0; camp(); }; $('hunt').onclick = () => { audio(); startHunt(); }; $('start').onclick = () => { audio(); startHunt(); }; $('toCamp').onclick = $('resGo').onclick = () => { audio(); camp(); };
+$('pause').onclick = () => { if (mode === 'hunt' && !endT) pause(); }; $('resume').onclick = resume; $('quit').onclick = () => { ring.visible = false; $('red').style.opacity = 0; camp(); }; $('hunt').onclick = $('resHunt').onclick = () => { audio(); startHunt(); }; $('start').onclick = () => { audio(); S.n || S.tut ? startHunt() : practice(); }; $('prac').onclick = () => { audio(); practice(); }; $('tSkip').onclick = () => { if (mode === 'hunt') { S.tut = S.tut || 2; save(); startHunt(); } }; $('toCamp').onclick = $('resGo').onclick = () => { audio(); camp(); };
 
 let resT = 0;
-const SONG = () => mode === 'title' || mode === 'camp' ? ['camp', 0] : mode === 'res' ? ((resT > 0) ? [null, 0] : ['camp', 0]) : won || endT ? [null, 0] : [M.sp, M.calm ? 0 : M.weak ? 3 : M.rage > 0 ? 2 : 1]; // 場面に合う曲と強さ
+const SONG = () => mode === 'title' || mode === 'camp' ? ['camp', 0] : mode === 'res' ? ((resT > 0) ? [null, 0] : ['camp', 0]) : won || endT ? [null, 0] : tut ? ['horn', tut.s < 2 ? 0 : 1] : [M.sp, M.calm ? 0 : M.weak ? 3 : M.rage > 0 ? 2 : 1]; // 場面に合う曲と強さ
 function step(rd) {
-  resT -= rd; if (mode !== 'pause') SND.music(...SONG()); SND.soft(mode === 'pause' ? .4 : 1);
+  resT -= rd; if (mode !== 'pause') SND.music(...SONG()); SND.soft(mode === 'pause' ? .4 : 1); if (mode === 'title' || mode === 'camp') SND.prep(S.bs);
   T += rd; let dt = rd; if (stop > 0) { stop -= rd; dt = rd * .04; } else if (slow > 0) { slow -= rd; dt = rd * .35; }
-  if (mode === 'hunt') { if (!won) left -= dt; if (left <= 0 && !endT) finish(0, '時間切れ'); playerUp(dt); beastUp(dt); foeUp(dt); techUp(dt, rd); trailUp(); if (endT && (endT -= rd) <= 0) return result(); hud(rd); }
+  if (mode === 'hunt') { dt *= tutUp(rd); if (mode !== 'hunt') return; if (!won) left -= dt; if (left <= 0 && !endT) finish(0, '時間切れ'); playerUp(dt); beastUp(dt); foeUp(dt); techUp(dt, rd); trailUp(); if (endT && (endT -= rd) <= 0) return result(); hud(rd); }
   else if (mode !== 'pause') { beastUp(rd); P.g.visible = false; trail.visible = false; }
   if (mode === 'pause') return; partUp(dt); waveT += dt * 2.2; wave.visible = waveT < 1; if (wave.visible) { wave.scale.setScalar(waveR * (.3 + waveT * .8)); wave.material.opacity = 1 - waveT; }
 }
 let lt = 0; function loop(n) { requestAnimationFrame(loop); const rd = Math.min(.05, (n - lt) / 1000 || .016); lt = n; if (!loop.off) step(rd); camera(rd); const cx = mode === 'hunt' || mode === 'pause' ? (P.x + M.x) / 2 : M.x, cz = mode === 'hunt' || mode === 'pause' ? (P.z + M.z) / 2 : M.z; sun.target.position.set(cx, 0, cz); sun.position.set(cx - 12, 16, cz - 14); R.render(sc, cam); }
-sndDraw(); if (!Array.isArray(S.tech)) S.tech = []; S.tech = S.tech.filter(k => AN[k]); if (!BEAST[S.bs]) S.bs = 'horn'; if (!CFG.weapon[S.wp]) S.wp = 'gs'; buildBeast(1); equip(); M.calm = 1; setRocks(); $('start').disabled = false; $('start').textContent = S.n ? 'すぐに狩る' : '狩りに出る'; 
+sndDraw(); if (!Array.isArray(S.tech)) S.tech = []; S.tech = S.tech.filter(k => AN[k]); if (!BEAST[S.bs]) S.bs = 'horn'; if (!CFG.weapon[S.wp]) S.wp = 'gs'; buildBeast(1); equip(); M.calm = 1; setRocks(); $('start').disabled = false; $('start').textContent = S.n || S.tut ? 'すぐに狩る' : 'はじめる'; 
 requestAnimationFrame(loop);
-window.HUNT = { P, get M() { return M; }, I, S, CFG, step, loop, atkDown, atkUp, dodge, drink, damage, start, shots, foes, absorb, slotDown, slotUp, get mode() { return mode; }, get left() { return left; }, get faint() { return faint; }, cam: a => { camYaw = a; } }; // 動作確認用
+SND.bytes('camp'); SONGS[S.bs].f.forEach(SND.bytes);
+window.HUNT = { get tut() { return tut; }, practice, P, get M() { return M; }, I, S, CFG, step, loop, atkDown, atkUp, dodge, drink, damage, start, shots, foes, absorb, slotDown, slotUp, get mode() { return mode; }, get left() { return left; }, get faint() { return faint; }, cam: a => { camYaw = a; } }; // 動作確認用
 }

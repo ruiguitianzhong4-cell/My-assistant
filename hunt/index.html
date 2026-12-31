@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>琥珀狩り 試作</title>
-<meta name="claude:search" content="琥珀狩り（こはくがり）の試作。大きな剣で1体の巨大な獣を狩る3Dアクションゲーム。ぎりぎりでよけた攻撃を吸収し、撃つ、剣に纏う、斬りに合わせる。角や尾を壊し、素材で武器と防具を鍛えて、より強い獣に挑む。夕暮れの湿原が舞台。A 3D boss-hunting action game prototype.">
+<meta name="claude:search" content="琥珀狩り（こはくがり）の試作。大きな剣で1体の巨大な獣を狩る3Dアクションゲーム。ぎりぎりでよけた攻撃を吸収し、撃つ、剣に纏う、斬りに合わせる。角や尾を壊し、素材で武器と防具を鍛えて、より強い獣に挑む。夕暮れの湿原が舞台。最初に1分ほどの練習がある。A 3D boss-hunting action game prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
 :root{color-scheme:dark;--ink:#fff4e6;--deep:#12302f;--moss:#1c4543;--hot:#ff7a59;--am:#ffc04d;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
@@ -57,20 +57,23 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #techs,#pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#techs button,#pick button{min-height:44px;padding:2px;border-radius:6px;background:var(--moss);color:var(--c);font-size:14px;font-weight:700}#techs button:disabled{color:#8fb0aa;opacity:.6}#techs .on,#pick button{background:var(--c);color:#241208}#techT,#pickT{font-size:14px}.hd{display:flex;justify-content:space-between;align-items:center;gap:10px}.hd .go{min-height:48px;padding:6px 24px}
 #star{display:flex;gap:8px;flex-wrap:wrap}#star button{min-width:50px;min-height:44px;border-radius:6px;background:var(--moss)}#star .on{background:var(--ink);color:#12302f;font-weight:700}
 #loot{margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:32px;list-style:none}#loot li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #ffffff2a}#loot small{color:#cfe3df;font-size:14px;display:block}
+#tSkip{position:absolute;right:calc(72px + var(--r));top:calc(14px + var(--t));min-height:44px;padding:4px 16px;font-size:14px;pointer-events:auto}
+.tut #clock,.tut #pot,.tut #st,.tut[data-s="0"] #atk,:is(.tut[data-s="0"],.tut[data-s="1"]) #dod,:is(.tut[data-s="0"],.tut[data-s="1"],.tut[data-s="2"]) .tq{visibility:hidden}.tut #hint{font-size:17px;font-weight:700}
+.tip{outline:4px solid #fff;outline-offset:5px;animation:tip .7s infinite alternate}@keyframes tip{to{outline-offset:12px;outline-color:var(--am)}}@media(prefers-reduced-motion:reduce){.tip{animation:none}}
 #pz{background:#0b1f1ed9;align-items:center;justify-content:center;gap:16px;text-align:center}
 @container(max-height:430px){.btn{scale:.88;transform-origin:100% 100%}#msg{top:17%}#hint{top:calc(14px + var(--t));left:calc(330px + var(--l));translate:none;max-width:calc(100cqw - 480px - var(--l) - var(--r));font-size:14px}#title h1{font-size:52px}.panel h2{font-size:26px}.panel{padding-block:calc(8px + var(--t)) calc(8px + var(--b))}.in{gap:9px}.two>div{gap:7px}.panel .go{min-height:46px}#loot li{padding:5px 0}}
 </style></head><body>
 <div id="app"><canvas id="cv"></canvas><div id="red"></div>
 <div id="hud" hidden>
  <div id="bars"><div class="bar" id="hp"><i class="lag"></i><i class="v"></i></div><div class="bar" id="st"><i class="v"></i></div><div id="info"></div><div id="wear" hidden><span id="wearN"></span><i id="wearB"></i></div></div>
- <div id="clock"></div><button id="pause" aria-label="一時停止"></button>
+ <div id="clock"></div><button id="pause" aria-label="一時停止"></button><button class="sub" id="tSkip" hidden>とばす</button>
  <div id="msg" role="status"></div><div id="hint" hidden></div>
  <div id="stick"><i></i></div>
  <button class="btn" id="atk"><span id="chg"></span>斬る</button><button class="btn" id="dod">よける</button><button class="btn" id="pot"></button><button class="btn tq" id="t0"></button><button class="btn tq" id="t1"></button><button class="btn tq" id="t2"></button>
 </div>
 <div id="title" class="scr"><div><h1>琥珀狩り</h1><p>獣の技を吸収し、自分の一撃に変えろ。琥珀と瑠璃を宿す、巨大な獣との一騎打ち。</p></div><div><button class="go" id="start" disabled>読み込み中</button><button class="sub" id="toCamp">野営地へ</button><button class="sub" id="sB1" data-snd="bgm"></button><button class="sub" id="sE1" data-snd="se"></button></div></div>
-<div id="camp" class="scr panel" hidden><div class="in two"><div><div class="hd"><h2>野営地</h2><button class="go" id="hunt">狩りに出る</button></div><div id="prey"></div><div id="star"></div><p id="techT"></p><div id="techs"></div><div class="mats" id="mats"></div></div><div class="forge" id="forge"></div></div></div>
-<div id="res" class="scr panel" hidden><div class="in"><h2 id="resT"></h2><p id="resP"></p><ul id="loot"></ul><p id="pickT"></p><div id="pick"></div><div class="row"><button class="go" id="resGo">野営地へ</button></div></div></div>
+<div id="camp" class="scr panel" hidden><div class="in two"><div><div class="hd"><h2>野営地</h2><button class="sub" id="prac">練習</button><button class="go" id="hunt">狩りに出る</button></div><div id="prey"></div><div id="star"></div><p id="techT"></p><div id="techs"></div><div class="mats" id="mats"></div></div><div class="forge" id="forge"></div></div></div>
+<div id="res" class="scr panel" hidden><div class="in"><h2 id="resT"></h2><p id="resP"></p><ul id="loot"></ul><p id="pickT"></p><div id="pick"></div><div class="row"><button class="go" id="resHunt" hidden>狩りに出る</button><button class="sub" id="resGo">野営地へ</button></div></div></div>
 <div id="pz" class="scr" hidden><h2>一時停止</h2><button class="go" id="resume">狩りに戻る</button><button class="sub" id="quit">あきらめて野営地へ</button><div class="row"><button class="sub" id="sB2" data-snd="bgm"></button><button class="sub" id="sE2" data-snd="se"></button></div></div>
 </div>
 <script src="three.min.js"></script><script src="sound.js"></script><script src="game.js"></script>
