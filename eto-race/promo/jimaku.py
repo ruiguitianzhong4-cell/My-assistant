@@ -1,5 +1,5 @@
 # 本人の実況動画に、字幕・効果音を付け、録音の「ピコーン」を消す
-# 使い方: KIRE=kire_sfx.pyの場所 python3 jimaku.py 元.mp4 フォントのフォルダ 紹介カード.mp4 完成.mp4 [ippon|ato]
+# 使い方: KIRE=kire_sfx.pyの場所 python3 jimaku.py 元.mp4 フォントのフォルダ 紹介カード.mp4 完成.mp4 [1min|ippon|ato]
 import sys,tempfile,subprocess,re,os,numpy as np
 src,fonts,card,out=sys.argv[1:5];SHORT=len(sys.argv)>5;SR=48000;TMP=tempfile.mkdtemp()
 # (出る秒, 消える秒, 文字, 種類) 種類: n=ふつう y=強調 r=痛い b=大きく
@@ -20,8 +20,8 @@ S=[(.65,3.15,'未、未定。遊んでいきましょう','n'),(4.35,5.05,'起�
 # 使う区間（元の動画の秒）。最後に紹介カードをつなぐ
 # 切るほど曲と背景が飛んで不自然になるので、短い版は切らない(ippon)か、1か所だけ「〜15秒後〜」をはさむ(ato)
 MODE=sys.argv[5] if SHORT else 'all'
-SEG={'all':[(0,91.3)],'ippon':[(53.14,91.0)],'ato':[(33.72,37.48),(53.14,91.0)]}[MODE];GAP=1.0 if MODE=='ato' else 0
-SEG=[(round(a*30)/30,round(b*30)/30) for a,b in SEG];CARD=4.2 if SHORT else 5;OFF=[];END=0
+SEG={'1min':[(33.72,91.0)],'all':[(0,91.3)],'ippon':[(53.14,91.0)],'ato':[(33.72,37.48),(53.14,91.0)]}[MODE];GAP=1.0 if MODE=='ato' else 0
+SEG=[(round(a*30)/30,round(b*30)/30) for a,b in SEG];CARD=3.8 if MODE=='1min' else 4.2 if SHORT else 5;OFF=[];END=0
 for a,b in SEG:OFF.append(END);END+=b-a+(GAP if (a,b)!=SEG[-1] else 0)
 def where(t):   # 元の秒 → 完成の秒（使わない所なら None）
     return next((o+t-a for (a,b),o in zip(SEG,OFF) if a<=t<b),None)
@@ -31,6 +31,8 @@ ev=''
 for a,b,s,k in [(max(a,p)-p+o,min(b,q)-p+o,s,k) for a,b,s,k in S for (p,q),o in zip(SEG,OFF) if min(b,q)-max(a,p)>.12]:
     c,z=C[k];w=sum(.62 if ch in '！、…「」。？' else 1 for ch in s);z=int(min(z,930/w));o=max(14,z//5)
     ev+=f"Dialogue: 0,{ts(a)},{ts(b)},D,,0,0,0,,{{\\an5\\pos(540,1515)\\fs{int(z*1.448)}\\1c{c}\\bord{o}\\fscx125\\fscy125\\t(0,110,\\fscx100\\fscy100)}}{s}\n"
+if MODE=='1min':   # 最初の3秒、プレイ画面に重ねるゲームの紹介
+    for y,z,c,t in((975,64,'&HFFFFFF&','2027年の干支を'),(1088,80,'&H3CD2FF&','レースで決めるゲーム')):ev+=f"Dialogue: 1,{ts(0)},{ts(2.9)},D,,0,0,0,,{{\\an5\\pos(540,{y})\\fs{int(z*1.448)}\\1c{c}\\bord13}}{t}\n"
 if GAP:
     q=OFF[1]-GAP;ev+=f"Dialogue: 1,{ts(q)},{ts(OFF[1])},D,,0,0,0,,{{\\an5\\pos(540,900)\\fs190\\bord0\\fscx125\\fscy125\\t(0,110,\\fscx100\\fscy100)}}〜15秒後〜\n"
 open(TMP+'/j.ass','w').write(f"""[Script Info]
