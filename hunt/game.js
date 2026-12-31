@@ -9,9 +9,9 @@ const CFG = {
   zone: { head: 1.35, tail: 1.05, leg: .9, body: .65 },// 部位ごとの通りやすさ
   hit: { bite: 16, charge: 27, tail: 18, slam: 25 },
   combo: [{ d: 13, a: .2, b: .34, e: .56 }, { d: 14, a: .2, b: .36, e: .6 }, { d: 27, a: .34, b: .48, e: .95 }], // a〜b秒が当たる時間、e秒で終わり
-  // 吸収した技。数字は「撃つ」の威力。spill=持ちきれずあふれた分の倍率、sync=斬りに合わせた倍率、just=ぴったり合わせた倍率、justT=ぴったりとみなす秒数
+  // 吸収した技。数字は「撃つ」の威力。spill=持ちきれずあふれた分の倍率、sync=斬りに合わせた倍率、just=ため斬りを光った瞬間に離したときの倍率、justT=光っている秒数
   // wear=纏ったとき1回斬るごとの追加（撃つ威力に対する割合）、wearT=纏う秒数、hold=長押しとみなす秒数
-  tech: { max: 3, spill: .3, bite: 140, tail: 135, charge: 180, slam: 165, sync: 1.2, just: 1.65, justT: .1, wear: .165, wearT: 11, hold: .32 },
+  tech: { max: 3, spill: .3, bite: 140, tail: 135, charge: 180, slam: 165, sync: 1.2, just: 1.65, justT: .22, wear: .165, wearT: 11, hold: .32 },
   charge: [0, 26, 50, 88], chargeT: .6,                // ためた段階ごとの威力、1段階の秒数
 };
 const $ = i => document.getElementById(i), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -147,7 +147,7 @@ addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur
 function dir() { let x = I.x + (I.keys.KeyD || I.keys.ArrowRight ? 1 : 0) - (I.keys.KeyA || I.keys.ArrowLeft ? 1 : 0), y = I.y + (I.keys.KeyS || I.keys.ArrowDown ? 1 : 0) - (I.keys.KeyW || I.keys.ArrowUp ? 1 : 0); const l = Math.hypot(x, y); if (l < .1) return null; const a = camYaw + Math.atan2(-x, -y); return { a, l: Math.min(l, 1) }; }
 
 // ===== 吸収した技：撃つ・剣に纏う・斬りに合わせる =====
-const AN = { bite: '噛みつき', tail: '尾', charge: '突進', slam: '飛びかかり' }, SN = { bite: '噛む', tail: '尾', charge: '突進', slam: '飛び' }, TC = { bite: 0xff6b57, tail: 0x74e0bd, charge: 0xffc04d, slam: 0xb9a0ff }, shots = [], css = k => '#' + TC[k].toString(16).padStart(6, '0'), GM = {};
+const AN = { bite: '噛みつき', tail: '尾', charge: '突進', slam: '飛びかかり' }, SN = { bite: '噛み', tail: '尾', charge: '突進', slam: '飛び' }, TC = { bite: 0xff6b57, tail: 0x74e0bd, charge: 0xffc04d, slam: 0xb9a0ff }, shots = [], css = k => '#' + TC[k].toString(16).padStart(6, '0'), GM = {};
 for (const k in TC) GM[k] = new THREE.MeshBasicMaterial({ color: TC[k], transparent: true, opacity: .6, depthWrite: false, blending: THREE.AdditiveBlending, side: 2 });
 // 技の形（撃ったときの幻）
 function shape(k) {
@@ -159,17 +159,18 @@ function shape(k) {
   o.traverse(x => x.castShadow = false); return o;
 }
 const aura = me(G.box, GM.bite, P.w, [0, 1.7, 0], [.5, 1.9, .2]); aura.castShadow = false; aura.visible = false;
-const clearTech = () => { while (shots.length) sc.remove(shots.pop().o); P.slots = []; P.wear = null; P.sync = null; P.slot = null; aura.visible = false; };
+const clearTech = () => { while (shots.length) sc.remove(shots.pop().o); P.slots = []; P.wear = null; P.ready = -1; P.slot = null; aura.visible = false; };
 function absorb(k) {
   M.drain = 1.3; P.took++;
   const h = M.zones[k === 'tail' && !M.brk.tail ? 9 : 0].p; for (let j = 0; j < 18; j++) { const q = parts[pi]; burst(h, TC[k], 1, 0, .17); q.p.x += rnd(-.6, .6); q.p.y += rnd(-.5, .5); q.v.set((P.x - q.p.x) * 2.4, (1.3 - q.p.y) * 2.4 + 2.9, (P.z - q.p.z) * 2.4); q.l = q.L = .42; }
   if (P.slots.length >= CFG.tech.max) { say(`あふれた${AN[k]}を撃ち返す！`, 1.2); return cast(k, 0, CFG.tech.spill); } // 持ちきれない分は、その場で撃ち返す
   P.slots.push(k); say(`${AN[k]}を吸収した！`, 1.2);
 }
-// 技のボタン：斬っている最中なら合わせる。それ以外は、離したら撃つ・押し続けたら纏う
+// 技のボタン（同時押しはいらない）：1回押すと構える → 斬ると合わせ技。構えた技をもう1回押すと撃つ。長押しで纏う
 const canTech = () => mode === 'hunt' && !won && P.s !== 'down' && P.s !== 'faint';
-function slotDown(i) { if (!canTech() || !P.slots[i]) return; if (P.s === 'atk' && !P.sync && !P.synced && P.t < P.mv.b + .16) { const k = P.slots.splice(i, 1)[0]; P.synced = 1; P.slot = null; if (P.hit) syncHit(k, Math.abs(P.t - P.hitT)); else P.sync = { k, t: P.t }; return; } P.slot = { i, t: 0 }; }
-function slotUp(i) { const h = P.slot; if (!h || h.i !== i) return; P.slot = null; if (!canTech() || !P.slots[i]) return; const k = P.slots.splice(i, 1)[0]; say(`${AN[k]}を撃つ！`, .9); cast(k); }
+function take(i) { const k = P.slots.splice(i, 1)[0]; if (P.ready === i) P.ready = -1; else if (P.ready > i) P.ready--; return k; }
+function slotDown(i) { if (!canTech() || !P.slots[i]) return; P.slot = { i, t: 0, again: P.ready === i }; if (P.ready !== i) { P.ready = i; SFX.up(1); burst(P.tip.getWorldPosition(V()), TC[P.slots[i]], 8, 2, .1); } }
+function slotUp(i) { const h = P.slot; if (!h || h.i !== i) return; P.slot = null; if (!h.again || !canTech() || !P.slots[i]) return; const k = take(i); say(`${AN[k]}を撃つ！`, .9); cast(k); }
 function wear(k) { P.wear = { k, t: CFG.tech.wearT }; aura.material = GM[k]; aura.visible = true; say(`剣に${AN[k]}を纏った！`, 1.2); SFX.up(3); SFX.just(); burst(P.tip.getWorldPosition(V()), TC[k], 24, 4, .14); }
 function cast(k, fx, mul = 1) { // fx は見た目だけ（合わせ技の幻）
   const d = Math.hypot(M.x - P.x, M.z - P.z), yaw = Math.atan2(M.x - P.x, M.z - P.z), over = k === 'slam' && d < 13; const x = over ? M.x : P.x, z = over ? M.z : P.z;
@@ -180,11 +181,11 @@ function shotHit(s, r) {
   if (s.hit || won) return; let b = null; for (const z of M.zones) { if (z.gone) continue; const d = Math.hypot(z.p.x - s.x, z.p.z - s.z) - z.r; if (d < r) { const e = d + (z.k === 'body' ? 1.2 : 0); if (!b || e < b.e) b = { e, z }; } } if (!b) return;
   s.hit = 1; stop = .12; shake = .5; const d = Math.round(CFG.tech[s.k] * s.mul * CFG.wUp ** (S.w - 1) * (b.z.k === 'body' ? .85 : 1)); P.log.cast += d; blow(b.z, d, s.k, s.mul < 1 ? 24 : 36);
 }
-function syncHit(k, gap) { const z = P.lz, just = gap <= CFG.tech.justT, d = Math.round(CFG.tech[k] * (just ? CFG.tech.just : CFG.tech.sync) * (1 + (P.mv.big || 0) * .12) * CFG.wUp ** (S.w - 1)); cast(k, 1); stop = just ? .2 : .13; shake = just ? .7 : .5; if (just) { SFX.just(); SFX.crack(); shock(z.p.x, z.p.z, 4); } P.log.sync += d; if (just) P.log.just++; P.log.syncN++; say(just ? `ぴったり！ ${AN[k]}斬り！` : `${AN[k]}斬り！`, 1.1); blow(z, d, k, just ? 50 : 40); }
+function syncHit(k) { const z = P.lz, just = P.mv.just, d = Math.round(CFG.tech[k] * (just ? CFG.tech.just : CFG.tech.sync) * (1 + (P.mv.big || 0) * .12) * CFG.wUp ** (S.w - 1)); cast(k, 1); stop = just ? .2 : .13; shake = just ? .7 : .5; if (just) { SFX.just(); SFX.crack(); shock(z.p.x, z.p.z, 4); } P.log.sync += d; if (just) P.log.just++; P.log.syncN++; say(just ? `ぴったり！ ${AN[k]}斬り！` : `${AN[k]}斬り！`, 1.1); blow(z, d, k, just ? 50 : 40); }
 function techUp(dt, rd) {
-  M.drain = (M.drain || 0) - dt; if (P.slot && canTech()) { P.slot.t += rd; if (P.slot.t > CFG.tech.hold) { const k = P.slots.splice(P.slot.i, 1)[0]; P.slot = null; if (k) wear(k); } }
-  if (P.sync && (P.s !== 'atk' || P.t > P.mv.b + .08)) { const k = P.sync.k; P.sync = null; if (P.s === 'down' || P.s === 'faint') P.slots.push(k); else { say(`${AN[k]}を撃つ！`, .9); cast(k); } } // 空振りなら、ふつうに撃つ
-  if (P.wear) { P.wear.t -= dt; aura.scale.x = .46 + Math.sin(T * 14) * .06; if (Math.random() < dt * 22) burst(P.tip.getWorldPosition(V()), TC[P.wear.k], 1, 1, .1); if (P.wear.t <= 0) { P.wear = null; aura.visible = false; } }
+  M.drain = (M.drain || 0) - dt; if (P.slot && canTech()) { P.slot.t += rd; if (P.slot.t > CFG.tech.hold) { const i = P.slot.i; P.slot = null; if (P.slots[i]) wear(take(i)); } }
+  const rk = P.slots[P.ready]; aura.visible = !!(P.wear || rk); if (rk && !P.wear) { aura.material = GM[rk]; aura.scale.x = .36 + Math.sin(T * 9) * .04; } // 構えている間も剣がうっすら光る
+  if (P.wear) { P.wear.t -= dt; aura.material = GM[P.wear.k]; aura.scale.x = .46 + Math.sin(T * 14) * .06; if (Math.random() < dt * 22) burst(P.tip.getWorldPosition(V()), TC[P.wear.k], 1, 1, .1); if (P.wear.t <= 0) { P.wear = null; aura.visible = false; } }
   for (const s of [...shots]) { s.t += dt; const t = s.t; let end = .5;
     if (s.k === 'charge') { end = 1.05; s.x += Math.sin(s.yaw) * 23 * dt; s.z += Math.cos(s.yaw) * 23 * dt; s.o.scale.setScalar(2.1); shotHit(s, 1.5); if (Math.random() < dt * 40) burst(V(s.x, .4, s.z), TC.charge, 2, 2); }
     else if (s.k === 'bite') { const e = Math.min(1, t / .34); s.x = s.x0 + Math.sin(s.yaw) * e * 6; s.z = s.z0 + Math.cos(s.yaw) * e * 6; s.o.scale.setScalar(2.4); s.o.children.forEach(j => j.rotation.x = -j.name * .75 * (1 - e)); if (e > .3) shotHit(s, 1.7); }
@@ -196,9 +197,9 @@ function techUp(dt, rd) {
 // ===== 狩人の動き =====
 const free = () => P.s === 'move' || (P.s === 'atk' && P.t > P.mv.b + .06);
 function aim() { const d = dir(); let best = null, bd = 5.5; M.zones.forEach(z => { if (z.gone) return; const q = Math.hypot(z.p.x - P.x, z.p.z - P.z) - z.r; if (q < bd) { const a = Math.atan2(z.p.x - P.x, z.p.z - P.z), off = Math.abs(ang(a - (d ? d.a : P.yaw))); const s = q + off * (d ? 2.2 : .8); if (!best || s < best.s) best = { s, a, off, q }; } }); if (best && (!d || best.off < 1.1)) P.yaw = best.a; else if (d) P.yaw = d.a; }
-function swing(mv, i) { aim(); P.s = 'atk'; P.t = 0; P.mv = mv; P.kind = i; P.hit = 0; P.synced = 0; P.sync = null; P.snd = 0; P.chg = 0; }
+function swing(mv, i) { aim(); P.s = 'atk'; P.t = 0; P.mv = mv; P.kind = i; P.hit = 0; P.snd = 0; P.chg = 0; }
 function atkDown() { I.atk = 1; if (P.s === 'move') { P.s = 'chg'; P.t = 0; P.chg = 0; } else P.q = .35; }
-function atkUp() { I.atk = 0; if (P.s === 'chg' && mode === 'hunt') { const l = Math.min(3, Math.floor(P.t / CFG.chargeT)); if (l) swing({ d: CFG.charge[l], a: .16, b: .32, e: .85, big: l }, 2); else nextCombo(); } }
+function atkUp() { I.atk = 0; if (P.s === 'chg' && mode === 'hunt') { const l = Math.min(3, Math.floor(P.t / CFG.chargeT)); if (l) swing({ d: CFG.charge[l], a: .16, b: .32, e: .85, big: l, just: P.t - l * CFG.chargeT < CFG.tech.justT }, 2); else nextCombo(); } }
 function nextCombo() { const i = P.comboT > 0 ? P.combo : 0; swing(CFG.combo[i], i); P.combo = (i + 1) % 3; P.comboT = 1.3; }
 function dodge() { if (!(free() || P.s === 'chg') || P.st < 18) return; const d = dir(); if (d) P.yaw = d.a; P.s = 'dodge'; P.t = 0; P.st -= 24; P.inv = Math.max(P.inv, .36); P.jd = 1; SFX.dodge(); }
 function drink() { if (P.s !== 'move' || P.pot < 1 || P.hp >= 100) return; P.s = 'drink'; P.t = 0; P.dk = 0; }
@@ -215,12 +216,12 @@ function reach() {
 }
 function strike() {
   const best = reach();
-  if (!best) return; P.hit = 1; P.hitT = P.t; P.lz = best.z; const z = best.z, big = P.mv.big || 0; let k = z.k, d = P.mv.d * CFG.zone[k] * CFG.wUp ** (S.w - 1) * rnd(.95, 1.05); if (M.s === 'down' || M.s === 'stuck') d *= 1.15; d = Math.round(d);
+  if (!best) return; P.hit = 1; P.lz = best.z; const z = best.z, big = P.mv.big || 0; let k = z.k, d = P.mv.d * CFG.zone[k] * CFG.wUp ** (S.w - 1) * rnd(.95, 1.05); if (M.s === 'down' || M.s === 'stuck') d *= 1.15; d = Math.round(d);
   const at = z.p.clone().lerp(V(P.x, 1.2, P.z), .35); burst(at, k === 'body' ? 0xb7c4c4 : 0xffb63d, 8 + big * 6, 4 + big); pop(d, at, k === 'body' ? '#d5dfdd' : '#ffc04d', 18 + Math.min(d, 90) * .22);
   k === 'body' ? SFX.clang() : SFX.hit(1 + big * .3); stop = .05 + big * .035 + (P.kind === 2 ? .03 : 0); shake = Math.max(shake, .1 + big * .1); M.flash = .1; damage(k, d);
   const e = P.wear; if (e && !won) { const x = Math.round(CFG.tech[e.k] * CFG.tech.wear * [1, 1, 1.5][P.kind] * (1 + big * .5) * CFG.wUp ** (S.w - 1)); burst(at, TC[e.k], 14, 6, .16); pop(x, at.clone().setY(at.y + .7), css(e.k), 26); if (e.k === 'slam') shock(at.x, at.z, 2.6); P.log.wear += x; damage(k, x); if (e.k === 'bite' && !won && k in M.pt && M.pt[k] > 1) M.pt[k] = Math.max(1, M.pt[k] - x); } // 纏い：噛む=部位を壊しやすい、尾=遠くまで届く、突進=踏み込みが伸びる、飛び=転ばせやすい
   if (e && e.k === 'slam' && !won && k !== 'leg') { M.pt.leg -= 14; if (M.pt.leg <= 0) damage('leg', 1); }
-  if (P.sync && !won) { const q = P.sync; P.sync = null; syncHit(q.k, Math.abs(P.t - q.t)); }
+  if (P.slots[P.ready] && !won) syncHit(take(P.ready));
 }
 function damage(k, d) {
   if (won) return; M.hp -= d; if (M.s === 'idle' && M.calm) wake();
@@ -257,7 +258,7 @@ function playerUp(dt) {
   for (const n in tg) pose[n] = damp(pose[n], tg[n], k, dt); P.w.rotation.set(pose.rx + (P.s === 'chg' && P.chg ? rnd(-.02, .02) * P.chg : 0), pose.ry, pose.rz * 0); P.torso.rotation.set(pose.tx, pose.ty, 0);
   const run = low || P.s === 'drink' ? sp : 0; P.walk += run * dt * 2.3; const sw = Math.sin(P.walk) * Math.min(1, run / 4) * .85; P.legs[0].rotation.x = P.s === 'atk' ? -.5 : -sw - crouch; P.legs[1].rotation.x = P.s === 'atk' ? .5 : sw - crouch; P.legs[0].k.rotation.x = Math.max(0, -Math.cos(P.walk)) * run * .17 + crouch * 2 + (P.s === 'atk' ? .4 : 0); P.legs[1].k.rotation.x = Math.max(0, Math.cos(P.walk)) * run * .17 + crouch * 2;
   P.cape.rotation.x = damp(P.cape.rotation.x, .1 + sp * .09, 6, dt); P.b.position.y = .92 - crouch * .6 + Math.abs(Math.sin(P.walk)) * run * .012; P.b.rotation.x = roll < 1 ? roll * 6.283 + lean : lean; P.g.position.set(P.x, 0, P.z); P.g.rotation.y = P.yaw; P.g.visible = !(P.inv > 0 && P.s === 'move' && Math.floor(T * 14) % 2);
-  P.bl.emissive.setHex(0xff7a10); P.bl.emissiveIntensity = P.s === 'chg' ? P.chg * .28 : 0;
+  const fl = P.s === 'chg' && P.chg && P.t - P.chg * CFG.chargeT < CFG.tech.justT; P.bl.emissive.setHex(fl ? 0xffffff : 0xff7a10); P.bl.emissiveIntensity = fl ? 1 : P.s === 'chg' ? P.chg * .28 : 0;
 }
 function push(x, z, r) { const dx = P.x - x, dz = P.z - z, d = Math.hypot(dx, dz); if (d < r && d > .001) { P.x = x + dx / d * r; P.z = z + dz / d * r; } }
 function trailUp() { const on = P.s === 'atk' && P.t > P.mv.a * .5 && P.t < P.mv.b + .12; P.g.updateMatrixWorld(true); const a = P.base.getWorldPosition(V()), b = P.tip.getWorldPosition(V()); if (on && !trail.visible) for (let i = 0; i < TN; i++) tp.set([a.x, a.y, a.z, b.x, b.y, b.z], i * 6); else { tp.copyWithin(6, 0, TN * 6 - 6); tp.set([a.x, a.y, a.z, b.x, b.y, b.z], 0); } trail.visible = on; tg.attributes.position.needsUpdate = true; }
@@ -306,15 +307,16 @@ let msgT = 0; function say(t, d = 1.4) { $('msg').textContent = t; $('msg').styl
 const dms = Array.from({ length: 10 }, () => { const e = document.createElement('div'); e.className = 'dm'; $('hud').appendChild(e); return { e, t: 1, p: V() }; }); let di = 0;
 function pop(n, p, c, s) { const d = dms[di++ % 10]; d.t = 0; d.p.copy(p); d.p.x += rnd(-.4, .4); d.e.textContent = n; d.e.style.color = c; d.e.style.fontSize = s + 'px'; }
 const slotB = [0, 1, 2].map(i => $('t' + i));
-const HINTS = [[1, '左側をなぞって歩く（PCはWASD）'], [7, '「斬る」を続けて押すと3連撃、長押しでため斬り'], [14, '角や尾が光ったら合図。当たる瞬間によけると、技を吸収できる'], [24, '吸収した技は、ボタンを押すと好きな時に撃てる'], [33, '技のボタンを長押しすると、剣に纏える（攻撃を受けると消える）'], [42, '斬る瞬間に技のボタンを押すと、合わせ技。ぴったりなら特大'], [51, '突進を大岩に誘うと、目を回して動けなくなる']];
+const HINTS = [[1, '左側をなぞって歩く（PCはWASD）'], [7, '「斬る」を続けて押すと3連撃、長押しでため斬り'], [14, '角や尾が光ったら合図。当たる瞬間によけると、技を吸収できる'], [24, '技のボタンを押すと構える。そのまま斬ると、技を乗せた一撃になる'], [33, '構えた技のボタンをもう一度押すと、離れた所から撃てる'], [42, '技のボタンを長押しすると、剣に纏える（攻撃を受けると消える）'], [51, 'ため斬りは、剣が光った瞬間に離すと「ぴったり」で特大'], [60, '突進を大岩に誘うと、目を回して動けなくなる']];
 let last = {}; const put = (id, v) => { if (last[id] !== v) { last[id] = v; $(id).textContent = v; } };
 function hud(dt) {
   $('hp').children[1].style.transform = `scaleX(${P.hp / 100})`; $('hp').children[0].style.transform = `scaleX(${P.lag / 100})`; $('st').firstChild.style.transform = `scaleX(${clamp(P.st / 100, 0, 1)})`;
   put('info', `★${M.star}　残り${CFG.faints - faint}回`); const s = Math.max(0, Math.ceil(left)); put('clock', `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`); put('pot', `回復 ${P.pot}`); $('pot').style.opacity = P.pot ? 1 : .4; $('dod').style.opacity = P.st < 18 ? .4 : 1;
   const c = P.s === 'chg' ? clamp(P.t / CFG.chargeT / 3, 0, 1) : 0; $('chg').style.background = c > .08 ? `conic-gradient(${['#fff', '#ffe08a', '#ffc04d', '#ff7a59'][P.chg]} ${c * 360}deg,#0004 0)` : 'none';
   if (msgT > 0 && (msgT -= dt) <= 0) $('msg').style.opacity = 0; $('red').style.opacity = Math.max(P.hp < 30 && P.hp > 0 ? .35 + Math.sin(T * 5) * .12 : 0, $('red').style.opacity - dt * 1.6);
-  const el = CFG.time - left, h = S.hv !== 3 ? HINTS.filter(x => el > x[0] && el < x[0] + 6)[0] : null; $('hint').hidden = !h; if (h) put('hint', h[1]);
-  slotB.forEach((b, i) => { const k = P.slots[i] || ''; if (b.k !== k) { b.k = k; b.textContent = k ? SN[k] : ''; b.classList.toggle('has', !!k); b.style.setProperty('--c', k ? css(k) : '#fff'); b.setAttribute('aria-label', k ? AN[k] : `技の空き${i + 1}`); } });
+  const el = CFG.time - left, h = S.hv !== 4 ? HINTS.filter(x => el > x[0] && el < x[0] + 6)[0] : null; $('hint').hidden = !h; if (h) put('hint', h[1]);
+  slotB.forEach((b, i) => { const k = P.slots[i] || ''; if (b.k !== k) { b.k = k; b.textContent = k ? SN[k] : ''; b.classList.toggle('has', !!k); b.classList.remove('rdy'); b.style.setProperty('--c', k ? css(k) : '#fff'); b.setAttribute('aria-label', k ? AN[k] : `技の空き${i + 1}`); } });
+  slotB.forEach((b, i) => b.classList.toggle('rdy', P.ready === i)); const rk = P.slots[P.ready] || ''; if (last.rk !== rk) { last.rk = rk; $('atk').lastChild.data = rk ? `${SN[rk]}斬り` : '斬る'; $('atk').style.background = rk ? css(rk) : ''; $('atk').style.color = rk ? '#241208' : ''; }
   $('wear').hidden = !P.wear; if (P.wear) { $('wear').style.color = css(P.wear.k); put('wearN', `剣に${AN[P.wear.k]}`); $('wearB').style.transform = `scaleX(${P.wear.t / CFG.tech.wearT})`; }
   dms.forEach(d => { if (d.t > .9) { d.e.style.opacity = 0; return; } d.t += dt; const v = d.p.clone(); v.y += .4 + d.t * 1.4; v.project(cam); d.e.style.opacity = v.z < 1 ? clamp((.9 - d.t) * 4, 0, 1) : 0; d.e.style.transform = `translate(${(v.x + 1) * W / 2}px,${(1 - v.y) * H / 2}px) translate(-50%,-50%) scale(${d.t < .08 ? 1.5 : 1})`; });
 }
@@ -332,7 +334,7 @@ function startHunt() { clearTech(); buildBeast(S.star); setRocks(); M.calm = 1; 
 function finish(w, why) { endT = w ? 4.6 : 2.6; finish.r = { w, why }; }
 function result() {
   mode = 'res'; dropStick(); ring.visible = false; $('red').style.opacity = 0; $('msg').style.opacity = 0; const { w, why } = finish.r, got = [], add = (k, n, r) => { S.m[k] += n; got.push([MAT[k], n, r]); };
-  S.hv = 3; if (w) { S.n++; add('scale', 3 + M.star, '狩猟の報酬'); if (M.brk.head) add('horn', M.star > 2 ? 2 : 1, '角を折った'); if (M.brk.tail) add('tail', M.star > 2 ? 2 : 1, '尾を切った'); if (M.star > 1) add('core', M.star - 1, '★2以上の主から'); if (S.open === M.star && S.open < 5) { S.open++; } } else if (M.mhp - M.hp > M.mhp * .3) add('scale', 2, '落ちていた鱗');
+  S.hv = 4; if (w) { S.n++; add('scale', 3 + M.star, '狩猟の報酬'); if (M.brk.head) add('horn', M.star > 2 ? 2 : 1, '角を折った'); if (M.brk.tail) add('tail', M.star > 2 ? 2 : 1, '尾を切った'); if (M.star > 1) add('core', M.star - 1, '★2以上の主から'); if (S.open === M.star && S.open < 5) { S.open++; } } else if (M.mhp - M.hp > M.mhp * .3) add('scale', 2, '落ちていた鱗');
   save(); const s = Math.round(CFG.time - left); $('resT').textContent = w ? '狩猟成功' : '狩猟失敗'; $('resP').textContent = w ? `かかった時間 ${Math.floor(s / 60)}分${s % 60}秒${M.star < 5 && S.open === M.star + 1 ? `。★${S.open}の獣に挑めるようになった` : ''}` : `${why}。獣の体力は残り${Math.ceil(M.hp / M.mhp * 100)}%だった`;
   $('loot').innerHTML = got.map(g => `<li><span>${g[0]}<small>${g[2]}</small></span><b>+${g[1]}</b></li>`).join(''); show('res');
 }
