@@ -1,0 +1,40 @@
+// ページの中で動く：本物の頭のデータを使って、顔が組み上がる様子を時刻 t から描く
+(()=>{
+const TH_=THREE,{R}=AC,H=Head2();function Head2(){return AC.Head(false)}
+const L=new TH_.Scene();{const c=document.createElement('canvas');c.width=270;c.height=480;const g=c.getContext('2d'),q=g.createRadialGradient(135,270,20,135,270,330);q.addColorStop(0,'#7a2a1c');q.addColorStop(.55,'#35110d');q.addColorStop(1,'#120606');g.fillStyle=q;g.fillRect(0,0,270,480);const x=new TH_.CanvasTexture(c);x.colorSpace=TH_.SRGBColorSpace;L.background=x}
+L.environment=AC.sc.environment;const cam=new TH_.PerspectiveCamera(34,.5625,.1,60);
+L.add(new TH_.HemisphereLight(0x9fb0e0,0x5a3524,1.0));const k=new TH_.SpotLight(0xffd0a0,170,30,.6,.8,2);k.position.set(-3.4,4.6,5);k.castShadow=true;k.shadow.mapSize.set(1024,1024);k.shadow.bias=-.0006;k.shadow.normalBias=.03;L.add(k,k.target);const rim=new TH_.DirectionalLight(0x7f9dff,2.2);rim.position.set(4,4,-5);L.add(rim);const under=new TH_.PointLight(0xff5030,0,12,2);under.position.set(0,-2.2,2.6);L.add(under);
+const P=new TH_.Group();L.add(P);P.add(H.g);const[face,hair]=H.g.children,E=H.E;const hat=ST.hat.clone();P.add(hat);hat.position.set(0,0,0);hat.rotation.set(0,0,0);const body=ST.man.clone();body.position.set(0,-2.75,-.35);body.rotation.set(0,0,0);body.visible=true;P.add(body);
+const neck=AC.mesh(new TH_.CylinderGeometry(.42,.46,1.4,28),AC.std({color:0xc4907a,roughness:.6}),P);neck.position.set(0,-1.75,-.36);
+const rnd=s=>()=>(s=(s*16807)%2147483647)/2147483647,cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ez=u=>1-(1-cl(u))**3,back=u=>{u=cl(u);return 1+2.4*(u-1)**3+1.4*(u-1)**2},lp=(a,b,u)=>a+(b-a)*u;
+/* 目玉：血管の本数と黒目の大きさを変えて描き直せる */
+const ec=document.createElement('canvas');ec.width=1024;ec.height=512;const et=new TH_.CanvasTexture(ec);et.colorSpace=TH_.SRGBColorSpace;et.wrapS=TH_.RepeatWrapping;et.anisotropy=8;const me=AC.std({map:et,roughness:.12,envMapIntensity:1});let key='';
+function eye(n,ir){const id=n.toFixed(2)+ir.toFixed(3);if(id===key)return;key=id;const g=ec.getContext('2d'),w=1024,h=512,y=a=>a/Math.PI*h,r=rnd(77);let s=g.createLinearGradient(0,0,0,h*.5);s.addColorStop(0,'#f4efe6');s.addColorStop(.55,'#efe2d6');s.addColorStop(1,'#d79a88');g.globalAlpha=1;g.fillStyle=s;g.fillRect(0,0,w,h);g.strokeStyle='#b8322a';
+ for(let i=0;i<54;i++){let X=(i*.618%1)*w,Y=y(1.45);const al=.45+r()*.4,lw=1.2+r()*2,end=y(ir+.12+r()*.5),r2=rnd(1000+i*37),f=cl(n-i);if(f<=0)continue;g.globalAlpha=al;g.lineWidth=lw;g.beginPath();g.moveTo(X,Y);const e=Y-(Y-end)*f;while(Y>e){X+=(r2()-.5)*30;Y-=7;g.lineTo(X,Y)}g.stroke()}g.globalAlpha=1;
+ g.fillStyle='#1c100b';g.fillRect(0,0,w,y(ir));for(let i=0;i<240;i++){g.strokeStyle=`hsl(${18+r()*14} 50% ${14+r()*20}%)`;g.lineWidth=2;const X=r()*w;g.beginPath();g.moveTo(X,y(ir*.42));g.lineTo(X+(r()-.5)*8,y(ir*.9));g.stroke()}g.fillStyle='#030203';g.fillRect(0,0,w,y(ir*.45));et.needsUpdate=true}
+const big=new TH_.Mesh(E[0].b.geometry,me);big.scale.setScalar(5.2);L.add(big);
+/* 点 */
+const src=face.geometry.attributes.position.array,N=src.length/3,ord=[...Array(N).keys()].sort((a,b)=>src[a*3+1]-src[b*3+1]),r0=rnd(5),st0=new Float32Array(N*3),dl=new Float32Array(N);ord.forEach((v,i)=>{dl[v]=i/N;const a=r0()*6.283,q=2.6+r0()*2;st0[v*3]=Math.cos(a)*q;st0[v*3+1]=3+r0()*3;st0[v*3+2]=Math.sin(a)*q+1});
+const pg=new TH_.BufferGeometry(),pa=new TH_.BufferAttribute(new Float32Array(N*3),3);pg.setAttribute('position',pa);pg.setAttribute('color',face.geometry.attributes.color);const pts=new TH_.Points(pg,new TH_.PointsMaterial({size:.021,color:0xffc070,toneMapped:false}));pts.frustumCulled=false;P.add(pts);
+const wire=new TH_.Mesh(face.geometry,new TH_.MeshBasicMaterial({wireframe:true,color:0xffb060,transparent:true,opacity:.5,toneMapped:false}));P.add(wire);
+R.localClippingEnabled=true;const pl=new TH_.Plane(new TH_.Vector3(0,-1,0),0),pl2=new TH_.Plane(new TH_.Vector3(0,1,0),0),mFace=face.material,mClip=mFace.clone();mClip.clippingPlanes=[pl];wire.material.clippingPlanes=[pl2];
+const hM=hair.material,hC=hM.clone();hC.clippingPlanes=[new TH_.Plane(new TH_.Vector3(0,-1,0),.98)];const gHead=face.geometry,strands=hair.geometry.index.count/210,hatC=hat.children.map(o=>({o,p:o.position.clone(),s:o.scale.clone()}));
+window.FILM={strands,N,at(id,t,d,T){ // id=場面 t=場面の中の秒
+ const o=(a,b=true)=>a.visible=b;[face,hair,hat,body,neck,pts,wire,big].forEach(a=>o(a,false));E.forEach(e=>{o(e.b.parent,false);e.b.parent.scale.setScalar(1);e.b.material=me;e.b.rotation.set(0,0,0)});P.position.set(0,0,0);P.rotation.set(0,0,0);P.scale.setScalar(1);under.intensity=0;face.material=mFace;hair.geometry.setDrawRange(0,Infinity);hatC.forEach(q=>{q.o.position.copy(q.p);q.o.scale.copy(q.s)});H.mouth(false);let z=7.6,cy=.25,sh=0;eye(54,.27);
+ const lids=(a,w=1)=>E.forEach(e=>{e.u.rotation.x=lp(.2,-.62-.2*w,a);e.d.rotation.x=lp(.19,.5+.18*w,a)}),eyes=()=>E.forEach(e=>o(e.b.parent)),all=()=>{[face,hair,hat,body,neck].forEach(a=>o(a));eyes();lids(1)};
+ if(id==='hook'||id==='end'){all();if(id==='hook'){const a=cl((t-.22)/.08);lids(a);const m=t>1.0;H.mouth(m&&Math.floor((t-1)/.16)%2===0||t>1.7);sh=(t>.22&&t<.5?.05:0)+(m?.035:0);z=lp(5.3,4.5,ez((t-.2)/.5))-.25*t;cy=lp(-.1,-.25,ez((t-1)/.3));P.rotation.z=.05*Math.sin(t*3);under.intensity=t>1?26:8;eye(54,t<.22?.4:.27)}
+   else{P.rotation.z=.16*Math.sin(t*2.2);P.rotation.x=.12;H.mouth(t>1&&t<3.2&&Math.floor(t/.18)%2===0);z=7.4;cy=-.75;under.intensity=14;E.forEach(e=>e.b.rotation.x=.25*cl((t-1)/.3))}}
+ if(id==='pts'){o(pts);const u=t/(d-.55);for(let v=0;v<N;v++){const q=ez((u*1.35-dl[v])/.35);for(let c=0;c<3;c++)pa.array[v*3+c]=lp(st0[v*3+c],src[v*3+c],q)}pa.needsUpdate=true;P.rotation.y=-1.0+t*.45}
+ if(id==='wire'){const u=cl((t-.85)/1.1),y=lp(-1.9,1.6,ez(u)*.6+u*.4);P.rotation.y=.26-t*.12+0;o(wire);o(face);face.material=mClip;pl.constant=y;pl2.constant=-y;if(t<.35){o(pts);for(let i=0;i<N*3;i++)pa.array[i]=src[i];pa.needsUpdate=true}wire.material.opacity=.55*cl(t/.35)}
+ if(id==='bald'){o(face);P.rotation.y=Math.sin(t*2.1)*.55;P.rotation.x=.05;z=lp(7.2,6.2,t/d);cy=-.1}
+ if(id==='vein'){o(big);eye(54*cl((t-.25)/(d-.75)),.5);big.rotation.set(.12*Math.sin(t*1.7),.35*Math.sin(t*1.2+.6),0);z=6.4;cy=.35}
+ if(id==='iris'){o(face);eyes();lids(1);const q=back(t/.28);E.forEach((e,i)=>{e.b.parent.position.z=.665+(1-q)*2.5;e.b.rotation.y=(i?-1:1)*0});const v=cl((t-.75)/1.0);eye(54,lp(.62,.2,ez(v)));z=lp(6.4,4.9,ez(v));cy=-.02;sh=v>=.98?.02:0;under.intensity=10*v}
+ if(id==='hair'){o(face);eyes();lids(1);o(hair);hair.geometry.setDrawRange(0,Math.floor(strands*cl(t/(d-.6)))*210);P.rotation.y=.5*Math.sin(t*2.4);z=7;cy=.1}
+ if(id==='hat'){[face,hair,hat,neck].forEach(a=>o(a));eyes();lids(1);hatC.forEach((q,i)=>{const u=(t-.12-i*.11)/.24;q.o.scale.copy(q.s).multiplyScalar(Math.max(.001,back(u)));if(u<=0)q.o.scale.setScalar(.001);q.o.position.y=q.p.y+(1-ez(u))*1.2});z=8.4;cy=.75;P.rotation.y=-.35+t*.25;E.forEach(e=>e.b.rotation.x=-.4*cl(t/.2)*(t<1.6?1:0))}
+ if(id==='mouth'){all();const f=t<1.1?.42:t<1.9?.2:.085;H.mouth(Math.floor(t/f)%2===1);z=lp(6.2,5.2,t/d);cy=-.3;under.intensity=16;sh=t>1.9?.03:0;P.rotation.z=t>1.9?.09*Math.sin(t*23):0}
+ hair.material=hat.visible&&!(id==='hat'&&t<.3)?hC:hM;hC.clippingPlanes[0].constant=.93;hair.castShadow=hair.material===hM;
+ const s=Math.floor(T*30);cam.position.set(sh*Math.sin(s*2.7),cy+sh*Math.cos(s*3.9)+.32,z);cam.lookAt(sh*Math.sin(s*1.7),cy+.32,0);cam.updateProjectionMatrix();R.render(L,cam)},
+ /* サムネ：左半分は網、右半分は完成した顔 */
+ split(z=5.0,cy=-.3){E.forEach(e=>{e.u.visible=e.d.visible=true});this.at('mouth',2.0,2.9,0);H.mouth(true);P.rotation.set(0,0,0);E.forEach(e=>e.b.rotation.set(0,0,0));cam.position.set(0,cy+.32,z);cam.lookAt(0,cy+.32,0);R.clippingPlanes=[new TH_.Plane(new TH_.Vector3(1,0,0),0)];R.render(L,cam);const bg=L.background;L.background=null;R.autoClear=false;[face,hair,hat,body,neck].forEach(a=>a.visible=false);E.forEach(e=>{e.u.visible=e.d.visible=false});H.teeth.visible=false;wire.geometry=face.geometry;wire.visible=true;wire.material.opacity=.75;pl2.constant=99;R.clippingPlanes=[new TH_.Plane(new TH_.Vector3(-1,0,0),0)];R.render(L,cam);R.autoClear=true;L.background=bg;R.clippingPlanes=[]},
+ lab:L};
+})();
