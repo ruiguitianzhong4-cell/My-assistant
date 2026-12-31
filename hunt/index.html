@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>琥珀狩り 試作</title>
-<meta name="claude:search" content="琥珀狩り（こはくがり）の試作。大きな剣で1体の巨大な獣を狩る3Dアクションゲーム。ぎりぎりでよけた攻撃を琥珀に吸収し、斬って撃ち返す。角や尾を壊し、素材で武器と防具を鍛えて、より強い獣に挑む。夕暮れの湿原が舞台。A 3D boss-hunting action game prototype.">
+<meta name="claude:search" content="琥珀狩り（こはくがり）の試作。大きな剣で1体の巨大な獣を狩る3Dアクションゲーム。ぎりぎりでよけた攻撃を吸収し、撃つ、剣に纏う、斬りに合わせる。角や尾を壊し、素材で武器と防具を鍛えて、より強い獣に挑む。夕暮れの湿原が舞台。A 3D boss-hunting action game prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
 :root{color-scheme:dark;--ink:#fff4e6;--deep:#12302f;--moss:#1c4543;--hot:#ff7a59;--am:#ffc04d;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
@@ -13,8 +13,9 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
 button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #app{position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;container-type:size;transform-origin:0 0}
 #app.rot{transform:translateX(100vw) rotate(90deg);--l:env(safe-area-inset-top,0px);--r:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-right,0px);--b:env(safe-area-inset-left,0px)}
-.tag{position:absolute;left:0;top:0;padding:2px 10px;border-radius:4px;background:#5a2c00d9;color:#ffe3a6;font-size:14px;font-weight:700;white-space:nowrap}
-.tag.full{background:#ffd76a;color:#4a2200}
+.tq{width:64px;height:64px;font-size:17px;font-weight:700;box-shadow:inset 0 0 0 2px #fff3;opacity:.45}.tq.has{opacity:1;background:var(--c);color:#241208;box-shadow:inset 0 0 0 3px #fff9}
+#t0{right:calc(114px + var(--r));bottom:calc(112px + var(--b))}#t1{right:calc(188px + var(--r));bottom:calc(98px + var(--b))}#t2{right:calc(214px + var(--r));bottom:calc(24px + var(--b))}
+#wear{margin-top:4px;font-size:14px;font-weight:700;text-shadow:0 1px 3px #000}#wear i{display:block;height:5px;border-radius:3px;background:currentColor;transform-origin:left}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
 [hidden]{display:none!important}
 #hud{position:fixed;inset:0;pointer-events:none}
@@ -57,13 +58,13 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 </style></head><body>
 <div id="app"><canvas id="cv"></canvas><div id="red"></div>
 <div id="hud" hidden>
- <div id="bars"><div class="bar" id="hp"><i class="lag"></i><i class="v"></i></div><div class="bar" id="st"><i class="v"></i></div><div id="info"></div></div>
+ <div id="bars"><div class="bar" id="hp"><i class="lag"></i><i class="v"></i></div><div class="bar" id="st"><i class="v"></i></div><div id="info"></div><div id="wear" hidden><span id="wearN"></span><i id="wearB"></i></div></div>
  <div id="clock"></div><button id="pause" aria-label="一時停止"></button>
  <div id="msg" role="status"></div><div id="hint" hidden></div>
  <div id="stick"><i></i></div>
- <button class="btn" id="atk"><span id="chg"></span>斬る</button><button class="btn" id="dod">よける</button><button class="btn" id="pot"></button>
+ <button class="btn" id="atk"><span id="chg"></span>斬る</button><button class="btn" id="dod">よける</button><button class="btn" id="pot"></button><button class="btn tq" id="t0"></button><button class="btn tq" id="t1"></button><button class="btn tq" id="t2"></button>
 </div>
-<div id="title" class="scr"><div><h1>琥珀狩り</h1><p>獣の技を琥珀に吸収し、撃ち返せ。角と尾に琥珀を宿す獣「コハクヅノ」との一騎打ち。</p></div><div><button class="go" id="start" disabled>読み込み中</button><button class="sub" id="toCamp" hidden>野営地へ</button></div></div>
+<div id="title" class="scr"><div><h1>琥珀狩り</h1><p>獣の技を吸収し、撃つか、剣に纏うか。角と尾に琥珀を宿す獣「コハクヅノ」との一騎打ち。</p></div><div><button class="go" id="start" disabled>読み込み中</button><button class="sub" id="toCamp" hidden>野営地へ</button></div></div>
 <div id="camp" class="scr panel" hidden><div class="in two"><div><h2>野営地</h2><div class="mats" id="mats"></div><p>狩る相手の強さ</p><div id="star"></div><div class="row"><button class="go" id="hunt">狩りに出る</button></div></div><div class="forge" id="forge"></div></div></div>
 <div id="res" class="scr panel" hidden><div class="in"><h2 id="resT"></h2><p id="resP"></p><ul id="loot"></ul><div class="row"><button class="go" id="resGo">野営地へ</button></div></div></div>
 <div id="pz" class="scr" hidden><h2>一時停止</h2><button class="go" id="resume">狩りに戻る</button><button class="sub" id="quit">あきらめて野営地へ</button></div>
