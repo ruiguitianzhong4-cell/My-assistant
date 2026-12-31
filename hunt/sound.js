@@ -2,7 +2,7 @@
 // 曲と効果音。曲は music/ の録音音源オーケストラ（作り方は music/make.py）、効果音はその場で作る。
 // 戦いの曲は、同じ長さの3枚の演奏（calm=静か main=戦い rage=怒りの重ね）を同時に鳴らし、大きさだけを変える
 //   強さ（level）0=獣が気づく前 1=戦い 2=怒り 3=瀕死
-const SONGS = { camp: { len: 54.85714, f: ['camp'] }, horn: { len: 60.95238, f: ['horn-calm', 'horn-main', 'horn-rage'] }, bird: { len: 57.31343, f: ['bird-calm', 'bird-main', 'bird-rage'] } };
+const SONGS = { camp: { len: 54.85714, f: ['camp'] }, horn: { len: 60.95238, f: ['horn-calm', 'horn-main', 'horn-rage'] }, bird: { len: 57.31343, f: ['bird-calm', 'bird-main', 'bird-rage'] }, fin: { len: 64, f: ['fin-calm', 'fin-main', 'fin-rage'] } };
 const LOOP_AT = .4, MIX = [[1.3, 0, 0], [0, 1, 0], [0, 1, 1], [.9, .7, 0]]; // LOOP_AT は make.py の LEAD と同じ
 const SND = (() => {
   let C, noise, str, comp, mus, sfx, rev, on = { bgm: true, se: true }, muf = 1;
@@ -55,7 +55,7 @@ const SND = (() => {
     hurt: S(t => { osc('sawtooth', 210, 55, t, .22, .3, sfx); nz(500, 90, t, .28, .8, sfx, .7); duck(.35); }),
     step: S(t => { osc('sine', 78, 34, t, .16, .3, sfx); nz(260, 110, t, .08, .12, sfx); }),
     slam: S(t => { osc('sine', 100, 26, t, .6, .85, sfx, .15); nz(420, 60, t, .5, .8, sfx, .7, .15); }),
-    roar: S((t, sp) => { duck(1.2); if (sp === 'bird') [0, .32].forEach((d, i) => { const o = osc('sawtooth', 1250 + i * 180, 620, t + d, .55 + i * .35, .22, sfx, .5, .03); osc('triangle', 2500, 1500, t + d, .5, .24, sfx, .5, .03); nz(3400, 1500, t + d, .5, .35, sfx, 3, .4, .03); }); else { osc('sawtooth', 128, 46, t, 1.35, .3, sfx, .3, .12); osc('sawtooth', 191, 66, t, 1.2, .18, sfx, .3, .12); nz(760, 160, t, 1.3, .8, sfx, .8, .3, .1); } }),
+    roar: S((t, sp) => { duck(1.2); if (sp === 'fin') { osc('sawtooth', 74, 38, t, 1.5, .3, sfx, .3, .15); osc('square', 62, 110, t + .1, .9, .1, sfx, .3, .2); for (let i = 0; i < 7; i++) osc('sine', 160 + i * 22, 300 + i * 40, t + .1 + i * .13, .1, .24, sfx, .3); nz(420, 130, t, 1.4, .8, sfx, 1.2, .3, .1); } else if (sp === 'bird') [0, .32].forEach((d, i) => { const o = osc('sawtooth', 1250 + i * 180, 620, t + d, .55 + i * .35, .22, sfx, .5, .03); osc('triangle', 2500, 1500, t + d, .5, .24, sfx, .5, .03); nz(3400, 1500, t + d, .5, .35, sfx, 3, .4, .03); }); else { osc('sawtooth', 128, 46, t, 1.35, .3, sfx, .3, .12); osc('sawtooth', 191, 66, t, 1.2, .18, sfx, .3, .12); nz(760, 160, t, 1.3, .8, sfx, .8, .3, .1); } }),
     warn: S(t => { osc('sine', 1174, 1568, t, .13, .1, sfx, .3); ka(t, .16, sfx); }),
     up: S((t, l) => { const f = D5 * semi(sc[Math.min(4, l)]); osc('triangle', f, f, t, .28, .22, sfx, .4); osc('sine', f * 2, f * 2, t, .2, .1, sfx, .4); }),
     dodge: S(t => nz(900, 2600, t, .13, .9, sfx, .9, 0, .02)),

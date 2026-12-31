@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """琥珀狩りの曲を作る道具。曲はすべてこのゲームのためのオリジナル。
-使い方: apt install fluidsynth fluid-soundfont-gm ffmpeg / pip install mido numpy scipy / python3 make.py [camp horn bird win lose]
+使い方: apt install fluidsynth fluid-soundfont-gm ffmpeg / pip install mido numpy scipy / python3 make.py [camp horn bird fin win lose]
 楽器ごとに FluidR3 GM（MIT、FluidR3-LICENSE.txt）で鳴らし、位置・大きさ・響きを付けて重ね、mp3 にする。
 くり返す曲は、終わりの余韻を頭に重ねて輪にしてから切り出すので、継ぎ目なく回る（game 側は LOOP_AT 秒から曲の長さぶんを回す）。
 楽譜: "D4:3 A4:1 r:2 F4+A4:2"（音名:長さ。長さは8分音符の数）。"""
@@ -174,6 +174,54 @@ def song_bird():  # ルリハネ：ホ短調、8分の12。木管が飛び回り
     c['fl'].mel(0, 'r:6 E5:3 B5:3 | A5:2 G5:1 F#5:9 | r:12 | r:12 | r:6 E5:3 G5:3 | A5:2 B5:1 E5:9 | r:12 | r:12', bl, 62); c['cl'].mel(8, 'B4:3 E5:3 D5:6 | B4:12 | r:12 | r:12 | G4:3 C5:3 E5:6 | D5:12 | r:12 | r:12', bl, 60); c['ob'].mel(16, 'r:12 | r:12 | B4:3 G4:3 E4:6 | E4:12 | r:12 | r:12 | D5:3 B4:3 G4:6 | F#4:12', bl, 56); c['fl'].mel(24, 'E5:3 C5:3 A4:6 | B4:12 | r:12 | r:12 | C6:3 A5:3 E5:6 | G5:12 | r:12 | r:12', bl, 58)
     return spb, len(C) * bl, dict(calm=c, main=a, rage=b)
 
+def song_fin():  # ヒスイビレ：ハ短調、4分の5。低い木管が忍び寄り、金管が泥から躍り出る
+    bl = 10; spb = 60 / 150 / 2
+    C = 'Cm Cm Ab G Cm Fm Db G | Cm Eb Fm G Ab Fm Db G | Ab Bb Cm Cm Fm Db G G | Cm Cm Db Cm Fm Ab G G'.replace('|', '').split()
+    A1 = 'C3:3 Eb3:3 D3:2 C3:2 | G3:6 F#3:2 G3:2 | Ab3:3 G3:3 F3:2 Eb3:2 | D3:6 B2:4 | C3:3 Eb3:3 G3:2 C4:2 | C4:3 Ab3:3 F3:4 | F3:3 Ab3:3 Db4:4 | D4:3 B3:3 G3:4'
+    A2 = 'G4:6 C5:4 | Bb4:6 G4:4 | Ab4:3 C5:3 F5:4 | D5:6 B4:4 | C5:3 Eb5:3 D5:2 C5:2 | C5:6 Ab4:4 | F5:3 Db5:3 Ab4:4 | G4:4 B4:3 D5:3'
+    B = 'Eb5:6 C5:4 | D5:6 F5:4 | Eb5:3 G5:3 C6:4 | G5:10 | Ab5:6 F5:4 | Ab5:3 F5:3 Db5:4 | D5:6 G5:4 | B5:6 D5:4'
+    Bc = 'Ab3:6 C4:4 | Bb3:6 D4:4 | C4:6 Eb4:4 | Eb4:6 C4:4 | C4:6 F4:4 | Db4:6 F4:4 | D4:6 B3:4 | G4:6 D4:4'
+    E = 'C3:3 Eb3:3 D3:2 C3:2 | G3:6 Eb3:4 | F3:3 Ab3:3 Db4:4 | C4:3 G3:3 Eb3:4 | C4:3 Ab3:3 F3:4 | Eb4:3 C4:3 Ab3:4 | B3:3 D4:3 F4:4 | G3:4 B3:3 D4:3'
+    a, b, c = orchestra(), orchestra(), orchestra()
+    a['bn'].mel(0, A1, bl, 108); a['bn'].gain = 1.9; a['cl'].mel(0, A1, bl, 96, 12); a['cl'].gain = 1.2; a['vc'].mel(0, A1, bl, 92); a['hn2'].mel(4, 'C4:10 | C4:10 | Db4:10 | B3:10', bl, 78)
+    a['tp'].mel(8, A2, bl, 98); a['hn'].mel(8, A2, bl, 100, -12)
+    a['v1'].mel(16, B, bl, 102); a['vs'].mel(16, B, bl, 92); a['fl'].mel(16, B, bl, 78, 12); a['hn'].mel(16, Bc, bl, 74)
+    a['tb'].mel(24, E, bl, 112); a['tb'].gain = 1.0; a['hn'].mel(24, E, bl, 100, 12)
+    ACC = (0, 3, 6, 8)
+    for bar, ch in enumerate(C):
+        t = bar * bl; sec = bar // 8; up, r = chord(ch, 48); lo = 36 + (r if r < 8 else r - 12); lo = lo if lo >= 33 else lo + 12; root = lo + 12 if lo < 40 else lo; root = root if root < 54 else root - 12
+        for i in range(10): x = [0, 1, 2, 0, 1, 2, 0, 3, 0, 2][i]; a['va'].add(t + i, .55, up[x] + (12 if up[x] < 50 else 0), 98 if i in ACC else 62); a['pz'].add(t + i, .7, up[x], 88 if i in ACC else 56)
+        for h, d in ((0, 2.7), (3, 2.7), (6, 1.8), (8, 1.8)):
+            a['cb'].add(t + h, d, lo, 98 if h == 0 else 84); a['tu'].add(t + h, d * .8, lo, 72)
+            if sec: a['vc'].add(t + h, d, lo + 12, 86)
+        if sec == 1 and bar % 2:  # 木管の泡立ち
+            sc = [p for p in range(67, 93) if p % 12 in {0, 2 if ch != 'Db' else 1, 3 if ch != 'G' else 2, 5, 7, 8, 10 if ch != 'G' else 11}]
+            for i, x in enumerate([0, 1, 2, 1, 2, 3, 2, 3, 4, 3, 4, 5]): a['fl'].add(t + 4 + i / 2, .45, sc[x + 2], 74 + i * 2); a['ob'].add(t + 4 + i / 2, .45, sc[x], 66 + i * 2)
+        if sec == 2:
+            for i, x in enumerate([0, 1, 2, 3, 4, 5, 4, 3, 2, 1]): a['hp'].add(t + i, 1.8, chord(ch, 53)[0][x], 72)
+            for p in chord(ch, 55)[0][:3]: a['v2'].add(t, 9.8, p, 64)
+        if sec == 3:
+            for h in ACC:
+                for p in chord(ch, 62)[0][:3]: a['tp'].add(t + h, .7, p, 98)
+            for i in range(6): a['fl'].add(t + 4 + i, .8, chord(ch, 79)[0][[2, 1, 0, 1, 2, 3][i]], 82); a['cl'].add(t + 4 + i, .8, chord(ch, 67)[0][[2, 1, 0, 1, 2, 3][i]], 80)
+        for h, v in ((0, 106), (3, 78), (6, 92), (8, 82)): a['tim'].add(t + h, 1.6, root, v - (16 if sec == 2 else 0))
+        for h, v in ((0, 110), (1.5, 58), (3, 84), (5, 62), (6, 100), (8, 92), (9, 70), (9.5, 62)):
+            if sec != 2 or h in (0, 6, 8): a['tai'].add(t + h, 1, 43 if v > 90 else 52, v)
+        for p in chord(ch, 60)[0][:3]: b['cho'].add(t, 9.9, p, 94)
+        for h, d in ((0, 2.4), (3, 2.4), (6, 1.6), (8, 1.6)): b['tb'].add(t + h, d, lo + 12, 108); b['tb'].add(t + h, d, lo + 19, 98); b['tu'].add(t + h, d, lo, 104)
+        for h in (0, 1.5, 3, 4.5, 6, 7, 8, 9):
+            for p in chord(ch, 62)[0][:2]: b['tp'].add(t + h, .45, p, 104 if h in ACC else 80)
+        for i in range(20): b['tai2'].add(t + i / 2, .5, 50 if i / 2 in ACC else 57, 100 if i / 2 in ACC else 58 + (i % 2 == 0) * 12); b['per'].add(t + i / 2, .3, 38, 80 if i / 2 in ACC else 36)
+        if bar % 4 == 0: b['cym'].add(t, 9, 49, 104)
+        if bar % 8 == 7:
+            for i in range(16): b['per'].add(t + 6 + i / 4, .2, 38, 44 + i * 5); b['tim'].add(t + 6 + i / 4, .3, root, 60 + i * 4)
+        for p in chord(ch, 50)[0][:3]: c['tr'].add(t, 9.9, p, 54)
+        c['cb'].add(t, 9.5, lo, 66)
+        if bar % 2 == 0: c['pz'].add(t + 6, 1, lo + 12, 62); c['pz'].add(t + 8, 1, lo + 19, 54); c['tim'].add(t, 3, root, 50)
+    b['hn'].mel(0, 'C5:10 | G4:10 | Ab4:10 | G4:6 B4:4 | C5:10 | C5:6 Ab4:4 | Db5:10 | D5:6 B4:4', bl, 106); b['tp'].mel(16, B, bl, 98, -12); b['pic'].mel(24, 'G5:6 Eb5:4 | G5:10 | Ab5:6 F5:4 | G5:10 | Ab5:6 C6:4 | C6:10 | B5:6 D6:4 | G5:10', bl, 88, 12)
+    c['bn'].mel(0, 'C3:3 Eb3:3 D3:2 C3:2 | G2:10 | r:10 | r:10 | r:10 | C3:3 Ab2:3 F2:4 | r:10 | r:10', bl, 72); c['cl'].mel(8, 'r:10 | r:10 | C4:3 F4:3 Ab4:4 | G4:10 | r:10 | r:10 | F4:6 Db4:4 | D4:10', bl, 60); c['bn'].mel(16, 'C3:6 Eb3:4 | D3:10 | r:10 | r:10 | F3:3 Ab3:3 C4:4 | Ab3:10 | r:10 | r:10', bl, 66); c['ob'].mel(24, 'r:10 | r:10 | F4:6 Ab4:4 | G4:10 | r:10 | r:10 | D4:6 B4:4 | G4:10', bl, 54)
+    return spb, len(C) * bl, dict(calm=c, main=a, rage=b)
+
 def song_camp():  # 野営地：ニ長調、ゆっくり。オーボエとフルートの歌
     bl, bpm = 8, 70; spb = 60 / bpm / 2; C = 'D Bm G A D F#m G A Bm G D A G A D D'.split(); a = orchestra()
     a['ob'].mel(0, 'F#5:3 E5:1 D5:4 | B4:2 D5:2 F#5:4 | G5:3 F#5:1 E5:2 D5:2 | E5:8 | F#5:3 A5:1 A5:4 | A5:2 F#5:2 C#5:4 | B4:2 D5:2 G5:4 | E5:7 r:1', bl, 82); a['fl'].mel(8, 'D6:4 B5:4 | G5:3 A5:1 B5:4 | A5:2 F#5:2 D5:4 | E5:8 | B5:3 A5:1 G5:4 | A5:3 G5:1 E5:4 | F#5:4 E5:2 D5:2 | D5:7 r:1', bl, 84)
@@ -198,7 +246,7 @@ def one_shot(name):
     x = mix([p for p in a.values() if p.ev], spb, n * spb + .6)[int((PRE - .08) * SR):]; x[-int(.8 * SR):] *= np.linspace(1, 0, int(.8 * SR))[:, None]; save(name, x, .84 / np.abs(x).max(), '96k')
 
 if __name__ == '__main__':
-    for name in sys.argv[1:] or ['camp', 'horn', 'bird', 'win', 'lose']:
+    for name in sys.argv[1:] or ['camp', 'horn', 'bird', 'fin', 'win', 'lose']:
         if name in ('win', 'lose'): one_shot(name); continue
         spb, total, layers = globals()['song_' + name](); L = total * spb; out = {}
         for k, o in layers.items():
