@@ -25,12 +25,20 @@ button{font:inherit;font-size:20px;min-height:58px;padding:8px 26px;border:4px s
 button:active{transform:translateY(5px);box-shadow:0 1px 0 #1a0d08}
 button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 button.w{background:#fff}
-#result{background:#12a5a0;justify-content:center;gap:12px;overflow-y:auto}
-#card{height:min(62%,540px);max-width:100%;aspect-ratio:100/148;border:4px solid #1a0d08;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default;animation:in .5s cubic-bezier(.2,1.6,.5,1)}
+#result{background:#12a5a0;justify-content:safe center;gap:9px;overflow-y:auto;padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom))}
+#card{flex:none;width:min(100%,calc((100dvh - 172px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.6757));height:auto;aspect-ratio:100/148;border:4px solid #1a0d08;-webkit-user-select:auto;user-select:auto;-webkit-touch-callout:default;animation:in .5s cubic-bezier(.2,1.6,.5,1)}
 @keyframes in{from{transform:translateY(-60%) rotate(-18deg)}to{transform:none}}
 #result p{font-size:15px;line-height:1.5}
 .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-#result button{font-size:17px;min-height:52px;padding:6px 20px}
+#result .row{gap:8px}
+#result button{font-size:15px;min-height:50px;padding:4px 11px}
+#pause{position:absolute;right:12px;width:46px;min-height:46px;padding:0;border-width:3px;border-radius:12px;box-shadow:none;background:#fffc}
+#pause::before{content:"";display:block;width:14px;height:18px;margin:auto;border:solid #1a0d08;border-width:0 5px}
+#pause:active{transform:none}
+#stop{background:#1a0d08cc;justify-content:center;gap:18px}
+#stop h2{font-size:38px;font-weight:400}
+#stop button{width:min(100%,260px)}
+@media(max-width:360px){#result button{font-size:13px;padding:4px 8px}#result .row{gap:6px}}
 @media(prefers-reduced-motion:reduce){#card{animation:none}}
 </style>
 </head>
@@ -45,10 +53,15 @@ button.w{background:#fff}
 <button id="go">出走する</button>
 </div>
 </section>
+<button id="pause" aria-label="一時停止" hidden></button>
+<section id="stop" hidden>
+<h2>ひと休み</h2>
+<button id="cont">つづける</button><button id="redo" class="w">はじめから</button><button id="quit" class="w">タイトルへ戻る</button>
+</section>
 <section id="result" hidden>
 <img id="card" alt="">
 <p id="score"></p>
-<div class="row"><button id="again">もう一回</button><button id="copy" class="w">結果をコピー</button></div>
+<div class="row"><button id="again">もう一回</button><button id="copy" class="w">結果をコピー</button><button id="home" class="w">タイトルへ</button></div>
 <p>年賀状は長押しで保存できます</p>
 </section>
 </div>
@@ -206,7 +219,7 @@ function start(){audio();
  const guests=[];while(guests.length<6){if(!deck.length)deck=shuffle(Z.filter(z=>z.in&&!guests.includes(z.k)).map(z=>z.k));guests.push(deck.pop())}
  try{localStorage.setItem('etorace-deck',JSON.stringify(deck))}catch(e){}
  G.ent=guests.map((k,i)=>({k,at:[.09,.22,.36,.5,.63,.75][i]*GOAL}));
- $('title').hidden=$('result').hidden=true;step=nn=0}
+ G.paused=false;$('title').hidden=$('result').hidden=$('stop').hidden=true;$('pause').hidden=false;step=nn=0}
 
 function haz(kind,x,pos,o={}){O.push({kind,x,pos,r:24,vx:0,vp:0,a:0,src:G.src,...o})}
 const thrown=o=>o.src&&!o.ref&&!['cam','meteor'].includes(o.kind);
@@ -322,13 +335,13 @@ function update(real){
    else if(crash(TALL.includes(o.kind)&&P.air>0?'とどかない':o.word,0,1)){P.air=0;o.dead=1}}
   O=O.filter(o=>!o.dead&&o.pos>P.pos-260);
   G.rank=P.done?G.rank:1+RV.filter(r=>r.pos>P.pos).length+0;
-  if(G.st=='race'&&P.pos>=GOAL){if(P.rat==1){G.fin.push('子');G.ratJump=1}else G.ratJump=0;G.rank=G.fin.length+1;G.fin.push('未');P.done=1;P.boost=0;G.st='end';G.pt=0;SE.gong();G.shake=1}
+  if(G.st=='race'&&P.pos>=GOAL){if(P.rat==1){G.fin.push('子');G.ratJump=1}else G.ratJump=0;G.rank=G.fin.length+1;G.fin.push('未');P.done=1;P.boost=0;G.st='end';G.pt=0;$('pause').hidden=true;SE.gong();G.shake=1}
   else if(G.st=='end'){G.pt+=real;if(G.pt>2.6)result()}
  }
  music()}
 
 /* ---------- 画面 ---------- */
-let D=1;function size(){D=Math.min(2.5,devicePixelRatio||1);const w=cv.clientWidth,h=cv.clientHeight;cv.width=w*D;cv.height=h*D;H=390*h/w}
+let D=1;function size(){D=Math.min(2.5,devicePixelRatio||1);const w=cv.clientWidth,h=cv.clientHeight;cv.width=w*D;cv.height=h*D;H=390*h/w;$('pause').style.top=(H<700?84:Math.max(90,H*.06+70))*w/390+'px'}
 function side(z,i,s,y){const x=s<0?16:374; /* 道の外のかざり */
  if(z==0){rect(x-9,y-60,18,60,'#8f1c12',INK,4);rect(x-17,y-90,34,34,'#fff4d6',INK,4,8);txt(i%2?'迎':'春',x,y-72,18,'#e0261b',null)}
  if(z==1){rect(x-30,y-90,60,90,['#ff7db0','#ffd23c','#2fc4b2'][i%3],INK,5);rect(x-30,y-60,60,18,i%2?'#fff':'#e0261b',INK,4)}
@@ -405,7 +418,7 @@ function result(){
  c.fillStyle='#fff';c.fillRect(0,0,400,592);c.fillStyle=win?'#e0261b':'#12a5a0';c.fillRect(0,196,400,232);c.save();c.beginPath();c.rect(0,196,400,232);c.clip();el(200,330,122,122,'#ffd23c',null);c.translate(200,'卯辰恐宇石'.includes(k)?350:330);c.scale(1.4,1.4);face(k,win?'open':'look');c.restore();
  if(!win){c.save();c.translate(348,392);c.scale(.42,.42);face('未','hurt');c.restore()}
  txt('謹賀新年',200,50,60,'#e0261b',null);txt('2027年は',200,108,24,INK,null);txt(yearName(z),200,158,54,INK,null);txt('に決まりました',200,456,26,INK,null);
- const i=z.luck.indexOf('。')+1;[z.luck.slice(0,i),z.luck.slice(i)].filter(Boolean).forEach((s,j)=>txt(s,200,492+j*26,17,INK,null));
+ const i=z.luck.indexOf('。')+1;[z.luck.slice(0,i),z.luck.slice(i)].filter(Boolean).forEach((s,j)=>txt(s,200,490+j*28,20,INK,null));
  txt(`羊 ${G.rank}位 / 最高${G.maxc}連 / はね返し ${G.back}回 / お年玉 ${G.money?'-':''}${G.money.toLocaleString()}円`,200,562,14,'#e0261b',null);
  c=old;$('card').src=o.toDataURL('image/png');$('card').alt=`年賀状。2027年は${yearName(z)}に決まりました。`;
  $('score').textContent=`${nw?'新しい年賀状！':'持っている年賀状'}　${seen.length}/${Z.length}種類`;
@@ -421,14 +434,17 @@ cv.addEventListener('pointermove',e=>{if(drag&&e.pointerId==drag.id){for(const q
 cv.addEventListener('pointerup',e=>{if(drag&&e.pointerId==drag.id&&drag.far<9&&e.timeStamp-drag.t<200)jump()});
 for(const n of['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(drag&&e.pointerId==drag.id)drag=null});
 cv.addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-addEventListener('keydown',e=>{if(!e.repeat&&(e.key=='ArrowUp'||e.key==' '&&G.st=='race'))jump();if(!e.repeat&&e.key=='ArrowDown')guard();if(e.key.startsWith('Arrow')){K[e.key]=1;if(G.st!='result')e.preventDefault()}});addEventListener('keyup',e=>{delete K[e.key]});
-$('go').onclick=$('again').onclick=start;
+addEventListener('keydown',e=>{if(e.key=='Escape'&&!e.repeat){halt(!G.paused);return}if(G.paused)return;if(!e.repeat&&(e.key=='ArrowUp'||e.key==' '&&G.st=='race'))jump();if(!e.repeat&&e.key=='ArrowDown')guard();if(e.key.startsWith('Arrow')){K[e.key]=1;if(G.st!='result')e.preventDefault()}});addEventListener('keyup',e=>{delete K[e.key]});
+$('go').onclick=$('again').onclick=$('redo').onclick=start;
+const halt=on=>{if(on&&!['grid','race'].includes(G.st))return;G.paused=on;drag=null;$('stop').hidden=!on;$('pause').hidden=on;if(on)$('cont').focus({preventScroll:true});else P.inv=Math.max(P.inv,.8)};
+const home=()=>{Object.assign(G,{st:'title',paused:false,cut:null,shake:0});O=[];RV=[];FX=[];$('stop').hidden=$('result').hidden=$('pause').hidden=true;$('title').hidden=false};
+$('pause').onclick=()=>halt(true);$('cont').onclick=()=>halt(false);$('quit').onclick=$('home').onclick=home;
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(last);$('copy').textContent='コピーした'}catch(e){$('copy').textContent='コピーできず'}};
-document.addEventListener('visibilitychange',()=>{drag=null;if(A)document.hidden?A.suspend():A.resume()});
+document.addEventListener('visibilitychange',()=>{drag=null;if(document.hidden)halt(true);if(A)document.hidden?A.suspend():A.resume()});
 Object.assign(G,{P,jump,guard,thrown,step:update,dbg:()=>({RV,O})});
 Object.assign(P,{pos:0,x:195,tx:195});
 const ro=new ResizeObserver(size);ro.observe(cv);size();
-let prev=0;const loop=n=>{const dt=Math.min(.04,(n-prev)/1000||0);prev=n;const q=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0);if(q)P.tx=clamp(P.tx+q*(P.rev>0?-1:1)*430*dt,L,R);if(!G.manual&&G.st!='result')update(dt);if(G.st!='result')draw();requestAnimationFrame(loop)};
+let prev=0;const loop=n=>{const dt=Math.min(.04,(n-prev)/1000||0);prev=n;const q=(K.ArrowRight?1:0)-(K.ArrowLeft?1:0);if(q)P.tx=clamp(P.tx+q*(P.rev>0?-1:1)*430*dt,L,R);if(!G.manual&&!G.paused&&G.st!='result')update(dt);if(G.st!='result')draw();requestAnimationFrame(loop)};
 document.fonts.load('20px Dela','未').finally(()=>requestAnimationFrame(loop));
 }
 </script>
