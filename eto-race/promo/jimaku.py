@@ -1,12 +1,12 @@
 # 本人の実況動画に、字幕・効果音を付け、録音の「ピコーン」を消す
-# 使い方: python3 jimaku.py 元.mp4 フォントのフォルダ 完成.mp4
+# 使い方: KIRE=kire_sfx.pyの場所 python3 jimaku.py 元.mp4 フォントのフォルダ 紹介カード.mp4 完成.mp4 [short]
 import sys,tempfile,subprocess,re,os,numpy as np
-src,fonts,out=sys.argv[1:4];SR=48000;TMP=tempfile.mkdtemp()
+src,fonts,card,out=sys.argv[1:5];SHORT=len(sys.argv)>5;SR=48000;TMP=tempfile.mkdtemp()
 # (出る秒, 消える秒, 文字, 種類) 種類: n=ふつう y=強調 r=痛い b=大きく
 S=[(.65,3.15,'未、未定。遊んでいきましょう','n'),(4.35,5.05,'起きろ！','y'),(5.12,6.3,'起きろ！！','b'),
 (9.1,9.95,'飛んで','n'),(10.1,10.95,'回って','n'),(11.15,11.8,'弾いて','n'),(11.82,12.7,'馬つぶして','n'),
 (13.1,14.95,'ガンギマリロボットが来て','y'),(14.98,15.85,'弾いて','n'),(15.95,16.7,'よけて','n'),(17.0,17.95,'龍つぶして','n'),(18.05,18.95,'走って','n'),(19.15,20.1,'つぶして','n'),
-(20.25,20.85,'モアイ','n'),(20.88,22.4,'おい、どこから来てんねん','y'),(22.9,25.0,'モアイがどうすんや','n'),(25.4,27.3,'おおお、お前ずる！','y'),
+(20.25,20.85,'モアイ','n'),(20.88,22.4,'おい、どこから来てんねん','y'),(22.9,25.0,'モアイがドッスンや','n'),(25.4,27.3,'おおお、お前ずる！','y'),
 (27.8,28.6,'走って','n'),(28.65,29.0,'飛んで','n'),(29.02,29.5,'痛い！','r'),(29.55,33.0,'あー！いてっ！いてっ！いてっ！','r'),
 (33.95,35.65,'カメ、遅いやろ','n'),(35.7,37.5,'みんなガンギマリすぎ','y'),
 (38.4,39.35,'はい、飛んで','n'),(39.4,40.0,'はい、飛んで','n'),(40.05,40.4,'いいよ','n'),(40.45,40.95,'飛んで','n'),(41.0,41.4,'飛んで','n'),(41.42,42.6,'痛い！痛い！','r'),
@@ -15,12 +15,18 @@ S=[(.65,3.15,'未、未定。遊んでいきましょう','n'),(4.35,5.05,'起�
 (57.9,59.05,'はい、はい、はい','n'),(59.08,59.5,'飛んで','n'),(59.52,59.98,'逃げて','n'),(60.0,60.6,'痛い！','r'),(60.65,61.7,'飛んでないし','n'),
 (61.85,63.5,'部長、おい！','b'),(63.75,64.6,'部長が…','n'),(64.65,66.55,'来年「部長」はヤバいやろ','y'),(66.65,68.0,'えっと、部長で…','n'),(68.05,69.0,'はい、部長をつぶして','n'),(69.05,70.7,'俺が部長や','b'),
 (71.75,72.75,'はい、逃げて','n'),(72.78,73.3,'はい','n'),(73.35,73.9,'あー！','r'),(73.92,75.45,'ネズミ！ネズミ！ネズミ！','r'),(75.48,76.15,'はい、弾いて','n'),(76.18,76.6,'よし','n'),(76.65,78.7,'はい、ネズミは猫に食われてください','y'),
-(78.9,79.65,'いやいや','n'),(79.68,80.15,'あとちょっと','n'),(80.18,81.6,'いけるいけるいける！','b'),(81.75,83.0,'え、牛が…','y'),(83.05,84.6,'え？','n'),
+(78.9,79.65,'いやいや','n'),(79.68,80.15,'あとちょっと','n'),(80.18,81.6,'いけるいけるいける！','b'),(82.98,84.6,'え？','y'),
 (85.65,86.45,'来年は','n'),(86.48,88.5,'イノシシ年です','b'),(88.8,91.2,'ちゃんちゃん','y')]
+# 使う区間（元の動画の秒）。最後に紹介カードをつなぐ
+SEG=[(12.66,15.01),(20.26,25.12),(33.72,37.48),(53.14,57.42),(61.83,66.56),(68.97,70.84),(73.27,75.42),(76.63,78.92),(79.41,83.64),(85.5,88.56),(88.8,90.9)] if SHORT else [(0,91.3)]
+SEG=[(round(a*30)/30,round(b*30)/30) for a,b in SEG];CARD=4.2 if SHORT else 5;OFF=[];END=0
+for a,b in SEG:OFF.append(END);END+=b-a
+def where(t):   # 元の秒 → 完成の秒（使わない所なら None）
+    return next((o+t-a for (a,b),o in zip(SEG,OFF) if a<=t<b),None)
 ts=lambda t:f"{int(t//3600)}:{int(t%3600//60):02d}:{t%60:05.2f}"
 C={'n':('&HFFFFFF&',100),'y':('&H3CD2FF&',104),'r':('&H7A7AFF&',108),'b':('&H3CD2FF&',124)}
 ev=''
-for a,b,s,k in S:
+for a,b,s,k in [(max(a,p)-p+o,min(b,q)-p+o,s,k) for a,b,s,k in S for (p,q),o in zip(SEG,OFF) if min(b,q)-max(a,p)>.12]:
     c,z=C[k];w=sum(.62 if ch in '！、…「」。？' else 1 for ch in s);z=int(min(z,930/w));o=max(14,z//5)
     ev+=f"Dialogue: 0,{ts(a)},{ts(b)},D,,0,0,0,,{{\\an5\\pos(540,1515)\\fs{int(z*1.448)}\\1c{c}\\bord{o}\\fscx125\\fscy125\\t(0,110,\\fscx100\\fscy100)}}{s}\n"
 open(TMP+'/j.ass','w').write(f"""[Script Info]
@@ -45,9 +51,32 @@ old=v[a:b].copy();new=fill.copy();new[:f]=old[:f]*(1-r)+fill[:f]*r;new[-f:]=fill
 K=open(os.environ['KIRE']).read();head=K[:K.index('# 効果音：')].replace('src, card, out = sys.argv[1:4]; END = 3.2','')
 g={'__file__':os.environ['KIRE']};exec(compile(head,'k','exec'),g)
 E=[(.05,g['dodon'](),.30),(5.62,g['kira'](),.16),(27.15,g['hate'](),.20),(37.15,g['rin'](),.22),(46.12,g['moku'](),.30),(48.05,g['moku'](),.30),(57.35,g['don'](.3),.40),(62.85,g['gaan'](),.26),(70.3,g['dodon'](),.42),(78.6,g['rin'](),.22),(83.75,g['gaan'](),.26),(88.1,g['dodon'](),.42),(90.35,g['ki'](),.35),(90.62,g['ki'](),.40)]
+parts=[]
+for p,q in SEG:
+    x=v[int(p*SR):int(p*SR)+round((q-p)*SR)].copy();f=int(.012*SR);x[:f]*=np.linspace(0,1,f)[:,None];x[-f:]*=np.linspace(1,0,f)[:,None];parts.append(x)
+v=np.concatenate(parts+[np.zeros((int(CARD*SR),2),np.float32)])
+def put(t,s,q):i=int(t*SR);m=min(len(s),len(v)-i);v[i:i+m]+=(s[:m]*q)[:,None]
 for t,s,q in E:
-    i=int(t*SR);m=min(len(s),len(v)-i);v[i:i+m]+=(s[:m]*q)[:,None]
+    # 短い版で、区間の終わりぎわの音は次の場面の頭に少しこぼれてよい
+    w=where(t)
+    if w is not None:put(w,s,q)
+# 紹介カードの曲：ゲームと同じ「天国と地獄」（著作権切れ）
+def tone(t0,f,d,typ,vol):
+    t=np.arange(int(d*SR))/SR;w=sum(((4/np.pi/k) if typ=='sq' else 8/np.pi**2/k**2*(-1)**((k-1)//2))*np.sin(2*np.pi*f*k*t) for k in range(1,16,2) if f*k<16000);e=vol*(.001/vol)**(t/d);e[:48]*=np.linspace(0,1,48);put(t0,w*e,.9)
+N_=None;TUNE=[0,N_,N_,N_,2,5,4,2,7,N_,7,N_,7,9,4,5,2,N_,2,N_,2,5,4,2,0,12,11,9,7,5,4,2]
+put(END+.02,g['dodon'](),.45);t=END+.3;k=0
+while t<END+CARD-.95:
+    if TUNE[k%32] is not None:tone(t,523*2**(TUNE[k%32]/12),.16,'sq',.09)
+    rt=[0,7,0,7,7,7,0,7][(k>>2)%8]
+    if k%4==0:tone(t,131*2**(rt/12),.13,'tr',.32)
+    if k%2:tone(t,262*2**((rt+4)/12),.07,'tr',.12)
+    k+=1;t+=.125
+for f in(262,330,392,523):tone(t,f,.8,'sq',.11)
 v.astype(np.float32).tofile(TMP+'/mix.f32')
 R=['-f','f32le','-ar',str(SR),'-ac','2','-i',TMP+'/mix.f32']
 m=subprocess.run(['ffmpeg','-hide_banner',*R,'-af','ebur128','-f','null','-'],capture_output=True,text=True).stderr;I=float(re.findall(r'I:\s+(-[\d.]+)',m)[-1])
-subprocess.run(['ffmpeg','-v','error','-y','-i',src,*R,'-map','0:v','-map','1:a','-vf',f"scale=1080:1920:flags=lanczos,ass={TMP}/j.ass:fontsdir={fonts}",'-af',f'volume={-15-I}dB,alimiter=limit=.84:level=0,aresample={SR}','-c:v','libx264','-preset','faster','-crf','23','-pix_fmt','yuv420p','-r','30','-c:a','aac','-b:a','192k','-movflags','+faststart',out],check=True)
+n=len(SEG);fc=(f"[0:v]fps=30,split={n}"+''.join(f'[s{i}]' for i in range(n))+';' if n>1 else '[0:v]fps=30[s0];')
+fc+=''.join(f"[s{i}]trim={p-.001:.4f}:{q-.001:.4f},setpts=PTS-STARTPTS,scale=1080:1920:flags=lanczos,setsar=1,format=yuv420p[v{i}];" for i,(p,q) in enumerate(SEG))
+fc+=f"[1:v]trim=0:{CARD},setpts=PTS-STARTPTS,setsar=1,format=yuv420p[vc];"+''.join(f'[v{i}]' for i in range(n))+f"[vc]concat=n={n+1}:v=1:a=0[c];[c]ass={TMP}/j.ass:fontsdir={fonts}[o]"
+subprocess.run(['ffmpeg','-v','error','-y','-i',src,'-i',card,*R,'-filter_complex',fc,'-map','[o]','-map','2:a','-af',f'volume={-15-I}dB,alimiter=limit=.84:level=0,aresample={SR}','-c:v','libx264','-preset','faster','-crf','21' if SHORT else '23','-pix_fmt','yuv420p','-r','30','-c:a','aac','-b:a','192k','-movflags','+faststart',out],check=True)
+print('長さ',END+CARD,'つなぎ目',[round(o,2) for o in OFF],'カード',round(END,2))
