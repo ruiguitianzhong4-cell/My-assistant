@@ -15,6 +15,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #app.rot{transform:translateX(100vw) rotate(90deg);--l:env(safe-area-inset-top,0px);--r:env(safe-area-inset-bottom,0px);--t:env(safe-area-inset-right,0px);--b:env(safe-area-inset-left,0px)}
 .tq{width:64px;height:64px;font-size:17px;font-weight:700;box-shadow:inset 0 0 0 2px #fff3;opacity:.45}.tq.has{opacity:1;background:var(--c);color:#241208;box-shadow:inset 0 0 0 3px #fff9}
 .tq.rdy{box-shadow:inset 0 0 0 4px #fff,0 0 0 5px var(--c);scale:1.1}
+.tq{white-space:pre-line}.tq.own{border-radius:16px}.tq.own:not(.has){font-size:13px;opacity:.8;color:var(--c)}
 #t0{right:calc(114px + var(--r));bottom:calc(112px + var(--b))}#t1{right:calc(188px + var(--r));bottom:calc(98px + var(--b))}#t2{right:calc(214px + var(--r));bottom:calc(24px + var(--b))}
 #wear{margin-top:4px;font-size:14px;font-weight:700;text-shadow:0 1px 3px #000}#wear i{display:block;height:5px;border-radius:3px;background:currentColor;transform-origin:left}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block}
@@ -53,10 +54,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .forge b{font-size:18px}.forge small{font-size:14px;color:#cfe3df}.forge .go{font-size:16px;min-height:48px;padding:6px 20px;grid-column:2;grid-row:1/3}
 #prey{display:grid;grid-template-columns:1fr 1fr;gap:8px}#prey button{background:var(--moss);border-radius:6px;padding:8px 10px;text-align:left;font-weight:700}#prey small{display:block;font-weight:400;font-size:13px;line-height:1.35}#prey .on{background:var(--ink);color:#12302f}
 .forge .on{box-shadow:inset 0 0 0 2px var(--am)}.bt{display:flex;flex-direction:column;gap:6px;grid-column:2;grid-row:1/3}.bt button{min-height:44px;padding:4px 14px;font-size:15px}
-#star{display:flex;gap:8px;flex-wrap:wrap}#star button{min-width:50px;min-height:48px;border-radius:6px;background:var(--moss)}#star .on{background:var(--ink);color:#12302f;font-weight:700}
+#techs,#pick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#techs button,#pick button{min-height:44px;padding:2px;border-radius:6px;background:var(--moss);color:var(--c);font-size:14px;font-weight:700}#techs button:disabled{color:#8fb0aa;opacity:.6}#techs .on,#pick button{background:var(--c);color:#241208}#techT,#pickT{font-size:14px}.hd{display:flex;justify-content:space-between;align-items:center;gap:10px}.hd .go{min-height:48px;padding:6px 24px}
+#star{display:flex;gap:8px;flex-wrap:wrap}#star button{min-width:50px;min-height:44px;border-radius:6px;background:var(--moss)}#star .on{background:var(--ink);color:#12302f;font-weight:700}
 #loot{margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:32px;list-style:none}#loot li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #ffffff2a}#loot small{color:#cfe3df;font-size:14px;display:block}
 #pz{background:#0b1f1ed9;align-items:center;justify-content:center;gap:16px;text-align:center}
-@container(max-height:430px){.btn{scale:.88;transform-origin:100% 100%}#msg{top:17%}#hint{top:calc(14px + var(--t));left:calc(330px + var(--l));translate:none;max-width:calc(100cqw - 480px - var(--l) - var(--r));font-size:14px}#title h1{font-size:52px}.panel h2{font-size:28px}}
+@container(max-height:430px){.btn{scale:.88;transform-origin:100% 100%}#msg{top:17%}#hint{top:calc(14px + var(--t));left:calc(330px + var(--l));translate:none;max-width:calc(100cqw - 480px - var(--l) - var(--r));font-size:14px}#title h1{font-size:52px}.panel h2{font-size:26px}.panel{padding-block:calc(8px + var(--t)) calc(8px + var(--b))}.in{gap:9px}.two>div{gap:7px}.panel .go{min-height:46px}#loot li{padding:5px 0}}
 </style></head><body>
 <div id="app"><canvas id="cv"></canvas><div id="red"></div>
 <div id="hud" hidden>
@@ -67,8 +69,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
  <button class="btn" id="atk"><span id="chg"></span>斬る</button><button class="btn" id="dod">よける</button><button class="btn" id="pot"></button><button class="btn tq" id="t0"></button><button class="btn tq" id="t1"></button><button class="btn tq" id="t2"></button>
 </div>
 <div id="title" class="scr"><div><h1>琥珀狩り</h1><p>獣の技を吸収し、自分の一撃に変えろ。琥珀と瑠璃を宿す、巨大な獣との一騎打ち。</p></div><div><button class="go" id="start" disabled>読み込み中</button><button class="sub" id="toCamp">野営地へ</button></div></div>
-<div id="camp" class="scr panel" hidden><div class="in two"><div><h2>野営地</h2><div id="prey"></div><div id="star"></div><div class="row"><button class="go" id="hunt">狩りに出る</button></div><div class="mats" id="mats"></div></div><div class="forge" id="forge"></div></div></div>
-<div id="res" class="scr panel" hidden><div class="in"><h2 id="resT"></h2><p id="resP"></p><ul id="loot"></ul><div class="row"><button class="go" id="resGo">野営地へ</button></div></div></div>
+<div id="camp" class="scr panel" hidden><div class="in two"><div><div class="hd"><h2>野営地</h2><button class="go" id="hunt">狩りに出る</button></div><div id="prey"></div><div id="star"></div><p id="techT"></p><div id="techs"></div><div class="mats" id="mats"></div></div><div class="forge" id="forge"></div></div></div>
+<div id="res" class="scr panel" hidden><div class="in"><h2 id="resT"></h2><p id="resP"></p><ul id="loot"></ul><p id="pickT"></p><div id="pick"></div><div class="row"><button class="go" id="resGo">野営地へ</button></div></div></div>
 <div id="pz" class="scr" hidden><h2>一時停止</h2><button class="go" id="resume">狩りに戻る</button><button class="sub" id="quit">あきらめて野営地へ</button></div>
 </div>
 <script src="three.min.js"></script><script src="game.js"></script>
