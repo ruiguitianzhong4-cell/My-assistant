@@ -14,6 +14,17 @@ function checkMissions(result) { // 達成ぐあいを G.star（ビット）に�
   G.stage.missions.forEach(([k, n, text], i) => { const t = MISSION_TEST[k]; if (G.star & 1 << i || t.win && result === undefined || !t.ok(n, result)) return; G.star |= 1 << i; if (result === undefined && !(starsOf(sel.stage, sel.diff) & 1 << i)) { hint('★ 達成！ ' + text); SND.level(); } });
 }
 
+// 一時停止の画面に出す、★の条件と今の進みぐあい
+const MISSION_NOW = {
+  boss: () => G.boss ? `ボスのHP あと${Math.ceil(max(0, G.boss.hp) / G.boss.max * 100)}%` : 'ボスはまだ来ていない', hp: () => `今のHP ${floor(G.pl.hp / G.s.hpMax * 100)}%`, haul: n => `今の荷物 ${G.town.load}/${n}`,
+  early: () => { const t = Math.ceil(G.town.time - G.t); return G.town.surge ? '大群が来てしまった' : `大群まで あと${floor(t / 60)}分${t % 60}秒`; },
+};
+function paintAims() {
+  const B = $('aims'); B.textContent = ''; if (lesson) return; const row = (s, a, b, c) => { const e = el('div', c); e.append(el('b', '', s + a), el('span', '', b)); B.append(e); };
+  if (daily) return row('', '達成の条件：' + dailyGoal(sel.stage), '今日の任務に★はない', ''); if (G.df.endless) return row('', '倒れるまで生き残れ！', 'エンドレスに★はない', '');
+  G.stage.missions.forEach(([k, n, text], i) => { const had = starsOf(sel.stage, sel.diff) & 1 << i, now = G.star & 1 << i; row(had || now ? '★' : '☆', text, had ? '達成ずみ' : now ? '達成！ 戦闘が終わると記録' : MISSION_NOW[k] ? MISSION_NOW[k](n) : `今 ${G.st[k]}/${n}`, had || now ? 'got' : ''); });
+}
+
 // ---------- 武器 ----------
 // fire(p, t, d, w) : p=主人公 t=狙う敵 d=距離 w=数値（射程は強化ずみ）
 const inCone = (p, w, fn) => near(p.x, p.y, w.range, (z, d, dx, dy) => { let e = abs(atan2(dy, dx) - p.aim); if (e > PI) e = TAU - e; if (e < w.arc || d < 12) fn(z, d, dx, dy); });

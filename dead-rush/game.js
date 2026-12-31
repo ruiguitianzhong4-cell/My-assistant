@@ -476,7 +476,7 @@ function showStats() { const s = G.s, w = DATA.weapons[sel.weapon]; $('stats').i
 
 // 出撃準備
 function start() { SND.init(); if (lesson) Object.assign(lesson, { i: 0, t: 0, sp: 0 }); stickEnd(); reset(false); buildButtons(); show('play'); G.hint = 0; $('banner').classList.remove('on'); $('app').classList.remove('boss'); $('app').classList.toggle('town', !!G.town); $('chain').classList.remove('on'); $('hint').classList.remove('on'); if (lesson) return lessonShow(); banner(G.town ? '荷物を集めて、出口から脱出！' : G.df.endless ? '倒れるまで生き残れ！' : `${floor(G.time / 60)}分生き残るか、ボスを倒せばクリア！`, true); hint(daily ? `今日の任務「${daily.rule.name}」` : { cross: canName() ? lureTo(canName() + 'のそば') : `「${DATA.places[loadout[0]].name}」で群れを罠に集めよう`, factory: G.gim.some(o => o.type === 'gas') ? 'ガスタンクを起爆 → 広がったガスに爆発で引火' : '配管の破裂に気をつけて、群れを罠に集めよう', subway: `電光板を見て、${lureTo('次の線路')}` }[G.stage.id] || G.stage.hint); }
-function pause(v) { if (G.demo || G.over || $('app').dataset.s === 'level') return; if (v) showStats(); G.paused = v; stickEnd(); inp.keys = {}; show(v ? 'pause' : 'play'); }
+function pause(v) { if (G.demo || G.over || $('app').dataset.s === 'level') return; if (v) { showStats(); paintAims(); } G.paused = v; stickEnd(); inp.keys = {}; show(v ? 'pause' : 'play'); }
 const LOSE_TIP = ['囲まれる前に「{lure}」で、群れをよそへ集めよう', '鉄がたまったら、罠をどんどん置こう', '起爆は、缶のまわりに敵が集まるまで待とう', '立ち止まらず、広い所を大きく回ろう', '生き残るか、ボスを倒すと、評価が大きく上がる'];
 function advice(win, rank) { // 結果画面の一言。次に何をすればよいか。今できる強化があれば、拠点のボタンも光らせる
   const up = Object.keys(SV.b).some(canUp) || Object.keys(DATA.facilities).some(k => !SV.b[k] && SV.res.mat >= cost(k));
