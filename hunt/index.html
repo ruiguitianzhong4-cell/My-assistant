@@ -35,7 +35,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .btn{position:absolute;border-radius:50%;pointer-events:auto;background:#0b1f1eb8;box-shadow:inset 0 0 0 2px #fff6;font-size:15px;line-height:1.2}
 .btn.on{filter:brightness(1.7)}
 #atk{width:98px;height:98px;right:calc(22px + var(--r));bottom:calc(26px + var(--b));background:#c6452ce6;font-size:18px;font-weight:700}
-#dod{width:74px;height:74px;right:calc(130px + var(--r));bottom:calc(22px + var(--b))}
+#dod{width:82px;height:82px;right:calc(130px + var(--r));bottom:calc(22px + var(--b))}
 #pot{width:66px;height:66px;right:calc(34px + var(--r));bottom:calc(136px + var(--b))}
 #chg{position:absolute;inset:-7px;border-radius:50%;pointer-events:none;-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px))}
 .dm{position:absolute;left:0;top:0;font-weight:800;font-size:20px;text-shadow:0 2px 4px #000c;will-change:transform;opacity:0}
@@ -48,10 +48,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #title div:last-child,.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
 .panel{background:var(--deep);overflow-y:auto;touch-action:pan-y;align-items:center}
 .panel,.panel *{touch-action:pan-x pan-y}.in{width:min(100%,860px);margin:auto;display:grid;gap:14px}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px 24px;align-items:center}.two>div{display:grid;gap:10px}.panel h2{font-size:36px}
-.panel p{margin:0}.mats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.mats div{display:flex;justify-content:space-between;align-items:center;background:var(--moss);border-radius:6px;padding:10px 12px;font-size:14px}.mats b{font-size:22px;line-height:1.2}
-.forge{display:grid;gap:10px}.forge>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--moss);border-radius:6px;padding:12px 14px}
+.panel p{margin:0}.mats{display:flex;flex-wrap:wrap;gap:2px 14px;font-size:14px;color:#cfe3df}.mats b{color:var(--ink);font-size:16px}
+.forge{display:grid;gap:10px}.forge>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--moss);border-radius:6px;padding:8px 12px}
 .forge b{font-size:18px}.forge small{font-size:14px;color:#cfe3df}.forge .go{font-size:16px;min-height:48px;padding:6px 20px;grid-column:2;grid-row:1/3}
+#prey{display:grid;grid-template-columns:1fr 1fr;gap:8px}#prey button{background:var(--moss);border-radius:6px;padding:8px 10px;text-align:left;font-weight:700}#prey small{display:block;font-weight:400;font-size:13px;line-height:1.35}#prey .on{background:var(--ink);color:#12302f}
+.forge .on{box-shadow:inset 0 0 0 2px var(--am)}.bt{display:flex;flex-direction:column;gap:6px;grid-column:2;grid-row:1/3}.bt button{min-height:44px;padding:4px 14px;font-size:15px}
 #star{display:flex;gap:8px;flex-wrap:wrap}#star button{min-width:50px;min-height:48px;border-radius:6px;background:var(--moss)}#star .on{background:var(--ink);color:#12302f;font-weight:700}
 #loot{margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;column-gap:32px;list-style:none}#loot li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #ffffff2a}#loot small{color:#cfe3df;font-size:14px;display:block}
 #pz{background:#0b1f1ed9;align-items:center;justify-content:center;gap:16px;text-align:center}
@@ -65,8 +66,8 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
  <div id="stick"><i></i></div>
  <button class="btn" id="atk"><span id="chg"></span>斬る</button><button class="btn" id="dod">よける</button><button class="btn" id="pot"></button><button class="btn tq" id="t0"></button><button class="btn tq" id="t1"></button><button class="btn tq" id="t2"></button>
 </div>
-<div id="title" class="scr"><div><h1>琥珀狩り</h1><p>獣の技を吸収し、自分の一撃に変えろ。角と尾に琥珀を宿す獣「コハクヅノ」との一騎打ち。</p></div><div><button class="go" id="start" disabled>読み込み中</button><button class="sub" id="toCamp" hidden>野営地へ</button></div></div>
-<div id="camp" class="scr panel" hidden><div class="in two"><div><h2>野営地</h2><div class="mats" id="mats"></div><p>狩る相手の強さ</p><div id="star"></div><div class="row"><button class="go" id="hunt">狩りに出る</button></div></div><div class="forge" id="forge"></div></div></div>
+<div id="title" class="scr"><div><h1>琥珀狩り</h1><p>獣の技を吸収し、自分の一撃に変えろ。琥珀と瑠璃を宿す、巨大な獣との一騎打ち。</p></div><div><button class="go" id="start" disabled>読み込み中</button><button class="sub" id="toCamp">野営地へ</button></div></div>
+<div id="camp" class="scr panel" hidden><div class="in two"><div><h2>野営地</h2><div id="prey"></div><div id="star"></div><div class="row"><button class="go" id="hunt">狩りに出る</button></div><div class="mats" id="mats"></div></div><div class="forge" id="forge"></div></div></div>
 <div id="res" class="scr panel" hidden><div class="in"><h2 id="resT"></h2><p id="resP"></p><ul id="loot"></ul><div class="row"><button class="go" id="resGo">野営地へ</button></div></div></div>
 <div id="pz" class="scr" hidden><h2>一時停止</h2><button class="go" id="resume">狩りに戻る</button><button class="sub" id="quit">あきらめて野営地へ</button></div>
 </div>
