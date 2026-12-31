@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>琥珀狩り 試作</title>
+<meta name="claude:search" content="琥珀狩り（こはくがり）の試作。大きな剣で1体の巨大な獣を狩る3Dアクションゲーム。攻撃をよけ、角や尾を壊し、素材で武器と防具を鍛えて、より強い獣に挑む。夕暮れの湿原が舞台。A 3D boss-hunting action game prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+:root{color-scheme:dark;--ink:#fff4e6;--deep:#12302f;--moss:#1c4543;--hot:#ff7a59;--am:#ffc04d;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#3d6a68;overscroll-behavior:none}
+body{color:var(--ink);font:16px/1.55 "Hiragino Sans","Noto Sans JP",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+h1,h2{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:700;line-height:1.1;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:none}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none}
+#bars{position:absolute;left:calc(16px + var(--l));top:calc(14px + var(--t));width:min(46vw,300px)}
+.bar{height:14px;background:#0b1f1ecc;border-radius:3px;overflow:hidden;margin-bottom:5px;position:relative}
+.bar i{position:absolute;inset:0;transform-origin:left;background:#7fdc8a}
+.bar .lag{background:#e5533d}#st{height:8px}#st i{background:#ffe08a}
+#info{font-size:14px;text-shadow:0 1px 3px #000a}
+#clock{position:absolute;right:calc(72px + var(--r));top:calc(14px + var(--t));font-size:20px;line-height:44px;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #000a}
+#pause{position:absolute;right:calc(16px + var(--r));top:calc(14px + var(--t));width:44px;height:44px;border-radius:50%;background:#0b1f1e99;pointer-events:auto}
+#pause::before{content:'';display:block;width:14px;height:16px;margin:auto;border:solid #fff;border-width:0 4px}
+#msg{position:absolute;left:0;right:0;top:20%;text-align:center;font:700 clamp(24px,6vw,40px)/1.2 "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;text-shadow:0 2px 10px #000c;opacity:0;transition:opacity .25s}
+#hint{position:absolute;left:50%;top:calc(88px + var(--t));translate:-50%;width:max-content;max-width:88vw;text-wrap:balance;padding:8px 16px;border-radius:6px;background:#0b1f1ecc;text-align:center;font-size:15px}
+#stick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;border:2px solid #fff8;background:#fff2;left:calc(92px + var(--l));bottom:calc(92px + var(--b));top:auto;opacity:.5}
+#stick i{position:absolute;left:35px;top:35px;width:46px;height:46px;border-radius:50%;background:#fffc}
+.btn{position:absolute;border-radius:50%;pointer-events:auto;background:#0b1f1eb8;box-shadow:inset 0 0 0 2px #fff6;font-size:15px;line-height:1.2}
+.btn.on{filter:brightness(1.7)}
+#atk{width:98px;height:98px;right:calc(22px + var(--r));bottom:calc(26px + var(--b));background:#c6452ce6;font-size:18px;font-weight:700}
+#dod{width:74px;height:74px;right:calc(130px + var(--r));bottom:calc(22px + var(--b))}
+#pot{width:66px;height:66px;right:calc(34px + var(--r));bottom:calc(136px + var(--b))}
+#chg{position:absolute;inset:-7px;border-radius:50%;pointer-events:none;-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px));mask:radial-gradient(closest-side,#0000 calc(100% - 6px),#000 calc(100% - 5px))}
+.dm{position:absolute;left:0;top:0;font-weight:800;font-size:20px;text-shadow:0 2px 4px #000c;will-change:transform;opacity:0}
+#red{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 90px #e02a10;opacity:0}
+.scr{position:fixed;inset:0;padding:calc(20px + var(--t)) calc(20px + var(--r)) calc(24px + var(--b)) calc(20px + var(--l));display:flex;flex-direction:column}
+.go{background:var(--hot);color:#2b0d05;font-weight:700;font-size:18px;min-height:56px;padding:10px 34px;border-radius:6px}
+.go:disabled{background:#47615f;color:#d5dfdd}.sub{background:#0b1f1ecc;min-height:48px;padding:8px 22px;border-radius:6px}
+#title{justify-content:space-between;background:linear-gradient(#0f2b2acc,#0f2b2a00 42%,#0f2b2a00 62%,#0f2b2ae0)}
+#title h1{font-size:clamp(52px,13vw,92px)}#title p{margin:10px 0 0;max-width:30em;text-shadow:0 1px 6px #000a}
+#title div:last-child,.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.panel{background:var(--deep);overflow-y:auto;touch-action:pan-y;align-items:center}
+.panel *{touch-action:pan-y}.in{width:min(100%,720px);margin:auto;display:grid;gap:18px}.panel h2{font-size:36px}
+.panel p{margin:0}.mats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.mats div{background:var(--moss);border-radius:6px;padding:10px 12px;font-size:14px}.mats b{display:block;font-size:26px;line-height:1.2}
+.forge{display:grid;gap:10px}.forge>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;background:var(--moss);border-radius:6px;padding:12px 14px}
+.forge b{font-size:18px}.forge small{font-size:14px;color:#cfe3df}.forge .go{font-size:16px;min-height:48px;padding:6px 20px;grid-column:2;grid-row:1/3}
+#star{display:flex;gap:8px;flex-wrap:wrap}#star button{min-width:58px;min-height:48px;border-radius:6px;background:var(--moss)}#star .on{background:var(--ink);color:#12302f;font-weight:700}
+#loot{margin:0;padding:0;list-style:none}#loot li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-bottom:1px solid #ffffff2a}#loot small{color:#cfe3df;font-size:14px;display:block}
+#pz{background:#0b1f1ed9;align-items:center;justify-content:center;gap:16px;text-align:center}
+@media(max-height:430px){.btn{scale:.88;transform-origin:100% 100%}#msg{top:19%}#hint{top:calc(14px + var(--t));left:calc(330px + var(--l));translate:none;max-width:calc(100vw - 480px - var(--l) - var(--r));font-size:14px}#title h1{font-size:52px}.panel h2{font-size:28px}}
+</style></head><body>
+<canvas id="cv"></canvas><div id="red"></div>
+<div id="hud" hidden>
+ <div id="bars"><div class="bar" id="hp"><i class="lag"></i><i class="v"></i></div><div class="bar" id="st"><i class="v"></i></div><div id="info"></div></div>
+ <div id="clock"></div><button id="pause" aria-label="一時停止"></button>
+ <div id="msg" role="status"></div><div id="hint" hidden></div>
+ <div id="stick"><i></i></div>
+ <button class="btn" id="atk"><span id="chg"></span>斬る</button><button class="btn" id="dod">よける</button><button class="btn" id="pot"></button>
+</div>
+<div id="title" class="scr"><div><h1>琥珀狩り</h1><p>角と尾に琥珀を宿す獣「コハクヅノ」を狩る。壊した部位が、次の武器になる。</p></div><div><button class="go" id="start" disabled>読み込み中</button><button class="sub" id="toCamp" hidden>野営地へ</button></div></div>
+<div id="camp" class="scr panel" hidden><div class="in"><h2>野営地</h2><div class="mats" id="mats"></div><div class="forge" id="forge"></div><p>狩る相手の強さ</p><div id="star"></div><div class="row"><button class="go" id="hunt">狩りに出る</button></div></div></div>
+<div id="res" class="scr panel" hidden><div class="in"><h2 id="resT"></h2><p id="resP"></p><ul id="loot"></ul><div class="row"><button class="go" id="resGo">野営地へ</button></div></div></div>
+<div id="pz" class="scr" hidden><h2>一時停止</h2><button class="go" id="resume">狩りに戻る</button><button class="sub" id="quit">あきらめて野営地へ</button></div>
+<script src="three.min.js"></script><script src="game.js"></script>
+</body></html>
