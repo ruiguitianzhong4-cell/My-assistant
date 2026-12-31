@@ -27,7 +27,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ===== 保存 =====
 const KEY = 'hunt_proto_v1';
-let S = { w: 1, w2: 1, wp: 'gs', a: 1, bs: 'horn', star: 1, open: 1, open2: 1, tech: [], bring: '', n: 0, m: { scale: 0, horn: 0, tail: 0, feather: 0, crest: 0, wing: 0, core: 0 } };
+let S = { w: 1, w2: 1, wp: 'gs', a: 1, bs: 'horn', bgm: true, se: true, star: 1, open: 1, open2: 1, tech: [], bring: '', n: 0, m: { scale: 0, horn: 0, tail: 0, feather: 0, crest: 0, wing: 0, core: 0 } };
 try { const o = JSON.parse(localStorage.getItem(KEY)); if (o) S = { ...S, ...o, m: { ...S.m, ...o.m } }; } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const MAT = { scale: '琥珀の鱗', horn: '折れた角', tail: '尾の結晶', feather: '瑠璃の羽', crest: '割れた冠', wing: '翼の結晶', core: '主の結晶' };
@@ -39,18 +39,8 @@ const BEAST = {
   bird: { name: 'ルリハネ', note: '空を飛び、羽の矢と旋風', open: 'open2', head: '冠を割った！ ついばみが弱くなる', tail: '翼を壊した！ 羽の矢が減る', mats: ['feather', 'crest', 'wing'], got: ['冠を割った', '翼を壊した'] },
 }, BS = () => BEAST[M.sp];
 
-// ===== 音 =====
-let AC, noise;
-function audio() { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const b = AC.createBuffer(1, AC.sampleRate, AC.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; noise = b; } if (AC.state !== 'running') AC.resume(); } catch (e) {} }
-function tone(type, f0, f1, d, v, at = 0) { if (!AC) return; const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d); }
-function hiss(f0, f1, d, v, q = 1) { if (!AC) return; const t = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = noise; s.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(.001, t); g.gain.linearRampToValueAtTime(v, t + d * .2); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(f).connect(g).connect(AC.destination); s.start(t, Math.random() * .5); s.stop(t + d); }
-const SFX = {
-  swing: () => hiss(500, 1600, .22, .25), hit: p => { hiss(900, 180, .16, .8, .7); tone('triangle', 170, 50, .18, .5 * p); }, clang: () => { tone('square', 900, 700, .08, .1); hiss(2600, 1200, .1, .3); },
-  crack: () => { hiss(3200, 300, .5, .9, .6); [1300, 1750, 2300].forEach((f, i) => tone('sine', f, f * .7, .5, .14, i * .05)); }, hurt: () => { tone('sawtooth', 220, 60, .25, .3); hiss(400, 90, .3, .8); },
-  step: () => tone('sine', 75, 34, .16, .32), slam: () => { tone('sine', 95, 25, .6, .9); hiss(300, 60, .5, .9); }, roar: () => { tone('sawtooth', 130, 48, 1.3, .32); tone('sawtooth', 197, 70, 1.2, .2); hiss(700, 160, 1.3, .7); },
-  warn: () => tone('sine', 620, 940, .16, .13), up: l => tone('triangle', 420 + l * 190, 440 + l * 200, .2, .22), dodge: () => hiss(900, 300, .2, .2), just: () => { tone('sine', 1250, 1900, .3, .18); tone('sine', 1900, 2500, .3, .1, .07); },
-  drink: () => [500, 660, 840].forEach((f, i) => tone('sine', f, f * 1.1, .14, .16, i * .12)), win: () => [392, 494, 587, 784].forEach((f, i) => tone('triangle', f, f, .7, .2, i * .16)), forge: () => { tone('square', 1500, 1200, .15, .1); hiss(4000, 1500, .2, .5); },
-};
+// ===== 音（中身は sound.js） =====
+const { audio, SFX, hiss } = SND;
 
 // ===== 画面 =====
 const R = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true });
@@ -188,7 +178,8 @@ function dropStick() { sid = null; I.x = I.y = 0; stick.style.cssText = ''; nub.
 const KEYS = { KeyJ: atkDown, KeyK: dodge, Space: dodge, KeyL: drink, KeyU: () => slotDown(0), KeyI: () => slotDown(1), KeyO: () => slotDown(2) };
 addEventListener('keydown', e => { if (e.repeat) return; I.keys[e.code] = 1; if (e.code === 'Escape') { if (mode === 'hunt') pause(); else if (mode === 'pause') resume(); } if (mode === 'hunt' && KEYS[e.code]) { e.preventDefault(); audio(); KEYS[e.code](); } });
 addEventListener('keyup', e => { I.keys[e.code] = 0; if (e.code === 'KeyJ') atkUp(); const i = ['KeyU', 'KeyI', 'KeyO'].indexOf(e.code); if (i >= 0) slotUp(i); });
-addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', () => { I.keys = {}; if (mode === 'hunt') pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'hunt') pause(); });
+for (const k of ['pointerup', 'touchend', 'click']) addEventListener(k, audio, { passive: true }); // iPhone は指を離したときに音が出せるようになる
+addEventListener('contextmenu', e => e.preventDefault()); addEventListener('blur', () => { I.keys = {}; if (mode === 'hunt') pause(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'hunt') pause(); SND.sleep(document.hidden); });
 function dir() { let x = I.x + (I.keys.KeyD || I.keys.ArrowRight ? 1 : 0) - (I.keys.KeyA || I.keys.ArrowLeft ? 1 : 0), y = I.y + (I.keys.KeyS || I.keys.ArrowDown ? 1 : 0) - (I.keys.KeyW || I.keys.ArrowUp ? 1 : 0); const l = Math.hypot(x, y); if (l < .1) return null; const a = camYaw + Math.atan2(-x, -y); return { a, l: Math.min(l, 1) }; }
 
 // ===== 吸収した技：撃つ・剣に纏う・斬りに合わせる =====
@@ -211,7 +202,7 @@ function shape(k) {
 const aura = { set visible(v) { P.au.forEach(o => o.visible = v); }, set material(m) { P.au.forEach(o => o.material = m); }, scale: { set x(v) { P.au.forEach(o => o.scale.x = o.w * v / .46); } } };
 const clearTech = () => { while (shots.length) sc.remove(shots.pop().o); clearFoes(); P.slots = []; P.own = ''; P.oc = 0; P.wear = null; P.ready = -1; P.slot = null; aura.visible = false; };
 function absorb(k) {
-  M.drain = 1.3; P.took++; if (!P.got.includes(k)) P.got.push(k); let back = 0; if (P.own && !P.slots[0] && ++P.oc >= CFG.tech.back) { P.slots[0] = P.own; back = 1; SFX.up(3); }
+  M.drain = 1.3; P.took++; if (!P.got.includes(k)) P.got.push(k); let back = 0; if (P.own && !P.slots[0] && ++P.oc >= CFG.tech.back) { P.slots[0] = P.own; back = 1; } SFX.absorb(Math.min(2, P.slots.length));
   const h = M.zones[M.sp === 'horn' && k === 'tail' && !M.brk.tail ? 9 : 0].p; for (let j = 0; j < 18; j++) { const q = parts[pi]; burst(h, TC[k], 1, 0, .17); q.p.x += rnd(-.6, .6); q.p.y += rnd(-.5, .5); q.v.set((P.x - q.p.x) * 2.4, (1.3 - q.p.y) * 2.4 + 2.9, (P.z - q.p.z) * 2.4); q.l = q.L = .42; }
   if (P.slots.length >= CFG.tech.max) { say(back ? `持ち込んだ${AN[P.own]}が戻った！` : `あふれた${AN[k]}を撃ち返す！`, 1.2); return cast(k, 0, CFG.tech.spill); } // 持ちきれない分は、その場で撃ち返す
   P.slots.push(k); say(back ? `${AN[k]}を吸収！ 持ち込んだ${AN[P.own]}が戻った` : `${AN[k]}を吸収した！`, 1.2);
@@ -220,19 +211,19 @@ function absorb(k) {
 const canTech = () => mode === 'hunt' && !won && P.s !== 'down' && P.s !== 'faint';
 // 持ち込んだ技は、いつも1つ目のボタンに入る。使うと空き（null）になり、CFG.tech.back 回吸収すると戻る
 function take(i) { if (P.own && i === 0) { const k = P.slots[0]; P.slots[0] = null; P.oc = 0; if (P.ready === 0) P.ready = -1; return k; } const k = P.slots.splice(i, 1)[0]; if (P.ready === i) P.ready = -1; else if (P.ready > i) P.ready--; return k; }
-function slotDown(i) { if (!canTech() || !P.slots[i]) return; P.slot = { i, t: 0, again: P.ready === i }; if (P.ready !== i) { P.ready = i; SFX.up(1); burst(tipAt(), TC[P.slots[i]], 8, 2, .1); } }
+function slotDown(i) { if (!canTech() || !P.slots[i]) return; P.slot = { i, t: 0, again: P.ready === i }; if (P.ready !== i) { P.ready = i; SFX.ready(); burst(tipAt(), TC[P.slots[i]], 8, 2, .1); } }
 function slotUp(i) { const h = P.slot; if (!h || h.i !== i) return; P.slot = null; if (!h.again || !canTech() || !P.slots[i]) return; const k = take(i); say(`${AN[k]}を撃つ！`, .9); cast(k); }
-function wear(k) { P.wear = { k, t: CFG.tech.wearT }; aura.material = GM[k]; aura.visible = true; say(`剣に${AN[k]}を纏った！`, 1.2); SFX.up(3); SFX.just(); burst(tipAt(), TC[k], 24, 4, .14); }
+function wear(k) { P.wear = { k, t: CFG.tech.wearT }; aura.material = GM[k]; aura.visible = true; say(`剣に${AN[k]}を纏った！`, 1.2); SFX.wear(); burst(tipAt(), TC[k], 24, 4, .14); }
 function cast(k, fx, mul = 1) { // fx は見た目だけ（合わせ技の幻）
   const d = Math.hypot(M.x - P.x, M.z - P.z), yaw = Math.atan2(M.x - P.x, M.z - P.z), over = (k === 'slam' || k === 'dive') && d < 13; const x = over ? M.x : P.x, z = over ? M.z : P.z;
-  const o = shape(k); o.position.set(x, 1.5, z); o.rotation.y = yaw; sc.add(o); shots.push({ k, o, x, z, x0: x, z0: z, yaw, t: 0, fx, mul: k === 'gust' ? mul * .22 : mul, hit: fx ? 1 : 0 }); burst(V(P.x, 1.3, P.z), TC[k], 18, 5, .16); if (!fx) { SFX.swing(); hiss(300, 1200, .35, .5); shake = Math.max(shake, .2); }
+  const o = shape(k); o.position.set(x, 1.5, z); o.rotation.y = yaw; sc.add(o); shots.push({ k, o, x, z, x0: x, z0: z, yaw, t: 0, fx, mul: k === 'gust' ? mul * .22 : mul, hit: fx ? 1 : 0 }); burst(V(P.x, 1.3, P.z), TC[k], 18, 5, .16); if (!fx) { SFX.cast(k); shake = Math.max(shake, .2); }
 }
 function blow(z, d, k, sz) { const weak = sz < 30; burst(z.p, TC[k], 28, 8, .2); pop(d, z.p, css(k), sz); SFX.hit(1.6); SFX.slam(); M.flash = .12; damage(z.k, d); if (M.y > 1.2 && !weak && !won) { M.y *= .5; topple(3.4); say('撃ち落とした！', 1.5); } else if ((k === 'charge' || k === 'dive') && !weak && !won && grounded() && M.s !== 'down') topple(2.2); }
 function shotHit(s, r) {
   if (s.hit || won) return; let b = null; for (const z of M.zones) { if (z.gone) continue; const d = Math.hypot(z.p.x - s.x, z.p.z - s.z) - z.r; if (d < r) { const e = d + (z.k === 'body' ? 1.2 : 0); if (!b || e < b.e) b = { e, z }; } } if (!b) return;
   s.hit = 1; stop = .12; shake = .5; const d = Math.round(CFG.tech[s.k] * s.mul * POW() * (b.z.k === 'body' ? .85 : 1)); P.log.cast += d; blow(b.z, d, s.k, s.mul < 1 ? 24 : 36);
 }
-function syncHit(k) { const z = P.lz, just = P.mv.just, d = Math.round(CFG.tech[k] * (just ? CFG.tech.just : CFG.tech.sync) * (1 + (P.mv.big || 0) * .12) * POW()); cast(k, 1); stop = just ? .2 : .13; shake = just ? .7 : .5; if (just) { SFX.just(); SFX.crack(); shock(z.p.x, z.p.z, 4); } P.log.sync += d; if (just) P.log.just++; P.log.syncN++; say(just ? `ぴったり！ ${AN[k]}斬り！` : `${AN[k]}斬り！`, 1.1); blow(z, d, k, just ? 50 : 40); }
+function syncHit(k) { const z = P.lz, just = P.mv.just, d = Math.round(CFG.tech[k] * (just ? CFG.tech.just : CFG.tech.sync) * (1 + (P.mv.big || 0) * .12) * POW()); cast(k, 1); stop = just ? .2 : .13; shake = just ? .7 : .5; just ? SFX.just() : SFX.sync(); if (just) { shock(z.p.x, z.p.z, 4); } P.log.sync += d; if (just) P.log.just++; P.log.syncN++; say(just ? `ぴったり！ ${AN[k]}斬り！` : `${AN[k]}斬り！`, 1.1); blow(z, d, k, just ? 50 : 40); }
 function techUp(dt, rd) {
   M.drain = (M.drain || 0) - dt; if (P.slot && canTech()) { P.slot.t += rd; if (P.slot.t > CFG.tech.hold) { const i = P.slot.i; P.slot = null; if (P.slots[i]) wear(take(i)); } }
   const rk = P.slots[P.ready]; aura.visible = !!(P.wear || rk); if (rk && !P.wear) { aura.material = GM[rk]; aura.scale.x = .36 + Math.sin(T * 9) * .04; } // 構えている間も剣がうっすら光る
@@ -259,7 +250,7 @@ function tryDodge() { const c = CFG.dodge; if (!(['move', 'chg', 'atk', 'drink']
 function drink() { if (P.s !== 'move' || P.pot < 1 || P.hp >= 100) return; P.s = 'drink'; P.t = 0; P.dk = 0; }
 function hurt(kind, fx, fz, mul = 1) {
   if (P.s === 'down' || mode !== 'hunt' || won) return false;
-  if (P.s === 'dodge' && P.inv > 0) { if (P.jd) { P.jd = 0; P.st = Math.min(100, P.st + 30); slow = .4; absorb(kind); SFX.just(); } return false; }
+  if (P.s === 'dodge' && P.inv > 0) { if (P.jd) { P.jd = 0; P.st = Math.min(100, P.st + 30); slow = .4; absorb(kind); } return false; }
   if (P.inv > 0) return false;
   if (P.wear) { P.wear = null; aura.visible = false; } P.slot = null; P.hp -= CFG.hit[kind] * mul * M.atk * CFG.aUp ** (S.a - 1) * (M.rage > 0 ? 1.15 : 1); P.s = 'down'; P.t = 0; P.inv = 2; P.chg = 0; const a = Math.atan2(P.x - fx, P.z - fz); P.kx = Math.sin(a) * 9; P.kz = Math.cos(a) * 9; P.yaw = a + Math.PI; SFX.hurt(); shake = .5; stop = .08; $('red').style.opacity = .8;
   burst(V(P.x, 1.1, P.z), 0xff6a4a, 10); if (P.hp <= 0) { P.hp = 0; P.s = 'faint'; faint++; if (faint >= CFG.faints) finish(0, '力尽きた'); else say(`力尽きた… あと${CFG.faints - faint}回`, 2.2); }
@@ -272,7 +263,7 @@ function strike() {
   const best = reach();
   if (!best) return; P.hit = 1; P.lz = best.z; const z = best.z, big = P.mv.big || 0; let k = z.k, d = P.mv.d * CFG.zone[k] * POW() * rnd(.95, 1.05); if (M.s === 'down' || M.s === 'stuck') d *= 1.15; d = Math.round(d);
   const at = z.p.clone().lerp(V(P.x, 1.2, P.z), .35); burst(at, k === 'body' ? 0xb7c4c4 : 0xffb63d, 8 + big * 6, 4 + big); pop(d, at, k === 'body' ? '#d5dfdd' : '#ffc04d', 18 + Math.min(d, 90) * .22);
-  k === 'body' ? SFX.clang() : SFX.hit(1 + big * .3); stop = .05 + big * .035 + (P.kind === 2 ? .03 : 0); shake = Math.max(shake, .1 + big * .1); M.flash = .1; damage(k, d);
+  k === 'body' ? SFX.clang() : SFX.hit(1 + big * .3, S.wp); stop = .05 + big * .035 + (P.kind === 2 ? .03 : 0); shake = Math.max(shake, .1 + big * .1); M.flash = .1; damage(k, d);
   const e = P.wear; if (e && !won) { const x = Math.round(CFG.tech[e.k] * CFG.tech.wear * WP().wear * [1, 1, 1.5][P.kind] * (1 + big * .5) * POW()); burst(at, TC[e.k], 14, 6, .16); pop(x, at.clone().setY(at.y + .7), css(e.k), 26); if (TR[e.k] === 'trip') shock(at.x, at.z, 2.6); P.log.wear += x; damage(k, x); if (TR[e.k] === 'part' && !won && k in M.pt && M.pt[k] > 1) M.pt[k] = Math.max(1, M.pt[k] - x); } // 纏い：噛む=部位を壊しやすい、尾=遠くまで届く、突進=踏み込みが伸びる、飛び=転ばせやすい
   if (e && TR[e.k] === 'trip' && !won && k !== 'leg') { M.pt.leg -= 14 * WP().wear; if (M.pt.leg <= 0) damage('leg', 1); }
   if (P.slots[P.ready] && !won) syncHit(take(P.ready));
@@ -288,8 +279,8 @@ function damage(k, d) {
 const grounded = () => M.y < .3 && M.s !== 'slam' && M.s !== 'dive' && M.s !== 'dead';
 function cutTail() { if (M.sp === 'bird') { say(BS().tail, 1.9); M.wings.forEach(w => { w.cr.forEach((c, i) => { if (i % 2 || i > 4) c.visible = false; }); burst(w.c.getWorldPosition(V()), 0x62a8ff, 18, 7, .2); }); return; } const o = M.tail[3]; say(BS().tail, 1.9); burst(o.getWorldPosition(V()), 0xffb020, 34, 7, .2); sc.attach(o); M.cutO = o; M.cv = V(rnd(-3, 3), 6, rnd(-3, 3)); M.zones.forEach(z => { if (z.far) z.gone = 1; }); }
 function topple(t) { M.s = 'down'; M.t = 0; M.dur = t; M.act = 0; M.side = Math.random() < .5 ? 1 : -1; ring.visible = false; SFX.slam(); }
-function die() { M.hp = 0; M.s = 'dead'; M.t = 0; M.act = 0; ring.visible = false; won = 1; slow = 1.3; SFX.roar(); SFX.crack(); say('狩猟成功', 3.4); setTimeout(SFX.win, 1100); finish(1); }
-function wake() { M.calm = 0; M.s = 'roar'; M.t = 0; SFX.roar(); shake = .4; }
+function die() { M.hp = 0; M.s = 'dead'; M.t = 0; M.act = 0; ring.visible = false; won = 1; slow = 1.3; SFX.roar(M.sp); SFX.crack(); say('狩猟成功', 3.4); setTimeout(SFX.win, 900);  finish(1); }
+function wake() { M.calm = 0; M.s = 'roar'; M.t = 0; SFX.roar(M.sp); shake = .4; }
 
 function playerUp(dt) {
   P.dq = (P.dq || 0) - dt; if (P.dq > 0) tryDodge();
@@ -302,7 +293,7 @@ function playerUp(dt) {
     if (P.kind === 1) { tg.rx = 1.42; tg.ry = lerp(1.9, -1.9, e); tg.ty = lerp(.7, -.6, e); tg.rz = 1.5; } else { tg.rx = lerp(P.kind ? -1.7 : -1.1, P.kind ? 1.9 : 1.75, e); tg.ry = lerp(P.kind ? 0 : .45, P.kind ? 0 : -.25, e); tg.tx = lerp(-.25, .42, e); }
     if (ds) { const k0 = P.kind; tg.tx = .15; tg.rz = 0; if (k0 === 0) { tg.rx = 1.4; tg.ry = lerp(1.5, -1.5, e); tg.ty = lerp(.5, -.5, e); tl.rx = .9; } else if (k0 === 1) { tl.rx = 1.4; tl.ry = lerp(-1.5, 1.5, e); tg.ty = lerp(-.5, .5, e); tg.rx = .9; tg.ry = .4; } else { tg.rx = tl.rx = lerp(-1, 1.7, e); tg.ry = lerp(.9, -.7, e); tl.ry = -tg.ry; tg.ty = m.big ? e * 6.283 : 0; } }
     lean = e * .1; if (t < m.b) sp = (ds ? (m.big ? 15 : 3.6) : m.big || P.kind === 2 ? 4.4 : 2.8) * (P.wear && TR[P.wear.k] === 'step' ? (ds ? 1.4 : 2.1) : 1);
-    if (!P.snd && t > m.a * .7) { P.snd = 1; SFX.swing(); } if (t > m.a && t < m.b + .03 && !P.hit) { strike(); }
+    if (!P.snd && t > m.a * .7) { P.snd = 1; SFX.swing(S.wp); } if (t > m.a && t < m.b + .03 && !P.hit) { strike(); }
     if ((m.big || P.kind === 2) && !P.th && w >= 1) { P.th = 1; burst(V(P.x + Math.sin(P.yaw) * 2.4, .1, P.z + Math.cos(P.yaw) * 2.4), 0xa99a70, 8, 3); SFX.step(); } if (w < 1) P.th = 0;
     if (t > m.b + .06 && P.q > 0) { P.q = 0; if (I.atk) { P.s = 'chg'; P.t = 0; P.chg = 0; } else nextCombo(); } else if (t > m.e || (t > m.b + .2 && d && t > m.e * .8)) { P.s = 'move'; P.t = 0; } }
   else if (P.s === 'dodge') { const c = CFG.dodge.end; sp = lerp(17.5, 4, Math.min(1, P.t / c)); roll = Math.min(1, P.t / c); crouch = .35 * Math.sin(roll * 3.14); if (P.t > c) { P.s = 'move'; P.t = 0; } }
@@ -345,7 +336,7 @@ function beastUp(dt0) {
     // --- コハクヅノと、共通の動き ---
     case 'idle':
       if (M.calm) { q.neck = .75 + Math.sin(T * 2) * .06; if (mode === 'hunt' && near(8.5)) wake(); break; }
-      M.cd -= dt; if (M.hp < M.mhp * M.rageAt && !M.weak && M.rage <= 0) { M.rageAt -= .28; M.rage = 24; M.s = 'roar'; M.t = 0; SFX.roar(); shake = .5; say('獣が怒った！', 1.6); break; }
+      M.cd -= dt; if (M.hp < M.mhp * M.rageAt && !M.weak && M.rage <= 0) { M.rageAt -= .28; M.rage = 24; M.s = 'roar'; M.t = 0; SFX.roar(M.sp); shake = .5; say('獣が怒った！', 1.6); break; }
       q.ny = clamp(df, -.7, .7); if (Math.abs(df) > .25) { turn = Math.sign(df) * 1.7; sp = 1.1; } if (!near(5) && Math.abs(df) < .9) sp = 3.1; if (M.cd <= 0 && !['faint', 'down'].includes(P.s) && !won) { const c = choose(); if (c) start(c); } break;
     case 'roar': k = 9; q.neck = t < .3 ? .5 : -.75; q.pitch = -.12; q.jaw = t > .3 ? .75 : 0; q.ny = Math.sin(t * 30) * .05; glow = 1; if (t > 1.5) { M.s = 'idle'; M.cd = .3; } break;
     case 'bite': if (t < .7) { q.neck = -.55; q.pitch = -.08; q.jaw = .5; turn = clamp(df * 3, -1.4, 1.4); glow = 1.1; } else if (t < .98) { k = 26; q.neck = .75; q.jaw = .1; q.pitch = .14; sp = 5; act = 1; } else { q.neck = .6; if (t > 1.9) end(.6); } if (act) touch('bite', [0], .75); break;
@@ -401,7 +392,7 @@ const SCR = ['title', 'camp', 'res', 'pz', 'hud']; const show = (...a) => SCR.fo
 function startHunt() { clearTech(); if (S.tech.includes(S.bring)) { P.own = S.bring; P.slots = [P.own]; } equip(); buildBeast(S.star); setRocks(); M.calm = 1; Object.assign(P, { x: 0, z: 13, yaw: Math.PI, s: 'move', t: 0, hp: 100, lag: 100, st: 100, pot: CFG.potions, inv: 0, q: 0, chg: 0, took: 0, got: [], log: { cast: 0, sync: 0, wear: 0, just: 0, syncN: 0 }, combo: 0 }); M.z = -3; M.yaw = 2.2; left = CFG.time; faint = 0; won = 0; endT = 0; slow = stop = shake = 0; ring.visible = false; camYaw = Math.PI; camera.cut = 1; last = {}; dropStick(); I.atk = 0; mode = 'hunt'; show('hud'); say(`${BS().name}を狩れ`, 2); }
 function finish(w, why) { endT = w ? 4.6 : 2.6; finish.r = { w, why }; }
 function result() {
-  mode = 'res'; dropStick(); ring.visible = false; $('red').style.opacity = 0; $('msg').style.opacity = 0; let fresh = 0; const { w, why } = finish.r, got = [], add = (k, n, r) => { S.m[k] += n; got.push([MAT[k], n, r]); };
+  mode = 'res'; dropStick(); resT = finish.r.w ? 0 : 3.4; if (!finish.r.w) SFX.lose(); ring.visible = false; $('red').style.opacity = 0; $('msg').style.opacity = 0; let fresh = 0; const { w, why } = finish.r, got = [], add = (k, n, r) => { S.m[k] += n; got.push([MAT[k], n, r]); };
   S.hv = 4; if (w) { S.n++; const [m0, m1, m2] = BS().mats, op = BS().open; add(m0, 3 + M.star, '狩猟の報酬'); if (M.brk.head) add(m1, M.star > 2 ? 2 : 1, BS().got[0]); if (M.brk.tail) add(m2, M.star > 2 ? 2 : 1, BS().got[1]); if (M.star > 1) add('core', M.star - 1, '★2以上の主から'); if (S[op] === M.star && S[op] < 5) { S[op]++; fresh = S[op]; } } else if (M.mhp - M.hp > M.mhp * .3) add(BS().mats[0], 2, '落ちていたもの');
   save(); const s = Math.round(CFG.time - left); $('resT').textContent = w ? '狩猟成功' : '狩猟失敗'; $('resP').textContent = w ? `かかった時間 ${Math.floor(s / 60)}分${s % 60}秒${fresh ? `。★${fresh}の${BS().name}に挑めるようになった` : ''}` : `${why}。獣の体力は残り${Math.ceil(M.hp / M.mhp * 100)}%だった`;
   $('loot').innerHTML = got.map(g => `<li><span>${g[0]}<small>${g[2]}</small></span><b>+${g[1]}</b></li>`).join('');
@@ -422,17 +413,22 @@ function camp() { clearTech(); mode = 'camp'; campDraw(); show('camp'); }
 $('prey').onclick = e => { const b = e.target.closest('button'); if (b) { S.bs = b.dataset.b; save(); campDraw(); } };
 $('forge').onclick = e => { const w = e.target.dataset.e; if (w) { audio(); S.wp = w; save(); SFX.up(2); return campDraw(); } const k = e.target.dataset.k; if (!k) return; audio(); const c = need[k](S[k]); if (Object.keys(c).some(m => S.m[m] < c[m])) return; for (const m in c) S.m[m] -= c[m]; S[k]++; save(); SFX.forge(); campDraw(); };
 $('star').onclick = e => { const s = +e.target.dataset.s; if (s) { S.star = s; save(); campDraw(); } };
+const sndDraw = () => { SND.set({ bgm: S.bgm, se: S.se }); document.querySelectorAll('[data-snd]').forEach(b => { const k = b.dataset.snd; b.textContent = `${k === 'bgm' ? '曲' : '効果音'}：${S[k] ? 'オン' : 'オフ'}`; b.setAttribute('aria-pressed', S[k]); }); };
+document.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { S[b.dataset.snd] = !S[b.dataset.snd]; save(); sndDraw(); SFX.ready(); });
 function pause() { mode = 'pause'; dropStick(); I.atk = 0; if (P.s === 'chg') P.s = 'move'; show('hud', 'pz'); } function resume() { mode = 'hunt'; show('hud'); }
 $('pause').onclick = () => { if (mode === 'hunt' && !endT) pause(); }; $('resume').onclick = resume; $('quit').onclick = () => { ring.visible = false; $('red').style.opacity = 0; camp(); }; $('hunt').onclick = () => { audio(); startHunt(); }; $('start').onclick = () => { audio(); startHunt(); }; $('toCamp').onclick = $('resGo').onclick = () => { audio(); camp(); };
 
+let resT = 0;
+const SONG = () => mode === 'title' || mode === 'camp' ? ['camp', 0] : mode === 'res' ? ((resT > 0) ? [null, 0] : ['camp', 0]) : won || endT ? [null, 0] : [M.sp, M.calm ? 0 : M.weak ? 3 : M.rage > 0 ? 2 : 1]; // 場面に合う曲と強さ
 function step(rd) {
+  resT -= rd; if (mode !== 'pause') SND.music(...SONG()); SND.soft(mode === 'pause' ? .4 : 1);
   T += rd; let dt = rd; if (stop > 0) { stop -= rd; dt = rd * .04; } else if (slow > 0) { slow -= rd; dt = rd * .35; }
   if (mode === 'hunt') { if (!won) left -= dt; if (left <= 0 && !endT) finish(0, '時間切れ'); playerUp(dt); beastUp(dt); foeUp(dt); techUp(dt, rd); trailUp(); if (endT && (endT -= rd) <= 0) return result(); hud(rd); }
   else if (mode !== 'pause') { beastUp(rd); P.g.visible = false; trail.visible = false; }
   if (mode === 'pause') return; partUp(dt); waveT += dt * 2.2; wave.visible = waveT < 1; if (wave.visible) { wave.scale.setScalar(waveR * (.3 + waveT * .8)); wave.material.opacity = 1 - waveT; }
 }
 let lt = 0; function loop(n) { requestAnimationFrame(loop); const rd = Math.min(.05, (n - lt) / 1000 || .016); lt = n; if (!loop.off) step(rd); camera(rd); const cx = mode === 'hunt' || mode === 'pause' ? (P.x + M.x) / 2 : M.x, cz = mode === 'hunt' || mode === 'pause' ? (P.z + M.z) / 2 : M.z; sun.target.position.set(cx, 0, cz); sun.position.set(cx - 12, 16, cz - 14); R.render(sc, cam); }
-if (!Array.isArray(S.tech)) S.tech = []; S.tech = S.tech.filter(k => AN[k]); if (!BEAST[S.bs]) S.bs = 'horn'; if (!CFG.weapon[S.wp]) S.wp = 'gs'; buildBeast(1); equip(); M.calm = 1; setRocks(); $('start').disabled = false; $('start').textContent = S.n ? 'すぐに狩る' : '狩りに出る'; 
+sndDraw(); if (!Array.isArray(S.tech)) S.tech = []; S.tech = S.tech.filter(k => AN[k]); if (!BEAST[S.bs]) S.bs = 'horn'; if (!CFG.weapon[S.wp]) S.wp = 'gs'; buildBeast(1); equip(); M.calm = 1; setRocks(); $('start').disabled = false; $('start').textContent = S.n ? 'すぐに狩る' : '狩りに出る'; 
 requestAnimationFrame(loop);
 window.HUNT = { P, get M() { return M; }, I, S, CFG, step, loop, atkDown, atkUp, dodge, drink, damage, start, shots, foes, absorb, slotDown, slotUp, get mode() { return mode; }, get left() { return left; }, get faint() { return faint; }, cam: a => { camYaw = a; } }; // 動作確認用
 }
