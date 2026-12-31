@@ -60,39 +60,39 @@ const BEAST = {
 const { audio, SFX, hiss } = SND;
 
 // ===== 画面 =====
-const R = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: true });
-R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.shadowMap.enabled = true; R.outputEncoding = THREE.sRGBEncoding;
+const R = new THREE.WebGLRenderer({ canvas: $('cv'), antialias: false, powerPreference: 'high-performance' });
+R.shadowMap.enabled = true; R.outputEncoding = THREE.sRGBEncoding;
 const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(55, 1, .1, 260);
-sc.fog = new THREE.Fog(0xe9a27c, 26, 105);
-sc.add(new THREE.HemisphereLight(0xffd3b0, 0x1d4442, .5));
-const sun = new THREE.DirectionalLight(0xffbd85, 1.0); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 60 }); sun.shadow.bias = -.002; sc.add(sun, sun.target);
-const mat = (c, o) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...o });
-const G = { ico: new THREE.IcosahedronGeometry(1, 1), ico0: new THREE.IcosahedronGeometry(1, 0), box: new THREE.BoxGeometry(1, 1, 1), cone: new THREE.ConeGeometry(1, 1, 6).translate(0, .5, 0), cyl: new THREE.CylinderGeometry(1, 1, 1, 8), oct: new THREE.OctahedronGeometry(1) };
+sc.fog = new THREE.Fog(0xcf8266, 22, 112);
+sc.add(new THREE.HemisphereLight(0x9fb4d8, 0x2a3a2c, .75));
+const sun = new THREE.DirectionalLight(0xffb070, 3.3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 70 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .035; sun.shadow.radius = 3; sc.add(sun, sun.target);
+LOOK.setup(R, sc); const mat = LOOK.mat; // 素材の決まりは look.js
+const G = { ico: new THREE.IcosahedronGeometry(1, 2), ico0: new THREE.IcosahedronGeometry(1, 0), box: (() => { const g = new THREE.BoxGeometry(1, 1, 1, 4, 4, 4), p = g.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3(), r = .16; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); for (const k of 'xyz') v[k] = Math.abs(v[k]) < .3 ? Math.sign(v[k]) * (.5 - r) : v[k]; c.copy(v).clampScalar(-.5 + r, .5 - r); v.sub(c); if (v.lengthSq()) v.setLength(r); v.add(c); p.setXYZ(i, v.x, v.y, v.z); } return g; })(), /* 角を丸めた箱 */ cone4: new THREE.ConeGeometry(1, 1, 4).translate(0, .5, 0), cyl4: new THREE.CylinderGeometry(1, 1, 1, 4), cone: new THREE.ConeGeometry(1, 1, 6).translate(0, .5, 0), cyl: new THREE.CylinderGeometry(1, 1, 1, 8), oct: new THREE.OctahedronGeometry(1) };
 function me(g, m, par, p = [0, 0, 0], s = [1, 1, 1], r = [0, 0, 0]) { const o = new THREE.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = true; par.add(o); return o; }
 const gr = (par, x = 0, y = 0, z = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); par.add(o); return o; };
 // 横向き専用。端末が縦のままなら、画面全体を90度回して横長に見せる（at() は指の位置をその向きに直す）
 let W = 1, H = 1, rot = false; const at = e => rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
-function size() { const w = innerWidth, h = innerHeight; rot = h > w; W = rot ? h : w; H = rot ? w : h; const a = $('app'); a.className = rot ? 'rot' : ''; a.style.width = W + 'px'; a.style.height = H + 'px'; R.setSize(W, H, false); cam.aspect = W / H; cam.fov = 50; cam.updateProjectionMatrix(); }
+function size() { const w = innerWidth, h = innerHeight; rot = h > w; W = rot ? h : w; H = rot ? w : h; const a = $('app'); a.className = rot ? 'rot' : ''; a.style.width = W + 'px'; a.style.height = H + 'px'; LOOK.size(W, H); cam.aspect = W / H; cam.fov = 50; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();
 
 // ===== 舞台：夕暮れの湿原 =====
 const AR = 25, rocks = [];
 {
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(200, 48, 32), new THREE.ShaderMaterial({ side: 1, depthWrite: false, fog: false, vertexShader: 'varying vec3 p;void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'varying vec3 p;void main(){vec3 n=normalize(p);float h=n.y;vec3 c=mix(vec3(.94,.62,.47),vec3(.86,.53,.5),smoothstep(0.,.16,h));c=mix(c,vec3(.2,.43,.46),smoothstep(.1,.6,h));float s=dot(n,normalize(vec3(-.5,.2,-.8)));c+=vec3(1.,.75,.45)*smoothstep(.992,.995,s)*.8+vec3(.5,.25,.1)*pow(max(s,0.),14.)*.6;gl_FragColor=vec4(c,1.);}' })); sc.add(sky);
-  const g = new THREE.CircleGeometry(110, 60, 0); const pg = new THREE.PlaneGeometry(200, 200, 70, 70); g.dispose(); pg.rotateX(-Math.PI / 2);
-  const p = pg.attributes.position, col = [], c = new THREE.Color();
-  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z), n = Math.sin(x * .31 + Math.sin(z * .2)) * Math.cos(z * .27 + 1); p.setY(i, r > AR + 2 ? (Math.min(r - AR - 2, 26) * .13) * (1 + n * .6) : 0); c.setHSL(.38 + n * .06, .34, .16 + n * .035 + Math.random() * .02); if (r < 9) c.lerp(new THREE.Color(0x5a4a2c), .45 * (1 - r / 9)); col.push(c.r, c.g, c.b); }
+  sc.add(new THREE.Mesh(new THREE.SphereGeometry(200, 48, 32), LOOK.sky()));
+  const pg = new THREE.PlaneGeometry(200, 200, 100, 100); pg.rotateX(-Math.PI / 2);
+  const p = pg.attributes.position, col = [], c = new THREE.Color(), hill = (x, z) => { const r = Math.hypot(x, z), n = Math.sin(x * .31 + Math.sin(z * .2)) * Math.cos(z * .27 + 1); return r > AR + 2 ? Math.min(r - AR - 2, 26) * .13 * (1 + n * .6) : 0; };
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), n = Math.sin(x * .31 + Math.sin(z * .2)) * Math.cos(z * .27 + 1); p.setY(i, hill(x, z)); c.setHex(n > .2 ? 0x56743f : 0x4a6a48).lerp(new THREE.Color(0x7d6a3c), Math.max(0, -n) * .5); col.push(c.r, c.g, c.b); }
   pg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); pg.computeVertexNormals();
-  const gd = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); gd.receiveShadow = true; sc.add(gd);
-  const far = [0x9c7068, 0xba8069]; for (let k = 0; k < 2; k++) for (let i = 0; i < 16; i++) { const a = i / 16 * 6.283 + k * .2, d = 92 + k * 30; const o = me(G.cone, new THREE.MeshBasicMaterial({ color: far[k], fog: false }), sc, [Math.sin(a) * d, -4, Math.cos(a) * d], [rnd(18, 30), rnd(13, 26) + k * 9, rnd(16, 26)], [0, a, 0]); o.castShadow = false; }
-  const trunk = mat(0x4a3a35), leaf = [mat(0x2d6a5c), mat(0x3b7a5f), mat(0xc96f4a)];
-  for (let i = 0; i < 52; i++) { const a = i / 52 * 6.283 + rnd(-.05, .05), d = AR + rnd(4, 24), h = rnd(4, 8), t = gr(sc, Math.sin(a) * d, (d - AR) * .08, Math.cos(a) * d); me(G.cyl, trunk, t, [0, h / 2, 0], [.25, h, .25]); const l = leaf[i % 7 ? i % 2 : 2]; for (let j = 0; j < 3; j++) me(G.ico0, l, t, [rnd(-1, 1), h + j * .8 - .6, rnd(-1, 1)], [2.3 - j * .5, 1.1, 2.3 - j * .5], [0, j, 0]).castShadow = false; }
-  const grass = new THREE.InstancedMesh(new THREE.ConeGeometry(.05, .6, 3).translate(0, .3, 0), mat(0x5c8a55), 900), d = new THREE.Object3D();
-  for (let i = 0; i < 900; i++) { const a = rnd(0, 6.283), r = 5 + Math.sqrt(Math.random()) * 33; d.position.set(Math.sin(a) * r, r > AR + 2 ? (r - AR - 2) * .1 : 0, Math.cos(a) * r); d.rotation.set(rnd(-.3, .3), a, rnd(-.3, .3)); d.scale.setScalar(rnd(.6, 1.6)); d.updateMatrix(); grass.setMatrixAt(i, d.matrix); } sc.add(grass);
+  const gd = new THREE.Mesh(pg, LOOK.ground()); gd.receiveShadow = true; sc.add(gd);
+  const d = new THREE.Object3D(), inst = (g, m, a, sh) => { const o = new THREE.InstancedMesh(g, m, a.length); a.forEach((q, i) => { d.position.set(...q[0]); d.scale.set(...q[1]); d.rotation.set(...q[2]); d.updateMatrix(); o.setMatrixAt(i, d.matrix); }); o.castShadow = !!sh; o.frustumCulled = false; sc.add(o); }; // 同じ形はまとめて描く
+  const far = [0x9a5f5c, 0xc07a62]; for (let k = 0; k < 2; k++) inst(G.cone, new THREE.MeshBasicMaterial({ color: far[k], fog: false }), Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 6.283 + k * .2, e = 92 + k * 30; return [[Math.sin(a) * e, -4, Math.cos(a) * e], [rnd(18, 30), rnd(13, 26) + k * 9, rnd(16, 26)], [0, a, 0]]; }));
+  const tk = [], lf = [[], [], []]; for (let i = 0; i < 58; i++) { const a = i / 58 * 6.283 + rnd(-.05, .05), e = AR + rnd(4, 24), h = rnd(4, 8), x = Math.sin(a) * e, z = Math.cos(a) * e, y = hill(x, z) - .1; tk.push([[x, y + h / 2, z], [.24, h, .24], [rnd(-.05, .05), a, rnd(-.05, .05)]]); const L = lf[i % 7 ? i % 2 : 2]; for (let j = 0; j < 5; j++) { const s = 2.1 - j * .3; L.push([[x + rnd(-1.2, 1.2), y + h + j * .55 - .9, z + rnd(-1.2, 1.2)], [s, s * .55, s], [rnd(-.2, .2), j * 1.3, rnd(-.2, .2)]]); } }
+  inst(G.cyl, mat(0x5a4438, { k: 'bark' }), tk); [0x2f6b4c, 0x4b7a44, 0xc4633a].forEach((q, i) => inst(new THREE.IcosahedronGeometry(1, 1), mat(q, { k: 'leaf' }), lf[i]));
+  sc.add(LOOK.grass(6500, i => { let x, z, n = 0; do { const a = rnd(0, 6.283), r = 2 + Math.sqrt(Math.random()) * 38; x = Math.sin(a) * r; z = Math.cos(a) * r; } while (LOOK.wetAt(x, z) > .55 && n++ < 6); const reed = i % 9 === 0 && Math.hypot(x, z) > 18, w = Math.random(); return [x, hill(x, z) - .02, z, reed ? rnd(1.1, 1.9) : rnd(.28, .62), reed ? 0xb98d4a : w < .5 ? 0x5f8a45 : w < .85 ? 0x7a9548 : 0xb39a52]; }));
 }
-const rockM = mat(0x74807c);
+const air = LOOK.air(sc), feetP = LOOK.shade(sc, .62), feetM = LOOK.shade(sc, 2.6);
+const rockM = mat(0x8a8a80, { k: 'stone' });
 function setRocks() { rocks.forEach(r => sc.remove(r.o)); rocks.length = 0; for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + .6, d = 16.5, o = gr(sc, Math.sin(a) * d, 0, Math.cos(a) * d); me(G.ico0, rockM, o, [0, 1, 0], [1.6, 2, 1.5], [0, i, .2]); me(G.ico0, rockM, o, [1, .4, .6], [.9, .9, .9], [i, 0, 0]); rocks.push({ o, x: o.position.x, z: o.position.z, r: 1.7 }); } }
 
 // ===== 破片と、剣の軌跡 =====
@@ -116,20 +116,20 @@ let waveT = 1, waveR = 1; const shock = (x, z, r) => { wave.position.set(x, .1, 
 // ===== 狩人 =====
 const P = { slots: [], took: 0, log: {}, x: 0, z: 12, yaw: Math.PI, s: 'move', t: 0, hp: 100, lag: 100, st: 100, pot: 3, inv: 0, combo: 0, q: 0, chg: 0, walk: 0 };
 {
-  const g = P.g = gr(sc), skin = mat(0xe0a883), cloth = mat(0xb23a2e), lea = mat(0x5b4032), met = mat(0xcfd6d2), hair = mat(0x2b2230);
+  const g = P.g = gr(sc), skin = mat(0xe0a883, { k: 'skin' }), cloth = mat(0xb8322a, { k: 'cloth' }), lea = mat(0x6b4630, { k: 'leather' }), met = mat(0xc9c4b8, { k: 'iron' }), hair = mat(0x35262c, { k: 'feather' });
   const b = P.b = gr(g, 0, .92, 0); const t = P.torso = gr(b);
   me(G.box, lea, t, [0, .08, 0], [.42, .22, .28]); me(G.box, cloth, t, [0, .38, 0], [.5, .46, .32]); me(G.box, met, t, [0, .45, .1], [.36, .28, .2]);
   me(G.ico0, met, t, [.33, .55, 0], [.19, .16, .2]); me(G.ico0, met, t, [-.33, .55, 0], [.19, .16, .2]);
   const h = P.head = gr(t, 0, .78, 0); me(G.ico, skin, h, [0, 0, .02], [.17, .2, .17]); me(G.ico, hair, h, [0, .07, -.05], [.2, .19, .19]); me(G.cone, hair, h, [0, .05, -.18], [.09, .4, .09], [-2.3, 0, 0]);
   P.cape = gr(t, 0, .6, -.17); me(G.box, cloth, P.cape, [0, -.42, -.02], [.5, .85, .04]);
   P.legs = [-1, 1].map(s => { const l = gr(b, s * .14, 0, 0); me(G.box, lea, l, [0, -.24, 0], [.18, .5, .2]); const k = gr(l, 0, -.46, 0); me(G.box, met, k, [0, -.2, .01], [.17, .44, .2]); me(G.box, lea, k, [0, -.41, .06], [.18, .1, .32]); l.k = k; return l; });
-  P.bl = mat(0xdfe8e4, { emissive: 0 }); const bl2 = P.bl2 = mat(0x9fc4ff, { emissive: 0 }), lap = mat(0x3f7dff, { emissive: 0x0a2a90 });
+  P.bl = mat(0xe6e8e4, { k: 'steel', emissive: 0 }); const bl2 = P.bl2 = mat(0xb4ccf2, { k: 'steel', emissive: 0 }), lap = mat(0x2f6dff, { k: 'gem', emissive: 0x0a2a90 });
   const wp = P.wp = gr(t, 0, .46, .1), w = P.w = gr(wp), wl = P.wl = gr(t, -.3, .46, .05); w.rotation.order = wl.rotation.order = 'YXZ'; P.au = [];
   const au = (par, y, h, x) => { const o = me(G.box, P.bl, par, [0, y, 0], [x, h, .2]); o.castShadow = false; o.visible = false; o.w = x; P.au.push(o); };
   const a = P.gs = gr(w); [-1, 1].forEach(s => me(G.box, skin, a, [s * .15, .22, 0], [.12, .48, .13], [0, 0, s * .55]));
-  me(G.cyl, lea, a, [0, .55, 0], [.035, .5, .035]); me(G.box, mat(0xffb52e, { emissive: 0x9a4c00 }), a, [0, .82, 0], [.46, .1, .14]);
-  me(G.box, P.bl, a, [0, 1.6, 0], [.3, 1.5, .06]); me(G.cone, P.bl, a, [0, 2.35, 0], [.21, .45, .042], [0, Math.PI / 6, 0]); au(a, 1.7, 1.9, .46);
-  P.dsR = gr(w, .3, 0, -.05); P.dsL = gr(wl); [P.dsR, P.dsL].forEach(d => { me(G.box, skin, d, [0, .25, 0], [.13, .52, .13]); me(G.box, lap, d, [0, .56, 0], [.24, .08, .12]); me(G.box, bl2, d, [0, 1, 0], [.15, .85, .05]); me(G.cone, bl2, d, [0, 1.42, 0], [.11, .4, .035], [0, Math.PI / 6, 0]); au(d, 1.1, 1.15, .26); });
+  me(G.cyl, lea, a, [0, .55, 0], [.035, .5, .035]); me(G.box, mat(0xffa51e, { k: 'gem', emissive: 0x9a4c00 }), a, [0, .82, 0], [.46, .1, .14]);
+  me(G.cyl4, P.bl, a, [0, 1.6, 0], [.2, 1.5, .045]); me(G.cone4, P.bl, a, [0, 2.35, 0], [.2, .5, .045]); me(G.box, lea, a, [0, 1.02, 0], [.3, .28, .13]); au(a, 1.7, 1.9, .46);
+  P.dsR = gr(w, .3, 0, -.05); P.dsL = gr(wl); [P.dsR, P.dsL].forEach(d => { me(G.box, skin, d, [0, .25, 0], [.13, .52, .13]); me(G.box, lap, d, [0, .56, 0], [.24, .08, .12]); me(G.cyl4, bl2, d, [0, 1, 0], [.105, .85, .032]); me(G.cone4, bl2, d, [0, 1.42, 0], [.105, .42, .032]); au(d, 1.1, 1.15, .26); });
   P.tips = [[gr(a, 0, .95, 0), gr(a, 0, 2.7, 0)], [gr(P.dsR, 0, .65, 0), gr(P.dsR, 0, 1.8, 0)], [gr(P.dsL, 0, .65, 0), gr(P.dsL, 0, 1.8, 0)]];
 }
 const tips = () => P.tips[S.wp !== 'ds' ? 0 : P.s === 'atk' && MOVES[P.mv.p].lh ? 2 : 1], tipAt = () => tips()[1].getWorldPosition(V());
@@ -146,15 +146,15 @@ function buildBeast(star, baby) {
   M.k = baby ? .6 : 1; M.g.scale.setScalar(M.k); M.zones.forEach(z => { z.p = V(); if (baby) z.r *= .72; });
 }
 function buildHorn() {
-  const hide = mat(0x4b5f66), dark = mat(0x33434d), belly = mat(0xb59a86), claw = mat(0xe8d9bd);
-  const am = M.am = mat(0xffa820, { emissive: 0xff7a00, emissiveIntensity: .25 }); M.hide = hide;
+  const hide = mat(0x627a84), dark = mat(0x46525c, { k: 'plate' }), belly = mat(0xc2a088, { k: 'belly' }), claw = mat(0xeadbbb, { k: 'bone' });
+  const am = M.am = mat(0xff9a14, { k: 'gem', emissive: 0xff6a00, emissiveIntensity: .25 }); M.hide = hide;
   const g = M.g = gr(sc), b = M.b = gr(g, 0, 2.15, 0);
   me(G.ico, hide, b, [0, .1, .9], [1.35, 1.3, 1.5]); me(G.ico, hide, b, [0, 0, -.8], [1.15, 1.05, 1.45]); me(G.ico, belly, b, [0, -.35, .1], [1, .9, 1.9]);
   for (let i = 0; i < 7; i++) { const z = 1.7 - i * .62, k = 1 - Math.abs(i - 2) * .11; me(G.ico0, dark, b, [0, 1.2 * k + .05, z], [.8 * k, .3, .5], [.25, 0, 0]); me(G.cone, i % 2 ? dark : am, b, [0, 1.3 * k, z], [.2 * k, .95 * k, .24 * k], [-.5, .5, 0]); [-1, 1].forEach(s => me(G.ico0, dark, b, [s * .95 * k, .7 * k, z], [.4, .24, .42], [0, 0, -s * .8])); }
   const n = M.neck = gr(b, 0, .3, 2); me(G.ico, hide, n, [0, .05, .45], [.72, .72, .95]); [-1, 1].forEach(s => me(G.cone, dark, n, [s * .55, .1, .1], [.22, .7, .14], [-1.9, 0, -s * .4]));
   const h = M.head = gr(n, 0, .1, 1.25); me(G.ico, hide, h, [0, .1, .15], [.62, .55, .72]); me(G.box, dark, h, [0, .1, .85], [.62, .42, .8], [.12, 0, 0]); me(G.box, dark, h, [0, .42, .35], [.8, .18, .7], [.2, 0, 0]);
   const j = M.jaw = gr(h, 0, -.2, .3); me(G.box, belly, j, [0, -.08, .45], [.52, .16, .9]); for (let i = 0; i < 3; i++) [-1, 1].forEach(s => { me(G.cone, claw, j, [s * .21, 0, .35 + i * .22], [.05, .17, .05]); me(G.cone, claw, h, [s * .25, -.08, .7 + i * .22], [.05, .17, .05], [3.14, 0, 0]); });
-  [-1, 1].forEach(s => me(G.ico0, M.eye = M.eye || new THREE.MeshBasicMaterial({ color: 0xffe27a }), h, [s * .45, .25, .55], [.08, .07, .13]));
+  [-1, 1].forEach(s => me(G.ico0, M.eye = M.eye || new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 2.1, .5) }), h, [s * .45, .25, .55], [.08, .07, .13]));
   M.horns = [-1, 1].map(s => { const o = gr(h, s * .42, .45, .1); me(G.cone, am, o, [0, 0, 0], [.24, 1, .24], [.35, 0, -s * .75]); me(G.cone, am, o, [s * .6, .66, .3], [.18, 1.15, .18], [1, 0, s * .25]); return o; });
   M.legs = [[-1, 1.15], [1, 1.15], [-1, -1.35], [1, -1.35]].map(([s, z], i) => { const l = gr(b, s * .95, -.1, z); me(G.ico, hide, l, [s * .1, -.35, 0], [.46, .85, .58]); const k = gr(l, s * .12, -1, 0); me(G.cyl, dark, k, [0, -.4, 0], [.27, .95, .3]); me(G.ico0, dark, k, [0, -.86, .12], [.42, .24, .52]); for (let c = -1; c < 2; c++) me(G.cone, claw, k, [c * .22, -.95, .45], [.08, .34, .08], [1.5, 0, 0]); l.k = k; l.f = gr(k, 0, -.6, 0); return l; });
   M.tail = []; let par = b; for (let i = 0; i < 5; i++) { const o = gr(par, 0, i ? 0 : .15, i ? -.92 : -1.9), w = .62 - i * .09; me(G.ico, hide, o, [0, 0, -.42], [w, w, .72]); me(G.cone, i % 2 ? am : dark, o, [0, w * .7, -.4], [.12, .5, .16], [-.6, 0, 0]); M.tail.push(o); par = o; }
@@ -164,7 +164,7 @@ function buildHorn() {
 }
 // 瑠璃の結晶をまとう大きな鳥。尾の代わりに、両方の翼が壊れる場所になる
 function buildBird() {
-  const hide = M.hide = mat(0xf6ecec), dark = mat(0x2b50b8), leg = mat(0xe07a4f), am = M.am = mat(0x3f86ff, { emissive: 0x2f7dff, emissiveIntensity: .25 });
+  const hide = M.hide = mat(0xece4e0, { k: 'feather' }), dark = mat(0x2f5bd0, { k: 'feather' }), leg = mat(0xe07a4f, { k: 'bone' }), am = M.am = mat(0x2f78ff, { k: 'gem', emissive: 0x1f66ff, emissiveIntensity: .25 });
   const g = M.g = gr(sc), b = M.b = gr(g, 0, M.by, 0);
   me(G.ico, hide, b, [0, 0, .25], [.95, 1, 1.25], [-.25, 0, 0]); me(G.ico, dark, b, [0, .35, -.35], [.85, .7, 1.25]); me(G.ico, hide, b, [0, .35, 1], [.62, .7, .6]);
   for (let i = -2; i < 3; i++) me(G.cone, i % 2 ? am : dark, b, [i * .16, .3, -1.3], [.26, 2.3 - Math.abs(i) * .25, .07], [-1.75, 0, -i * .2]);
@@ -172,7 +172,7 @@ function buildBird() {
   const n = M.neck = gr(b, 0, .6, 1.15); me(G.ico, hide, n, [0, .35, .15], [.38, .75, .4], [.35, 0, 0]); for (let i = 0; i < 5; i++) me(G.cone, dark, n, [Math.sin(i * 1.257) * .3, .1, Math.cos(i * 1.257) * .3], [.16, .6, .08], [Math.cos(i * 1.257) * 2.4, 0, -Math.sin(i * 1.257) * 2.4]);
   const h = M.head = gr(n, 0, 1, .35); me(G.ico, hide, h, [0, .1, .05], [.42, .4, .5]); me(G.cone, leg, h, [0, .08, .4], [.2, .95, .16], [1.65, 0, 0]);
   const j = M.jaw = gr(h, 0, -.08, .3); me(G.cone, leg, j, [0, 0, .08], [.15, .7, .08], [1.6, 0, 0]);
-  [-1, 1].forEach(s => me(G.ico0, new THREE.MeshBasicMaterial({ color: 0xffe27a }), h, [s * .34, .18, .25], [.07, .08, .1]));
+  [-1, 1].forEach(s => me(G.ico0, new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 2.1, .5) }), h, [s * .34, .18, .25], [.07, .08, .1]));
   M.horns = [-1, 0, 1].map(i => me(G.cone, am, h, [i * .16, .35, -.08], [.12, i ? .85 : 1.25, .16], [-.65, 0, -i * .4]));
   M.legs = [-1, 1].map(s => { const l = gr(b, s * .42, -.45, 0); me(G.ico, hide, l, [0, -.25, 0], [.32, .55, .4]); const k = gr(l, 0, -.65, 0); me(G.cyl, leg, k, [0, -.35, 0], [.1, .85, .1]); for (let c = -1; c < 2; c++) me(G.cone, leg, k, [c * .14, -.78, .1], [.07, .5, .07], [1.6, c * .4, 0]); me(G.cone, leg, k, [0, -.78, -.05], [.06, .35, .06], [-1.6, 0, 0]); l.k = k; l.f = gr(k, 0, -.4, 0); return l; });
   M.tail = []; M.wings = [-1, 1].map(s => { const w = gr(b, s * .7, .5, .45); me(G.ico, dark, w, [s * .85, 0, 0], [1.1, .2, .36]); const o = gr(w, s * 1.75, 0, 0); me(G.ico, dark, o, [s * .75, 0, -.05], [.95, .15, .28]); const cr = [];
@@ -181,14 +181,14 @@ function buildBird() {
 }
 // 泥に潜る、平たく大きな獣。背びれの翡翠だけを出して近づき、真下から食い上げる
 function buildFin() {
-  const hide = M.hide = mat(0x8a6a5c), dark = mat(0x4b3a44), belly = mat(0xe6d2a8), claw = mat(0xf1e6cc), am = M.am = mat(0x35d9a0, { emissive: 0x0fbf7c, emissiveIntensity: .25 });
+  const hide = M.hide = mat(0x9a705c), dark = mat(0x5b4450, { k: 'plate' }), belly = mat(0xe6d2a8, { k: 'belly' }), claw = mat(0xf1e6cc, { k: 'bone' }), am = M.am = mat(0x22cf92, { k: 'gem', emissive: 0x08b070, emissiveIntensity: .25 });
   const g = M.g = gr(sc), b = M.b = gr(g, 0, M.by, 0);
   me(G.ico, hide, b, [0, 0, .8], [1.35, .82, 1.4]); me(G.ico, hide, b, [0, -.02, -.7], [1.15, .72, 1.5]); me(G.ico, belly, b, [0, -.3, .1], [1.15, .55, 1.9]);
   for (let i = 0; i < 6; i++) [-1, 1].forEach(s => me(G.ico0, dark, b, [s * (.95 - Math.abs(i - 2) * .06), .35, 1.6 - i * .62], [.42, .22, .36], [0, 0, -s * .7]));
   const f = M.fin = gr(b, 0, .55, 0); M.fins = [.95, 1.45, 1.8, 1.6, 1.15, .75].map((h, i) => me(G.cone, i % 2 ? dark : am, f, [0, 0, 1.25 - i * .55], [.13, h, .52], [-.45, 0, 0])); M.fins.forEach((o, i) => { if (i % 2) me(G.oct, am, o, [0, .72, 0], [.9, .16, .6]); });
   const n = M.neck = gr(b, 0, .05, 1.85); me(G.ico, hide, n, [0, 0, .3], [1, .68, .8]);
   const h = M.head = gr(n, 0, .06, .75); me(G.ico, hide, h, [0, .1, .3], [.95, .46, .85]); me(G.box, dark, h, [0, .1, 1.05], [1.35, .3, 1.1], [.08, 0, 0]); me(G.ico0, hide, h, [0, .16, 1.55], [.72, .24, .4]);
-  [-1, 1].forEach(s => { me(G.ico0, hide, h, [s * .6, .48, .35], [.26, .24, .28]); me(G.ico0, new THREE.MeshBasicMaterial({ color: 0xffe27a }), h, [s * .7, .54, .5], [.1, .1, .12]); me(G.cone, dark, h, [s * .78, 0, 1.1], [.05, 1.5, .05], [1.9, 0, -s * 1.1]); });
+  [-1, 1].forEach(s => { me(G.ico0, hide, h, [s * .6, .48, .35], [.26, .24, .28]); me(G.ico0, new THREE.MeshBasicMaterial({ color: new THREE.Color(3.4, 2.1, .5) }), h, [s * .7, .54, .5], [.1, .1, .12]); me(G.cone, dark, h, [s * .78, 0, 1.1], [.05, 1.5, .05], [1.9, 0, -s * 1.1]); });
   const j = M.jaw = gr(h, 0, -.1, .25); me(G.box, belly, j, [0, -.12, .75], [1.25, .2, 1.5]); for (let i = 0; i < 4; i++) [-1, 1].forEach(s => { me(G.cone, claw, j, [s * .54, 0, .45 + i * .3], [.07, .24, .07]); me(G.cone, claw, h, [s * .58, -.02, .75 + i * .28], [.07, .24, .07], [3.14, 0, 0]); });
   M.horns = [-1, 1].map(s => me(G.cone, am, j, [s * .62, .02, 1.35], [.15, 1.15, .15], [.25, 0, -s * .22]));
   M.legs = [[-1, 1.05], [1, 1.05], [-1, -1.15], [1, -1.15]].map(([s, z]) => { const l = gr(b, s * 1.1, -.12, z); me(G.ico, hide, l, [s * .16, -.2, 0], [.46, .4, .42]); const k = gr(l, s * .32, -.42, 0); me(G.cyl, dark, k, [0, -.25, 0], [.2, .6, .22]); me(G.ico0, dark, k, [0, -.62, .12], [.4, .13, .46]); for (let c = -1; c < 2; c++) me(G.cone, claw, k, [c * .22, -.66, .45], [.07, .3, .07], [1.5, 0, 0]); l.k = k; l.f = gr(k, 0, -.3, 0); return l; });
@@ -197,7 +197,7 @@ function buildFin() {
 }
 // 獣が飛ばすもの（羽の矢・旋風・泥弾・泥波）
 const foes = [], clearFoes = () => { while (foes.length) sc.remove(foes.pop().o); };
-const enemyM = { dart: new THREE.MeshBasicMaterial({ color: 0x8fd0ff }), gust: new THREE.MeshBasicMaterial({ color: 0xe9ffd0, transparent: true, opacity: .55, depthWrite: false, side: 2 }), mud: mat(0x7a5a3c), ball: new THREE.MeshBasicMaterial({ color: 0x7dffd0 }) };
+const enemyM = { dart: new THREE.MeshBasicMaterial({ color: new THREE.Color(.6, 1.6, 3) }), gust: new THREE.MeshBasicMaterial({ color: 0xe9ffd0, transparent: true, opacity: .55, depthWrite: false, side: 2 }), mud: mat(0x7a5a3c, { k: 'stone' }), ball: new THREE.MeshBasicMaterial({ color: new THREE.Color(.5, 2.4, 1.5) }) };
 function spitOut() { const id = {}, n = M.rage > 0 ? 5 : 3; for (let i = 0; i < n; i++) { const a = i ? rnd(0, 6.283) : 0, d = i ? rnd(2.2, 4) : 0, o = gr(sc, P.x + Math.sin(a) * d, 0, P.z + Math.cos(a) * d); const b = me(G.ico0, enemyM.ball, o, [0, 0, 0], [.42, .42, .42]), rg = new THREE.Mesh(ring.geometry, ring.material); rg.position.y = .07; rg.scale.setScalar(1.7); o.add(rg); foes.push({ k: 'spit', id, o, b, sx: M.zones[0].p.x - o.position.x, sz: M.zones[0].p.z - o.position.z, t: -i * .16, end: 1, r: 1.7 }); } hiss(300, 1400, .3, .6, 1.5); }
 function mudWave(da = 0) { const a = M.yaw + da, o = gr(sc, M.x + Math.sin(a) * 2.5, 0, M.z + Math.cos(a) * 2.5); for (let i = -4; i < 5; i++) me(G.cone, i % 2 ? enemyM.mud : M.am, o, [i * .55, -.1, -Math.abs(i) * .12], [.42, 1.5 - Math.abs(i) * .13, .4], [.45, i, 0]); o.rotation.y = a; foes.push({ k: 'wave', id: {}, o, a, t: 0, end: 1.9, r: 1.2 }); hiss(200, 600, .6, .8); }
 const caught = f => { if (!f.id.d && (hurt(f.k, f.k === 'wave' ? M.x : f.o.position.x + .01, f.k === 'wave' ? M.z : f.o.position.z) || (P.s === 'dodge' && P.inv > 0))) f.id.d = 1; };
@@ -423,7 +423,7 @@ function beastUp(dt0) {
     case 'dead': k = 4; q.roll = 1.35; q.h = -1.2; q.neck = .4; q.jaw = .4; glow = 0; break;
   }
   M.yaw += turn * dt; if (sp) { M.x += Math.sin(M.yaw) * sp * dt; M.z += Math.cos(M.yaw) * sp * dt; } const rr = Math.hypot(M.x, M.z); if (rr > AR - 2) { M.x *= (AR - 2) / rr; M.z *= (AR - 2) / rr; } if (M.s !== 'charge') rocks.forEach(r => { const dx = M.x - r.x, dz = M.z - r.z, d = Math.hypot(dx, dz); if (d < 3.2 && d > .01 && M.y < 1) { M.x = r.x + dx / d * 3.2; M.z = r.z + dz / d * 3.2; } });
-  if (M.weak && sp) q.roll += Math.sin(M.walk) * .09; const o = M.q; for (const n in q) o[n] = damp(o[n], q[n], k, dt); M.glow = damp(M.glow, glow, 8, dt); M.am.emissiveIntensity = M.drain > 0 ? 0 : M.glow; M.flash = (M.flash || 0) - dt0; M.hide.emissive.setHex(M.flash > 0 ? 0x140804 : M.rage > 0 ? 0x32100a : 0);
+  if (M.weak && sp) q.roll += Math.sin(M.walk) * .09; const o = M.q; for (const n in q) o[n] = damp(o[n], q[n], k, dt); M.glow = damp(M.glow, glow, 8, dt); M.am.emissiveIntensity = M.drain > 0 ? 0 : M.glow; M.flash = (M.flash || 0) - dt0; M.hide.emissive.setHex(M.flash > 0 ? 0x4a2414 : M.rage > 0 ? 0x4a1208 : 0);
   M.g.position.set(M.x + (M.flash > 0 && !calm ? rnd(-.05, .05) : 0), M.y, M.z); M.g.rotation.y = M.yaw; const pw = M.walk; M.walk += (sp + Math.abs(turn) * .8) * dt * (sp > 6 ? .95 : 1.5); if (sp && M.y === 0 && Math.floor(pw / 3.1416) !== Math.floor(M.walk / 3.1416) && mode === 'hunt') { SFX.step(); if (near(8)) shake = Math.max(shake, .06); }
   if (M.wings) M.wings.forEach(w => { w.w.rotation.set(0, w.s * 1.25 * (1 - o.wing), w.s * (o.flap - .25 * (1 - o.wing))); w.o.rotation.set(0, w.s * .5 * (1 - o.wing), w.s * o.flap * .7); });
   M.b.position.y = M.by + o.h + Math.sin(T * 2) * .03; M.b.position.z = o.z; M.b.rotation.set(o.pitch, 0, o.roll + (M.rl || 0)); M.neck.rotation.set(o.neck * .7, o.ny, 0); M.head.rotation.x = o.neck * .5; M.jaw.rotation.x = o.jaw; M.tail.forEach((s, i) => { if (s !== M.cutO) s.rotation.set(o.tu * (i ? 1 : -2), o.tail + Math.sin(T * 2 - i * .7) * .05, 0); });
@@ -542,9 +542,9 @@ function step(rd) {
   else if (mode !== 'pause') { beastUp(rd); P.g.visible = false; trail.visible = false; }
   if (mode === 'pause') return; partUp(dt); cutUp(rd); waveT += dt * 2.2; wave.visible = waveT < 1; if (wave.visible) { wave.scale.setScalar(waveR * (.3 + waveT * .8)); wave.material.opacity = 1 - waveT; }
 }
-let lt = 0; function loop(n) { requestAnimationFrame(loop); const rd = Math.min(.05, (n - lt) / 1000 || .016); lt = n; if (!loop.off) step(rd); camera(rd); const cx = mode === 'hunt' || mode === 'pause' ? (P.x + M.x) / 2 : M.x, cz = mode === 'hunt' || mode === 'pause' ? (P.z + M.z) / 2 : M.z; sun.target.position.set(cx, 0, cz); sun.position.set(cx - 12, 16, cz - 14); R.render(sc, cam); }
+let lt = 0; function loop(n) { requestAnimationFrame(loop); const rd = Math.min(.05, (n - lt) / 1000 || .016); lt = n; if (!loop.off) step(rd); camera(rd); const cx = mode === 'hunt' || mode === 'pause' ? (P.x + M.x) / 2 : M.x, cz = mode === 'hunt' || mode === 'pause' ? (P.z + M.z) / 2 : M.z; sun.target.position.set(cx, 0, cz); sun.position.set(cx - 17, 15, cz - 20); air.px.value = H * R.getPixelRatio() / 390; air.up(T); feetP.visible = P.g.visible && mode !== 'title' && mode !== 'camp' && mode !== 'res'; feetP.position.set(P.x, .025, P.z); feetP.material.opacity = .62 * clamp(1 - pose.hop * .5, .2, 1); feetM.position.set(M.x, .024, M.z); feetM.scale.set((M.sp === 'bird' ? 1.9 : 2.7) * M.k, 1, (M.sp === 'bird' ? 2.1 : 3.4) * M.k); feetM.rotation.y = M.yaw; feetM.material.opacity = .7 * clamp(1 - Math.abs(M.y) * .3, 0, 1); LOOK.watch(n); LOOK.draw(sc, cam, T); }
 sndDraw(); if (!Array.isArray(S.tech)) S.tech = []; S.tech = S.tech.filter(k => AN[k]); if (!BEAST[S.bs]) S.bs = 'horn'; if (!CFG.weapon[S.wp]) S.wp = 'gs'; buildBeast(1); equip(); M.calm = 1; M.z = 0; setRocks(); $('start').disabled = false; $('start').textContent = S.n || S.tut ? 'すぐに狩る' : 'はじめる'; 
 requestAnimationFrame(loop);
 SND.bytes('camp'); SONGS[S.bs].f.forEach(SND.bytes);
-window.HUNT = { get tut() { return tut; }, practice, P, get M() { return M; }, I, S, CFG, step, loop, atkDown, atkUp, dodge, drink, damage, start, shots, foes, absorb, slotDown, slotUp, get mode() { return mode; }, get left() { return left; }, get faint() { return faint; }, cam: a => { camYaw = a; } }; // 動作確認用
+window.HUNT = { look: LOOK,  get tut() { return tut; }, practice, P, get M() { return M; }, I, S, CFG, step, loop, atkDown, atkUp, dodge, drink, damage, start, shots, foes, absorb, slotDown, slotUp, get mode() { return mode; }, get left() { return left; }, get faint() { return faint; }, cam: a => { camYaw = a; } }; // 動作確認用
 }
