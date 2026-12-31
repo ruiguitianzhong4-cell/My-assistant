@@ -4,7 +4,7 @@
 const PLOT = DATA.plot, BW = 3, BH = 2; // 敷地と、施設1つの大きさ（マス）
 const SAVE_KEY = 'deadrush_save_v1';
 const RES = { mat: '資材', part: '部品', data: '研究データ' };
-const RES_TIP = { mat: ['施設を建てる・強くする', '敵をたくさん倒すともらえる'], part: ['武器を強くする', '巨体やボスを倒すともらえる'], data: ['罠の強化と、仲間をふやす', '罠でまとめて倒すともらえる'] };
+const RES_TIP = { mat: ['施設を建てる・強くする', '敵をたくさん倒すともらえる'], part: ['武器を強くする', '巨体やボスを倒すともらえる'], data: ['罠を強くする・仲間をふやす', '罠でまとめて倒すともらえる'] };
 let SV = loadSave(), saveOk = true;
 function loadSave() {
   const s = { v: 1, res: { ...DATA.startRes }, b: {}, up: {}, best: {}, stars: {}, chars: {}, lay: {}, buy: {}, tot: {}, seen: {}, medal: {}, daily: { d: '', n: 0 }, skins: Object.fromEntries(Object.keys(DATA.skins).map(c => [c, 'normal'])), runs: 0, tut: 0, king: 0, camp: 0, sel: null, opt: { se: 1, bgm: 1 } };

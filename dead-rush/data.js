@@ -13,7 +13,7 @@ const DATA = {
     shotgun: { name: 'ショットガン', wrap: 'ショット|ガン', tag: '押し返す', good: '最初の1本に。囲まれにくい', power: [2, 2, 2], desc: '近くの敵をまとめて撃ち、押し返す', range: 74, arc: 0.40, dmg: 15, maxHit: 4, cd: 0.85, knock: 90 },
     flame:   { name: '火炎放射器', wrap: '火炎|放射器', tag: '燃やす', good: '群れをまとめて削る', power: [3, 5, 2], desc: '焼き続ける。火は敵から敵へ燃え移り、地面も燃える', range: 76, arc: 0.36, dmg: 2.2, maxHit: 8, cd: 0.1, burn: 2.5, burnDps: 9, spread: 12, trail: .45 },
     rocket:  { name: 'ロケット砲', wrap: 'ロケット|砲', tag: '爆発', good: '遠くから撃つ。かたい敵やボスにも', power: [4, 4, 5], desc: '遅いが強力な範囲爆発。ドラム缶は誘爆しない', range: 150, cd: 1.95, speed: 210, minRange: 34, blast: 'rocket' },
-    tesla:   { name: '電撃銃', tag: 'しびれ', good: '足を止めて逃げやすい', power: [2, 3, 3], desc: '敵から敵へ電撃が飛び移り、しびれさせる', range: 92, dmg: 17, cd: 1.0, jumps: 5, jump: 38, stun: 0.45 },
+    tesla:   { name: '電撃銃', tag: 'しびれ', good: '敵の足を止めるので、逃げやすい', power: [2, 3, 3], desc: '敵から敵へ電撃が飛び移り、しびれさせる', range: 92, dmg: 17, cd: 1.0, jumps: 5, jump: 38, stun: 0.45 },
     // need は使うのに必要な武器工房のLv
     magnet:  { name: '磁力銃', need: 2, tag: '集める', good: '固めてから、罠や爆発で倒す', power: [1, 2, 4], desc: '当たった場所に、まわりの敵を引き寄せてかためる', range: 105, dmg: 11, cd: 1.15, pull: 62 },
     freeze:  { name: '冷凍銃', need: 3, tag: '凍らせる', good: '止めてから、爆発で大ダメージ', power: [2, 3, 2], desc: '当て続けると凍って止まる。凍った敵は受けるダメージ1.5倍', range: 76, arc: 0.36, dmg: 2.1, maxHit: 8, cd: 0.12, cold: .17, hold: 1.8, weak: 1.5 },
@@ -23,7 +23,7 @@ const DATA = {
   chars: {
     soldier:  { name: '兵士', tag: '武器が強い', lure: 'siren', desc: '武器の威力 +10%', add: { dmg: .1 } },
     engineer: { name: 'エンジニア', tag: '罠が強い', lure: 'rcar', desc: '罠の威力 +15%、置ける数 +1', add: { trap: .15, slots: 1 }, need: 1, cost: ['data', 60] },
-    medic:    { name: '医療兵', tag: 'HPが多い', lure: 'beacon', desc: '最大HP +20、レベルアップで4回復', add: { hpMax: 20, lvHeal: 4 }, need: 2, cost: ['mat', 200] },
+    medic:    { name: '医療兵', tag: 'HPが多い', lure: 'beacon', desc: '最大HP +20、レベルアップのたびに4回復', add: { hpMax: 20, lvHeal: 4 }, need: 2, cost: ['mat', 200] },
     bomber:   { name: '爆破専門家', tag: '爆発が広い', lure: 'abomb', desc: '爆発の範囲 +15%、武器の威力 −10%', add: { blast: .15, dmg: -.1 }, need: 3, cost: ['part', 120] },
   },
 
@@ -67,7 +67,7 @@ const DATA = {
   trapSlots: 2,
   places: {
     siren:  { name: 'サイレン', lure: true, use: 'に置こう', desc: '広い範囲の敵を集める', cost: 0, cd: 10, max: 1, life: 6, radius: 240, haste: 1.45 },
-    rcar:   { name: 'ラジコン', lure: true, use: 'へ走らせよう', desc: '進む方向へ走って敵を引き連れ、ドラム缶の前か3秒で止まる', cost: 0, cd: 10, max: 1, life: 7, radius: 230, haste: 1.6, speed: 38, run: 3 },
+    rcar:   { name: 'ラジコン', lure: true, use: 'へ走らせよう', desc: '進んでいる方向へ走り、敵を引き連れる。3秒走るか、ドラム缶などに近づくと止まる', cost: 0, cd: 10, max: 1, life: 7, radius: 230, haste: 1.6, speed: 38, run: 3 },
     beacon: { name: '救護灯', lure: true, use: 'に置こう', desc: '敵を集める。そばにいるとHPが回復する', cost: 0, cd: 11, max: 1, life: 6, radius: 225, haste: 1.45, heal: 3, healR: 46 },
     abomb:  { name: '音響爆弾', wrap: '音響|爆弾', lure: true, use: 'へ投げよう', desc: '前に投げる。敵を集めたあと爆発する', cost: 0, cd: 9, max: 1, life: 5.4, radius: 225, haste: 1.6, toss: 62, blast: 'abomb' },
     mine:   { name: '地雷', tag: '爆発', desc: '踏んだ敵を爆破。ドラム缶とも誘爆する。自分にも当たる', trap: true, cost: 8, cd: 0.8, max: 5, arm: 0.5, touch: 10, crowd: 14, wait: 1.6, fuse: 0.3, blast: 'mine' },
@@ -90,9 +90,9 @@ const DATA = {
       { id: 'w_shotgun', name: 'ショットガン', weapon: 'shotgun', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_flame', name: '火炎放射器', weapon: 'flame', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] },
       { id: 'w_rocket', name: 'ロケット砲', weapon: 'rocket', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_tesla', name: '電撃銃', weapon: 'tesla', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] },
       { id: 'w_magnet', name: '磁力銃', weapon: 'magnet', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }, { id: 'w_freeze', name: '冷凍銃', weapon: 'freeze', stat: 'dmg', per: .06, pct: 1, fmt: '威力 +#%', max: 10, cost: [6, 5] }] },
-    barracks: { name: '宿舎', use: '仲間をふやす', desc: '仲間をふやす。戦えるのは1人', res: 'mat', chars: true, lines: [
+    barracks: { name: '宿舎', use: '仲間をふやす', desc: '仲間をふやす。出撃できるのは1人', res: 'mat', chars: true, lines: [
       { id: 'foot', name: '移動の速さ', stat: 'speed', per: .01, pct: 1, fmt: '+#%', max: 10, cost: [20, 14] }, { id: 'study', name: 'もらえる経験値', stat: 'xp', per: .02, pct: 1, fmt: '+#%', max: 10, cost: [20, 14] }] },
-    medic: { name: '医療施設', use: 'HPをふやす', desc: 'HPと回復を強くする', res: 'mat', lines: [
+    medic: { name: '医療施設', use: 'HPをふやす', desc: 'HPと回復をふやす', res: 'mat', lines: [
       { id: 'hp', name: '最大HP', stat: 'hpMax', per: 6, fmt: '+#', max: 10, cost: [20, 16] }, { id: 'heal', name: 'レベルアップ時の回復', stat: 'lvHeal', per: 1.5, fmt: '+#', max: 10, cost: [20, 16] }] },
     lab: { name: '研究所', use: '罠を強く', desc: '罠と、おびき寄せる道具を強くする', res: 'data', lines: [
       { id: 'trap', name: '罠と仕掛けの威力', stat: 'trap', per: .05, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'siren', name: 'おびき寄せる範囲と時間', stat: 'siren', per: .04, pct: 1, fmt: '+#%', max: 10, cost: [8, 7] }, { id: 'iron', name: '出撃時の鉄', stat: 'iron', per: 4, fmt: '+#', max: 10, cost: [6, 5] }] },
@@ -204,7 +204,7 @@ const DATA = {
       boom:    { name: '火薬の日', desc: '爆発が大きく強い。そのかわり敵も多い', mul: { blast: 1.35, trap: 1.35 }, rate: 1.1 },
       giant:   { name: '巨体の行進', desc: '巨体が次々に来る。部品をかせぐチャンス', mix: [[0, 'giant', .05], [60, 'giant', .08]], rate: .8 },
       cards:   { name: 'カード祭り', desc: 'レベルが上がるたびに特別カードが出る', every: 1, rate: 1.15 },
-      nogun:   { name: '弾切れ', desc: '銃がほとんど効かない。罠と道具は半分の時間で使える', mul: { dmg: .35, cdr: .5, scrap: 1.5 }, add: { iron: 30 } },
+      nogun:   { name: '弾切れ', desc: '銃がほとんど効かない。罠と道具の待ち時間は半分', mul: { dmg: .35, cdr: .5, scrap: 1.5 }, add: { iron: 30 } },
       deaf:    { name: '静かな群れ', desc: 'おびき寄せられない「耳なし」が多い。銃の威力は1.5倍', mix: [[0, 'deaf', .25]], mul: { dmg: 1.5 } },
       dark:    { name: '停電', desc: 'まっ暗な夜。おびき寄せる道具は3割遠くまで届く', night: 'rgba(3,2,12,.88)', sight: .85, mul: { siren: 1.3 } },
       glass:   { name: '一発勝負', desc: '受けるダメージも、与えるダメージも1.6倍', mul: { armor: 1.6, dmg: 1.6, trap: 1.6 } },
@@ -259,8 +259,8 @@ const DATA = {
   // ---- 勲章。of は base.js の MEDAL_VALUE の名前、to は [銅, 銀, 金]。gift は1つ取るごとの報酬
   medalGift: [{ mat: 30, part: 10, data: 10 }, { mat: 80, part: 25, data: 25 }, { mat: 150, part: 50, data: 50 }],
   medals: [
-    { of: 'kills', name: '掃除屋', desc: '倒した数の合計', to: [500, 3000, 15000] }, { of: 'best', name: '一網打尽', desc: '一度に倒した最多', to: [30, 60, 100] },
-    { of: 'chain', name: '連鎖名人', desc: '最大連鎖', to: [5, 10, 20] }, { of: 'boss', name: '大物狩り', desc: '倒したボスの合計', to: [1, 10, 30] },
+    { of: 'kills', name: '掃除屋', desc: '倒した数の合計', to: [500, 3000, 15000] }, { of: 'best', name: '一網打尽', desc: '一度に倒した数の最高', to: [30, 60, 100] },
+    { of: 'chain', name: '連鎖名人', desc: '連鎖の最高', to: [5, 10, 20] }, { of: 'boss', name: '大物狩り', desc: '倒したボスの合計', to: [1, 10, 30] },
     { of: 'esc', name: '脱出名人', desc: '「探索」のステージから脱出した回数', to: [3, 15, 50] }, { of: 'load', name: '運び屋', desc: '「探索」で持ち帰った荷物の合計', to: [100, 500, 2000] },
     { of: 'puff', name: '人間爆弾', desc: 'ふくれるゾンビ「ふくれ」の爆発で倒した数', to: [30, 200, 1000] }, { of: 'deaf', name: '音より早く', desc: 'おびき寄せられないゾンビ「耳なし」を倒した数', to: [20, 100, 500] },
     { of: 'train', name: '発車します', desc: '列車で倒した数', to: [100, 500, 2000] }, { of: 'star', name: '星あつめ', desc: '集めた★', to: [10, 30, 60] }, { of: 'daily', name: '日々の備え', desc: '今日の任務を達成した日数', to: [3, 15, 50] },
@@ -268,7 +268,7 @@ const DATA = {
   // ---- 図鑑の説明。順番もこのとおりに並ぶ
   book: {
     normal: ['うろつき', '数が多い。おびき寄せて、まとめて倒そう'], fast: ['俊足', '足が速い。先に走ってくるので、罠を早めに'], giant: ['巨体', '体力が高い。爆発を重ねよう。部品を落とす'],
-    deaf: ['耳なし', 'おびき寄せる道具が効かない。遅いので、歩いて罠へ誘おう'], shield: ['盾持ち', '前からの銃は効かない。罠か炎で。おびき寄せれば背中を向ける'], puff: ['ふくれ', '罠で倒すと大爆発する。群れの中や関門のそばで'], scream: ['叫び屋', 'ためてから叫んで仲間を呼ぶ。叫ぶ前に倒そう'],
+    deaf: ['耳なし', 'おびき寄せる道具が効かない。遅いので、歩いて罠へ誘おう'], shield: ['盾持ち', '前からの銃は効かない。罠か炎で倒そう。おびき寄せれば背中を向ける'], puff: ['ふくれ', '罠で倒すと大爆発する。群れの中や関門のそばで倒そう'], scream: ['叫び屋', 'ためてから叫んで仲間を呼ぶ。叫ぶ前に倒そう'],
     bossBrute: ['暴走巨人', '突進をドラム缶にぶつけると気絶する'], bossToxic: ['毒ぶくれ', '吐いた毒ガスに引火させると大ダメージ'], bossMaster: ['終電の車掌', '線路におびき出して、列車にひかせよう'], bossClown: ['ピエロ団長', 'メリーゴーランドのそばで回すと大ダメージ'], bossCaptain: ['幽霊船長', '大ダコの足が落ちる所へおびき出すと大ダメージ'], bossSmith: ['炉の番人', '大なべの下で、溶けた鉄をかけると大ダメージ'], bossYeti: ['雪男', 'なだれの通り道におびき出すと大ダメージ'], bossMother: ['感染の母', '突進を缶にぶつけて気絶させ、爆発を集めよう'],
   },
 
@@ -338,7 +338,7 @@ const DATA = {
       lamps: [[150, 120], [664, 120], [150, 430], [664, 430], [330, 280], [488, 280]],
     },
     {
-      id: 'subway', name: '地下鉄ホーム', short: '地下鉄', hint: '左上の電光板に、次の列車が出る', desc: '電光板を見て、次に列車が来る線路へ集める', missions: [['boss', 1, 'ボスを倒す'], ['train', 100, '列車で合計100体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.5, boss: 'master', start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.40,
+      id: 'subway', name: '地下鉄ホーム', short: '地下鉄', hint: '左上の電光板に、次に列車が来る線路が出る', desc: '電光板を見て、次に列車が来る線路へ集める', missions: [['boss', 1, 'ボスを倒す'], ['train', 100, '列車で合計100体倒す'], ['best', 50, '一度に50体倒す']], level: 3, reward: 1.5, boss: 'master', start: [416, 340], night: 'rgba(16,8,30,.60)', rate: 1.40,
       mix: [[45, 'shield', .05], [20, 'fast', .18], [80, 'fast', .28], [45, 'giant', .025], [110, 'giant', .04]],
       gims: [
         ['train', 0, 176], ['train', 0, 384],
@@ -418,7 +418,7 @@ const DATA = {
       lamps: [150, 390, 630, 860, 1110, 1350, 1590, 1830, 2070, 2310, 2550, 2740].flatMap((x, i) => [[x, i % 2 ? 566 : 90]]),
     },
     {
-      id: 'park', name: '遊園地', thumb: [321, 236], hint: 'メリーゴーランドを起爆すると、群れを集めて回る', desc: 'メリーゴーランドを撃つと、群れを呼んではね飛ばす', missions: [['boss', 1, 'ボスを倒す'], ['merry', 80, 'メリーゴーランドで合計80体倒す'], ['best', 45, '一度に45体倒す']], level: 2, reward: 1.3, boss: 'clown', start: [416, 360], night: 'rgba(34,10,46,.56)', rate: .95,
+      id: 'park', name: '遊園地', thumb: [321, 236], hint: 'メリーゴーランドを起爆すると、群れを集めて回る', desc: 'メリーゴーランドを起爆すると、群れを呼んではね飛ばす', missions: [['boss', 1, 'ボスを倒す'], ['merry', 80, 'メリーゴーランドで合計80体倒す'], ['best', 45, '一度に45体倒す']], level: 2, reward: 1.3, boss: 'clown', start: [416, 360], night: 'rgba(34,10,46,.56)', rate: .95,
       mix: [[20, 'fast', .15], [80, 'fast', .24], [50, 'giant', .02], [120, 'giant', .035], [70, 'puff', .05]],
       gims: [
         ['merry', 416, 270], ['merry', 150, 176], ['merry', 682, 176],
