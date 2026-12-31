@@ -77,14 +77,7 @@ print('張った所の大きさ',round(float(20*np.log10(np.sqrt((v[env>.9]**2).
 # 効果音は「見切り」の動画で自作したもの（kire_sfx.py）から借りる
 K=open(os.environ['KIRE']).read();head=K[:K.index('# 効果音：')].replace('src, card, out = sys.argv[1:4]; END = 3.2','')
 g={'__file__':os.environ['KIRE']};exec(compile(head,'k','exec'),g)
-def chan(last):   # 「ちゃん」の声の頭に合わせる：三味線の和音（弦をはじく音）＋拍子木＋太鼓
-    r=np.random.default_rng(5);d=1.3 if last else .42;y=np.zeros(int(SR*d)+SR//10)
-    for k,f in enumerate((294,440,587)):
-        N=int(SR/f);b=r.uniform(-1,1,N);o=np.zeros(int(SR*d)//N*N)
-        for i in range(len(o)//N):o[i*N:(i+1)*N]=b;b=.992*(.62*b+.38*np.roll(b,1))
-        j=int(SR*.007*k);y[j:j+len(o)]+=o
-    y/=np.abs(y).max();q=g['ki']();y[:len(q)]+=q*.55;q=g['don'](.16)[:len(y)];y[:len(q)]+=q*(.7 if last else .45);y[-2400:]*=np.linspace(1,0,2400);return y/np.abs(y).max()
-E=[(.05,g['dodon'](),.30),(5.62,g['kira'](),.16),(27.15,g['hate'](),.20),(37.15,g['rin'](),.22),(46.12,g['moku'](),.30),(48.05,g['moku'](),.30),(57.35,g['don'](.3),.40),(62.85,g['gaan'](),.26),(64.62,g['don'](.3),.5),(70.3,g['dodon'](),.42),(78.6,g['rin'](),.22),(83.75,g['gaan'](),.26),(88.1,g['dodon'](),.42),(89.14,chan(0),.42),(89.61,chan(1),.55)]
+E=[(.05,g['dodon'](),.30),(5.62,g['kira'](),.16),(27.15,g['hate'](),.20),(37.15,g['rin'](),.22),(46.12,g['moku'](),.30),(48.05,g['moku'](),.30),(57.35,g['don'](.3),.40),(62.85,g['gaan'](),.26),(64.62,g['don'](.3),.5),(70.3,g['dodon'](),.42),(78.6,g['rin'](),.22),(83.75,g['gaan'](),.26),(88.1,g['dodon'](),.42)]
 parts=[]
 for p,q in SEG:
     x=v[int(p*SR):int(p*SR)+round((q-p)*SR)].copy();f=int(.012*SR);x[:f]*=np.linspace(0,1,f)[:,None];x[-f:]*=np.linspace(1,0,f)[:,None];parts.append(x)
