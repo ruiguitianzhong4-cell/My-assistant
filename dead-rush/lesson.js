@@ -33,5 +33,5 @@ function lessonOff() { if (!lesson) return; lesson = null; $('app').classList.re
 function lessonStart() { dailyOff(); lesson = { i: 0, t: 0 }; $('app').classList.add('tut'); start(); }
 function lessonEnd() { G.over = true; stickEnd(); SV.tut = 1; save(); lessonOff(); BGM.jingle(true); show('less'); }
 $('how').onclick = () => { SND.init(); SND.put(); lessonStart(); };
-$('tutX').onclick = () => { SV.tut = 1; save(); openBase(); };
-$('lesB').onclick = () => { SND.init(); openBase(); }; $('lesG').onclick = () => { SND.init(); sel.stage = 0; sel.diff = 0; prep(); };
+$('tutX').onclick = () => { SV.tut = 1; save(); comeBase(); };
+$('lesB').onclick = () => { SND.init(); comeBase(); }; $('lesG').onclick = () => { SND.init(); sel.stage = 0; sel.diff = 0; prep(); };

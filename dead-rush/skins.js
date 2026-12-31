@@ -132,4 +132,9 @@ function paintSets(L) { // そろい。持っていない物があれば、お�
     row.append(B); L.append(row);
   }
 }
+// はじまりのプレゼント。最初から使える着せかえを、初めて拠点に来たときに1回だけ知らせる
+const giftList = () => skinList().filter(([c, k]) => { const d = DATA.skins[c][k]; return !d.pack && !d.medal && !d.gold && !d.all; });
+function comeBase() { openBase(); if (SV.gift) return; const L = giftList(), B = $('giftL'); B.textContent = ''; txt($('giftN'), `着せかえを${L.length}つもらった`); L.forEach(([c, k], i) => { const e = el('div', 'gf'); e.style.animationDelay = .25 + i * .16 + 's'; e.append(skinIcon(c, k), el('b', '', DATA.skins[c][k].name), el('span', '', SKIN_CATS[c])); B.append(e); }); show('gift'); SND.level(); }
+const giftEnd = () => { SV.gift = 1; save(); SND.init(); };
+$('giftA').onclick = () => { giftEnd(); G.peek = null; openSkin('wear'); }; $('giftB').onclick = () => { giftEnd(); SND.put(); openBase(); };
 $('toSkin').onclick = () => { SND.init(); G.peek = null; openSkin(); SND.put(); }; $('skinX').onclick = () => { SND.put(); openBase(); };
