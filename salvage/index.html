@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>じしゃくサルベージ 試作</title>
+<meta name="claude:search" content="じしゃくサルベージ（仮）の試作。指1本で遊ぶ縦画面の強化ゲーム。磁石を海に沈め、空き缶から沈んだ街の観覧車までくっつけて巨大な塊にして引き上げる。重くしすぎると綱が切れる。売ったお金で綱と磁石を強くし、見つけた物は博物館に並ぶ。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0b2b3a;overscroll-behavior:none}
+body{font:700 15px/1.45 "Hiragino Sans","Noto Sans JP",sans-serif;color:#fff4dc;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-variant-numeric:tabular-nums}
+#app{position:fixed;inset:0;margin:auto;overflow:hidden;touch-action:none}canvas{width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-action:manipulation;cursor:pointer}p,h1,h2{margin:0}[hidden]{display:none!important}
+.top{position:absolute;left:16px;right:10px;top:calc(8px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:4px;pointer-events:none}
+#money{font-size:25px;line-height:44px;margin-right:auto;color:#3a1d16}#money small{font-size:13px;margin-left:4px}.sea #money{color:#fff4dc}
+.top button{pointer-events:auto;height:44px;min-width:44px;display:grid;place-content:center;color:#3a1d16}.sea .top button{color:#fff4dc}#bMus{padding:0 12px;background:#3a1d16;color:#fff4dc!important;border-radius:22px;height:38px}.sea #bMus{display:none}
+#snd svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}#snd.off .w{display:none}#snd:not(.off) .x{display:none}
+#load{position:absolute;left:16px;right:16px;top:calc(56px + env(safe-area-inset-top,0px));pointer-events:none}
+#load div{height:16px;background:#0007;border-radius:8px;overflow:hidden}#load i{display:block;height:100%;width:0;background:#6fd0a8;border-radius:8px}#load p{display:flex;justify-content:space-between;text-shadow:0 1px 3px #000a}#load.hi i{background:#f2c14b}#load.ov i{background:#ff5a3c}#load.ov{animation:q .09s infinite alternate}@keyframes q{from{translate:-2px 0}to{translate:2px 1px}}
+#say,#hint{position:absolute;left:16px;right:16px;text-align:center;pointer-events:none;text-wrap:balance;text-shadow:0 2px 6px #000b}
+#say{top:calc(118px + env(safe-area-inset-top,0px));font-size:25px;line-height:1.25;opacity:0}#say.on{animation:s 1.5s both}@keyframes s{0%{opacity:0;scale:.6}12%,80%{opacity:1;scale:1}100%{opacity:0}}#hint{top:46%;font-size:19px}
+#early,#shed{position:absolute;left:50%;translate:-50%;bottom:calc(26px + env(safe-area-inset-bottom,0px));background:#fff4dc;color:#3a1d16;border-radius:26px;height:52px;padding:0 24px;white-space:nowrap}#shed{background:#ff5a3c;color:#fff;height:64px;border-radius:32px;font-size:19px;box-shadow:0 4px 0 #932817}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#123f4d;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));border-radius:22px 22px 0 0}
+#ttl{position:absolute;left:16px;top:calc(62px + env(safe-area-inset-top,0px));font-size:38px;line-height:1.1;color:#3a1d16;pointer-events:none}
+#goal{color:#bfe0da;margin-bottom:10px}#up{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#up button{text-align:left;background:#1d5a68;border-radius:14px;padding:9px 12px;min-height:84px;display:flex;flex-direction:column}#up b{font-size:15px}#up span{font-size:13px;color:#cfe8e2;font-weight:400}#up em{font-style:normal;margin-top:auto;font-size:17px;color:#ffd66b}#up button.no{background:#184b58}#up .no em{color:#8fb0b0}#up button:not(.no):active{background:#2a7282}
+.go{display:block;width:100%;height:60px;margin-top:12px;border-radius:30px;background:#e2492f;font-size:21px;box-shadow:0 4px 0 #932817}.go:active{translate:0 3px;box-shadow:0 1px 0 #932817}
+#res h2{font-size:19px;color:#ffd66b}#kg{font-size:46px;line-height:1.15}#rows{margin:6px 0;display:grid;gap:2px;font-weight:400}#rows div{display:flex;justify-content:space-between;gap:12px}#get{font-size:28px;color:#ffd66b;border-top:2px solid #2c6b78;padding-top:6px;display:flex;justify-content:space-between;align-items:baseline}#get small{font-size:15px;color:#fff4dc}
+#mus{position:absolute;inset:0;background:#3a1d16;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) 0 0;touch-action:pan-y}#mus header{display:flex;align-items:center;justify-content:space-between;padding:0 16px 10px}#mus h2{font-size:26px}#mus header button{height:44px;padding:0 18px;border-radius:22px;background:#fff4dc;color:#3a1d16}#inc{padding:0 16px 10px;color:#f0c9a4;font-weight:400}
+#list{overflow-y:auto;flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0 12px calc(24px + env(safe-area-inset-bottom,0px));align-content:start;-webkit-overflow-scrolling:touch;touch-action:pan-y}#list button{background:#5a3023;border-radius:12px;padding:8px 4px;text-align:center;font-size:13px;min-height:126px}#list .un{background:#2c150f;color:#a88370}#list canvas{width:72px;height:72px;margin:auto}#list .un canvas{opacity:.75}#list span{display:block;font-weight:400;color:#f0c9a4}#list .un span{color:#a88370}
+#note{position:absolute;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));background:#fff4dc;color:#3a1d16;border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px #0008}
+</style></head><body>
+<div id="app"><canvas id="cv"></canvas>
+<h1 id="ttl">じしゃく<br>サルベージ</h1>
+<div id="load" hidden><p><span id="lw"></span><span id="ld"></span></p><div><i id="lb"></i></div></div>
+<div id="say"></div><div id="hint"></div><button id="early" hidden>ここから引き上げる</button><button id="shed" hidden>最後の1個を落とす</button>
+<div class="top"><div id="money"></div><button id="bMus">博物館</button><button id="snd" aria-label="音を切りかえる"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></div>
+<div id="home" class="sheet"><p id="goal"></p><div id="up"></div><button class="go" id="dive">磁石を沈める</button></div>
+<div id="res" class="sheet" hidden><h2 id="rt"></h2><div id="kg"></div><div id="rows"></div><div id="get"><small>売上</small><span id="sum"></span></div><button class="go" id="ok">受け取る</button></div>
+<div id="mus" hidden><header><h2>海底の博物館</h2><button id="mx">閉じる</button></header><p id="inc"></p><div id="list"></div><p id="note" hidden></p></div>
+</div><script src="items.js"></script><script src="game.js"></script></body></html>
