@@ -21,6 +21,7 @@ const EX = (() => {
     for (let i = 0; i < 5; i++) { const o = new W3.Mesh(new W3.RingGeometry(.86, 1, 40), new W3.MeshBasicMaterial({ color: '#fff', transparent: true, fog: false, depthWrite: false, side: W3.DoubleSide })); o.visible = false; sc.add(o); rings.push(o); }
   }
   function ring(x, y, z, R = 10, up = false, c = '#fff') { const o = rings.shift(); rings.push(o); o.position.set(x, y, z); o.rotation.x = up ? 0 : -Math.PI / 2; o.material.color.set(c); o.k = { t: 0, R: R * EX.k }; o.visible = true; }
+  const star = () => { const o = new W3.Mesh(halo.geometry, halo.material.clone()); o.material.color.set('#ffdf7a'); o.visible = false; return o; };
   function aura(t) { halo.visible = t > 0; halo.k = t; halo.material.color.set(['#fff', '#ffd24a', '#ff6a1f', '#ffe98a'][t]); }
   function tick(dt, T) {
     for (const o of pool) if (o.visible) { const k = o.k; k.t += dt; const p = k.t < .1 ? k.t / .1 * 1.25 : k.t < .18 ? 1.25 - (k.t - .1) * 3.1 : 1 + k.t * .15; o.scale.set(k.s * p * k.r, k.s * p, 1); o.material.opacity = k.t > .5 ? Math.max(0, 1 - (k.t - .5) * 3.5) : 1; o.position.y += dt * 1.2 * EX.k; if (k.t > .8 || o.position.z > EX.z) o.visible = false; }
@@ -42,5 +43,5 @@ const EX = (() => {
     const q = M.dog({ head: globe(.34, 0, .3, -.56) }); q.suit.forEach(g => { if (g.c === '#ffffff') g.c = '#23283a'; }); space = new W3.Group(); space.body = new W3.Mesh(M.merge([...q.suit, ...q.rest]), m); space.body.scale.setScalar(20); space.add(space.body, pts()); space.position.set(0, 3200, 0);
     orbit = new W3.Group(); orbit.globe = new W3.Mesh(M.merge(globe(13, 0, 0, 0)), m); orbit.add(orbit.globe, pts()); orbit.position.set(0, 4700, 0); for (const g of [space, orbit]) { g.visible = false; scene.add(g); } return { space, orbit };
   }
-  return { boom, lines, flash, news, mur, speak, init, ring, aura, tick, quiet, stages, shin, dino, mute: 0, k: 1, z: 1e9 };
+  return { star, hue(c) { halo.material.color.copy(c); }, boom, lines, flash, news, mur, speak, init, ring, aura, tick, quiet, stages, shin, dino, mute: 0, k: 1, z: 1e9 };
 })();
