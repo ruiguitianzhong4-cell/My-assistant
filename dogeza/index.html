@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>時速300kmの土下座 試作</title>
+<meta name="claude:search" content="時速300kmの土下座（仮）の試作。指1本で遊ぶ縦画面の3Dバカゲー。土下座の姿勢で街を滑り、ぶつかった通行人も土下座の列に加わる。最後に指を離してブレーキをかけ、相手の靴の直前で止まるほど誠意が高い。止まれないと相手は宇宙へ飛ぶ。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#8fd0ea;overscroll-behavior:none}
+body{font:800 16px/1.5 "Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif JP",serif;color:#15120f;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app{position:fixed;inset:0;margin:auto;overflow:hidden;touch-action:none}canvas{width:100%;height:100%;display:block}
+p,h1,h2{margin:0}button{font:inherit;color:inherit;border:0;background:none;padding:0;touch-action:manipulation;cursor:pointer}[hidden]{display:none!important}
+.hud{position:absolute;left:18px;right:12px;top:calc(8px + env(safe-area-inset-top,0px));display:flex;align-items:flex-start;pointer-events:none;color:#fff;text-shadow:0 2px 0 #15120f,0 0 6px #15120f80;font-variant-numeric:tabular-nums}
+#sp{font-size:44px;line-height:1.1}#sp small,#pp small{font-size:17px;margin-left:2px}#pp{margin-left:auto;font-size:32px;line-height:1.3;text-align:right}
+#snd{pointer-events:auto;width:44px;height:44px;display:grid;place-content:center;margin-left:4px}#snd svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 1px #000)}#snd.off .w{display:none}#snd:not(.off) .x{display:none}
+#bar{position:absolute;left:18px;right:18px;top:calc(68px + env(safe-area-inset-top,0px));height:6px;background:#15120f66;pointer-events:none}#bar i{display:block;height:100%;width:0;background:#d7261e}
+#say{position:absolute;left:10px;right:10px;top:24%;text-align:center;font-size:min(34px,8.6vw);line-height:1.2;color:#fff;-webkit-text-stroke:7px #15120f;paint-order:stroke fill;pointer-events:none;opacity:0;text-wrap:balance}
+#say.on{animation:s 1.25s both}@keyframes s{0%{opacity:0;scale:2.2}12%{opacity:1;scale:1}80%{opacity:1;scale:1}100%{opacity:0;scale:1.05}}
+#hint{position:absolute;left:10px;right:10px;bottom:calc(8% + env(safe-area-inset-bottom,0px));text-align:center;font-size:26px;line-height:1.3;color:#fff;-webkit-text-stroke:6px #d7261e;paint-order:stroke fill;pointer-events:none;text-wrap:balance}
+#ttl{position:absolute;inset:0;pointer-events:none}#ttl h1{position:absolute;left:0;right:0;top:calc(64px + env(safe-area-inset-top,0px));text-align:center;font-size:42px;line-height:1.05;color:#fff;-webkit-text-stroke:9px #15120f;paint-order:stroke fill}#ttl h1 b{display:block;font-size:min(112px,29vw);color:#d7261e;-webkit-text-stroke:12px #fff}#ttl p{position:absolute;left:0;right:0;bottom:calc(7% + env(safe-area-inset-bottom,0px));text-align:center;font-size:24px;color:#fff;-webkit-text-stroke:6px #15120f;paint-order:stroke fill}
+#card{position:absolute;inset:0;background:#fbf7ee;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px 24px;text-align:center;gap:18px}#card p{font-size:20px}#card #why{font-size:39px;line-height:1.3;text-wrap:balance}#card #who{font-size:22px;color:#d7261e}
+.go{background:#d7261e;color:#fff;font-size:23px;min-height:62px;padding:0 34px;border-radius:4px;margin-top:12px}.go:active{background:#a81912}
+#res{position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));background:#fbf7ee;padding:16px 18px 18px;border-radius:4px;text-align:center;animation:u .35s both}@keyframes u{from{translate:0 110%}}
+#rw{font-size:15px}#rs{font-size:52px;line-height:1.15;color:#d7261e;font-variant-numeric:tabular-nums}#rs small{font-size:24px}#rk{font-size:23px;line-height:1.3;text-wrap:balance}#rl{display:grid;grid-template-columns:1fr auto;gap:1px 12px;margin:10px 0 0;padding-top:8px;border-top:2px solid #15120f;text-align:left;font-variant-numeric:tabular-nums}#rl dd{margin:0;text-align:right}#nb{color:#d7261e}#res .go{width:100%}
+@media(max-height:700px){#card #why{font-size:33px}#rs{font-size:42px}#res .go{min-height:52px;margin-top:8px}}
+</style></head><body>
+<div id="app"><canvas id="cv"></canvas>
+<div class="hud"><div id="sp"></div><div id="pp"></div><button id="snd" aria-label="音を切りかえる"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></div>
+<div id="bar" hidden><i></i></div><div id="say"></div><div id="hint"></div>
+<div id="ttl"><h1>時速300kmの<b>土下座</b></h1><p>さわって、謝る</p></div>
+<div id="card" hidden><p>このたびは</p><p id="why"></p><p>まことに申し訳ございません。</p><p id="who"></p><button class="go" id="run">謝りに行く</button></div>
+<div id="res" hidden><p id="rw"></p><div id="rs"></div><p id="rk"></p><dl id="rl"></dl><p id="nb" hidden>自己ベスト</p><button class="go" id="again">また、やらかす</button></div>
+</div><script src="three.min.js"></script><script src="models.js"></script><script src="sound.js"></script><script src="game.js"></script></body></html>
