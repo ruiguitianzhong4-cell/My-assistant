@@ -1,0 +1,3 @@
+// 表紙：初日の出の場面に大きい文字をのせる
+const fs=require('fs');(async()=>{const[s,port]=await require('./srv').serve();const b=await require('playwright').chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),p=await b.newPage();p.on('pageerror',e=>console.log(e.message));await p.goto(`http://127.0.0.1:${port}/i.html`);await p.waitForFunction('window.ready');await p.evaluate('ready');
+const d=await p.evaluate(async()=>{PLAN.bubble=[];PLAN.text=[[4.6,9,'今年の干支、',150,300,'#fff'],[4.6,9,'部長。',330,540,'#ffd23c']];await document.fonts.load('30px "Dela Gothic One"','今年の干支、部長。');return frame(160)});fs.writeFileSync('thumb_1080x1920.jpg',Buffer.from(d.split(',')[1],'base64'));await b.close();s.close()})()
