@@ -106,11 +106,16 @@ function end(crash) {
   SHOW.start(res); if (soft) SND.tone(900, .12, .3, 'square', 500); else if (crash) { shake = 1.4; slow = .5; slowK = .15; say('とまれなかった！'); SND.hiss(1, 1, 900); SND.tone(160, 1, .5, 'sawtooth', 30); burst(0, 1.5, -G, 50, 16, 3); }
   res.nb = pts > S.best; S.best = Math.max(S.best, pts); S.crowd = Math.max(S.crowd, n); save();
 }
+const SITE = ''; // だれでも遊べる場所ができたら、ここにURLを入れる。投稿の最後に付く
+function post(r) { // Xに投稿する文。140文字まで
+  const n = SWARM.fmt(r.n) + '人', w = PAPER.top(), how = r.id === 'domino' ? `${n}を連れて、${cl.name}に「コツン」とぶつかった` : r.crash ? `${n}を連れて、${cl.name}を${r.alt.toLocaleString()}km飛ばした` : `${n}を連れて、${r.pct}点の土下座をした`;
+  const t = [w && `【速報】${w}`, '', why + 'で、', how, `結末「${ENDS.BY[r.id].name}」`, `土下座診断：${ENDS.type(r).join('、')}`, '', '#時速300kmの土下座'].filter((v, i) => i || v).join('\n').trim(); return { t, u: 'https://x.com/intent/post?text=' + encodeURIComponent(t) + (SITE ? '&url=' + encodeURIComponent(SITE) : '') };
+}
 function panel() {
   SHOW.done();
   const r = res, E = ENDS.BY[r.id], [a1, a2] = ENDS.type(r), got = ENDS.LIST.filter(q => S.ends[q.id]).length; $('rw').textContent = why; $('rs').textContent = E.name; $('rk').textContent = E.note; $('ty').textContent = `${a1}、${a2}`; const l = $('rl'); l.textContent = '';
   for (const [a, b] of [r.id === 'domino' ? ['ぶつかった音', 'コツン'] : r.crash ? ['飛ばした高さ', r.alt.toLocaleString() + 'km'] : ['誠意', r.pct + '点（靴まで' + (r.gap < 1 ? Math.round(r.gap * 100) + 'cm' : r.gap.toFixed(1) + 'm') + '）'], ['一緒に土下座した人', SWARM.fmt(r.n) + '人'], ['菓子折り', P.bx + '個'], ['総合', SWARM.fmt(r.pts) + '点']]) { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; l.append(t, d); }
-  $('stamp').textContent = E.mark; $('stamp').style.fontSize = E.mark.length > 2 ? '19px' : '25px'; $('zk').textContent = `結末 ${got}/${ENDS.LIST.length}`; $('np').textContent = `ニュース ${PAPER.count()}/${PAPER.total}`; $('np').classList.toggle('nw', PAPER.fresh()); $('nb').hidden = !r.nb && !r.fresh; $('nb').textContent = r.fresh ? '新しい結末' : '自己ベスト'; $('res').hidden = false; mode = 'res';
+  $('stamp').textContent = E.mark; $('stamp').style.fontSize = E.mark.length > 2 ? '19px' : '25px'; $('zk').textContent = `結末 ${got}/${ENDS.LIST.length}`; $('np').textContent = `ニュース ${PAPER.count()}/${PAPER.total}`; $('np').classList.toggle('nw', PAPER.fresh()); $('nb').hidden = !r.nb && !r.fresh; $('nb').textContent = r.fresh ? '新しい結末' : '自己ベスト'; $('xp').href = post(r).u; $('res').hidden = false; mode = 'res';
 }
 function book(k = 'end') { const u = $('zl'); u.textContent = ''; $('t1').className = k === 'end' ? 'on' : ''; $('t2').className = k === 'end' ? '' : 'on'; if (k === 'end') for (const q of ENDS.LIST) { const l = document.createElement('li'), a = document.createElement('b'), b = document.createElement('span'), on = S.ends[q.id]; l.className = on ? '' : 'no'; a.textContent = on ? q.name : '？？？'; b.textContent = on ? q.note : q.hint; l.append(a, b); u.append(l); } else PAPER.draw(u); $('zh').textContent = k === 'end' ? '結末図鑑' : '土下座新聞'; $('zn').textContent = k === 'end' ? `${ENDS.LIST.filter(q => S.ends[q.id]).length} / ${ENDS.LIST.length}` : `${PAPER.count()} / ${PAPER.total}`; $('zu').hidden = false; $('zl').scrollTop = 0; }
 

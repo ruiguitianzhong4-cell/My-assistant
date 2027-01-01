@@ -23,5 +23,5 @@ const PAPER = (() => {
   function draw(u) { const add = (t, b, c = '', tag) => { const l = document.createElement('li'), a = document.createElement('b'), s = document.createElement('span'); l.className = c; a.textContent = t; s.textContent = b; if (tag) { const i = document.createElement('i'); i.textContent = tag; a.prepend(i); } l.append(a, s); u.append(l); }, head = t => { const l = document.createElement('li'); l.className = 'hd'; l.textContent = t; u.append(l); };
     if (now.length) { head('今回のニュース'); for (const [t, f] of now) add(t, BODY[t] || '', '', f ? '初' : ''); }
     for (const [h, hint, L] of G) { const Q = L.filter(([t]) => !now.some(q => q[0] === t)); if (!Q.length) continue; head(h); for (const [t, b] of Q.filter(q => S.news[q[0]])) add(t, b); const n = Q.filter(q => !S.news[q[0]]).length; if (n) add(`まだ読んでいない記事　${n}本`, hint, 'no'); } }
-  return { G, BODY, log, draw, count, total, fresh, clear() { now = []; } };
+  return { G, BODY, log, draw, count, total, fresh, top: () => { const e = now.filter(q => G[3][2].some(a => a[0] === q[0])), q = e.length ? e : now; return q.length ? q[q.length - 1][0] : ''; }, clear() { now = []; } };
 })();
