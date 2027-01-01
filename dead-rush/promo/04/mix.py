@@ -54,8 +54,8 @@ put(boom(28),24,1.5);put(norm(thud(1.3,36)),24,1.2);t=T(1.4);put(lp(N(1.4),700)*
 put(norm(thud(.3,95)),24.84,.9);put(hp(N(.15),900)*np.exp(-T(.15)/.03),24.84,.4);put(squeak(.55),24.95,.35)
 # ロゴが組み上がる
 put(whoosh(.5),25.35,.6)
-for i in range(34):put(click(),25.72+i*.019,.13+.005*i)
-put(norm(thud(.6,55)),26.25,.9);put(boom(6),26.25,.45);put(norm(thud(.4,70)),26.5,.6)
+put(norm(thud(.5,62)),25.62,.7);put(whoosh(.3),25.97,.5)
+put(norm(thud(.7,50)),26.25,1);put(boom(6),26.25,.5)
 for q,g in((27,.7),(27.375,.4),(27.75,.4)):put(norm(thud(.3,75)),q,g)
 put(chord([523,659,784,1046,1568],1.4),27,.3)
 bgm=np.zeros(L);B=np.frombuffer(open('bgm.raw','rb').read(),np.int16)/32767.;B=B[:min(len(B),int(SR*(P['last']+.25)))];bgm[:len(B)]=B;bgm*=.11/(np.sqrt(np.mean(bgm**2))+1e-9)
