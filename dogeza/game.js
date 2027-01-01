@@ -4,6 +4,7 @@ const CFG = {
   goal: SWARM.GOAL, zone: 240, // 相手までの距離(m) / 最後の直線の長さ
   vmax: 58, acc: 15, kmh: 5.18, // 最高速(m/s) / 加速 / 画面の時速は m/s × これ
   brake: [12, 40], mass: 170,   // 離したときのブレーキ / おでこブレーキ / 人数の重さ（大きいほど影響が小さい）
+  near: .15, touch: 3.2,       // ぴったり：靴までの距離(m)がこれ未満か、この速さ(m/s)以下でふれる
   fall: 24, road: 7.2, sens: 1.5, // 誠意のへり方(m) / 道の半分の幅 / 指の動き
 };
 const WHY = ['社長のプリンを食べた件', '会議を三年間、無断で欠席した件', '取引先を「お母さん」と呼んだ件', '会社の金で富士山を買った件', '大事な契約書で鶴を折った件', '会長の銅像に、ひげを描いた件', '朝礼で二度寝した件', '社歌を勝手にラップにした件', '「了解です」を「御意」で返し続けた件', '新商品の名前を、うちの猫にした件', '社長室を、秘密基地にした件', '謝罪のメールを、全員に「www」で返した件', '取引先のカツラを、落とし物として届けた件', '会議室で、流しそうめんをした件', '社員旅行で、社長を置いてきた件', '名刺のかわりに、ポイントカードを渡した件', '会社のホームページを、盆踊りの動画にした件', '重要書類を、ぜんぶ絵文字で書いた件', '「検討します」と言って、検討しなかった件', '前回の謝罪が、早すぎて見えなかった件'];
@@ -102,7 +103,7 @@ function story(dt) { // 速報・つぶやき・動く物
   if (P.tier > 2 && (P.sb = (P.sb || 0) - dt) < 0) { P.sb = .45; EX.ring(P.x, .9 * P.k, -P.s, 7, true, '#fff'); }
 }
 function end(crash) {
-  const gap = Math.max(0, G - P.s - .95), n = P.n, pct = crash ? 0 : gap < .06 ? 100 : Math.min(99, Math.floor(100 * Math.exp(-gap / CFG.fall))), pts = crash ? Math.round(P.v * 10 + n * .05) : Math.round(pct * (10 + n)); res = { crash, gap, n, pct, pts, v: P.v, alt: Math.round(P.v ** 2 * 9 * (1 + Math.log10(1 + n) / 3)) }; fever(0); res.id = res.end = ENDS.choose(res); res.fresh = !S.ends[res.id]; res.seen = S.ends[res.id] || 0; S.ends[res.id] = res.seen + 1; const soft = res.id === 'domino'; mode = 'end'; rt = 0; P.v = 0; EX.quiet(); EX.aura(0); if (crash && !soft) { EX.flash(); EX.lines(1); EX.boom('ドッゴォォン', 0, 3, -G + 1, 3.2); EX.ring(0, 1, -G, 26); EX.ring(0, 1.5, -G, 18, true); EX.speak('ああああああ', 1, 1.6); } SND.slide(0); SND.music(false); $('hint').textContent = ''; $('bar').hidden = true;
+  if (!crash && G - P.s - .95 < CFG.near) P.s = G - .95; const gap = Math.max(0, G - P.s - .95), n = P.n, pct = crash ? 0 : gap < CFG.near ? 100 : Math.min(99, Math.floor(100 * Math.exp(-gap / CFG.fall))), pts = crash ? Math.round(P.v * 10 + n * .05) : Math.round(pct * (10 + n)); res = { crash, gap, n, pct, pts, v: P.v, alt: Math.round(P.v ** 2 * 9 * (1 + Math.log10(1 + n) / 3)) }; fever(0); res.id = res.end = ENDS.choose(res); res.fresh = !S.ends[res.id]; res.seen = S.ends[res.id] || 0; S.ends[res.id] = res.seen + 1; const soft = res.id === 'domino'; mode = 'end'; rt = 0; P.v = 0; EX.quiet(); EX.aura(0); if (crash && !soft) { EX.flash(); EX.lines(1); EX.boom('ドッゴォォン', 0, 3, -G + 1, 3.2); EX.ring(0, 1, -G, 26); EX.ring(0, 1.5, -G, 18, true); EX.speak('ああああああ', 1, 1.6); } SND.slide(0); SND.music(false); $('hint').textContent = ''; $('bar').hidden = true;
   SHOW.start(res); if (soft) SND.tone(900, .12, .3, 'square', 500); else if (crash) { shake = 1.4; slow = .5; slowK = .15; say('とまれなかった！'); SND.hiss(1, 1, 900); SND.tone(160, 1, .5, 'sawtooth', 30); burst(0, 1.5, -G, 50, 16, 3); }
   res.nb = pts > S.best; S.best = Math.max(S.best, pts); S.crowd = Math.max(S.crowd, n); save();
 }
@@ -136,7 +137,7 @@ function step(rd) {
       if (P.s > GATE && !P.gate) { P.gate = 1; say('最後の直線'); EX.flash('#ffd0c8'); SND.taiko(1); }
       if (P.y <= 0 && P.v > 4) { P.sp = (P.sp || 0) + dt * (P.hard ? 110 : P.br ? 45 : 22 + P.tier * 26); while (P.sp > 1) { P.sp--; const q = SPK[si = (si + 1) % NS]; Object.assign(q, { c: P.fev > 0 ? pick(PARTY) : P.tier > 1 ? pick(FIRE) : FIRE[0], t: 0, T: rnd(.15, .45) * (P.tier > 1 ? 1.6 : 1), x: P.x + rnd(-.3, .3) * (1 + P.tier), k: P.k, y: .08, z: -P.s - .5, vx: rnd(-4, 4) * P.k, vy: rnd(1, P.hard ? 7 : 4) * P.k, vz: (-P.v * .35 + rnd(0, 8)) * P.k, s: P.k * rnd(.5, 1.3) * (P.hard ? 1.7 : 1) * (1 + P.tier * .7) }); } } if (P.hard) shake = Math.max(shake, .3);
       SND.slide(P.v / CFG.vmax, P.hard); if (P.fl > 0 && (P.fl -= rd) <= 0) EX.lines(0); SND.heat = Math.min(1.2, Math.log10(1 + P.n) / 6);
-      if (G - P.s - .95 <= 0) { if (P.v > 2.2) { P.s = G - .95; end(true); } else { P.s = G - .95; end(false); } } else if (P.br && P.v <= 0) end(false);
+      if (G - P.s - .95 <= 0) { if (P.v > CFG.touch) { P.s = G - .95; end(true); } else { P.s = G - .95; end(false); } } else if (P.br && P.v <= 0) end(false);
     }
   } else if (mode === 'end') {
     rt += dt; SHOW.step(res, rt, dt); if (rt > SHOW.dur(res)) panel();
