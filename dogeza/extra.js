@@ -6,7 +6,7 @@ const EX = (() => {
   // 描き文字（ズザァァ、ドゴォ）
   const cache = {}, pool = []; let pi = 0;
   const word = (w, c) => cache[w + c] || (cache[w + c] = tex(150 * w.length + 60, 200, (x, W, H) => { x.font = F.replace('120', '138'); x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.translate(W / 2, H / 2); x.transform(1, -.12, -.18, 1, 0, 0); x.lineWidth = 34; x.strokeStyle = '#15120f'; x.strokeText(w, 0, 0); x.lineWidth = 16; x.strokeStyle = '#fff'; x.strokeText(w, 0, 0); x.fillStyle = c; x.fillText(w, 0, 0); }));
-  function boom(w, x, y, z, s = 3, c = '#d7261e') { const o = pool[pi = (pi + 1) % pool.length]; o.material.map = word(w, c); o.material.needsUpdate = true; o.position.set(x, y, z); o.k = { t: 0, s, r: w.length * .75 + .3 }; o.visible = true; }
+  function boom(w, x, y, z, s = 3, c = '#d7261e') { const o = pool[pi = (pi + 1) % pool.length]; o.material.map = word(w, c); o.material.needsUpdate = true; o.position.set(x, y, z); s *= EX.k; o.k = { t: 0, s, r: w.length * .75 + .3 }; o.visible = true; }
   // 集中線と光
   function lines(on) { $('focus').className = on ? 'on' : ''; } function flash(c = '#fff') { const e = $('flash'); e.style.background = c; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   // 速報とつぶやき
@@ -20,15 +20,15 @@ const EX = (() => {
     halo = new W3.Mesh(new W3.PlaneGeometry(1, 1), new W3.MeshBasicMaterial({ transparent: true, fog: false, depthWrite: false, side: W3.DoubleSide, blending: W3.AdditiveBlending, map: tex(256, 256, c => { c.translate(128, 128); for (let i = 0; i < 18; i++) { const a = i / 18 * 6.283, g = c.createRadialGradient(0, 0, 10, 0, 0, 126); g.addColorStop(0, '#fff'); g.addColorStop(1, '#fff0'); c.fillStyle = g; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, 126, a, a + .2); c.fill(); } }) })); halo.position.set(0, .75, .35); halo.visible = false; hero.add(halo);
     for (let i = 0; i < 5; i++) { const o = new W3.Mesh(new W3.RingGeometry(.86, 1, 40), new W3.MeshBasicMaterial({ color: '#fff', transparent: true, fog: false, depthWrite: false, side: W3.DoubleSide })); o.visible = false; sc.add(o); rings.push(o); }
   }
-  function ring(x, y, z, R = 10, up = false, c = '#fff') { const o = rings.shift(); rings.push(o); o.position.set(x, y, z); o.rotation.x = up ? 0 : -Math.PI / 2; o.material.color.set(c); o.k = { t: 0, R }; o.visible = true; }
+  function ring(x, y, z, R = 10, up = false, c = '#fff') { const o = rings.shift(); rings.push(o); o.position.set(x, y, z); o.rotation.x = up ? 0 : -Math.PI / 2; o.material.color.set(c); o.k = { t: 0, R: R * EX.k }; o.visible = true; }
   function aura(t) { halo.visible = t > 0; halo.k = t; halo.material.color.set(['#fff', '#ffd24a', '#ff6a1f', '#ffe98a'][t]); }
   function tick(dt, T) {
-    for (const o of pool) if (o.visible) { const k = o.k; k.t += dt; const p = k.t < .1 ? k.t / .1 * 1.25 : k.t < .18 ? 1.25 - (k.t - .1) * 3.1 : 1 + k.t * .15; o.scale.set(k.s * p * k.r, k.s * p, 1); o.material.opacity = k.t > .5 ? Math.max(0, 1 - (k.t - .5) * 3.5) : 1; o.position.y += dt * 1.2; if (k.t > .8) o.visible = false; }
+    for (const o of pool) if (o.visible) { const k = o.k; k.t += dt; const p = k.t < .1 ? k.t / .1 * 1.25 : k.t < .18 ? 1.25 - (k.t - .1) * 3.1 : 1 + k.t * .15; o.scale.set(k.s * p * k.r, k.s * p, 1); o.material.opacity = k.t > .5 ? Math.max(0, 1 - (k.t - .5) * 3.5) : 1; o.position.y += dt * 1.2 * EX.k; if (k.t > .8 || o.position.z > EX.z) o.visible = false; }
     for (const o of rings) if (o.visible) { o.k.t += dt * 1.9; const q = o.k.t; o.scale.setScalar(.3 + o.k.R * (1 - (1 - Math.min(1, q)) ** 2)); o.material.opacity = Math.max(0, 1 - q) * .9; if (q > 1) o.visible = false; }
     if (halo.visible) { halo.rotation.z = T * 1.4; halo.scale.setScalar((2.4 + halo.k * 1.3) * (1 + Math.sin(T * 11) * .06)); }
     if (nt > 0 && (nt -= dt) <= 0) $('news').hidden = true; if (bt > 0 && (bt -= dt) <= 0) $('bub').hidden = true;
   }
-  function quiet() { lines(0); $('news').hidden = $('bub').hidden = true; nt = bt = 0; for (const o of pool) o.visible = false; for (const o of rings) o.visible = false; }
+  function quiet() { EX.z = 1e9; lines(0); $('news').hidden = $('bub').hidden = true; nt = bt = 0; for (const o of pool) o.visible = false; for (const o of rings) o.visible = false; }
 
   // 新しい形：新幹線・恐竜・地球
   const B = (c, w, h, d, x, y, z, rx = 0, rz = 0) => { const g = new W3.BoxGeometry(w, h, d); g.rotateX(rx); g.rotateZ(rz); g.translate(x, y, z); g.c = c; return g; }, S = (c, r, x, y, z, a = 1, b = 1, e = 1) => { const g = new W3.SphereGeometry(r, 16, 11); g.scale(a, b, e); g.translate(x, y, z); g.c = c; return g; };
@@ -42,5 +42,5 @@ const EX = (() => {
     const q = M.dog({ head: globe(.34, 0, .3, -.56) }); q.suit.forEach(g => { if (g.c === '#ffffff') g.c = '#23283a'; }); space = new W3.Group(); space.body = new W3.Mesh(M.merge([...q.suit, ...q.rest]), m); space.body.scale.setScalar(20); space.add(space.body, pts()); space.position.set(0, 3200, 0);
     orbit = new W3.Group(); orbit.globe = new W3.Mesh(M.merge(globe(13, 0, 0, 0)), m); orbit.add(orbit.globe, pts()); orbit.position.set(0, 4700, 0); for (const g of [space, orbit]) { g.visible = false; scene.add(g); } return { space, orbit };
   }
-  return { boom, lines, flash, news, mur, speak, init, ring, aura, tick, quiet, stages, shin, dino, mute: 0 };
+  return { boom, lines, flash, news, mur, speak, init, ring, aura, tick, quiet, stages, shin, dino, mute: 0, k: 1, z: 1e9 };
 })();
