@@ -1,5 +1,5 @@
 'use strict';
-// 時速300kmの土下座（仮）：滑る → 通行人も土下座の列に → 靴の直前で止まる
+// 時速300kmの土下座：滑る → 通行人も土下座の列に → 靴の直前で止まる
 const CFG = {
   goal: SWARM.GOAL, zone: 240, // 相手までの距離(m) / 最後の直線の長さ
   vmax: 58, acc: 15, kmh: 5.18, // 最高速(m/s) / 加速 / 画面の時速は m/s × これ
@@ -106,7 +106,7 @@ function end(crash) {
   SHOW.start(res); if (soft) SND.tone(900, .12, .3, 'square', 500); else if (crash) { shake = 1.4; slow = .5; slowK = .15; say('とまれなかった！'); SND.hiss(1, 1, 900); SND.tone(160, 1, .5, 'sawtooth', 30); burst(0, 1.5, -G, 50, 16, 3); }
   res.nb = pts > S.best; S.best = Math.max(S.best, pts); S.crowd = Math.max(S.crowd, n); save();
 }
-const SITE = ''; // だれでも遊べる場所ができたら、ここにURLを入れる。投稿の最後に付く
+const SITE = 'https://jibun-iro.pages.dev/dogeza/'; // だれでも遊べる場所。投稿の最後に付く
 function post(r) { // Xに投稿する文。140文字まで
   const n = SWARM.fmt(r.n) + '人', w = PAPER.top(), how = r.id === 'domino' ? `${n}を連れて、${cl.name}に「コツン」とぶつかった` : r.crash ? `${n}を連れて、${cl.name}を${r.alt.toLocaleString()}km飛ばした` : `${n}を連れて、${r.pct}点の土下座をした`;
   const t = [w && `【速報】${w}`, '', why + 'で、', how, `結末「${ENDS.BY[r.id].name}」`, `土下座診断：${ENDS.type(r).join('、')}`, '', '#時速300kmの土下座'].filter((v, i) => i || v).join('\n').trim(); return { t, u: 'https://x.com/intent/post?text=' + encodeURIComponent(t) + (SITE ? '&url=' + encodeURIComponent(SITE) : '') };
@@ -183,7 +183,7 @@ function hud() {
 }
 
 // ===== 操作 =====
-let pid = null, lx = 0; app.addEventListener('pointerdown', e => { SND.init(); if (e.target.closest('button') || pid !== null) return; if (mode === 'title') return next(); if (mode === 'end' && rt > (res.seen ? 1.2 : 4)) return panel(); if (mode !== 'run') return; pid = e.pointerId; lx = e.clientX; hold = true; try { app.setPointerCapture(pid); } catch (q) {} });
+let pid = null, lx = 0; app.addEventListener('pointerdown', e => { SND.init(); if (e.target.closest('button,a') || pid !== null) return; if (mode === 'title') return next(); if (mode === 'end' && rt > (res.seen ? 1.2 : 4)) return panel(); if (mode !== 'run') return; pid = e.pointerId; lx = e.clientX; hold = true; try { app.setPointerCapture(pid); } catch (q) {} });
 app.addEventListener('pointermove', e => { if (e.pointerId !== pid) return; if (mode === 'run') steer((e.clientX - lx) / app.clientWidth * 14 * CFG.sens); lx = e.clientX; }); const steer = d => P.tx = clamp(P.tx + d * P.k, -CFG.road * P.k, CFG.road * P.k);
 function letGo() { hold = false; if (mode === 'run' && P.gate && !P.br) { P.br = true; say('ブレーキ！'); } }
 app.addEventListener('pointerup', e => { if (e.pointerId === pid) { pid = null; letGo(); } }); app.addEventListener('pointercancel', e => { if (e.pointerId === pid) { pid = null; letGo(); } });
