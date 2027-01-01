@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>フグのおかえし 試作</title>
+<meta name="claude:search" content="フグのおかえし（仮）の試作。指1本で遊ぶ縦画面のアクションゲーム。敵の弾をかすめて食べるとフグがふくらみ、指を離すとまとめて吐き返す。ためるほど強いが、体が大きくなって当たりやすくなる。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#0d6f86;overscroll-behavior:none}
+body{font:700 16px/1.5 "Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;color:#fff;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#app{position:fixed;inset:0;margin:auto;overflow:hidden}
+canvas{width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;touch-action:manipulation;cursor:pointer}
+.top{position:absolute;left:16px;right:16px;top:calc(10px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:12px;pointer-events:none;font-variant-numeric:tabular-nums}
+#score{font-size:26px;line-height:44px;margin-right:auto}#life{font-size:0;display:flex;gap:5px}#life i{width:18px;height:18px;border-radius:50%;background:#fff}#life i.no{background:#0005}
+#snd{pointer-events:auto;width:44px;height:44px;display:grid;place-content:center}#snd svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#snd.off .w{display:none}#snd:not(.off) .x{display:none}
+#hint{position:absolute;left:20px;right:20px;top:58%;text-align:center;font-size:21px;line-height:1.45;pointer-events:none;text-shadow:0 2px 0 #0a4c60;text-wrap:balance}
+#say{position:absolute;left:0;right:0;top:calc(56px + env(safe-area-inset-top,0px));text-align:center;font-size:25px;line-height:1.3;pointer-events:none;opacity:0;text-shadow:0 3px 0 #0a4c60}
+#say.go{animation:s 1.1s both}@keyframes s{0%{opacity:0;scale:.5}15%{opacity:1;scale:1.12}25%,75%{opacity:1;scale:1}100%{opacity:0}}
+#end,#ttl{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;text-align:center;background:#07465ad9}
+#ttl{background:none;justify-content:flex-start;padding-top:max(17%,90px);pointer-events:none}
+[hidden]{display:none!important}
+h1{font-size:46px;line-height:1.15;margin:0;text-shadow:0 4px 0 #0a4c60}p{margin:0}
+#why{font-size:20px;color:#ffe27a;text-wrap:balance}#pt{font-size:64px;line-height:1.1;font-variant-numeric:tabular-nums}#new{color:#ffe27a}
+dl{display:grid;grid-template-columns:auto auto;gap:4px 20px;margin:8px 0 14px;text-align:left}dt{color:#bfe6ee;font-weight:400}dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#again{background:#ff6b4a;border-radius:30px;min-height:60px;padding:0 44px;font-size:22px;box-shadow:0 5px 0 #b53a20}#again:active{translate:0 4px;box-shadow:0 1px 0 #b53a20}
+</style></head><body>
+<div id="app"><canvas id="cv"></canvas>
+<div class="top"><div id="score">0</div><div id="life"><i></i><i></i><i></i></div><button id="snd" aria-label="音を切りかえる"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button></div>
+<div id="hint"></div><div id="say"></div>
+<div id="ttl"><h1>フグの<br>おかえし</h1><p id="best"></p></div>
+<div id="end" hidden><p id="why"></p><div id="pt">0</div><p id="new">自己ベスト！</p><dl><dt>進んだ波</dt><dd id="eW"></dd><dt>いちばんためた数</dt><dd id="eM"></dd><dt>離したときの平均</dt><dd id="eA"></dd></dl><button id="again">もう1回</button></div>
+</div><script src="game.js"></script></body></html>
