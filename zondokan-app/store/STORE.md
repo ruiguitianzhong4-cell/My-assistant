@@ -12,6 +12,7 @@
 - 特定商取引法の表記：https://ruiguitianzhong4-cell.github.io/My-assistant/dead-rush/tokushoho.html （main に入れると開ける）
 
 - スクリーンショット：`screenshots_medium/01〜07.png`（2622×1206。前の2本で必須だった「Dynamic Island搭載iPhone（中型ディスプレイ）」用）。`screenshots/` は大型用（2868×1320、任意）。（実際のゲーム画面に見出しをつけた物。お店で売る着せかえは写していない）
+- Appプレビュー（動画）：1920×886・約26秒・30コマ。リポジトリには入れていない
 
 ## 説明文
 ゾンビの大群を音で連れ回して、罠でまとめて吹き飛ばす。
