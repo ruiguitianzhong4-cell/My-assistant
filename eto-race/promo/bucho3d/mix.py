@@ -1,10 +1,15 @@
 # 曲「天国と地獄」（オッフェンバック）と効果音。全部ここで合成する。python3 mix.py → audio.wav
 import numpy as np,json,subprocess,wave
-SR=44100;P=json.loads(subprocess.check_output(['node','-e','console.log(JSON.stringify(require("./plan.js")))']));END=P['END'];N=int(END*SR)
+SR=44100;P=json.loads(subprocess.check_output(['node','-e','console.log(JSON.stringify(require("./plan.js")))']));END=P['END'];I0,ID=P['INS']
+for k in('cut','bubble'):
+    for r in P[k]:
+        for i in(0,1):
+            if r[i]>=I0+ID-1e-6:r[i]-=ID
+N=int(END*SR)
 M=np.zeros((N+SR*4,2));X=np.zeros((N+SR*4,2));rg=np.random.default_rng(4)
 tt=lambda d:np.arange(int(d*SR))/SR
-def put(B,t,s,v=1,pan=0):
-    i=int(t*SR);s=s[:len(B)-i];B[i:i+len(s),0]+=s*v*np.sqrt((1-pan)/2)*1.414;B[i:i+len(s),1]+=s*v*np.sqrt((1+pan)/2)*1.414
+def put(B,t,s,v=1,pan=0,raw=0):  # 18.8秒以降は、差しこんだ場面の分だけ後ろへ
+    i=int((t+(ID if t>=I0-1e-6 and not raw else 0))*SR);s=s[:len(B)-i];B[i:i+len(s),0]+=s*v*np.sqrt((1-pan)/2)*1.414;B[i:i+len(s),1]+=s*v*np.sqrt((1+pan)/2)*1.414
 def lp(x,f):
     F=np.fft.rfft(x);q=np.fft.rfftfreq(len(x),1/SR);return np.fft.irfft(F/(1+(q/f)**4),len(x))
 def hp(x,f):return x-lp(x,f)
@@ -97,6 +102,14 @@ for t in(16,16.4,16.8):put(X,t,osc(440,.16,'sq'),.26)
 put(X,17.2,osc(880,.5,'sq'),.25);put(X,17.2,boom(.8),.5);put(X,17.25,whoosh(.5),.7)
 cancan(17.2,18,0,0);cancan(18,18.8,0,0,.22)
 for t in(18.05,):put(X,t,lp(osc(75,.38,'saw',95,br=25)*(1+.8*np.sin(2*np.pi*28*tt(.38))),900),.6);put(X,t+.42,slide(900,1500,.28),.13)
+# 起きて追いつく（この場面だけ実際の秒で書く）
+put(X,18.88,osc(900,.1,'sq',1700),.3,0,1);put(X,18.9,pluck(mid(12),.5),.5,0,1)
+put(X,19.1,slide(400,1100,.28),.2,0,1);put(X,19.42,thud(),.5,0,1)
+for j,f in enumerate((7,6,3)):put(X,19.55+j*.13,osc(mid(f-12),.1,'tri',dec=8),.5,(-1)**j*.4,1)
+for j in range(5):put(X,19.78+j*.05,snare(),.3,0,1)
+put(X,19.9,whoosh(.35),1,0,1);put(X,20.2,slide(300,1500,.65),.16,0,1);put(X,20.2,whoosh(.7),.7,0,1)
+for j,f in enumerate((7,12,16,19)):put(X,20.75+j*.06,osc(mid(f),.18,'sq',dec=6),.13,0,1)
+_i=ID;ID=0;cancan(20.2,21.2,0,0,.8);ID=_i
 cancan(18.8,30.8,0,0,.92)
 for c in P['cut']+[[25.2]]:
     for j,f in enumerate((392,392,392,311)):put(X,c[0]+j*.07,osc(f,.3 if j==3 else .07,'saw'),.17)

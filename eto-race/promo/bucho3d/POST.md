@@ -1,4 +1,4 @@
-# 3D宣伝ショート「今年の干支、部長。」（縦 1080×1920・47.6秒・字幕と曲つき、人の声なし）
+# 3D宣伝ショート「今年の干支、部長。」（縦 1080×1920・50秒・字幕と曲つき、人の声なし）
 
 `eto_bucho_3d.mp4`＝そのまま投稿できる版、`thumb_1080x1920.jpg`＝表紙。
 
@@ -47,5 +47,5 @@ https://jibun-iro.pages.dev/hitsuji/
 
 ## 作り直し方
 四角い人の部品 `kit.js` は ZONDOKAN の3D動画（dead-rush/promo/04）のもの。干支と乱入キャラは `cast.js`。
-作業用の場所に写す → `npm i three@0.188.0 @fontsource/dela-gothic-one` → `GAME=eto-race/index.htmlの場所 node cap.js`（実際のゲーム画面）・`GAME=… node nen.js`（年賀状） → `node ren.js 0 1428`（4つに分けて同時に動かすと約2分） → `python3 mix.py`（曲と効果音。numpy が要る） → `bash enc.sh 出力.mp4`。文字と秒数は `plan.js`。
+作業用の場所に写す → `npm i three@0.188.0 @fontsource/dela-gothic-one` → `GAME=eto-race/index.htmlの場所 node cap.js`（実際のゲーム画面）・`GAME=… node nen.js`（年賀状） → `node ren.js 0 1500`（4つに分けて同時に動かすと約2分） → `python3 mix.py`（曲と効果音。numpy が要る） → `bash enc.sh 出力.mp4`。文字と秒数は `plan.js`。
 頭の上のねずみ（ゲームのオチ）は、あえて動画で説明していない。
