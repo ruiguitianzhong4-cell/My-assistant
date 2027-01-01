@@ -10,7 +10,7 @@ const EX = (() => {
   // 集中線と光
   function lines(on) { $('focus').className = on ? 'on' : ''; } function flash(c = '#fff') { const e = $('flash'); e.style.background = c; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   // 速報とつぶやき
-  let nt = 0, bt = 0; function news(t) { $('news').lastChild.textContent = t; $('news').hidden = false; nt = 3.6; } function mur(who, t) { $('bub').textContent = `${who}「${t}」`; $('bub').hidden = false; bt = 1.9; }
+  let nt = 0, bt = 0, nq = ''; function news(t) { if (nt > 3.4) { nq = t; return; } const e = $('news'); e.lastChild.textContent = t; e.hidden = true; void e.offsetWidth; e.hidden = false; nt = 5.2; SND.flash(); } function mur(who, t) { $('bub').textContent = `${who}「${t}」`; $('bub').hidden = false; bt = 1.9; }
   // 読み上げ（使える機種だけ）
   function speak(t, rate = 1.5, pitch = .7) { try { if (!window.speechSynthesis || EX.mute) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = rate; u.pitch = pitch; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
   // 後光と衝撃の輪
@@ -27,9 +27,9 @@ const EX = (() => {
     for (const o of pool) if (o.visible) { const k = o.k; k.t += dt; const p = k.t < .1 ? k.t / .1 * 1.25 : k.t < .18 ? 1.25 - (k.t - .1) * 3.1 : 1 + k.t * .15; o.scale.set(k.s * p * k.r, k.s * p, 1); o.material.opacity = k.t > .5 ? Math.max(0, 1 - (k.t - .5) * 3.5) : 1; o.position.y += dt * 1.2 * EX.k; if (k.t > .8 || o.position.z > EX.z) o.visible = false; }
     for (const o of rings) if (o.visible) { o.k.t += dt * 1.9; const q = o.k.t; o.scale.setScalar(.3 + o.k.R * (1 - (1 - Math.min(1, q)) ** 2)); o.material.opacity = Math.max(0, 1 - q) * .9; if (q > 1) o.visible = false; }
     if (halo.visible) { halo.rotation.z = T * 1.4; halo.scale.setScalar((2.4 + halo.k * 1.3) * (1 + Math.sin(T * 11) * .06)); }
-    if (nt > 0 && (nt -= dt) <= 0) $('news').hidden = true; if (bt > 0 && (bt -= dt) <= 0) $('bub').hidden = true;
+    if (nt > 0 && (nt -= dt) <= 0) $('news').hidden = true; if (nq && nt <= 3.4) { const q = nq; nq = ''; news(q); } if (bt > 0 && (bt -= dt) <= 0) $('bub').hidden = true;
   }
-  function quiet() { EX.z = 1e9; lines(0); $('news').hidden = $('bub').hidden = true; nt = bt = 0; for (const o of pool) o.visible = false; for (const o of rings) o.visible = false; }
+  function quiet() { EX.z = 1e9; lines(0); $('news').hidden = $('bub').hidden = true; nt = bt = 0; nq = ''; for (const o of pool) o.visible = false; for (const o of rings) o.visible = false; }
 
   // 新しい形：新幹線・恐竜・地球
   const B = (c, w, h, d, x, y, z, rx = 0, rz = 0) => { const g = new W3.BoxGeometry(w, h, d); g.rotateX(rx); g.rotateZ(rz); g.translate(x, y, z); g.c = c; return g; }, S = (c, r, x, y, z, a = 1, b = 1, e = 1) => { const g = new W3.SphereGeometry(r, 16, 11); g.scale(a, b, e); g.translate(x, y, z); g.c = c; return g; };
