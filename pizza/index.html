@@ -18,14 +18,14 @@ body{--t:env(safe-area-inset-top);--b:env(safe-area-inset-bottom)}
 #fx{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,#0000 50%,#120a07b0 118%)}
 #slip,#cap,#hint,#str,#black,.scr{position:fixed;left:0;right:0;pointer-events:none}
 /* 伝票 */
-#slip{left:14px;right:auto;top:calc(var(--t) + 12px);width:172px;padding:9px 11px 8px;background:#fbf4e2;color:#2a1a14;font-size:14px;line-height:1.5;transform:rotate(-2.5deg);transform-origin:0 0;box-shadow:0 3px 12px #0008;display:none}
-#slip b{display:block;font-weight:500;border-bottom:1px solid #b3261e;margin-bottom:3px;white-space:nowrap;font-size:13px}#slip button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:36px;padding:0 2px;background:none;border:0;border-bottom:1px dotted #2a1a1455;color:inherit;font-size:14px;letter-spacing:0}#slip button:active{background:#ffc9b8}#slip button i{flex:1;font-style:normal;font-size:11px;color:#9c2318;text-align:left;padding-left:7px}#slip small{font-size:11px;opacity:.75}#slip.hit{animation:h .3s}@keyframes h{30%{transform:rotate(4deg) scale(1.1);background:#ffc9b8}}
-#cap{top:max(calc(var(--t) + 222px),28%);text-align:center;white-space:nowrap;font-size:min(7.6vw,34px);letter-spacing:.03em;opacity:0;transition:opacity .25s;text-shadow:0 0 14px #000,0 0 4px #000}
+#slip{left:10px;right:118px;top:calc(var(--t) + 10px);max-width:330px;padding:3px 4px;background:#fbf4e2;color:#2a1a14;transform:rotate(-.6deg);transform-origin:0 0;box-shadow:0 3px 12px #0008;display:none}
+#sl{display:flex}#slip button{flex:1 1 auto;min-width:0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1px 3px;background:none;border:0;border-left:1px dotted #2a1a1455;color:inherit;font-size:11px;line-height:1.3;letter-spacing:0;white-space:nowrap}#slip button:first-child{border:0}#slip button:active{background:#ffc9b8}#slip button b{font-weight:500;font-size:17px;line-height:1.15}#slip button i{font-style:normal;font-size:10px;color:#9c2318}#slip.hit{animation:h .3s}@keyframes h{30%{transform:rotate(1.5deg) scale(1.04);background:#ffc9b8}}
+#cap{top:39%;text-align:center;white-space:nowrap;font-size:min(7.6vw,34px);letter-spacing:.03em;opacity:0;transition:opacity .25s;text-shadow:0 0 14px #000,0 0 4px #000}
 #hint{bottom:calc(var(--b) + 24px);text-align:center;white-space:nowrap;font-size:min(4.1vw,18px);letter-spacing:.02em;opacity:0;transition:opacity .3s;text-shadow:0 0 10px #000,0 0 3px #000}
-#str{top:max(calc(var(--t) + 270px),40%);text-align:center;font-size:min(15vw,64px);letter-spacing:.06em;display:none;text-shadow:0 3px 18px #000,0 0 5px #000}#str i{display:block;width:min(60vw,280px);height:12px;margin:14px auto 0;border:2px solid #fff3dc;background:#0008}#str i::after{content:"";display:block;height:100%;background:#ffb52e;width:calc(var(--p,0)*100%)}
+#str{top:63%;text-align:center;font-size:min(15vw,64px);letter-spacing:.06em;display:none;text-shadow:0 3px 18px #000,0 0 5px #000}#str i{display:block;width:min(60vw,280px);height:12px;margin:14px auto 0;border:2px solid #fff3dc;background:#0008}#str i::after{content:"";display:block;height:100%;background:#ffb52e;width:calc(var(--p,0)*100%)}
 #fx.last{animation:l .42s infinite alternate}@keyframes l{from{background:radial-gradient(ellipse at 50% 55%,#0000 45%,#5a0000a0 118%)}to{background:radial-gradient(ellipse at 50% 55%,#0000 30%,#c80000b0 118%)}}
 @media(prefers-reduced-motion:reduce){#fx.last{animation:none}}
-#big{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s;text-shadow:0 2px 18px #000,0 0 5px #000}#big b{display:block;font-weight:500;font-size:min(10.5vw,46px);letter-spacing:.04em}#big small{font-size:min(4.8vw,19px)}
+#big{position:fixed;left:0;right:0;top:38%;text-align:center;pointer-events:none;opacity:0;transition:opacity .15s;text-shadow:0 2px 18px #000,0 0 5px #000}#big b{display:block;font-weight:500;font-size:min(10.5vw,46px);letter-spacing:.04em}#big small{font-size:min(4.8vw,19px)}
 #say{position:fixed;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:min(12.5vw,54px);letter-spacing:.02em;display:none;-webkit-text-stroke:5px #120a07;paint-order:stroke fill;will-change:transform}
 #slip.new button{animation:n .5s infinite alternate}@keyframes n{to{background:#ffd98a}}
 #flour{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at 30% 40%,#fffaf0 0 9%,#fffaf000 34%),radial-gradient(circle at 72% 58%,#fffaf0 0 10%,#fffaf000 36%),radial-gradient(circle at 45% 78%,#fffaf0 0 7%,#fffaf000 30%),#fffaf04d}
@@ -44,7 +44,7 @@ button.s{background:#120a07b0;border-color:#fff3dc66;font-size:16px;min-height:4
 </head>
 <body>
 <canvas id="cv"></canvas><div id="fx"></div><div id="pad"></div>
-<div id="slip"><b id="sn"></b><div id="sl"></div><small>押すと、1回だけ使える</small></div>
+<div id="slip"><div id="sl"></div></div>
 <div id="cap" role="status"></div><div id="hint"></div><div id="flour"></div><div id="big"><b></b><small></small></div><div id="say"></div><div id="str">暴れろ！<i></i></div>
 <div id="title" class="scr"><h1>焼かないで。</h1><p>あなたは、焼く前のピザです。<br><small>実況・配信・収益化、ご自由に。</small></p>
 <div id="pick"><button id="pl" class="s" aria-label="前のピザ">◀</button><span id="pn"></span><button id="pr" class="s" aria-label="次のピザ">▶</button></div>

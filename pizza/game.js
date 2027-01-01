@@ -15,8 +15,8 @@ const HOME={counter:[[1.2,1.75,-3.1],[-1.2,1.75,-3.1],[1.1,1.4,-3.2],[-1.1,1.4,-
 const txt=(e,s,on=1)=>{if(s!=null)$(e).textContent=s;$(e).style.opacity=on?1:0};let capT=0,hintT=0;const cap=(s,d=2)=>{txt('cap',s);capT=d};
 const show=(i,v)=>$(i).style.display=v?'flex':'none',black=(a,h='')=>{$('black').style.opacity=a;$('black').textContent=h},once=(k,f)=>{if(!seen[k]){seen[k]=1;f()}},setS=s=>{S=s;st=0};
 // 伝票。具の行を押すと、その具を捨てる（1回で全部）。ソースも同じ。押した直後は少し守られる
-const slip=()=>{$('sn').textContent=Z.kind.n;const l=PZ.left(),ks=Object.keys(Z.kind.top),box=$('sl');if(box.dataset.k!==Z.kind.n){box.dataset.k=Z.kind.n;box.textContent='';for(const k of[...ks,'sauce']){const b=document.createElement('button'),n=document.createElement('span'),v=document.createElement('span'),w=document.createElement('i');w.textContent=PN[POW[k]];n.textContent=k==='sauce'?'ソース':PZ.I[k].n;b.append(n,w,v);b.dataset.t=k;b.addEventListener('pointerdown',e=>{e.preventDefault();shed(k)});box.append(b)}}
-  for(const b of box.children){const k=b.dataset.t;b.lastChild.textContent=k==='sauce'?Math.round(Z.sauce*100)+'%':l[k]||0}};
+const slip=()=>{const l=PZ.left(),ks=Object.keys(Z.kind.top),box=$('sl');if(box.dataset.k!==Z.kind.n){box.dataset.k=Z.kind.n;box.textContent='';for(const k of[...ks,'sauce']){const b=document.createElement('button'),n=document.createElement('span'),v=document.createElement('b'),w=document.createElement('i');w.textContent=PN[POW[k]];n.textContent=k==='sauce'?'ソース':PZ.I[k].n;b.append(n,v,w);b.title='押すと、1回だけ使える';b.dataset.t=k;b.addEventListener('pointerdown',e=>{e.preventDefault();shed(k)});box.append(b)}}
+  for(const b of box.children){const k=b.dataset.t;b.children[1].textContent=k==='sauce'?Math.round(Z.sauce*100)+'%':l[k]||0}};
 /* 具の技。slip=すべって転ぶ blind=顔に貼りつき狙いが外れる hit=ぶつけて攻撃を消す */
 const POW={mozz:'slip',chicken:'slip',squid:'slip',basil:'blind',nori:'blind',tomato:'hit',corn:'hit',olive:'hit',shrimp:'hit',sauce:'fast'},PN={slip:'すべる',blind:'目つぶし',hit:'ぶつける',fast:'身軽'};
 // 職人の見えない体力。普通に避けると3〜9発、狙うと20発以上はじける。調理台で減るのは半分まで
@@ -210,7 +210,7 @@ function step(dt0){
   if(S==='caught'){C.t+=dt;if(auto&&Q.get('auto')!=='die')struggle(dt*9.5);if(C.got>=C.need)free();else if(C.t>2.4)finish(C.oven?'oven':'raw')}
   if(S==='end')ending(dt);
   if(S==='play'||S==='caught'||S==='rage'){A.forEach(a=>S==='play'&&stepA(a,dt));if(S==='play')A=A.filter(a=>{if(a.over&&a.done){if(a.o&&!(a.h&&a.h.s==='atk'&&a.k==='peel'))a.o.visible=false;if(a.mk){a.mk.visible=false;a.mk=null}if(a.h&&a.h.a===a)back(a.h);if(a.o)a.o.visible=false;return false}return true})}
-  body(dt,sc);beamView();cue();say();thrown(dt0);if(guide&&S==='play'&&zone==='counter'&&!tut&&!used&&pt>11)once('nw',()=>{$('slip').classList.add('new');txt('hint','ピンチなら、左上の具を押す')});ST.hat.rotation.z=(1-Math.max(0,hp)/HP)*.32;ouch=Math.max(0,ouch-dt);ST.hat.visible=!A.some(a=>a.k==='hat'&&!a.over)&&!(end&&end.id==='legend'&&ST.s3.visible);H.forEach(h=>upHand(h,dt));PZ.flyStep(dt,sc);ST.fire.step(dt,-1.5,1.2,0);ST.dot.step(dt,10,.8,0);camera(dt)}
+  body(dt,sc);beamView();cue();say();thrown(dt0);if(guide&&S==='play'&&zone==='counter'&&!tut&&!used&&pt>11)once('nw',()=>{$('slip').classList.add('new');txt('hint','ピンチなら、上の具を押す')});ST.hat.rotation.z=(1-Math.max(0,hp)/HP)*.32;ouch=Math.max(0,ouch-dt);ST.hat.visible=!A.some(a=>a.k==='hat'&&!a.over)&&!(end&&end.id==='legend'&&ST.s3.visible);H.forEach(h=>upHand(h,dt));PZ.flyStep(dt,sc);ST.fire.step(dt,-1.5,1.2,0);ST.dot.step(dt,10,.8,0);camera(dt)}
 /* 曲：進むほど壊れる */
 let lvl=0;function tune(){const u=pt/(zone==='counter'?LEN1:zone==='kitchen'?LEN2:LEN3),w=zone==='counter'?(u<.45?0:1):zone==='kitchen'?(u<.7?2:3):(u<.35?3:u<.6?4:5);if(w!==lvl){lvl=w;if(w===5){$('fx').className='last';cap('ラストオーダーです。',2)}SND.music('m'+w)}SND.rate(1+(w===5?.32*clamp((u-.6)/.5)+.07*Math.sin(t*9):w===1?.1*Math.sin(t*2.2)*u:w>=3?.05*Math.sin(t*5)+.08*u:.04*u),.08)}
 let eh=null;const eating=()=>(S==='end'||S==='res')&&end.how2==='eat',eT0=()=>S==='res'?9:st;
