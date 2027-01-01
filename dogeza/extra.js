@@ -10,7 +10,7 @@ const EX = (() => {
   // 集中線と光
   function lines(on) { $('focus').className = on ? 'on' : ''; } function flash(c = '#fff') { const e = $('flash'); e.style.background = c; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); }
   // 速報とつぶやき
-  let nt = 0, bt = 0, nq = ''; function news(t) { if (nt > 3.4) { nq = t; return; } const e = $('news'); e.lastChild.textContent = t; e.hidden = true; void e.offsetWidth; e.hidden = false; nt = 5.2; SND.flash(); } function mur(who, t) { $('bub').textContent = `${who}「${t}」`; $('bub').hidden = false; bt = 1.9; }
+  let nt = 0, bt = 0, nq = ''; function news(t) { PAPER.log(t); if (nt > 3.4) { nq = t; return; } const e = $('news'); e.lastChild.textContent = t; e.hidden = true; void e.offsetWidth; e.hidden = false; nt = 5.2; SND.flash(); } function mur(who, t) { $('bub').textContent = `${who}「${t}」`; $('bub').hidden = false; bt = 1.9; }
   // 読み上げ（使える機種だけ）
   function speak(t, rate = 1.5, pitch = .7) { try { if (!window.speechSynthesis || EX.mute) return; const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = rate; u.pitch = pitch; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} }
   // 後光と衝撃の輪
