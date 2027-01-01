@@ -25,7 +25,7 @@ const ENDS = (() => {
   // 条件に合う結末のうち、まだ見ていない物を先に出す
   function choose(r) {
     const c = [], n = r.n, box = P.bx >= 8, di = !!P.dino; if (r.crash) { if (r.v < 17) c.push('domino'); else if (r.v < 34) c.push('fuji'); else if (r.v > 64) c.push('kako', 'kako', 'moon', 'orbit'); else c.push('orbit', 'moon'); }
-    else if (r.gap < CFG.near) c.push('kutsu'); else if (r.pct >= 95) { c.push('fujib'); if (n >= 8e9) return 'taiyo'; if (n >= 1e9) c.push('earth', 'earth'); if (box) c.push('kashi'); if (di) c.push('dino'); } else if (r.pct >= 65) { c.push('hori', 'douage'); if (box) c.push('kashi'); if (di) c.push('dino'); } else c.push(r.pct >= 40 ? 'denwa' : r.pct >= 15 ? 'dengon' : 'kitaku');
+    else if (n >= 8e9 && r.pct >= 95) return 'taiyo'; else if (r.gap < CFG.near) c.push('kutsu'); else if (r.pct >= 95) { c.push('fujib'); if (n >= 1e9) c.push('earth', 'earth'); if (box) c.push('kashi'); if (di) c.push('dino'); } else if (r.pct >= 65) { c.push('hori', 'douage'); if (box) c.push('kashi'); if (di) c.push('dino'); } else c.push(r.pct >= 40 ? 'denwa' : r.pct >= 15 ? 'dengon' : 'kitaku');
     const nw = c.filter(i => !S.ends[i]); return pick(nw.length ? nw : c);
   }
 
